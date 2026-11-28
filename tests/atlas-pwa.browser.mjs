@@ -434,7 +434,8 @@ try {
     }
     for (const asset of ['./data/fond-atlas.svg', './src/modules/atlas/projection.js', './src/modules/atlas/catalogue.js', './src/modules/atlas/planches.json',
       './src/modules/atlas/collections/index.json', './src/modules/atlas/collections/territoires.json', './src/modules/atlas/collections/cours-eau.json',
-      './src/modules/atlas/collections/lacs.json', './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']) {
+      './src/modules/atlas/collections/lacs.json', './src/modules/atlas/collections/constellations.json', './src/modules/atlas/collections/messier.json',
+      './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']) {
       if (!(await caches.match(asset))) throw new Error(`${asset} absent du cache Lectura`);
     }
   }, texte);
