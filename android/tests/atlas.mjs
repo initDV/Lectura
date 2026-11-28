@@ -1,9 +1,11 @@
 // Control the Java planner against the PWA for each shipped subject and representative edge cases.
 import { readFile } from 'node:fs/promises';
+import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
 import { compilerPlanches } from '../../src/modules/atlas/calage.js';
 
 export async function atlasFixture() {
-  const planches = JSON.parse(await readFile(new URL('../../src/modules/atlas/planches.json', import.meta.url), 'utf8'));
+  const lire = async (chemin) => JSON.parse(await readFile(new URL(`../../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
+  const planches = await chargerCatalogue(lire);
   const compiler = compilerPlanches(planches);
   const segment = (texte, debutMs = 0, finMs = 7000, speechEndMs) => ({ texte, debutMs, finMs, speechEndMs });
   const recognition = planches.map(({ expressions, id }) => {

@@ -16,9 +16,19 @@ function compilerTrajet(coordonnees) {
   return { points, distance };
 }
 
-export function compilerScenario(id, cles) {
+/**
+ * Compile le scénario d'une planche en commandes canoniques.
+ * La fiche porte son propre scénario (`scenario`) ; le catalogue historique
+ * `SCENARIOS` reste le secours pour les planches qui ne le définissent pas.
+ * @param {Object|string} fiche - fiche ou identifiant de planche.
+ * @param {Object} cles - clés à retenir pour le calage.
+ * @returns {Object[]} commandes canoniques ordonnées.
+ */
+export function compilerScenario(fiche, cles) {
+  const id = typeof fiche === 'string' ? fiche : fiche?.id;
+  const scenario = (typeof fiche === 'object' && fiche?.scenario) ?? SCENARIOS[id] ?? [];
   const motifs = (s) => s ? s.split('|').map(cles) : [];
-  return (SCENARIOS[id] ?? []).map((g, index) => {
+  return scenario.map((g, index) => {
     const suite = motifs(g.suite);
     return { index, mots: [...motifs(g.mots), ...suite], suite, zone: g.zone, trajet: compilerTrajet(g.trajet) };
   });

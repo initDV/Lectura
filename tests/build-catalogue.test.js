@@ -60,12 +60,19 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
       './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']));
     expect(readdirSync(join(dossier, 'dist'))).not.toContain('atlas');
     const planches = lire('src/modules/atlas/planches.json');
+    const collections = lire('src/modules/atlas/collections/index.json').collections.flatMap(nom => lire(`src/modules/atlas/collections/${nom}`));
+    const catalogue = [...planches, ...collections];
     const atlas = lire('assets/atlas/index.json');
-    expect(atlas.fiches.map(({ id }) => id)).toEqual(planches.map(({ id }) => id));
-    expect(new Set(readdirSync(join(dossier, 'assets/atlas')))).toEqual(new Set(['index.json', ...planches.map(({ id }) => `${id}.svg`)]));
-    for (const { id, svg } of planches) expect(bytes(`assets/atlas/${id}.svg`).toString(), id).toBe(svg);
+    expect(atlas.fiches.map(({ id }) => id)).toEqual(catalogue.map(({ id }) => id));
+    expect(new Set(readdirSync(join(dossier, 'assets/atlas')))).toEqual(new Set(['index.json', ...catalogue.map(({ id }) => `${id}.svg`)]));
+    for (const { id, svg } of catalogue) expect(bytes(`assets/atlas/${id}.svg`).toString(), id).toBe(svg);
     expect(atlas.fiches.every(p => !p.svg && p.expressions.length > 0)).toBe(true);
     expect(atlas.fiches.find(p => p.id === atlas.reseau.id)).toBeDefined();
+    const precacheAtlas = precache.filter(url => url.startsWith('./src/modules/atlas/'));
+    const nomsCollection = lire('src/modules/atlas/collections/index.json').collections;
+    for (const nom of ['planches.json', 'catalogue.js', ...nomsCollection.map((n) => `collections/${n}`), 'collections/index.json']) {
+      expect(precacheAtlas, nom).toContain(`./src/modules/atlas/${nom}`);
+    }
     expect(lire('assets/expressions.json').visages).toEqual(VISAGES);
     const visages = 'src/modules/aicha/visages.js';
     const source = bytes(visages).toString(), web = bytes(`dist/${visages}`).toString();

@@ -5,9 +5,10 @@ import { cles, REGLES_ATLAS } from '../src/modules/atlas/calage.js';
 import { DESSIN_CONDENSATION } from '../src/modules/atlas/condensation.js';
 import { DESSIN_RESEAU, ID_RESEAU, MOTS_RESEAU } from '../src/modules/atlas/reseau-local.js';
 import { ID_CONDENSATION, SCENARIOS } from '../src/modules/atlas/scenarios.js';
+import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
 export async function empaqueterAtlas(output, read) {
-  const planches = JSON.parse(await read('src/modules/atlas/planches.json'));
+  const planches = await chargerCatalogue((chemin) => read(`src/modules/atlas/${chemin}`));
   const dossier = join(output, 'atlas');
   const identifiants = new Set();
   const tokens = (liste) => liste?.map(cles).filter(s => s.length) ?? [];

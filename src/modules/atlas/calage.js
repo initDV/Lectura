@@ -20,7 +20,7 @@ export function compilerPlanches(planches) {
   const motifs = new Map(), rappels = new Map(), scenarios = new Map();
   for (const fiche of planches) {
     rappels.set(fiche, fiche.rappels.map(s => ` ${cles(s).join(' ')} `));
-    const scenario = compilerScenario(fiche.id, cles);
+    const scenario = compilerScenario(fiche, cles);
     if (scenario.length) scenarios.set(fiche, scenario);
     const ajouter = (expression, contexte = null) => {
       const suite = cles(expression), premier = suite[0];

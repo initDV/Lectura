@@ -109,7 +109,9 @@ async function verifierCatalogue(p) {
   return p.evaluate(async () => {
     const { creerProjection } = await import('./src/modules/atlas/projection.js');
     const { compilerPlanches } = await import('./src/modules/atlas/calage.js');
-    const planches = await (await fetch('./src/modules/atlas/planches.json')).json();
+    const { chargerCatalogue } = await import('./src/modules/atlas/catalogue.js');
+    const lire = async (chemin) => (await fetch(`./src/modules/atlas/${chemin}`)).json();
+    const planches = await chargerCatalogue(lire);
     const planifier = compilerPlanches(planches), zone = document.createElement('div');
     zone.style.cssText = 'position:fixed;left:-800px;top:0;width:230px;height:310px;';
     zone.setAttribute('aria-hidden', 'true');
@@ -430,8 +432,9 @@ try {
       if (performance.now() > delai) throw new Error('Brouillon non sauvegardé');
       await new Promise((r) => setTimeout(r, 60));
     }
-    for (const asset of ['./data/fond-atlas.svg', './src/modules/atlas/projection.js', './src/modules/atlas/planches.json',
-      './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']) {
+    for (const asset of ['./data/fond-atlas.svg', './src/modules/atlas/projection.js', './src/modules/atlas/catalogue.js', './src/modules/atlas/planches.json',
+      './src/modules/atlas/collections/index.json', './src/modules/atlas/collections/territoires.json', './src/modules/atlas/collections/cours-eau.json',
+      './src/modules/atlas/collections/lacs.json', './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']) {
       if (!(await caches.match(asset))) throw new Error(`${asset} absent du cache Lectura`);
     }
   }, texte);
@@ -453,7 +456,8 @@ try {
   assert.deepEqual(await cadreCommun(p), cadreHorsLigne);
   assert.ok((await lireZone()).texte.includes(textes[0]));
   const nombre = await verifierCatalogue(p);
-  const catalogueSource = JSON.parse(await readFile(new URL('../src/modules/atlas/planches.json', import.meta.url), 'utf8'));
+  const lireAtlas = async (chemin) => JSON.parse(await readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
+  const catalogueSource = [...(await lireAtlas('planches.json')), ...(await lireAtlas('collections/index.json')).collections.flatMap(n => lireAtlas(`collections/${n}`))];
   assert.equal(nombre, catalogueSource.length);
   assert.deepEqual(erreurs, []);
   console.log(`Atlas : ${nombre} planches animées hors ligne, états du réseau, du verre et du prisme ; cadre commun, WAV, mouvements réduits, pause, sauts, PNG${process.env.ATLAS_VIDEO === '1' ? ', vidéo' : ''} et hors ligne OK.`);
