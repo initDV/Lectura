@@ -154,7 +154,8 @@ final class FramingChecks {
 
     private static boolean near(float a,float b){return Math.abs(a-b)<.025f;}
     static void set(MainActivity a,Control control,int value){
-        SeekBar slider=DeviceChecks.named(a.modal,a.t(LABEL+control.key),SeekBar.class);
+        String label=a.stage.atlasMode?"atlas.cadrage.":LABEL;
+        SeekBar slider=DeviceChecks.named(a.modal,a.t(label+control.key),SeekBar.class);
         require(slider!=null,"Curseur absent : "+control.key);
         Bundle args=new Bundle();args.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,value);
         require(slider.performAccessibilityAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),args),"Curseur inactif : "+control.key);

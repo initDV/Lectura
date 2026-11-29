@@ -6,7 +6,9 @@ import { calerGestes, compilerScenario, repererGestes } from './gestes.js';
 const normaliser = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const mots = (s) => [...s.matchAll(/[\p{L}\p{N}_][\p{L}\p{N}\p{M}_]*/gu)];
 export const cles = (s) => mots(s).map(([mot]) => normaliser(mot));
-const doute = /\b(?:ne|n|pas|ni|jamais|aucun|aucune|sans(?! fil\b)|hypothese|peut etre|si|not|never|changeons de sujet|autre sujet|passons a)\b/u;
+// `ligne` est déjà tokenisée : des frontières d’espaces évitent qu’un ‘n’ après
+// une lettre non ASCII (Aydın, Daşkəsən) soit pris pour une négation.
+const doute = /(?:^| )(?:ne|n|pas|ni|jamais|aucun|aucune|sans(?! fil(?: |$))|hypothese|peut etre|si|not|never|changeons de sujet|autre sujet|passons a)(?: |$)/u;
 const renvoi = /\b(?:dans cet exemple|sur ce dessin|sur cette figure|sur ce schema|ce meme dessin|cette meme figure|ce meme schema|cette meme planche)\b/u;
 
 const exclus = /[?？]|^(?:titre|liste|index|glossaire)\s*:/iu;

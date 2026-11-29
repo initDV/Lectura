@@ -622,7 +622,7 @@ public final class DeviceChecks extends Instrumentation {
     private JSONObject fixtures()throws Exception{
         if(testFixtures==null)try(InputStream in=getContext().getAssets().open("fixtures.json")){
             // Asset d’instrumentation généré dans le dépôt, borné également par fixtures.mjs.
-            testFixtures=Refs.parse(new String(Refs.read(in,2_000_000),StandardCharsets.UTF_8));
+            testFixtures=Refs.parse(new String(Refs.read(in,4_000_000),StandardCharsets.UTF_8));
         }
         return testFixtures;
     }

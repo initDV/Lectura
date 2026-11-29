@@ -2,7 +2,7 @@
 
 > Les résultats chiffrés de l’audit initial ci-dessous décrivent le build `508f72c2d1`, avant le [découpage en paquets](ATLAS-PAQUETS.md) et la correction de « page web ». Les commandes rejouent les mesures avec la version courante.
 
-L’inventaire de 1 200 fiches et la reconnaissance d’un alias par fiche ne disent pas à quelle fréquence une illustration aide sur un texte non préparé. La recette ci-dessous dissocie **calage**, **pertinence éditoriale** et **coût d’ouverture**. Le protocole ne modifie ni les fiches ni le découpage des textes.
+L’inventaire du pilote (1 200 fiches) et la reconnaissance d’un alias par fiche ne disent pas à quelle fréquence une illustration aide sur un texte non préparé. La recette ci-dessous dissocie **calage**, **pertinence éditoriale** et **coût d’ouverture**. Le protocole ne modifie ni les fiches ni le découpage des textes.
 
 ## Corpus et lecture
 
@@ -57,5 +57,5 @@ Sur Android 12, `atlas-en-avion` mesure du clic au pré-dessin de la première p
 ## Suite recommandée
 
 1. Prioriser les cas où une bonne fiche reste muette ou une planche inadaptée masque le texte. À chaque règle, vérifier des témoins positifs, ambigus et négatifs ; garder d’autres extraits pour valider la pertinence.
-2. Le calage, le répertoire et les SVG sont désormais [séparés](ATLAS-PAQUETS.md). Avant les gros lots, vérifier le précache et la mémoire sur téléphone et faire évoluer les tests d’inventaire qui attendent aujourd’hui 1 200 fiches.
+2. Le calage, le répertoire et les SVG sont désormais [séparés](ATLAS-PAQUETS.md). Le Grand Atlas vérifie désormais 10 000 fiches dans les deux distributions. Les mesures de pertinence et de mémoire sur téléphone restent distinctes des contrôles d’inventaire.
 3. Refaire la migration, le rendu hors ligne et le MP4 sur les deux plateformes à chaque ajout significatif.

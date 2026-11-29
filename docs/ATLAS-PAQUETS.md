@@ -1,6 +1,6 @@
 # Distribution Atlas par paquets
 
-Les **1 200 fiches** et leurs dessins proviennent toujours des mêmes fichiers éditoriaux. L’inventaire à 10 000 reste un objectif, pas un contenu distribué. `tools/atlas-paquets.mjs` génère trois couches : **calage** (expressions, gestes, légende accessible), **répertoire** (classement, description, index de recherche, phrase d’essai) et **dessins**. Une seule source de données, sans recopier les fichiers de travail dans les distributions.
+Les **10 000 fiches** et leurs dessins proviennent des mêmes fichiers éditoriaux. Les 8 800 ajouts sont des [planches sourcées](ATLAS-CATALOGUE.md), pas les données synthétiques de l’ancien test de charge. `tools/atlas-paquets.mjs` génère trois couches : **calage** (expressions, gestes, légende accessible), **répertoire** (classement, description, index de recherche, phrase d’essai) et **dessins**. Une seule source de données, sans recopier les fichiers de travail dans les distributions.
 
 | | Web | Android |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Les lots suivent l’ordre éditorial, **128 fiches et 500 000 octets UTF‑8 
 
 Le service worker précache l’ensemble à l’installation, avant activation, et sert les URL Atlas à empreinte depuis le cache en priorité. Ainsi l’ouverture du répertoire ne lit pas les SVG et la lecture n’a pas besoin d’aller sur le réseau. Les noms propres au contenu évitent de confondre deux versions de lots. Si une ressource est absente, le texte reste visible plutôt que de bloquer la lecture. En développement le lecteur peut encore utiliser les JSON éditoriaux directement ; `npm run build` est nécessaire pour tester le paquet et l’installation hors connexion.
 
-## Constats à 1 200 fiches
+## Mesures historiques du pilote à 1 200 fiches
 
 - Web : **572 312 octets** lus pour ouvrir le répertoire contre **6 223 424** dans le build d’audit précédent. Aucun lot de calage ou de dessin n’est demandé pour rendre les 12 premières lignes. La contrepartie est un précache Atlas légèrement plus lourd : **672 270 o gzip** (couches et code) contre **573 965 o**.
 - Android : **10 lots de calage** (le plus gros fait **171 785 o**) et **10 lots de répertoire**, au lieu d’un index unique. La limite de `Refs.text` reste **4 000 000 o**. Le test synthétique de **10 000 entrées** produit plusieurs fichiers et traverse tous les lots sans relever cette limite. Ce n’est ni une recette de 10 000 dessins ni une mesure sur téléphone.
@@ -21,4 +21,4 @@ Le service worker précache l’ensemble à l’installation, avant activation, 
 
 Rejouer le [protocole d’audit](ATLAS-AUDIT.md), les tests `build-catalogue.test.js` et `atlas-paquets.test.js`, puis les [recettes Web et Android](ATLAS-PWA.md). À 1 Mbit/s et 120 ms de délai par requête simulés dans Chromium, la première installation complète est passée de **16,84 à 18,55 s** (médianes de trois), avec **1,13 → 1,23 Mo** de corps HTTP au total. Après installation, la recherche et le dessin s’ouvrent sans réseau. Ce n’est pas un débit mesuré sur Pages ni un essai matériel. Voir la [recette sur téléphone et le banc Web](ATLAS-RECETTE-TELEPHONE.md).
 
-Avant d’ajouter de grands lots : faire cet essai sur un vrai téléphone, adapter la recette d’inventaire (actuellement 1 200 fiches) et élargir le corpus indépendant. Ne pas lever les règles d’ambiguïté juste pour afficher plus de planches.
+La [recette à 10 000](ATLAS-PWA.md#vérification-web) contrôle tous les dessins et les déclencheurs, plus un échantillon de poses. Les chiffres historiques et le retour sur téléphone du pilote ne mesurent pas la mémoire ou les codecs du nouveau catalogue.

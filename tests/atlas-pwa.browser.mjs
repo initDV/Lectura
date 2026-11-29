@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { join } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
+import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
@@ -68,10 +69,44 @@ async function cadreCommun(p) {
   assert.equal(await p.locator('.stage canvas').count(), 1);
   return texte;
 }
+const acteur = p => p.locator('.char-pane > svg:not(.decor)');
 async function colonnes(p) {
-  const gauche = await p.locator('.char-pane').boundingBox(), droite = await p.locator('.term-pane').boundingBox();
-  assert.ok(gauche.width > 0 && droite.width / (gauche.width + droite.width) > .65);
-  assert.ok(Math.abs(gauche.x + gauche.width - droite.x) <= 1 && Math.abs(gauche.y - droite.y) <= 1);
+  await acteur(p).waitFor(); await attendreImage(p);
+  const gauche = await acteur(p).boundingBox(), droite = await p.locator('.term-pane').boundingBox(), stage = await p.locator('.stage').boundingBox();
+  assert.ok(gauche.width > 0 && droite.width > stage.width * .61);
+  assert.ok(gauche.x + gauche.width <= droite.x + 1 && Math.abs(droite.x - stage.x - stage.width * .34) < 1);
+}
+async function reglerAtlas(p, { reset = false, entreeMenu = false } = {}) {
+  const nom = 'Cadrage de l’Atlas', scene = p.locator('.scene');
+  if (entreeMenu) await (await menu(p, nom)).click(); else await btn(scene, nom).click();
+  const dlg = p.getByRole('dialog', { name: nom });
+  const initial = await cadreCommun(p), personnage = await acteur(p).boundingBox();
+  const changer = async (name, n) => {
+    const reglage = dlg.getByRole('slider', { name });
+    await reglage.fill(String(n));
+    assert.equal(await reglage.getAttribute('aria-valuetext'), `${n} %`);
+    await attendreImage(p);
+  };
+  await changer('Largeur de l’espace HOLO', 60);
+  const elargi = await cadreCommun(p);
+  assert.ok(elargi[0] > initial[0] && elargi[2] < initial[2]);
+  assert.equal(elargi[3], initial[3]);
+  assert.deepEqual(await acteur(p).boundingBox(), personnage);
+  await changer('Hauteur de l’espace HOLO', 82);
+  const rehausse = await cadreCommun(p);
+  assert.equal(rehausse[2], elargi[2]);
+  assert.ok(rehausse[3] < elargi[3]);
+  assert.deepEqual(await acteur(p).boundingBox(), personnage);
+  await changer('Taille du personnage', 80);
+  assert.ok((await acteur(p).boundingBox()).height < personnage.height);
+  assert.deepEqual(await cadreCommun(p), rehausse);
+  if (reset) {
+    await btn(dlg, 'Réinitialiser le cadrage').click();
+    await attendreImage(p);
+    assert.deepEqual(await cadreCommun(p), initial);
+    assert.deepEqual(await acteur(p).boundingBox(), personnage);
+  }
+  await btn(dlg, 'Fermer').last().click();
 }
 async function importer(p, bouton, fichier) {
   const pop = p.waitForEvent('filechooser');
@@ -108,13 +143,15 @@ const attendreTemps = (p, seuil) => p.evaluate(async (seuil) => {
 
 // Passe tout le catalogue par le même canvas que la scène, après redémarrage hors ligne.
 async function verifierCatalogue(p) {
-  const { count, exemples } = await p.evaluate(async ({ capturer, lectures }) => {
+  const { count, animees, exemples } = await p.evaluate(async ({ capturer, lectures }) => {
     const { creerProjection } = await import('./src/modules/atlas/projection.js');
     const { compilerPlanches } = await import('./src/modules/atlas/calage.js');
     const { calageEmbarque, dessinEmbarque } = await import('./src/modules/atlas/embarque.js');
     const planches = await calageEmbarque();
     const planifier = compilerPlanches(planches), zone = document.createElement('div');
     const xml = new DOMParser(), exemples = {};
+    const serie = new Set(lectures.map(([, id]) => id).filter(Boolean));
+    let animees = 0;
     zone.style.cssText = 'position:fixed;left:-800px;top:0;width:230px;height:310px;';
     zone.setAttribute('aria-hidden', 'true');
     document.body.append(zone);
@@ -130,7 +167,7 @@ async function verifierCatalogue(p) {
     };
     try {
       projection.charger();
-      for (const fiche of planches) {
+      for (const [i, fiche] of planches.entries()) {
         const dessin = xml.parseFromString(await dessinEmbarque(fiche), 'image/svg+xml');
         if (dessin.documentElement.localName !== 'svg' || dessin.querySelector('parsererror')) {
           throw new Error(`SVG invalide : ${fiche.id}`);
@@ -142,6 +179,8 @@ async function verifierCatalogue(p) {
           if (e?.fiche.id === fiche.id) { timeline = { segs }; evenement = e; break; }
         }
         if (!timeline) throw new Error(`Planche non sélectionnée : ${fiche.id}`);
+        if (i >= 1200 && i % 40 !== 0 && !serie.has(fiche.id)) continue;
+        animees++;
         const phases = evenement.gestes;
         const g = phases?.find(x => x.fin > 560 && x.debut < 6640);
         const t = g ? (Math.max(g.debut, 560) + Math.min(g.fin, 6650)) / 2 : 100;
@@ -152,7 +191,7 @@ async function verifierCatalogue(p) {
         if (mobile === fixe || await image(timeline, fiche.id, t) !== mobile) {
           throw new Error(`Geste absent ou pose non reproductible : ${fiche.id}`);
         }
-        if (capturer && ['element-o', 'element-og', 'math-pythagore', 'math-triangle-pascal', 'animal-python-royal', 'animal-grand-dauphin', 'tech-python', 'tech-requete-http', 'tech-resolution-dns'].includes(fiche.id)) {
+        if (capturer && (serie.has(fiche.id) || ['element-o', 'element-og', 'math-pythagore', 'math-triangle-pascal', 'animal-python-royal', 'animal-grand-dauphin', 'tech-python', 'tech-requete-http', 'tech-resolution-dns'].includes(fiche.id))) {
           exemples[fiche.id] = mobile.split(',')[1];
         }
         projection.image(timeline, 7000);
@@ -171,14 +210,15 @@ async function verifierCatalogue(p) {
           if (projection.peindre) throw new Error(`Projection indue : ${texte}`);
         }
       }
-      return { count: planches.length, exemples };
+      return { count: planches.length, animees, exemples };
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), lectures: casPilote });
+  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
-  return count;
+  assert.ok(animees >= 1420);
+  return { count, animees };
 }
 
 async function verifierRepertoire(p, brouillon) {
@@ -189,9 +229,9 @@ async function verifierRepertoire(p, brouillon) {
   const sous = catalogue.getByLabel('Sous-domaine', { exact: true });
   const recherche = catalogue.getByRole('searchbox', { name: 'Rechercher une fiche' });
   await domaine.selectOption('Animalier');
-  await catalogue.getByText('Fiches : 1–12 / 100', { exact: true }).waitFor();
+  await catalogue.getByText('Fiches : 1–12 / 1000', { exact: true }).waitFor();
   await btn(p, 'Suivant').click();
-  await catalogue.getByText('Fiches : 13–24 / 100', { exact: true }).waitFor();
+  await catalogue.getByText('Fiches : 13–24 / 1000', { exact: true }).waitFor();
   await sous.selectOption('Reptiles');
   await recherche.fill('python regius');
   await catalogue.getByText('Fiches : 1–1 / 1', { exact: true }).waitFor();
@@ -208,6 +248,12 @@ async function verifierRepertoire(p, brouillon) {
   await programme.locator('summary').click();
   await programme.getByRole('img', { name: 'Programmation en Python' }).evaluate(img => img.decode());
   if (captures) await programme.screenshot({ path: join(captures, 'catalogue-python-tech.png') });
+  await domaine.selectOption('Géographie'); await sous.selectOption('Villes');
+  await recherche.fill('ouagadougou');
+  const ville = catalogue.locator('[data-fiche="geo-ville-1159151173"]');
+  await ville.locator('summary').click();
+  await ville.getByRole('img', { name: 'Ouagadougou', exact: true }).evaluate(img => img.decode());
+  await ville.getByText('À observer : ville d’Ouagadougou.', { exact: true }).waitFor();
   await recherche.fill('abc123def456');
   await catalogue.getByText('Aucune fiche trouvée.', { exact: true }).waitFor();
   assert.equal(await p.evaluate(async () => (await (await import('./src/modules/storage.js')).getDraft()).texte), brouillon);
@@ -272,6 +318,12 @@ try {
   assert.equal(await p.locator('.panel').isVisible(), true);
   assert.equal(await p.locator('textarea.texte').inputValue(), texte);
   await colonnes(p);
+  await p.evaluate(async () => {
+    const { calageEmbarque } = await import('./src/modules/atlas/embarque.js');
+    await calageEmbarque();
+    const piste = window.__recetteAtlas.piste;
+    if (piste.currentTime >= 4) piste.currentTime = 2;
+  });
   await projeter(p, 'reseau-local');
   const pendant = await observation(p);
   assert.ok(pendant.ms > avant.ms && pendant.memePersonnage && pendant.memeScene && pendant.memeCadre && pendant.memeZoneTexte);
@@ -295,6 +347,7 @@ try {
   await projeter(p, 'reseau-local');
   const image = async () => createHash('sha256').update(await p.locator(canvasZone).evaluate(c => c.toDataURL())).digest('hex');
   const cadrePortrait = await cadreCommun(p);
+  await reglerAtlas(p, { reset: true });
   const veille = await image();
   await poserA(p, 1800);
   const routeur = await image();
@@ -384,13 +437,15 @@ try {
   await p.keyboard.press('ArrowLeft');
   await projeter(p, 'reseau-local');
   await p.keyboard.press('Escape');
+  await attendreImage(p);
   assert.deepEqual(await cadreCommun(p), cadrePortrait);
   const png = p.waitForEvent('download');
   await (await menu(p, 'Capture PNG')).click();
   const capture = await png;
   if (captures) await capture.saveAs(join(captures, 'capture-atlas-1080.png'));
   const visible = await readFile(await capture.path());
-  const pixel = await p.evaluate(async (base64) => {
+  const scenePortrait = await p.locator('.stage').boundingBox();
+  const pixel = await p.evaluate(async ({ base64, scenePortrait }) => {
     const { renderFondAtlas } = await import('./src/modules/capture.js');
     const fond = await renderFondAtlas(), image = new Image();
     image.src = `data:image/png;base64,${base64}`;
@@ -398,7 +453,9 @@ try {
     const { width: w, height: h } = image, canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext('2d');
-    const mesurer = () => [...ctx.getImageData(w - 40, 160, 1, 1).data];
+    const { ajusterCapture } = await import('./src/modules/scene-framing.js');
+    const cadre = ajusterCapture(w, h, { w: scenePortrait.width, h: scenePortrait.height });
+    const mesurer = () => [...ctx.getImageData(w - 40, Math.ceil(cadre.y + 10), 1, 1).data];
     const couleurs = (x, y, l, h, test) => {
       const pixels = ctx.getImageData(x, y, l, h).data;
       let n = 0;
@@ -409,10 +466,10 @@ try {
     const nx = w * .34, y = h * .43, l = w - nx, hauteur = h * .12;
     const planche = couleurs(nx, y, l, hauteur, (r, g, b) => g > 155 && g > r + 24 && b > 165);
     const personnage = couleurs(0, h * .3, nx, h * .4, (r, g, b) => r > 95 && r > g + 25 && b > g + 45);
-    const obtenu = mesurer(), k = Math.max(w / fond.width, h / fond.height);
-    ctx.drawImage(fond, (w - fond.width * k) / 2, h - fond.height * k, fond.width * k, fond.height * k);
+    const obtenu = mesurer(), fw = cadre.w * cadre.k, fh = cadre.h * cadre.k, k = Math.max(fw / fond.width, fh / fond.height);
+    ctx.drawImage(fond, cadre.x + (fw - fond.width * k) / 2, cadre.y + fh - fond.height * k, fond.width * k, fond.height * k);
     return { w, h, obtenu, attendu: mesurer(), planche, personnage };
-  }, visible.toString('base64'));
+  }, { base64: visible.toString('base64'), scenePortrait });
   assert.deepEqual([pixel.w, pixel.h], [1080, 1920]);
   assert.deepEqual(pixel.obtenu, pixel.attendu);
   assert.ok(pixel.planche > 300 && pixel.personnage > 300, JSON.stringify(pixel));
@@ -421,6 +478,7 @@ try {
   await colonnes(p);
   assert.ok((await p.locator('.stage').boundingBox()).width > 1200);
   await projeter(p, 'reseau-local');
+  await reglerAtlas(p, { entreeMenu: true });
   const cadreBureau = await cadreCommun(p);
   // Une nouvelle planche suit deux sous-titres contigus, sans modifier le cadre.
   await poserA(p, 19650);
@@ -514,7 +572,7 @@ try {
     const index = await caches.match(`${atlas}paquets/${INDEX_ATLAS}`);
     if (!index) throw new Error('Manifeste Atlas absent du cache Lectura');
     const { lots, total } = await index.json();
-    if (total !== 1200) throw new Error('Inventaire hors ligne différent');
+    if (total !== 10000) throw new Error('Inventaire hors ligne différent');
     const fichiers = lots.flatMap(lot => ['calage','repertoire','dessins'].map(type => `paquets/${lot[type].fichier}`));
     for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'repertoire.js', 'embarque.js', 'calage.js',
       'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...fichiers].map(n => atlas+n)]) {
@@ -528,6 +586,12 @@ try {
   await p.locator('.stage.stage-atlas').waitFor();
   await p.locator('.char-pane > svg:not(.decor)').waitFor();
   assert.equal(await p.locator('textarea.texte').inputValue(), texte);
+  await btn(p, 'Cadrage de l’Atlas').click();
+  const options = p.getByRole('dialog', { name: 'Cadrage de l’Atlas' });
+  assert.equal(await options.getByRole('slider', { name: 'Largeur de l’espace HOLO' }).inputValue(), '60');
+  assert.equal(await options.getByRole('slider', { name: 'Hauteur de l’espace HOLO' }).inputValue(), '82');
+  assert.equal(await options.getByRole('slider', { name: 'Taille du personnage' }).inputValue(), '80');
+  await btn(options, 'Fermer').last().click();
   assert.ok(requetesBloquees > 0);
   await atlas(p, true);
   await atlas(p, false);
@@ -538,14 +602,14 @@ try {
   await texteAtlas(p);
   assert.deepEqual(await cadreCommun(p), cadreHorsLigne);
   assert.ok((await lireZone()).texte.includes(textes[0]));
-  const nombre = await verifierCatalogue(p);
+  const { count: nombre, animees } = await verifierCatalogue(p);
   const lireAtlas = async (chemin) => JSON.parse(await readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
   const catalogueSource = await chargerCatalogue(lireAtlas);
   assert.equal(nombre, catalogueSource.length);
-  assert.equal(nombre, 1200);
+  assert.equal(nombre, 10000);
   await verifierRepertoire(p, texte);
   assert.deepEqual(erreurs, []);
-  console.log(`Atlas : ${nombre} planches animées hors ligne, états du réseau, du verre et du prisme ; répertoire filtré et homonymes, cadre commun, WAV, mouvements réduits, pause, sauts, PNG${process.env.ATLAS_VIDEO === '1' ? ', vidéo' : ''} et hors ligne OK.`);
+  console.log(`Atlas : ${nombre} SVG analysés hors ligne, ${animees} animations contrôlées, états du réseau, du verre et du prisme ; répertoire filtré et homonymes, cadre commun, WAV, mouvements réduits, pause, sauts, PNG${process.env.ATLAS_VIDEO === '1' ? ', vidéo' : ''} et hors ligne OK.`);
 } finally {
   await browser.close();
   await new Promise((r) => { relais.close(r); relais.closeAllConnections(); });

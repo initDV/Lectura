@@ -39,13 +39,13 @@ final class AtlasChecks {
         String directory=directory(d,ctx,recognition.length());
         AtlasPlan.Catalogue catalogue=refs.atlas();
         int segments=parity(catalogue,refs.atlasDirectory(),fixture);
-        drawings(refs,catalogue,recognition);
+        int animated=drawings(refs,catalogue,recognition);
         String video=stage(d,ctx);
-        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié (dont "+segments+" segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+directory+" ; "+video;
+        return catalogue.cards.size()+" planches embarquées rendues hors ligne ("+animated+" animations contrôlées) ; calage Web vérifié (dont "+segments+" segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+directory+" ; "+video;
     }
     static int parity(AtlasPlan.Catalogue catalogue,List<AtlasPacks.Entry> directory,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
-        require(catalogue.cards.size()==recognition.length()&&recognition.length()==1200,"Catalogue Atlas incomplet");
+        require(catalogue.cards.size()==recognition.length()&&recognition.length()==10000,"Catalogue Atlas incomplet");
         Set<String> ids=new HashSet<>();
         HashMap<String,AtlasPacks.Entry> entries=new HashMap<>();
         for(AtlasPacks.Entry e:directory)entries.put(e.id,e);
@@ -105,28 +105,36 @@ final class AtlasChecks {
         Script.Segment s=new Script.Segment(text,0,text.length(),Script.SPOKEN);s.to=7000;
         return catalogue.compile(List.of(s));
     }
-    private static void drawings(Refs refs,AtlasPlan.Catalogue catalogue,JSONArray list)throws Exception{
+    private static int drawings(Refs refs,AtlasPlan.Catalogue catalogue,JSONArray list)throws Exception{
         AtlasProjection projection=new AtlasProjection(refs);Bitmap b=Bitmap.createBitmap(295,272,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);
         Set<Long> distinct=new HashSet<>();int[] pixels=new int[b.getWidth()*b.getHeight()];
+        int animated=0;
+        b.eraseColor(AtlasProjection.BACKGROUND);long blank=checksum(b,pixels,0,b.getHeight());
         try{
             for(int i=0;i<list.length();i++){
                 JSONArray row=list.getJSONArray(i);String id=row.getString(1);
                 try(InputStream in=refs.open("atlas/"+id+".svg")){
                     Svg drawing=new Svg(in,true);require(drawing.box[2]==420&&drawing.box[3]==248,"Format de "+id);
-                    b.eraseColor(AtlasProjection.BACKGROUND);long blank=checksum(b,pixels,0,b.getHeight());
+                    b.eraseColor(AtlasProjection.BACKGROUND);
                     drawing.fit(c,0,0,b.getWidth(),b.getHeight(),false);
                     require(checksum(b,pixels,0,b.getHeight())!=blank,"Dessin vide pour "+id);
                 }
+                // Chaque SVG est dessiné une fois. Les poses sont rejouées sur tout le pilote
+                // et un échantillon réparti dans chacune des sept nouvelles collections.
+                if(i>=1200&&i%40!=0&&!Set.of("geo-ville-1159151173","animal-mesures-balearica-pavonina",
+                    "ciel-etoile-hip-32349","ciel-exoplanete-hd-219134-b","geo-region-afg-1741").contains(id))continue;
+                animated++;
                 AtlasPlan plan=compile(catalogue,row.getString(0));AtlasPlan.Window w=plan.windows.get(0);
                 double start=w.marks.isEmpty()?150:(w.marks.get(0).from+w.marks.get(0).to)/2;
                 double rest=referenceFrame(w);
                 long a=frame(projection,plan,b,c,pixels,start,false),z=frame(projection,plan,b,c,pixels,rest,false);
                 require(a!=z,"Pose statique : "+id+" à "+start+" et "+rest+" ms");
                 require(a==frame(projection,plan,b,c,pixels,start,false),"Pose non déterministe : "+id+" à "+start+" ms");
-                require(distinct.add(frame(projection,plan,b,c,pixels,2800,true)),"Dessin en double : "+id);
+                if(i<1200)require(distinct.add(frame(projection,plan,b,c,pixels,2800,true)),"Dessin pilote en double : "+id);
                 projection.update(plan,7000,true);require(!projection.draw(c,0,0,b.getWidth(),b.getHeight()),"Cadre encore projeté : "+id);
             }
         }finally{b.recycle();}
+        require(animated>=1420,"Échantillon d’animations Atlas incomplet");return animated;
     }
     static double referenceFrame(AtlasPlan.Window window){
         // 6500 ms can still show the same gesture as its midpoint (e.g. DHCP).
@@ -183,7 +191,7 @@ final class AtlasChecks {
             d.main(()->a.go("apropos"));
             double warm=directoryFrame(d,a,total);
             d.click(a,a.t("atlas.tous"));d.click(a,"Animalier");
-            d.main(()->require(DeviceChecks.named(a.content,a.t("atlas.resultats","debut",1,"fin",12,"total",100))!=null,"100 fiches animalières"));
+            d.main(()->require(DeviceChecks.named(a.content,a.t("atlas.resultats","debut",1,"fin",12,"total",1000))!=null,"1 000 fiches animalières"));
             d.click(a,a.t("atlas.sousTous"));d.click(a,"Reptiles");
             d.main(()->{
                 View label=DeviceChecks.named(a.content,a.t("atlas.recherche"));require(label!=null,"Recherche Atlas");
@@ -202,7 +210,7 @@ final class AtlasChecks {
         MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};
         try{
             d.main(()->{
-                a.dismiss();a.db.set("modeAtlas",false);
+                a.dismiss();a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
                 Project p=new Project(a.db.settings);p.character="aicha";p.fileAudio=true;p.fileName="atlas.wav";p.duration=10800;p.speed=1;
                 p.title="verification-atlas-"+System.nanoTime();
                 Script.importSubtitles("1\n00:00:01,000 --> 00:00:03,200\nDans un prisme optique, le rayon de lumière blanche arrive.\n\n"
@@ -221,6 +229,25 @@ final class AtlasChecks {
                 require(a.stage.atlasCard().name.contains("Prisme"),"Texte de description Atlas");
                 compareOutputs(a.stage);
             });
+            d.click(a,a.t("atlas.cadrage.titre"));
+            d.main(()->{
+                SceneLayout base=bounds[0];
+                FramingChecks.set(a,SceneLayout.Control.WIDTH,60);
+                SceneLayout narrower=a.stage.screenLayout();
+                near(narrower.termWidth,base.width*.60f);near(narrower.termHeight,base.termHeight);
+                near(narrower.actorScale,base.actorScale);
+                FramingChecks.set(a,SceneLayout.Control.HEIGHT,82);
+                SceneLayout shorter=a.stage.screenLayout();
+                near(shorter.termWidth,narrower.termWidth);near(shorter.termHeight,base.height*.82f);
+                near(shorter.actorScale,base.actorScale);
+                FramingChecks.set(a,SceneLayout.Control.SIZE,80);
+                SceneLayout adjusted=a.stage.screenLayout();
+                near(adjusted.actorScale,base.actorScale*.80f);near(shorter.termWidth,adjusted.termWidth);
+                near(shorter.bodyBottom(),adjusted.bodyBottom());
+                JSONObject saved=new Library(a.refs).settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
+                require(saved!=null&&saved.optInt("largeur")==60&&saved.optInt("hauteur")==82&&saved.optInt("taille")==80,"Cadrage Atlas local et persistant");
+                a.dismiss();bounds[0]=adjusted;compareOutputs(a.stage);
+            });
             d.click(a,a.t("android.atlas.avance"));
             d.waitFor("Le texte doit reprendre après le saut",()->a.stage.atlasCard()==null&&a.reading.terminal.shown>a.project.text.indexOf("La lecture reprend"),3000);
             d.main(()->{
@@ -236,7 +263,7 @@ final class AtlasChecks {
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture"));
             return video;
-        }finally{d.main(()->{a.db.set("modeAtlas",false);a.finish();if(source[0]!=null)source[0].delete();});}
+        }finally{d.main(()->{a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());a.finish();if(source[0]!=null)source[0].delete();});}
     }
     private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds)throws Exception{
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");

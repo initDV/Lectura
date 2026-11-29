@@ -44,6 +44,6 @@ const steps = robotStepCases.map((entry) => {
 });
 fixtures.robot = { text: robotText, duration: robotDuration, segments: robotSegments, direction, poses: keys.map(ms => [ms, poseRobot(direction, ms)]), steps };
 const serialise = JSON.stringify(fixtures);
-if (Buffer.byteLength(serialise) > 2_000_000) throw new Error('Fixtures Android : plafond de 2 Mo de DeviceChecks dépassé.');
+if (Buffer.byteLength(serialise) > 4_000_000) throw new Error('Fixtures Android : plafond de 4 Mo de DeviceChecks dépassé.');
 await writeFile(process.argv[2], serialise);
 await writeFile(join(dirname(process.argv[2]), 'lips-reference.wav'), wav);

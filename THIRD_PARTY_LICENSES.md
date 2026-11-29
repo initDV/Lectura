@@ -16,7 +16,7 @@ Aucune bibliothèque JavaScript tierce n'est chargée au démarrage.
 
 ### Données géographiques et célestes de l’Atlas
 
-- **Natural Earth**, données géographiques 1:50m, domaine public :
+- **Natural Earth**, données géographiques 1:50m et 1:10m, domaine public :
   [instantané des couches vectorielles](https://github.com/nvkelso/natural-earth-vector/tree/ca96624a56bd078437bca8184e78163e5039ad19).
   Lectura projette et simplifie les contours ; les cartes n’ont pas valeur de référence légale.
 - **d3-celestial**, Olaf Frohn, BSD-3-Clause :
@@ -36,6 +36,13 @@ Redistribution and use in source and binary forms, with or without modification,
 3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### Mesures animalières et exoplanètes
+
+- **AnimalTraits** : M. E. Herberstein et al., *AnimalTraits – a curated animal trait database for body mass, metabolic rate and brain size*, Scientific Data 9, 265 (2022), [DOI 10.1038/s41597-022-01364-9](https://doi.org/10.1038/s41597-022-01364-9). La base est dédiée au domaine public sous [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Instantané `observations.csv`](https://github.com/animaltraits/animaltraits.github.io/blob/06c872793e83d448538a12f6f98dbad389a86703/docs/observations.csv). Les SVG Lectura montrent des synthèses des relevés et citent les observations dans les descriptions ; ce ne sont pas des portraits des espèces.
+- **NASA Exoplanet Archive**, [données publiées et réutilisables avec attribution](https://exoplanetarchive.ipac.caltech.edu/docs/faq.html), valeurs de la table historique des planètes confirmées, [instantané InterImm](https://github.com/InterImm/nasa-exoplanet-archive/blob/006156f5fe9af6f9c2978115afe38d2d2b150789/dataset/confirmed_exoplanets.csv). Lectura reprend des mesures et en trace de nouveaux graphiques ; ce n’est pas un inventaire de découvertes à jour. [Citation demandée](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) :
+
+  > This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program.
 
 ### Éléments chimiques de l’Atlas — CC BY-SA 3.0
 

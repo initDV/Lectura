@@ -1,6 +1,9 @@
 {
-  "total": 1200,
-  "collections": ["territoires.json", "cours-eau.json", "lacs.json", "constellations.json", "messier.json", "elements.json", "mathematiques.json", "animalier.json", "tech.json"],
+  "total": 10000,
+  "collections": [
+    "territoires.json", "cours-eau.json", "lacs.json", "constellations.json", "messier.json", "elements.json", "mathematiques.json", "animalier.json", "tech.json",
+    "villes-1.json", "villes-2.json", "villes-3.json", "regions.json", "etoiles.json", "exoplanetes.json", "mesures-animales.json"
+  ],
   "classements": {
     "territoires.json": ["Géographie", "Cartes", "Pays et territoires"],
     "cours-eau.json": ["Géographie", "Hydrographie", "Cours d’eau"],

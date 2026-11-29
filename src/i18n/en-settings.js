@@ -1,6 +1,14 @@
 // @ts-check
 // en-settings.js : English strings for settings, voice and About.
 export default {
+  'atlas.cadrage.titre': 'Atlas framing',
+  'atlas.cadrage.largeur': 'HOLO space width',
+  'atlas.cadrage.hauteur': 'HOLO space height',
+  'atlas.cadrage.taille': 'Character size',
+  'atlas.cadrage.horizontal': 'Horizontal position',
+  'atlas.cadrage.vertical': 'Vertical position',
+  'atlas.cadrage.reset': 'Reset framing',
+  'atlas.cadrage.exports': 'Atlas PNG and video use this framing.',
   'atlas.catalogue': 'Atlas catalogue',
   'atlas.domaine': 'Domain',
   'atlas.tous': 'All domains',

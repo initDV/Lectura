@@ -1,6 +1,7 @@
 // @ts-check
 // capture.js : redessine la scène (fond, personnage, terminal) sur un canvas → capture PNG et images de la vidéo.
 import { creerDecor } from './scene-decor.js';
+import { cadreAtlas, ajusterCapture } from './scene-framing.js';
 
 /** Convertit le décor SVG (créé par creerDecor) en Image bitmap, pour le dessiner sur un canvas.
  *  @param {{mur?:string, sol?:string, horizon?:string, neon?:string}|null} couleurs
@@ -64,8 +65,9 @@ function drawLecture(ctx, box, s, sc, tMs) {
   const { terminal: term, projet, modeAtlas: atlas } = sc;
   if (!term && !(atlas && sc.peindreAtlas)) return;
   const pad = 14 * s, r = 20 * s, barH = atlas ? 0 : 38 * s;
-  const x = box.x + (atlas ? 0 : pad * .4), y = box.y + (atlas ? 34 * s : pad);
-  const w = box.w - (atlas ? 26 * s : pad * 1.4), h = box.h - 2 * (y - box.y);
+  const x = box.x + (atlas ? 0 : pad * .4), y = box.y + (atlas ? 0 : pad);
+  const w = box.w - (atlas ? 0 : pad * 1.4), h = box.h - 2 * (y - box.y);
+  if (w <= 1 || h <= 1) return;
   ctx.save(); ctx.beginPath();
   if (atlas) {
     ctx.rect(x, y, w, h); ctx.clip();
@@ -79,7 +81,7 @@ function drawLecture(ctx, box, s, sc, tMs) {
   }
   const th = themeOf(projet.terminal.theme), family = fontOf(projet.terminal.police);
   const speciales = { __prompt: th.prompt, __cmd: th.cmd, __com: th.com }, fg = atlas ? '#dceaf4' : th.fg;
-  const fpx = Math.round(Math.min(projet.terminal.taille * s * 1.15, w * (atlas ? .07 : .052)));
+  const fpx = atlas ? Math.min(projet.terminal.taille, w * .075) : Math.round(Math.min(projet.terminal.taille * s * 1.15, w * .052));
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   if (!atlas) {
     ctx.roundRect(x, y, w, h, r); ctx.fillStyle = th.bg; ctx.fill(); ctx.clip();
@@ -91,7 +93,7 @@ function drawLecture(ctx, box, s, sc, tMs) {
   }
   // Corps : on dessine les dernières rangées qui tiennent, tronquées à Terminal.shown
   ctx.textAlign = 'left'; ctx.font = `${fpx}px ${family}`;
-  const cw = ctx.measureText('M').width || fpx * 0.6, lh = fpx * 1.55, ipad = (atlas ? 20 : 16) * s;
+  const cw = ctx.measureText('M').width || fpx * 0.6, lh = fpx * 1.55, ipad = atlas ? Math.max(10, Math.min(22, w * .03)) : 16 * s;
   const cols = Math.max(8, Math.floor((w - 2 * ipad) / cw)), maxRows = Math.max(1, Math.floor((h - barH - 2 * ipad) / lh));
   const shown = Math.max(0, sc.texteVisible ?? term.shown), li = sc.texteMasque ? -1 : term.lineAt(shown), rows = [];
   for (let i = li; i >= 0 && rows.length < maxRows; i--) {
@@ -122,33 +124,47 @@ function drawLecture(ctx, box, s, sc, tMs) {
   }
 }
 
-function cadrerPerso(svg, box, s, atlas) {
+function cadrerPerso(svg, box, s) {
   const vb = svg?.viewBox?.baseVal;
   if (!vb?.width) return null;
-  const k = Math.min(box.w * (atlas ? .96 : .92) / vb.width, (box.h * .94) / vb.height);
-  const centre = atlas || svg.getAttribute('preserveAspectRatio') === 'xMidYMid meet';
+  const k = Math.min(box.w * .92 / vb.width, (box.h * .94) / vb.height);
+  const centre = svg.getAttribute('preserveAspectRatio') === 'xMidYMid meet';
   const x = box.x + (box.w - vb.width * k) / 2 + (centre ? 0 : 6 * s);
   const y = centre ? (box.h - vb.height * k) / 2 : box.h - vb.height * k - 10 * s;
   return { vb, k, x, y };
 }
 
-/** L’Atlas garde le décor et alterne planche et texte dans la colonne de droite. */
+function drawAtlas(ctx, W, H, sc, tMs) {
+  const { w, h, k, x, y } = ajusterCapture(W, H, sc.dimensionsAtlas);
+  ctx.fillStyle = '#0d151f'; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k); ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+  const fond = sc.fondAtlasImage;
+  if (fond?.width && fond.height) {
+    const echelle = Math.max(w / fond.width, h / fond.height), fw = fond.width * echelle, fh = fond.height * echelle;
+    ctx.drawImage(fond, (w - fw) / 2, h - fh, fw, fh);
+  }
+  const vb = sc.svg?.viewBox?.baseVal;
+  const { holo, acteur } = cadreAtlas(w, h, sc.optionsCadrage, vb);
+  drawLecture(ctx, holo, 1, sc, tMs);
+  if (sc.persoImage && acteur) drawSvgImage(ctx, sc.persoImage, vb, acteur.x, acteur.y, acteur.w, acteur.h);
+  ctx.restore();
+}
+
+/** Texte et projection partagent le même cadre en aperçu, PNG et vidéo. */
 export function drawScene(ctx, W, H, sc, tMs = performance.now()) {
   ensureRoundRect();
+  if (sc.modeAtlas) return drawAtlas(ctx, W, H, sc, tMs);
   const s = Math.min(W, H) / 720;
-  const atlas = sc.modeAtlas;
-  ctx.fillStyle = atlas ? '#0d151f' : sc.projet.reglages.fond; ctx.fillRect(0, 0, W, H);
-  const cb = { x: 0, y: 0, w: W * (atlas ? .34 : .38), h: H };
-  const cadre = cadrerPerso(sc.svg, cb, s, atlas), decor = atlas ? sc.fondAtlasImage : sc.decorImage;
-  if (!atlas && sc.peindreDecor && cadre) {
+  ctx.fillStyle = sc.projet.reglages.fond; ctx.fillRect(0, 0, W, H);
+  const cb = { x: 0, y: 0, w: W * .38, h: H };
+  const cadre = cadrerPerso(sc.svg, cb, s), decor = sc.decorImage;
+  if (sc.peindreDecor && cadre) {
     const { vb, k, x, y } = cadre;
     sc.peindreDecor(ctx, cb, { x: x - vb.x * k, y: y - vb.y * k, k }, sc.avance);
   } else if (decor?.width && decor.height) {
-    // Même cadrage que le SVG CSS : xMidYMax slice, derrière le personnage, sans marge transparente.
-    const fondW = atlas ? W : cb.w;
-    const k = Math.max(fondW / decor.width, H / decor.height), w = decor.width * k, h = decor.height * k;
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, fondW, H); ctx.clip();
-    try { ctx.drawImage(decor, (fondW - w) / 2, H - h, w, h); }
+    const k = Math.max(cb.w / decor.width, H / decor.height), w = decor.width * k, h = decor.height * k;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, cb.w, H); ctx.clip();
+    try { ctx.drawImage(decor, (cb.w - w) / 2, H - h, w, h); }
     catch { /* SVG défaillant, on garde le fond uni */ }
     finally { ctx.restore(); }
   }

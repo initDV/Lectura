@@ -439,6 +439,7 @@ public final class MainActivity extends Activity {
         });
         ui.menuGroup(r,t("menu.scene"),2);
         choice(r,t("scene.atlas"),"sparkle",stage.atlasMode,()->{dismiss();setAtlas(!stage.atlasMode);});
+        if(stage.atlasMode)choice(r,t("atlas.cadrage.titre"),"settings",false,()->{dismiss();framing();});
         choice(r,t("scene.apercuSansSon"),"eye",false,()->{dismiss();launch(true);});
         choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
         choice(r,t(exports.active()?"scene.arreterEnregistrement":"scene.enregistrer"),exports.active()?"stop":"record",false,()->{dismiss();record();});

@@ -93,7 +93,7 @@ final class Stage extends FrameLayout {
     }
     void updateFraming(){
         screen=new SceneLayout(getWidth()/ui.density,getHeight()/ui.density,closePortrait,
-            a.db.settings.optJSONObject(SceneLayout.PREFERENCE),artwork.box,aicha!=null,atlasMode);
+            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode);
         face.invalidate();
     }
     SceneLayout screenLayout(){return screen;}
@@ -112,7 +112,8 @@ final class Stage extends FrameLayout {
         face.setContentDescription(a.t(yes?"scene.texte.label":"scene.terminal"));
     }
     private void updateChrome(){
-        menu.setVisibility(presenting?GONE:VISIBLE);settings.setVisibility(presenting||atlasMode?GONE:VISIBLE);
+        menu.setVisibility(presenting?GONE:VISIBLE);settings.setVisibility(presenting?GONE:VISIBLE);
+        settings.setContentDescription(a.t(atlasMode?"atlas.cadrage.titre":"android.cadrage.titre"));
         eye.setVisibility(atlasMode?GONE:VISIBLE);
     }
     void present(boolean yes){presenting=yes;removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}

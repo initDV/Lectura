@@ -30,6 +30,8 @@ import { nettoyer } from '../modules/text-clean.js';
 import { creerDecor } from '../modules/scene-decor.js';
 import { ouvrirMesVideos } from './mes-videos.js';
 import { nomVoix, ouvrirListeVoix, choisirAudio } from './voix-liste.js';
+import { cadreAtlas } from '../modules/scene-framing.js';
+import { ouvrirCadrage } from './scene-framing.js';
 import { ouvrirMenu } from './menu.js';
 import { projetInitial } from './projets.js';
 import * as actionsProjet from './projet-actions.js';
@@ -55,7 +57,7 @@ export async function render(root) {
   const overlay = h('div', { class: 'overlay', hidden: true });
   const badgeRec = h('div', { class: 'rec-badge', hidden: true, text: 'REC' });
   const menuBtn = h('button', { type: 'button', class: 'menu-btn', 'aria-label': t('scene.menu'), title: t('scene.menu'), 'aria-haspopup': 'dialog', onClick: menu }, icon('menu'));
-  const fabBtn = h('button', { type: 'button', class: 'fab-settings', 'aria-label': t('reglages.themeApp') || 'Réglages', title: t('reglages.themeApp') || 'Réglages', onClick: () => go('reglages') }, icon('settings'));
+  const fabBtn = h('button', { type: 'button', class: 'fab-settings', onClick: () => modeAtlas ? ajusterCadrage() : go('reglages') }, icon('settings'));
   const termPane = h('div', { class: 'term-pane' }, fenetre);
   const stage = h('div', { class: modeAtlas ? 'stage stage-atlas' : 'stage' }, menuBtn, fabBtn, charPane, termPane, overlay, badgeRec);
   const toucher = () => { store.modifie = true; };
@@ -74,11 +76,37 @@ export async function render(root) {
   root.append(scene);
   scene.style.setProperty('--stage-bg', projet.reglages.fond);
   applyTheme(fenetre, projet.terminal);
+  let optionsCadrage = store.settings.cadrageAtlas, dimensionsAtlas, modaleCadrage;
+  function cadrerAtlas() {
+    if (!modeAtlas || !dimensionsAtlas?.w || !dimensionsAtlas?.h) return;
+    const { w, h } = dimensionsAtlas;
+    const { holo, acteur } = cadreAtlas(w, h, optionsCadrage, perso?.svg.viewBox.baseVal);
+    for (const [region, cadre] of Object.entries({ holo, acteur })) {
+      if (cadre) for (const axe of ['x', 'y', 'w', 'h']) stage.style.setProperty(`--atlas-${region}-${axe}`, `${cadre[axe]}px`);
+    }
+    termBody.scrollTop = termBody.scrollHeight;
+  }
+  const observateurCadre = new window.ResizeObserver(([{ contentRect }]) => {
+    dimensionsAtlas = { w: contentRect.width, h: contentRect.height };
+    cadrerAtlas();
+  });
+  observateurCadre.observe(stage);
+  const titreFab = () => {
+    const nom = t(modeAtlas ? 'atlas.cadrage.titre' : 'nav.reglages');
+    fabBtn.setAttribute('aria-label', nom); fabBtn.title = nom;
+    if (modeAtlas) fabBtn.setAttribute('aria-haspopup', 'dialog'); else fabBtn.removeAttribute('aria-haspopup');
+  };
+  titreFab();
+  function ajusterCadrage() {
+    if (modaleCadrage?.feuille.isConnected) return;
+    modaleCadrage = ouvrirCadrage(optionsCadrage, (valeurs) => { optionsCadrage = valeurs; cadrerAtlas(); },
+      (cadrageAtlas) => majReglages({ cadrageAtlas }).catch(err => report('reglages', err)));
+  }
 
   const temps = () => (prep ? prep.source.timeMs() : 0);
   const pret = () => !!prep && ['PRET', 'LECTURE', 'PAUSE', 'FIN'].includes(store.etat);
   const pourCanvas = () => ({ projet, svg: perso.svg, terminal, titreTerminal: store.settings.titreTerminal, texteMasque: masque && !modeAtlas,
-    modeAtlas, peindreAtlas: modeAtlas ? projection?.peindre : null, peindreDecor: aicha?.decor.peindre, avance: aicha?.decor.avance });
+    modeAtlas, dimensionsAtlas, optionsCadrage, peindreAtlas: modeAtlas ? projection?.peindre : null, peindreDecor: aicha?.decor.peindre, avance: aicha?.decor.avance });
   const exportScene = creerExport({ projet, badge: badgeRec, pret: () => pret() && !!terminal, pourCanvas, source: () => prep.source, pause, chercher, jouer, format: () => store.settings.formatVideo });
   const majUi = () => controls.update({ etat: varianteCommandes(store.etat, arrete), muet });
   let _brut = '', _propre = '';
@@ -133,7 +161,7 @@ export async function render(root) {
       }
       perso = p;
       clear(charPane).append(aicha?.decor.element || creerDecor(store.settings.decor), p.svg);
-      cadrerDecor();
+      cadrerDecor(); cadrerAtlas();
     })().catch((err) => { chargementPerso = null; throw err; });
     return chargementPerso;
   }
@@ -365,6 +393,7 @@ export async function render(root) {
     // La disposition change sans toucher au personnage vivant ni à la source en cours.
     modeAtlas = !modeAtlas;
     stage.classList.toggle('stage-atlas', modeAtlas);
+    titreFab(); cadrerAtlas();
     termBody.setAttribute('aria-label', nomZoneTexte());
     termBody.scrollTop = termBody.scrollHeight;
     if (modeAtlas) chargerAtlas();
@@ -376,7 +405,7 @@ export async function render(root) {
       onTitre: (v) => { projet.titre = v; toucher(); },
       onFormat: (f) => majReglages({ formatVideo: f }).catch((err) => report('reglages', err)),
       actions: {
-        atlas: basculerAtlas,
+        atlas: basculerAtlas, cadrage: ajusterCadrage,
         enregistrer: () => actionsProjet.enregistrer(projet), exporter: () => actionsProjet.exporterLectura(projet),
         importerTexte: async () => { if (await actionsProjet.importerTexte(projet)) { controls.setTexte(projet.texte); toucher(); annulerPreparation(); prechauffer(); } },
         importerSrt: async () => { if (await actionsProjet.importerSousTitres(projet)) { controls.setTexte(projet.texte); toucher(); annulerPreparation(); prechauffer(); } },
@@ -423,6 +452,7 @@ export async function render(root) {
     sceneEmpilee.removeEventListener('change', cadrerDecor);
     cancelAnimationFrame(raf); clearTimeout(clic); off();
     window.removeEventListener('keydown', clavier);
+    observateurCadre.disconnect(); modaleCadrage?.fermer();
     exportScene.abandonner(); projection?.dispose(); aicha?.decor.dispose();
     try { prep?.source.dispose(); } catch (err) { logError('scene', err); }
     getEngine('webspeech').then((m) => m.stop());

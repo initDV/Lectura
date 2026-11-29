@@ -6,5 +6,7 @@
   "collections/constellations.json": "c81e0a2a4c6bcc16d3b8bf0b92035c948d7a433e41304ef219e7c9e36bb073f8",
   "collections/messier.json": "1240b39cbc391d142a4e8f120363bf81fc4b1aded754152de5974438408f0394",
   "collections/elements.json": "79f85901864b3196c4b36d17da7b4fa266f61183186505fe2782e80be32b8f27",
-  "collections/mathematiques.json": "4c4b35072adad8d7d79c4f64ac075dd16ad4b3b3843c51e7b9f06bc90af9a8ad"
+  "collections/mathematiques.json": "4c4b35072adad8d7d79c4f64ac075dd16ad4b3b3843c51e7b9f06bc90af9a8ad",
+  "collections/animalier.json": "dba5e9e41d9e813aa51d7c8bec2658b9c1486592a1033e07d5fdb3a907c21a49",
+  "collections/tech.json": "c18a4174fb3dd7c781086511cc1f5e0b3be22771f17c4fcebee26d16d2df5dfb"
 }

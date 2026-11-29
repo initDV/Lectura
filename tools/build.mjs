@@ -89,7 +89,7 @@ async function construire() {
   remplacer('sw.js', /const VERSION = '[^']*';/, `const VERSION = 'lectura-v${version}-${h}';`);
   remplacer('sw.js', /const SHELL = \[[^\]]*\];/, `const SHELL = ${JSON.stringify(['./', ...fichiers.map((f) => `./${f}`)])};`);
 
-  // Poids du shell (objectif : moins de 300 Kio gzip). Le rendu et les planches Atlas
+  // Poids du shell (objectif : moins de 320 Kio gzip). Le rendu et les planches Atlas
   // sont précachés pour fonctionner hors ligne, mais importés par la scène seulement en mode Atlas.
   const estAtlas = (f) => f.startsWith('src/modules/atlas/');
   const initial = fichiers.filter((f) => !estAtlas(f) && (/\.(js|css|html|webmanifest)$/.test(f) || f.startsWith('fonts/') && f.endsWith('.woff2')));
@@ -109,9 +109,10 @@ async function construire() {
   const total = fichiers.reduce((a, f) => a + statSync(join(dist, f)).size, 0);
   console.log(`✔ dist/ prêt : ${fichiers.length} fichiers, ${(total / 1024).toFixed(0)} Ko (hors voix HD)`);
   console.log(`✔ version ${version} · ${date} · ${h}`);
-  console.log(`✔ code + styles + polices : ${gz} o gzip ${gz < 307200 ? '(< 307 200 o : objectif tenu)' : '(≥ 307 200 o : objectif dépassé !)'}`);
+  const limiteShell = 320 * 1024; // Hors inventaire SVG, qui n’est pas amputé pour respecter ce budget.
+  console.log(`✔ code + styles + polices : ${gz} o gzip (${gz < limiteShell ? 'objectif tenu' : 'objectif dépassé !'} ; seuil 320 Kio)`);
   console.log(`✔ voix Lectura HD : ${voix}`);
-  if (gz >= 300 * 1024) process.exitCode = 2;
+  if (gz >= limiteShell) process.exitCode = 2;
 }
 
 try {

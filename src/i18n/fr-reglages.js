@@ -1,6 +1,14 @@
 // @ts-check
 // fr-reglages.js : textes français des réglages, de la voix et de l'écran À propos.
 export default {
+  'atlas.cadrage.titre': 'Cadrage de l’Atlas',
+  'atlas.cadrage.largeur': 'Largeur de l’espace HOLO',
+  'atlas.cadrage.hauteur': 'Hauteur de l’espace HOLO',
+  'atlas.cadrage.taille': 'Taille du personnage',
+  'atlas.cadrage.horizontal': 'Position horizontale',
+  'atlas.cadrage.vertical': 'Position verticale',
+  'atlas.cadrage.reset': 'Réinitialiser le cadrage',
+  'atlas.cadrage.exports': 'Le PNG et la vidéo Atlas reprennent ce cadrage.',
   'atlas.catalogue': 'Catalogue Atlas',
   'atlas.domaine': 'Domaine',
   'atlas.tous': 'Tous les domaines',

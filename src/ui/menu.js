@@ -41,6 +41,7 @@ export function ouvrirMenu(a) {
         bouton('download', t('menu.exporterVtt'), 'exporterVtt')),
       h('h3', { text: t('menu.scene') }),
       h('ul', { class: 'choix' },
+        a.atlas ? bouton('settings', t('atlas.cadrage.titre'), 'cadrage') : null,
         bouton('eye', t('scene.apercuSansSon'), 'apercu'),
         bouton('camera', t('scene.capture'), 'capture'),
         bouton(a.enregistrement ? 'stop' : 'record', t(a.enregistrement ? 'scene.arreterEnregistrement' : 'scene.enregistrer'), 'video'),

@@ -272,7 +272,7 @@ final class AichaMotion {
         Foot(double x,double z,double lift,double pitch,double roll,boolean grounded){this.x=x;this.z=z;this.lift=lift;this.pitch=pitch;this.roll=roll;this.grounded=grounded;}
     }
     private static final Foot CONTACT=new Foot(0,0,0,0,0,true);
-    private static Foot anchor(Foot f,double offset){return offset==0?f:new Foot(f.x+2.2*offset,f.z+5.2*offset,f.lift,f.pitch,f.roll,f.grounded);}
+    private static Foot anchor(Foot f,double offset){return offset==0?f:new Foot(f.x+2.2*offset,f.z,f.lift,f.pitch,f.roll,f.grounded);}
     private static final class Support {
         Foot left=CONTACT,right=CONTACT;double avance,mix,weight,hip,settle,turn;
     }

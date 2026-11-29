@@ -1,6 +1,7 @@
 // Control the Java planner against the PWA for each shipped subject and representative edge cases.
 import { readFile } from 'node:fs/promises';
 import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
+import { casGrandAtlas } from '../../tests/fixtures/atlas-grand.mjs';
 import { casPilote } from '../../tests/fixtures/atlas-pilote.mjs';
 import { casWebMobile } from '../../tests/fixtures/atlas-web-mobile.mjs';
 import { lireCorpusAtlas, segmentsLecture } from '../../tests/fixtures/atlas-lectures.mjs';
@@ -47,7 +48,7 @@ export async function atlasFixture() {
       'Voici un triangle rectangle.', 'Calculons un pourcentage.', 'Voici le théorème de Pythagore.',
       'Voici un triangle de Pascal.', 'Voici la planète Mercure.', 'Or, on lit la suite.', 'Voici l’élément mercure.',
       'Voici le numéro atomique 118.', 'Voici l’élément numéro 119.'].map(text => [segment(text)]),
-    ...[...casPilote, ...casWebMobile].map(([texte]) => [segment(texte)]),
+    ...[...casPilote, ...casWebMobile, ...casGrandAtlas].map(([texte]) => [segment(texte)]),
     [segment('Le python royal mue.', 0, 3000), segment('J’écris un script en Python.', 3000, 6000), segment('Python.', 6000, 9000)],
   ].map(segments => cas(segments));
   // Parity on untouched prose uses Web timings, not the Web result as a relevance label.

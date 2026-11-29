@@ -337,8 +337,9 @@ export function poseAicha(plan, ms, { gain = 1, reduit = false, expression = '',
   const torse = bound((a.torse + 13 * repos - 27 * hanche) * (1 - mix) * (1 - lunettes) * (1 - .64 * bound(redresse)), -33, 33);
   const bassin = pas.hip + 1.95 * fatigue;
   // Décaler les deux ancrages dans le monde, y compris pendant un pas. Aucun recentrage en fin de geste.
+  // Au repos les deux semelles sont sur la même ligne de profondeur. Le pas conserve son z.
   const ecart = Math.min(k, 1.1);
-  const ancre = (pied, cote) => ecart ? { ...pied, x: pied.x + 2.2 * cote * ecart, z: pied.z + 5.2 * cote * ecart } : pied;
+  const ancre = (pied, cote) => ecart ? { ...pied, x: pied.x + 2.2 * cote * ecart } : pied;
   const paupieres = t => reduit ? 0 : Math.max(.58 * talon, .62 * relache, blink(t));
   return {
     avance: pas.avance,

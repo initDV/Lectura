@@ -45,5 +45,5 @@ export async function chargerCatalogue(lire) {
 }
 
 // Le répertoire peut suggérer une phrase de lecture sans modifier le projet.
-export const amorce = fiche => /^(?:animal|tech)-/u.test(fiche.id)
+export const amorce = fiche => /^(?:animal|tech|geo-ville|geo-region|ciel-etoile|ciel-exoplanete)-/u.test(fiche.id)
   ? `À observer : ${fiche.expressions[0]}.` : '';

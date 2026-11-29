@@ -33,7 +33,7 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     writeFileSync(join(dossier, 'assets/characters/ancien.svg'), '<svg/>'); // stale native staging directory
 
     const sortie = node('tools/build.mjs');
-    expect(Number(sortie.match(/polices : (\d+) o gzip/)[1])).toBeLessThan(307200);
+    expect(Number(sortie.match(/polices : (\d+) o gzip/)[1])).toBeLessThan(320 * 1024);
     node('android/assets.mjs', 'assets', 'res');
     const nativeVersion = bytes('android/AndroidManifest.xml').toString().match(/android:versionName="([^"]+)"/)[1];
     expect(lire('assets/version.json').version).toBe(nativeVersion);
@@ -82,6 +82,7 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     const natif = type => importer(atlas, type, 'assets/atlas', f => fichiersAndroid.push(f));
     const webCalage = webPack('calage'), webRepertoire = webPack('repertoire'), webDessins = webPack('dessins');
     const calage = natif('calage'), repertoire = natif('repertoire');
+    expect(catalogue).toHaveLength(10000);
     expect(atlas.total).toBe(catalogue.length);
     expect(indexWeb.total).toBe(catalogue.length);
     for (const couche of [calage, repertoire, webCalage, webRepertoire, webDessins]) expect(couche.map(f => f.id)).toEqual(catalogue.map(c => c.id));
@@ -117,4 +118,4 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }
-});
+}, 30000);

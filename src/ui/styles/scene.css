@@ -9,11 +9,12 @@ body.route-scene main#app:has(> .scene > .stage-atlas) { max-width: 1320px; }
 .char-pane > svg:not(.decor) { position: relative; z-index: 1; }
 .char-pane svg { width: 100%; height: 100%; max-height: 100%; display: block; overflow: visible; }
 .term-pane { min-width: 0; min-height: 0; display: flex; }
-.stage.stage-atlas { height: max(320px, min(76dvh, calc(100dvh - 274px))); grid-template: minmax(0, 1fr) / 34fr 66fr; gap: 0; background: #0d151f url('../../../data/fond-atlas.svg') center bottom / cover; }
-.stage-atlas .term-bar { display: none; }
-.stage-atlas .char-pane { align-items: center; padding: 0; background: none; }
-.stage-atlas .char-pane > svg:not(.decor) { width: 96%; height: auto; max-height: 94%; }
-.stage-atlas .char-pane > .decor { display: none; }
+.stage.stage-atlas { height: max(320px, min(76dvh, calc(100dvh - 274px))); display: block; overflow: hidden; background: #0d151f url('../../../data/fond-atlas.svg') center bottom / cover; }
+.stage-atlas .term-bar, .stage-atlas .char-pane > .decor { display: none; }
+.stage-atlas > .char-pane { position: absolute; inset: 0; padding: 0; background: none; z-index: 2; pointer-events: none; }
+.stage-atlas .char-pane > svg:not(.decor) { position: absolute; left: var(--atlas-acteur-x); top: var(--atlas-acteur-y); width: var(--atlas-acteur-w); height: var(--atlas-acteur-h); max-height: none; }
+.stage-atlas > .term-pane { position: absolute; left: var(--atlas-holo-x, 34%); top: var(--atlas-holo-y, 7.5%); width: var(--atlas-holo-w, 62%); height: var(--atlas-holo-h, 80%); }
+.scene .stage-atlas .fab-settings { left: 12px; right: auto; top: auto; bottom: 12px; animation: none; }
 .menu-btn { position: absolute; top: 0; left: 0; z-index: 4; width: var(--tap); height: var(--tap); display: grid; place-items: center; background: none; border: none; border-radius: 50%; color: var(--muted-text); cursor: pointer; }
 .menu-btn:hover { color: var(--text-strong); }
 
@@ -62,7 +63,7 @@ body.route-scene main#app:has(> .scene > .stage-atlas) { max-width: 1320px; }
 @supports (font-size: 1cqi) { .term-body { font-size: min(var(--term-size), 5.2cqi); } }
 .stage:not(.stage-atlas) .term-body.masque > * { visibility: hidden; }
 .stage-atlas .term-window {
-  margin: clamp(20px, 4%, 36px) clamp(12px, 4%, 34px) 58px 0;
+  margin: 0;
   background: none;
   border: 0;
   border-inline-start: 1px solid #77bdd759;
@@ -129,16 +130,20 @@ body.route-scene main#app:has(> .scene > .stage-atlas) { max-width: 1320px; }
   }
   .scene.presenting .stage { min-height: 0; }
   .stage.stage-atlas { height: auto; min-height: 0; aspect-ratio: 10 / 11; }
-  .stage-atlas .term-window { margin-block: 66px 22px; }
   .char-pane { background: var(--stage-bg); border-radius: var(--radius-lg); }
   .fab-settings { top: 12px; bottom: auto; }
 }
-.scene.presenting .stage-atlas .term-window { margin-block: 24px; }
 .rec-badge { position: absolute; top: 10px; left: 50px; z-index: 4; display: flex; align-items: center; gap: 6px; font: 700 .8rem var(--font-ui); color: #ff8a8a; background: rgba(13, 13, 18, .8); padding: 4px 10px; border-radius: 999px; }
 .rec-badge::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--danger); }
 .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(13, 13, 18, .88); z-index: 5; padding: 12px; border-radius: var(--radius-lg); }
 .overlay .card { max-width: 440px; width: 100%; max-height: 100%; overflow: auto; text-align: center; }
 .overlay .card p { overflow-wrap: anywhere; }
+
+.modal-backdrop.cadrage-fond { align-items: end; background: #06060a28; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.feuille.cadrage-feuille { max-height: 48dvh; }
+.cadrage-lignes label { display: grid; grid-template-columns: 1.2fr 1fr 5ch; align-items: center; gap: 8px; min-height: var(--tap); }
+.cadrage-lignes input { width: 100%; min-width: 0; }
+.cadrage-lignes .valeur { min-width: 0; font-size: .82rem; }
 
 /* Menu discret et listes de choix (fenêtres modales) */
 .feuille { width: 100%; max-width: 460px; max-height: calc(100dvh - 32px); overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; text-align: left; }
