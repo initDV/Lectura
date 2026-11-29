@@ -1,0 +1,98 @@
+import { readFile } from 'node:fs/promises';
+import { beforeAll, expect, it } from 'vitest';
+import { cles, compilerPlanches } from '../src/modules/atlas/calage.js';
+import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
+import { compilerScenario } from '../src/modules/atlas/gestes.js';
+
+const lire = path => readFile(new URL(`../src/modules/atlas/${path}`, import.meta.url), 'utf8');
+const segment = texte => ({ texte, debutMs: 0, finMs: 7000 });
+let catalogue, planifier;
+beforeAll(async () => {
+  catalogue = await chargerCatalogue(lire);
+  planifier = compilerPlanches(catalogue);
+});
+
+it('livre exactement les 1 000 fiches, dont les 118 éléments officiels et les 40 nouveaux sujets mathématiques', async () => {
+  const compte = { territoires: 200, 'cours-eau': 180, lacs: 164, constellations: 88, messier: 110, elements: 118, mathematiques: 40 };
+  expect(JSON.parse(await lire('collections/index.json')).collections).toEqual(Object.keys(compte).map(n => `${n}.json`));
+  expect(JSON.parse(await lire('planches.json'))).toHaveLength(100);
+  for (const [nom, total] of Object.entries(compte)) expect(JSON.parse(await lire(`collections/${nom}.json`))).toHaveLength(total);
+  expect(catalogue).toHaveLength(1000);
+  const elements = JSON.parse(await lire('collections/elements.json'));
+  elements.forEach((fiche, i) => {
+    expect(fiche.expressions).toContain(`numéro atomique ${i + 1}`);
+    expect(fiche.svg).toContain('CC BY-SA 3.0');
+  });
+  expect(elements[21].nom).toBe('Titane');
+  expect(elements.at(-1).id).toBe('element-og');
+  expect(elements.at(-1).svg).toContain('RÉPARTITION MODÉLISÉE');
+  const maths = JSON.parse(await lire('collections/mathematiques.json'));
+  expect(maths.some(({ id }) => id === 'math-fractions' || id === 'math-pourcentages')).toBe(false);
+  for (const fiche of [...elements, ...maths]) {
+    expect(fiche.svg.match(/<\/?svg\b/gu), fiche.id).toEqual(['<svg', '</svg']);
+    expect(fiche.svg.endsWith('</g></svg>') && fiche.svg.includes('id="diagramme"'), fiche.id).toBe(true);
+    for (const { zone, trajet } of fiche.scenario) {
+      const [x, y, w, h] = zone;
+      expect(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 420 && y + h <= 248, fiche.id).toBe(true);
+      if (trajet) {
+        expect(trajet.length % 2, fiche.id).toBe(0);
+        expect(trajet.every((n, i) => n >= 0 && n <= (i % 2 ? 248 : 420)), fiche.id).toBe(true);
+      }
+    }
+  }
+});
+
+it('fait reconnaître chaque sujet et conserve des alias directs et des dessins distincts', () => {
+  const ids = new Set(), alias = new Map(), dessins = new Set();
+  for (const { id, expressions, svg } of catalogue) {
+    expect(id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+    expect(ids.has(id), id).toBe(false);
+    ids.add(id);
+    // Un changement de titre seul ne doit pas rendre deux dessins différents.
+    const sansTexte = svg.replace(/<(text|title|desc)\b[^>]*>[\s\S]*?<\/\1>/gu, '').replace(/aria-label="[^"]*"/gu, '');
+    expect(dessins.has(sansTexte), id).toBe(false);
+    expect(svg.startsWith('<svg') && svg.includes('viewBox="0 0 420 248"'), id).toBe(true);
+    expect(/<(?:image|script|foreignObject)\b|(?:href|src)\s*=\s*["']https?:|url\(https?:/iu.test(svg), id).toBe(false);
+    dessins.add(sansTexte);
+    for (const e of expressions) {
+      const cle = cles(e).join(' ');
+      expect(cle, id).not.toBe('');
+      expect(alias.get(cle) ?? id, `${id} : ${e}`).toBe(id);
+      alias.set(cle, id);
+    }
+    expect(expressions.some(e => planifier([segment(`Voici ${e}.`)])[0]?.fiche.id === id), id).toBe(true);
+  }
+});
+
+it('distingue les sujets voisins et les mentions ambiguës dans le catalogue complet', () => {
+  const exemples = new Map([
+    ['Voici la carte du Burkina Faso.', 'geo-territoire-bfa'],
+    ['Voici la carte du Malawi.', 'geo-territoire-mwi'], ['Voici le lac Malawi.', 'geo-lac-malawi'],
+    ['Voici la carte du Tchad.', 'geo-territoire-tcd'], ['Voici le lac Tchad.', 'geo-lac-chad'],
+    ['Voici la carte du Nicaragua.', 'geo-territoire-nic'], ['Voici le lac Nicaragua.', 'geo-lac-nicaragua'],
+    ['Voici la constellation Serpens Caput.', 'ciel-constellation-ser'], ['Voici la constellation Serpens Cauda.', 'ciel-constellation-ser'],
+    ['Voici le catalogue Messier 31.', 'ciel-messier-031'], ['Voici un triangle rectangle.', 'triangle'],
+    ['Calculons un pourcentage.', 'math-pourcentage'], ['On partage la fraction de l’unité.', 'fraction'],
+    ['Voici le théorème de Pythagore.', 'math-pythagore'], ['On construit le triangle de Pascal.', 'math-triangle-pascal'],
+    ['Voici l’arithmétique modulaire.', 'math-arithmetique-modulaire'], ['Voici l’élément mercure.', 'element-hg'],
+    ['Voici l’atome d’oxygène.', 'element-o'], ['Voici l’élément chimique or.', 'element-au'],
+    ['Voici le numéro atomique 118.', 'element-og'], ['The gold atom has 79 protons.', 'element-au'],
+  ]);
+  for (const [texte, id] of exemples) expect(planifier([segment(texte)]).map(p => p.fiche.id), texte).toEqual([id]);
+  for (const texte of ['Voici Mercure.', 'Voici la planète Mercure.', 'Or, nous continuons.', 'Voici l’élément numéro 119.', 'Voici M31.', 'Le Nicaragua.', 'Le pays du Tchad.', 'Il y a de l’or.',
+    'On ne montre pas la carte du Burkina Faso.', 'On cite « la carte du Burkina Faso ».', 'La carte du Burkina Faso ?',
+    'La carte du Burkina Faso et le lac Malawi.']) expect(planifier([segment(texte)]), texte).toEqual([]);
+});
+
+it('compile les gestes historiques et inline sans transformer un signe mathématique en mot vide', () => {
+  const id = 'physique-prisme-optique', historique = compilerScenario(id, cles);
+  expect(historique.length).toBeGreaterThan(0);
+  expect(compilerScenario({ id }, cles)).toEqual(historique);
+  const fiche = { id, expressions: ['prisme optique'], rappels: [],
+    scenario: [{ mots: '×|rayon|∫', suite: '↗|rayon incident', zone: [20, 40, 100, 100], trajet: null }] };
+  expect(compilerScenario(fiche, cles)[0].mots).toEqual([['rayon'], ['rayon', 'incident']]);
+  const [p] = compilerPlanches([fiche])([segment('Dans le prisme optique, le rayon incident arrive.')]);
+  expect(p.gestes[0].survol).toBe(false);
+  expect(p.gestes[0].debut).toBeGreaterThan(0);
+  expect(compilerScenario({ id, scenario: [] }, cles)).toEqual([]);
+});

@@ -21,7 +21,7 @@ export async function render(root) {
 
   add(root,
     h('h1', { text: t('nav.apropos') }),
-    h('section', { class: 'card' }, h('h2', { text: `Lectura ${VERSION}` }),
+    h('section', { class: 'card' }, h('h2', { text: `Lectura Web ${VERSION}` }),
       h('p', { text: t('apropos.description') }), h('p', { class: 'muted small', text: `${t('reglages.version')} : ${VERSION} (${BUILD})` }),
       h('button', { type: 'button', class: 'btn', text: t('apropos.revoirTuto'), onClick: async () => { await majReglages({ tutorielVu: false }); (await import('./tutoriel.js')).ouvrirTutoriel(); } })),
     h('section', { class: 'card' }, h('h2', { text: t('apropos.confidentialite') }), h('p', { text: t('apropos.confidentialite.texte') })),
@@ -30,7 +30,8 @@ export async function render(root) {
     h('section', { class: 'card' }, h('h2', { text: t('apropos.raccourcis') }),
       h('dl', { class: 'kv' }, ...RACCOURCIS.flatMap(([k, cle]) => [h('dt', null, h('kbd', { text: k.includes('.') ? t(k) : k })), h('dd', { text: t(cle) })]))),
     h('section', { class: 'card' }, h('h2', { text: t('apropos.licences') }), h('p', { text: t('apropos.licences.texte') }),
-      h('ul', { class: 'features' }, ...['apropos.lic.code', 'apropos.lic.polices', 'apropos.lic.voix', 'apropos.lic.ort'].map((c) => h('li', { text: t(c) })))),
+      h('ul', { class: 'features' }, ...['apropos.lic.code', 'apropos.lic.polices', 'apropos.lic.voix', 'apropos.lic.ort'].map((c) => h('li', { text: t(c) }))),
+      h('a', { href: 'THIRD_PARTY_LICENSES.md', download: '', text: t('apropos.licences') + ' · Atlas' })),
     h('section', { class: 'card' }, h('h2', { text: t('apropos.journal') }), h('p', { class: 'muted small', text: t('apropos.journal.aide') }), journal,
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn', onClick: async () => notify(t((await copyText(buildReport())) ? 'commun.copie' : 'commun.copieEchec'), 'info') }, icon('copy'), t('apropos.journal.copier')),
