@@ -1,0 +1,132 @@
+// Installation, refus atomique d’un lot et réouverture du même projet après mise à jour.
+// PLAYWRIGHT_MODULE=playwright node tests/atlas-migration.browser.mjs <ancien/dist> <nouveau/dist> <total>
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, resolve, sep } from 'node:path';
+import { encodeWav } from '../src/modules/audio.js';
+
+assert.equal(process.argv.length, 5, 'Indiquer les dossiers des deux builds et le total attendu.');
+const [avant, apres] = process.argv.slice(2, 4).map(p => resolve(p));
+const totalAttendu = Number(process.argv[4]);
+assert.ok(Number.isSafeInteger(totalAttendu) && totalAttendu >= 1000);
+const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json',
+  '.css': 'text/css', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const prefixe = '/Lectura/';
+let racine = avant, coupe = false, refuserLot = false, refus = 0;
+const serveur = createServer(async (req, res) => {
+  const { pathname } = new URL(req.url, 'http://test');
+  if (coupe) { res.destroy(); return; }
+  if (!pathname.startsWith(prefixe)) { res.writeHead(404).end(); return; }
+  const relatif = pathname.slice(prefixe.length) || 'index.html';
+  if (refuserLot && /\/paquets\/dessins-.*\.json$/u.test(relatif)) { refus++; res.writeHead(503).end(); return; }
+  const fichier = resolve(racine, relatif);
+  if (!fichier.startsWith(racine + sep)) { res.writeHead(404).end(); return; }
+  try {
+    const data = await readFile(fichier);
+    res.writeHead(200, { 'Content-Type': types[extname(fichier)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(data);
+  } catch { res.writeHead(404).end(); }
+});
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
+const texte = 'Voici un atome d’oxygène. La répartition des électrons montre deux couches.';
+const titre = 'Projet Atlas témoin';
+try {
+  await new Promise(r => serveur.listen(0, '0.0.0.0', r));
+  const url = `http://127.0.0.1:${serveur.address().port}${prefixe}`;
+  const c = await browser.newContext({ viewport: { width: 390, height: 780 }, locale: 'fr-FR' });
+  const p = await c.newPage(); p.setDefaultTimeout(15000);
+  const btn = name => p.getByRole('button', { name, exact: true });
+  await p.goto(url);
+  await btn('Passer').click();
+  await p.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+  });
+  await p.locator('textarea.texte').fill(texte);
+  const wav = encodeWav(Float32Array.from({ length: 16000 * 14 }, (_, i) => .12 * Math.sin(i * Math.PI * 2 * 200 / 16000)), 16000);
+  const importation = p.waitForEvent('filechooser');
+  await btn('Importer un fichier audio').click();
+  await (await importation).setFiles({ name: 'temoin.wav', mimeType: wav.type, buffer: Buffer.from(await wav.arrayBuffer()) });
+  const projetId = await p.evaluate(async ({ texte, titre }) => {
+    const { getDraft, getAudio, saveAudio, saveProject, loadSettings, saveSettings } = await import('./src/modules/storage.js');
+    const limite = performance.now() + 9000;
+    let draft, wav;
+    while (!(draft = await getDraft()) || draft.texte !== texte || !(wav = await getAudio(draft.id))) {
+      if (performance.now() > limite) throw Error('Brouillon/WAV avant migration introuvable');
+      await new Promise(r => setTimeout(r, 50));
+    }
+    const id = crypto.randomUUID();
+    await saveProject({ ...draft, id, titre, terminal: { ...draft.terminal, taille: 21 } });
+    await saveAudio(id, wav);
+    await saveSettings({ ...await loadSettings(), titreTerminal: 'témoin de migration' });
+    await (await caches.open('lectura-models')).put('./voice-marker', new Response('voix locale témoin'));
+    return id;
+  }, { texte, titre });
+  const etat = () => p.evaluate(async id => {
+    const { BUILD } = await import('./src/version.js');
+    const { getDraft, getProject, getAudio, loadSettings } = await import('./src/modules/storage.js');
+    const [brouillon, projet, reglages, voix] = await Promise.all([getDraft(), getProject(id), loadSettings(), caches.match('./voice-marker')]);
+    const sha = async blob => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())), o => o.toString(16).padStart(2, '0')).join('');
+    return { build: BUILD.split(' · ').at(-1), caches: await caches.keys(), donnees: { brouillon, projet,
+      reglage: reglages.titreTerminal, voix: await voix.text(), wavProjet: await sha(await getAudio(id)), wavBrouillon: await sha(await getAudio(brouillon.id)) } };
+  }, projetId);
+  const depart = await etat();
+  // Une réponse 503 sur les dessins doit empêcher l’activation du cache partiel.
+  refuserLot = true; racine = apres;
+  await p.evaluate(async () => {
+    const r = await navigator.serviceWorker.getRegistration(), actif = r.active;
+    const echec = new Promise((ok, ko) => {
+      const timer = setTimeout(() => ko(Error('Échec d’installation non confirmé')), 10000);
+      r.addEventListener('updatefound', () => {
+        const w = r.installing;
+        const verifier = () => {
+          if (w.state !== 'redundant' && w.state !== 'installed') return;
+          clearTimeout(timer);
+          if (w.state === 'redundant' && r.active === actif && !r.waiting) ok();
+          else ko(Error('Le cache incomplet est devenu disponible'));
+        };
+        w.addEventListener('statechange', verifier); verifier();
+      }, { once: true });
+    });
+    await Promise.all([r.update(), echec]);
+  });
+  assert.ok(refus > 0);
+  coupe = true; await c.setOffline(true); await p.reload();
+  const sansLot = await etat();
+  assert.equal(sansLot.build, depart.build); assert.deepEqual(sansLot.donnees, depart.donnees);
+  assert.equal(await p.locator('textarea.texte').inputValue(), texte);
+  coupe = false; refuserLot = false; await c.setOffline(false);
+  await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
+  await p.locator('#update-banner').waitFor();
+  await Promise.all([p.waitForEvent('load'), btn('Recharger').click()]);
+  const fin = await etat();
+  assert.notEqual(fin.build, depart.build); assert.deepEqual(fin.donnees, depart.donnees);
+  assert.equal(fin.caches.filter(n => n.startsWith('lectura-v')).length, 1);
+  assert.ok(!fin.caches.some(n => n.startsWith('lectura-v') && depart.caches.includes(n)));
+  const total = await p.evaluate(async () => {
+    const racine = './src/modules/atlas/paquets/';
+    const { INDEX_ATLAS } = await import('./src/modules/atlas/embarque.js');
+    const manifest = await (await caches.match(racine + INDEX_ATLAS)).json();
+    for (const l of manifest.lots) for (const k of ['calage', 'repertoire', 'dessins']) {
+      if (!(await caches.match(racine + l[k].fichier))) throw Error(`Lot hors ligne absent : ${l[k].fichier}`);
+    }
+    return manifest.total;
+  });
+  assert.equal(total, totalAttendu);
+  coupe = true; await c.setOffline(true); await p.reload();
+  assert.equal(await p.locator('textarea.texte').inputValue(), texte);
+  await p.evaluate(() => { location.hash = '#/projets'; });
+  await p.getByRole('button', { name: new RegExp(`^${titre} `) }).click();
+  await p.getByText(/• temoin\.wav · /).waitFor();
+  await btn('Menu').click(); await btn('Atlas').click(); await btn('Lancer').click();
+  await p.locator('.stage canvas[data-planche="element-o"]').waitFor();
+  await p.evaluate(() => { location.hash = '#/apropos'; });
+  await p.getByText('Catalogue Atlas', { exact: true }).click();
+  await p.getByLabel('Domaine', { exact: true }).selectOption('Animalier');
+  await p.getByText('Fiches : 1–12 / 1000', { exact: true }).waitFor();
+  console.log(`${depart.build} → ${fin.build} : installation incomplète refusée, version précédente utilisable hors ligne, puis installation complète.`);
+  console.log(`Projet, brouillon, leurs WAV à l’octet, réglage et cache voix conservés. Projet rouvert avec WAV, planche et répertoire animalier hors ligne (${total} fiches).`);
+} finally {
+  await browser.close(); serveur.closeAllConnections(); await new Promise(r => serveur.close(r));
+}

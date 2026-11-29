@@ -6,6 +6,7 @@ import { createServer, request } from 'node:http';
 import { join } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
 import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
+import { casLinux, exclusionsLinux } from './fixtures/atlas-linux.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
@@ -179,7 +180,7 @@ async function verifierCatalogue(p) {
           if (e?.fiche.id === fiche.id) { timeline = { segs }; evenement = e; break; }
         }
         if (!timeline) throw new Error(`Planche non sélectionnée : ${fiche.id}`);
-        if (i >= 1200 && i % 40 !== 0 && !serie.has(fiche.id)) continue;
+        if (i >= 1200 && i % 40 !== 0 && !serie.has(fiche.id) && !fiche.id.startsWith('atelier-')) continue;
         animees++;
         const phases = evenement.gestes;
         const g = phases?.find(x => x.fin > 560 && x.debut < 6640);
@@ -214,10 +215,11 @@ async function verifierCatalogue(p) {
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas] });
+  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
+      ...exclusionsLinux.map(texte => [texte, null])] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
-  assert.ok(animees >= 1420);
+  assert.ok(animees >= 1537);
   return { count, animees };
 }
 
@@ -248,6 +250,12 @@ async function verifierRepertoire(p, brouillon) {
   await programme.locator('summary').click();
   await programme.getByRole('img', { name: 'Programmation en Python' }).evaluate(img => img.decode());
   if (captures) await programme.screenshot({ path: join(captures, 'catalogue-python-tech.png') });
+  await sous.selectOption('Linux, Termux et réseau');
+  await recherche.fill('filtre grep');
+  const grep = catalogue.locator('[data-fiche="atelier-linux-grep"]');
+  await grep.locator('summary').click();
+  await grep.getByRole('img', { name: 'Filtrer des lignes avec grep' }).evaluate(img => img.decode());
+  await grep.getByText('À observer : commande grep.', { exact: true }).waitFor();
   await domaine.selectOption('Géographie'); await sous.selectOption('Villes');
   await recherche.fill('ouagadougou');
   const ville = catalogue.locator('[data-fiche="geo-ville-1159151173"]');
@@ -298,14 +306,15 @@ try {
   const textes = ['Dans un réseau local, le routeur relie les appareils.', 'Les appareils échangent des données.',
     'Un instant de calme avant de poursuivre la lecture.', condensation, 'Le silence revient, la lumière baisse et tout devient plus calme.',
     'Dans un prisme optique, le rayon de lumière blanche arrive sur le verre.',
-    'À la sortie, les couleurs se séparent : du rouge au violet.', 'La lecture continue.'];
-  const srt = [[0, 3], [3, 5], [5, 6], [6, 11], [11, 18], [18, 21], [21, 24], [24, 26]].map(([a, b], i) =>
+    'À la sortie, les couleurs se séparent : du rouge au violet.', 'La lecture continue.',
+    'La commande grep garde deux lignes de thé et les deux lignes restent dans leur ordre.'];
+  const srt = [[0, 3], [3, 5], [5, 6], [6, 11], [11, 18], [18, 21], [21, 24], [24, 26], [26, 30]].map(([a, b], i) =>
     `${i + 1}\n00:00:${String(a).padStart(2, '0')},000 --> 00:00:${String(b).padStart(2, '0')},000\n${textes[i]}\n`).join('\n');
   await importer(p, await menu(p, 'Importer .srt / .vtt'), { name: 'temoin.srt', mimeType: 'text/plain', buffer: Buffer.from(srt) });
   await p.getByText(`${textes.length} sous-titres importés : leurs dates seront respectées.`, { exact: true }).waitFor();
   const texte = await p.locator('textarea.texte').inputValue();
   assert.ok(textes.every(phrase => texte.includes(phrase)));
-  const wav = encodeWav(Float32Array.from({ length: 16000 * 26 }, (_, i) => .15 * Math.sin(i * 2 * Math.PI * 192 / 16000)), 16000);
+  const wav = encodeWav(Float32Array.from({ length: 16000 * 30 }, (_, i) => .15 * Math.sin(i * 2 * Math.PI * 192 / 16000)), 16000);
   await importer(p, btn(p, 'Importer un fichier audio'), { name: 'temoin.wav', mimeType: wav.type, buffer: Buffer.from(await wav.arrayBuffer()) });
   await p.getByText(/• temoin\.wav · /).waitFor();
   await btn(p, 'Lancer').click();
@@ -474,6 +483,18 @@ try {
   assert.deepEqual(pixel.obtenu, pixel.attendu);
   assert.ok(pixel.planche > 300 && pixel.personnage > 300, JSON.stringify(pixel));
 
+  // Capture d’une planche Atelier, sans substituer une image au moteur de scène.
+  await poserA(p, 27700);
+  await projeter(p, 'atelier-linux-grep');
+  const pngGrep = p.waitForEvent('download');
+  await (await menu(p, 'Capture PNG')).click();
+  const captureGrep = await pngGrep;
+  const bytesGrep = await readFile(await captureGrep.path());
+  assert.deepEqual([bytesGrep.readUInt32BE(16), bytesGrep.readUInt32BE(20)], [1080, 1920]);
+  assert.notDeepEqual(bytesGrep, visible);
+  if (captures) await captureGrep.saveAs(join(captures, 'capture-grep-1080.png'));
+  await poserA(p, 4140);
+
   await p.setViewportSize({ width: 1440, height: 900 });
   await colonnes(p);
   assert.ok((await p.locator('.stage').boundingBox()).width > 1200);
@@ -547,6 +568,9 @@ try {
     assert.deepEqual(await cadreCommun(p), cadreBureau);
     await attendreTemps(p, 24300);
     await texteAtlas(p);
+    await attendreTemps(p, 27600);
+    await projeter(p, 'atelier-linux-grep');
+    assert.deepEqual(await cadreCommun(p), cadreBureau);
     await (await menu(p, 'Arrêter l’enregistrement')).click();
     const dl = p.getByRole('dialog', { name: 'Télécharger' });
     await dl.locator('#dl-garder').uncheck();
@@ -572,7 +596,7 @@ try {
     const index = await caches.match(`${atlas}paquets/${INDEX_ATLAS}`);
     if (!index) throw new Error('Manifeste Atlas absent du cache Lectura');
     const { lots, total } = await index.json();
-    if (total !== 10000) throw new Error('Inventaire hors ligne différent');
+    if (total !== 10117) throw new Error('Inventaire hors ligne différent');
     const fichiers = lots.flatMap(lot => ['calage','repertoire','dessins'].map(type => `paquets/${lot[type].fichier}`));
     for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'repertoire.js', 'embarque.js', 'calage.js',
       'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...fichiers].map(n => atlas+n)]) {
@@ -606,7 +630,7 @@ try {
   const lireAtlas = async (chemin) => JSON.parse(await readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
   const catalogueSource = await chargerCatalogue(lireAtlas);
   assert.equal(nombre, catalogueSource.length);
-  assert.equal(nombre, 10000);
+  assert.equal(nombre, 10117);
   await verifierRepertoire(p, texte);
   assert.deepEqual(erreurs, []);
   console.log(`Atlas : ${nombre} SVG analysés hors ligne, ${animees} animations contrôlées, états du réseau, du verre et du prisme ; répertoire filtré et homonymes, cadre commun, WAV, mouvements réduits, pause, sauts, PNG${process.env.ATLAS_VIDEO === '1' ? ', vidéo' : ''} et hors ligne OK.`);

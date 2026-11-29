@@ -23,25 +23,32 @@ export const REGLES_ATLAS = Object.freeze({ doute, renvoi, exclus, citations: ci
 export const expressionsCalage = fiche => fiche.id === 'web-mobile'
   ? fiche.expressions.filter(e => cles(e).join(' ') !== 'page web') : fiche.expressions;
 
-export function compilerPlanches(planches) {
+// Le journal facultatif observe les motifs réellement examinés (1 : exact, 2 : variante).
+// Il ne modifie ni leur priorité, ni la continuité, ni les protections du Lecteur.
+export function compilerPlanches(planches, journal) {
+  const tracer = typeof journal === 'function' ? journal : null;
   const motifs = new Map(), rappels = new Map(), scenarios = new Map();
   for (const fiche of planches) {
     rappels.set(fiche, fiche.rappels.map(s => ` ${cles(s).join(' ')} `));
     const scenario = compilerScenario(fiche, cles);
     if (scenario.length) scenarios.set(fiche, scenario);
-    const ajouter = (expression, contexte = null) => {
+    const ajouter = (expression, principal, contexte = null) => {
       const suite = cles(expression), premier = suite[0];
       if (!motifs.has(premier)) motifs.set(premier, []);
-      motifs.get(premier).push({ fiche, suite, contexte });
+      motifs.get(premier).push({ fiche, suite, contexte, ...(tracer && { expression, niveau: principal ? 1 : 2 }) });
     };
-    for (const expression of expressionsCalage(fiche)) ajouter(expression);
-    for (const c of fiche.contextuelles ?? []) ajouter(c.expression, { avant: (c.avant ?? []).map(cles), apres: (c.apres ?? []).map(cles) });
+    for (const expression of expressionsCalage(fiche)) ajouter(expression, expression === fiche.expressions[0]);
+    for (const c of fiche.contextuelles ?? []) ajouter(c.expression, false,
+      { avant: (c.avant ?? []).map(cles), apres: (c.apres ?? []).map(cles) });
   }
 
-  function choisir(segment, antecedent) {
+  function choisir(segment, antecedent, trace) {
     const { texte } = segment;
     const tokens = mots(texte), liste = tokens.map(([mot]) => normaliser(mot)), ligne = liste.join(' ');
-    if (doute.test(ligne) || exclus.test(texte)) return null;
+    if (doute.test(ligne) || exclus.test(texte)) {
+      if (trace) trace.raison = 'mention incertaine, négation, question ou titre';
+      return null;
+    }
     const citations = [...texte.matchAll(citationsAtlas)];
     const finMot = (i) => tokens[i].index + tokens[i][0].length;
     const correspond = (suite, i) => {
@@ -56,7 +63,7 @@ export function compilerPlanches(planches) {
     };
     const candidats = [];
     for (const [i, mot] of liste.entries()) {
-      for (const { fiche, suite, contexte } of motifs.get(mot) ?? []) {
+      for (const { fiche, suite, contexte, expression, niveau } of motifs.get(mot) ?? []) {
         if (!correspond(suite, i)) continue;
         const fin = i + suite.length;
         if (contexte) {
@@ -65,7 +72,9 @@ export function compilerPlanches(planches) {
           if (a < 0 || b < 0 || /;/u.test(texte.slice(tokens[a].index, finMot(b))) ||
             rupture.test(liste.slice(a, b).join(' '))) continue;
         }
-        candidats.push({ fiche, i, fin });
+        const motif = trace && { id: fiche.id, expression, niveau, contextuel: Boolean(contexte), debutMot: i, finMot: fin, retenu: false };
+        candidats.push({ fiche, i, fin, ...(trace && { motif }) });
+        if (trace) trace.correspondances.push(motif);
       }
     }
     // Une expression plus précise prime sur une expression qu'elle contient, mais pas sur un autre sujet.
@@ -73,9 +82,13 @@ export function compilerPlanches(planches) {
     let debut = -1, fin = -1;
     for (const c of candidats.sort((a, b) => a.i - b.i || b.fin - a.fin)) {
       if (c.fin < fin || (c.fin === fin && c.i > debut)) continue;
+      if (trace) c.motif.retenu = true;
       distinctes.add(c.fiche); debut = c.i; fin = c.fin;
     }
-    if (distinctes.size > 1) return null;
+    if (distinctes.size > 1) {
+      if (trace) trace.raison = 'notions concurrentes';
+      return null;
+    }
     const fiche = distinctes.values().next().value;
     const rappel = !fiche && antecedent && !citations.length && renvoi.test(ligne) &&
       rappels.get(antecedent).some(s => ` ${ligne} `.includes(s));
@@ -101,9 +114,22 @@ export function compilerPlanches(planches) {
     const dessins = [];
     let precedent = null;
     for (const s of segments) {
-      if (!(s.finMs > s.debutMs) || typeLigne(s.texte.trimStart()) !== 'parle') { precedent = null; continue; }
+      const type = typeLigne(s.texte.trimStart());
+      const trace = tracer && { segment: s, type, correspondances: [], id: null, niveau: null };
+      if (!(s.finMs > s.debutMs) || type !== 'parle') {
+        if (trace) { trace.raison = type === 'parle' ? 'segment sans durée' : type; tracer(trace); }
+        precedent = null;
+        continue;
+      }
       const continu = precedent?.fin === s.debutMs;
-      const choix = choisir(s, continu ? precedent.fiche : null);
+      const choix = choisir(s, continu ? precedent.fiche : null, trace);
+      if (trace) {
+        trace.id = choix?.fiche.id ?? null;
+        const retenues = trace.correspondances.filter(c => c.retenu && c.id === trace.id);
+        if (retenues.length) trace.niveau = Math.min(...retenues.map(c => c.niveau));
+        trace.raison ??= choix ? (retenues.length ? 'expression reconnue' : 'continuité du sujet') : 'aucun déclencheur certain';
+        tracer(trace);
+      }
       if (!choix) { precedent = null; continue; }
       const { fiche, reseau, marques } = choix;
       if (continu && precedent.fiche === fiche) precedent.fin = s.finMs;

@@ -45,7 +45,7 @@ final class AtlasChecks {
     }
     static int parity(AtlasPlan.Catalogue catalogue,List<AtlasPacks.Entry> directory,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
-        require(catalogue.cards.size()==recognition.length()&&recognition.length()==10000,"Catalogue Atlas incomplet");
+        require(catalogue.cards.size()==recognition.length()&&recognition.length()==10117,"Catalogue Atlas incomplet");
         Set<String> ids=new HashSet<>();
         HashMap<String,AtlasPacks.Entry> entries=new HashMap<>();
         for(AtlasPacks.Entry e:directory)entries.put(e.id,e);
@@ -61,7 +61,9 @@ final class AtlasChecks {
             require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
         }
         compareCases(catalogue,fixture.getJSONArray("cases"));
-        return compareCases(catalogue,fixture.getJSONArray("lectures"));
+        int lectures=compareCases(catalogue,fixture.getJSONArray("lectures"));
+        compareCases(catalogue,fixture.getJSONArray("atelier"));
+        return lectures+fixture.getJSONArray("atelier").getJSONObject(0).getJSONArray("segments").length;
     }
     private static int compareCases(AtlasPlan.Catalogue catalogue,JSONArray cases)throws Exception{
         int checked=0;
@@ -120,8 +122,8 @@ final class AtlasChecks {
                     require(checksum(b,pixels,0,b.getHeight())!=blank,"Dessin vide pour "+id);
                 }
                 // Chaque SVG est dessiné une fois. Les poses sont rejouées sur tout le pilote
-                // et un échantillon réparti dans chacune des sept nouvelles collections.
-                if(i>=1200&&i%40!=0&&!Set.of("geo-ville-1159151173","animal-mesures-balearica-pavonina",
+                // et le lot Atelier, plus un échantillon réparti du Grand Atlas.
+                if(i>=1200&&i%40!=0&&!id.startsWith("atelier-")&&!Set.of("geo-ville-1159151173","animal-mesures-balearica-pavonina",
                     "ciel-etoile-hip-32349","ciel-exoplanete-hd-219134-b","geo-region-afg-1741").contains(id))continue;
                 animated++;
                 AtlasPlan plan=compile(catalogue,row.getString(0));AtlasPlan.Window w=plan.windows.get(0);
@@ -134,7 +136,7 @@ final class AtlasChecks {
                 projection.update(plan,7000,true);require(!projection.draw(c,0,0,b.getWidth(),b.getHeight()),"Cadre encore projeté : "+id);
             }
         }finally{b.recycle();}
-        require(animated>=1420,"Échantillon d’animations Atlas incomplet");return animated;
+        require(animated>=1537,"Échantillon d’animations Atlas incomplet");return animated;
     }
     static double referenceFrame(AtlasPlan.Window window){
         // 6500 ms can still show the same gesture as its midpoint (e.g. DHCP).
@@ -215,7 +217,8 @@ final class AtlasChecks {
                 p.title="verification-atlas-"+System.nanoTime();
                 Script.importSubtitles("1\n00:00:01,000 --> 00:00:03,200\nDans un prisme optique, le rayon de lumière blanche arrive.\n\n"
                     +"2\n00:00:03,200 --> 00:00:05,600\nLes couleurs se séparent du rouge au violet.\n\n"
-                    +"3\n00:00:06,200 --> 00:00:10,700\nLa lecture reprend et le texte continue dans le même cadre.\n",p);
+                    +"3\n00:00:06,200 --> 00:00:08,500\nLa lecture reprend et le texte continue dans le même cadre.\n\n"
+                    +"4\n00:00:08,600 --> 00:00:10,700\nLa commande grep garde les deux lignes de thé.\n",p);
                 source[0]=a.db.audio(p);wave(source[0]);a.open(p);original[0]=a.stage;
             });
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
@@ -228,6 +231,10 @@ final class AtlasChecks {
                 require(bounds[0].termWidth/bounds[0].width>.65&&a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("physique-prisme-optique"),"Prisme dans le cadre de droite");
                 require(a.stage.atlasCard().name.contains("Prisme"),"Texte de description Atlas");
                 compareOutputs(a.stage);
+                r.seek(9500);a.stage.updatePose(100);
+                require(a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("atelier-linux-grep"),"Grep dans le cadre de droite");
+                compareOutputs(a.stage);
+                r.seek(2300);a.stage.updatePose(100);
             });
             d.click(a,a.t("atlas.cadrage.titre"));
             d.main(()->{
@@ -286,7 +293,7 @@ final class AtlasChecks {
                 require(movie.format.equals("mp4"),"Export Atlas attendu en MP4");
                 MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
                 File dir=DeviceChecks.proofDirectory(ctx);
-                int peak=0,projected,text;
+                int peak=0,projected,text,grep;
                 try(Pcm audio=Pcm.decode(movie.file,dir)){
                     short[] values=new short[4096];int n=audio.read(audio.rate*2,values,values.length);
                     for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)values[i]));
@@ -294,17 +301,19 @@ final class AtlasChecks {
                 }
                 try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
                     decoder.setDataSource(movie.file.getPath());
-                    projected=spectrum(decoder,bounds,4_500_000,new File(dir,"atlas-mp4-prisme.png"));
-                    text=spectrum(decoder,bounds,7_300_000,new File(dir,"atlas-mp4-texte.png"));
+                    projected=pixels(decoder,bounds,4_500_000,new File(dir,"atlas-mp4-prisme.png"))[0];
+                    int[] fond=pixels(decoder,bounds,7_300_000,new File(dir,"atlas-mp4-texte.png"));text=fond[0];
+                    grep=pixels(decoder,bounds,9_500_000,new File(dir,"atlas-mp4-grep.png"))[1];
                     require(projected>12&&text*3<projected,"Le spectre du prisme doit disparaître au retour du texte dans le MP4 : "+projected+" / "+text);
+                    require(grep>12&&fond[1]*3<grep,"La sortie grep doit apparaître dans le MP4 : "+fond[1]+" / "+grep);
                 }
                 File proof=new File(dir,"lectura-atlas.mp4");
                 Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                return "prisme → texte : "+projected+" → "+text+" pixels rouges, crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
+                return "prisme → texte : "+projected+" → "+text+" pixels rouges ; grep : "+grep+" pixels menthe, crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
             }finally{library.delete(movie);}
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }
-    private static int spectrum(MediaMetadataRetriever decoder,SceneLayout bounds,long micros,File image)throws IOException{
+    private static int[] pixels(MediaMetadataRetriever decoder,SceneLayout bounds,long micros,File image)throws IOException{
         Bitmap frame=decoder.getScaledFrameAtTime(micros,MediaMetadataRetriever.OPTION_CLOSEST,360,640);
         require(frame!=null,"Image MP4 Atlas indécodable à "+micros+" µs");
         try{
@@ -314,12 +323,14 @@ final class AtlasChecks {
             float s=Math.min(frame.getWidth()/bounds.width,frame.getHeight()/bounds.height);
             int left=Math.round(frame.getWidth()/2f+(bounds.termX+bounds.termWidth*.54f-bounds.width/2)*s);
             int right=Math.round(frame.getWidth()/2f+(bounds.bodyRight()-bounds.width/2)*s);
-            int count=0;
+            int red=0,mint=0;
             for(int y=frame.getHeight()*3/10;y<frame.getHeight()*7/10;y++)for(int x=left;x<right;x++){
                 int rgb=frame.getPixel(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
-                if(r>126&&r>g+24&&r>b+24)count++;
+                if(r>126&&r>g+24&&r>b+24)red++;
+                // Allow the codec and scaling to mix the mint strokes with the dark blue background.
+                if(g>=110&&g>r+12&&b>r+8&&g+9>=b)mint++;
             }
-            return count;
+            return new int[]{red,mint};
         }finally{frame.recycle();}
     }
     private static void compareOutputs(Stage stage){
@@ -332,7 +343,7 @@ final class AtlasChecks {
                 if((a>>8&255)>128)visible++;
                 if(Math.abs((a&255)-(b&255))>8||Math.abs((a>>8&255)-(b>>8&255))>8||Math.abs((a>>16&255)-(b>>16&255))>8)different++;
             }
-            require(visible>90&&different<150,"Prisme absent ou différent dans le PNG et le cadre vidéo : "+visible+"/"+different);
+            require(visible>90&&different<150,"Planche absente ou différente dans le PNG et le cadre vidéo : "+visible+"/"+different);
         }finally{png.recycle();video.recycle();}
     }
     private static void wave(File f)throws Exception{

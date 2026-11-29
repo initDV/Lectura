@@ -82,7 +82,7 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     const natif = type => importer(atlas, type, 'assets/atlas', f => fichiersAndroid.push(f));
     const webCalage = webPack('calage'), webRepertoire = webPack('repertoire'), webDessins = webPack('dessins');
     const calage = natif('calage'), repertoire = natif('repertoire');
-    expect(catalogue).toHaveLength(10000);
+    expect(catalogue).toHaveLength(10117);
     expect(atlas.total).toBe(catalogue.length);
     expect(indexWeb.total).toBe(catalogue.length);
     for (const couche of [calage, repertoire, webCalage, webRepertoire, webDessins]) expect(couche.map(f => f.id)).toEqual(catalogue.map(c => c.id));

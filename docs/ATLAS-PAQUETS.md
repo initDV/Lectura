@@ -1,6 +1,6 @@
 # Distribution Atlas par paquets
 
-Les **10 000 fiches** et leurs dessins proviennent des mêmes fichiers éditoriaux. Les 8 800 ajouts sont des [planches sourcées](ATLAS-CATALOGUE.md), pas les données synthétiques de l’ancien test de charge. `tools/atlas-paquets.mjs` génère trois couches : **calage** (expressions, gestes, légende accessible), **répertoire** (classement, description, index de recherche, phrase d’essai) et **dessins**. Une seule source de données, sans recopier les fichiers de travail dans les distributions.
+Les **10 000 fiches historiques** et les **117 fiches du [premier lot Atelier](ATLAS-ATELIER.md)** proviennent des mêmes fichiers éditoriaux. Les 8 800 sujets qui avaient porté le pilote à 10 000 sont des [planches sourcées](ATLAS-CATALOGUE.md), pas les données synthétiques de l’ancien test de charge. `tools/atlas-paquets.mjs` génère trois couches : **calage** (expressions, gestes, légende accessible), **répertoire** (classement, description, index de recherche, phrase d’essai) et **dessins**. Une seule source de données, sans recopier les fichiers de travail dans les distributions.
 
 | | Web | Android |
 | --- | --- | --- |
