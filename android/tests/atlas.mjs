@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
 import { casPilote } from '../../tests/fixtures/atlas-pilote.mjs';
+import { lireCorpusAtlas, segmentsLecture } from '../../tests/fixtures/atlas-lectures.mjs';
 import { compilerPlanches } from '../../src/modules/atlas/calage.js';
 
 export async function atlasFixture() {
@@ -47,9 +48,15 @@ export async function atlasFixture() {
       'Voici le numéro atomique 118.', 'Voici l’élément numéro 119.'].map(text => [segment(text)]),
     ...casPilote.map(([texte]) => [segment(texte)]),
     [segment('Le python royal mue.', 0, 3000), segment('J’écris un script en Python.', 3000, 6000), segment('Python.', 6000, 9000)],
-  ].map(segments => ({ segments, windows: compiler(segments).map(({ fiche, debut, fin, gestes, reseau }) => ({
-    id: fiche.id, debut, fin, reseau,
-    gestes: gestes?.map(({ geste, debut, fin, survol }) => [geste.index, debut, fin, survol]),
-  })) }));
-  return { recognition, cases, classement: planches.map(({ classement }) => classement) };
+  ].map(segments => cas(segments));
+  // Parity on untouched prose uses Web timings, not the Web result as a relevance label.
+  const lectures = (await lireCorpusAtlas()).map(({ id, texte }) => ({ id, ...cas(segmentsLecture(texte)) }));
+  return { recognition, cases, lectures, classement: planches.map(({ classement }) => classement) };
+
+  function cas(segments) {
+    return { segments, windows: compiler(segments).map(({ fiche, debut, fin, gestes, reseau }) => ({
+      id: fiche.id, debut, fin, reseau,
+      gestes: gestes?.map(({ geste, debut, fin, survol }) => [geste.index, debut, fin, survol]),
+    })) };
+  }
 }

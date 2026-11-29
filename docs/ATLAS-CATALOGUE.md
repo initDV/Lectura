@@ -39,7 +39,7 @@ Un seul emplacement principal par fiche : **Animalier › Reptiles › Serpents 
 
 **Lecture d’essai :** mettre les trois phrases dans des paragraphes ou sous-titres séparés. « Le python royal mue. » montre l’animal ; « J’écris un script en Python. » montre le programme ; « On l’appelle Python. » laisse le texte. Deux sujets explicites dans la même plage sont également laissés au texte : sépare leurs plages pour les montrer l’un après l’autre.
 
-Les 200 dessins sont des illustrations pédagogiques originales, pas des photos d’identification ni des schémas à l’échelle. Les contrôles d’inventaire, les déclencheurs et le [corpus de recettes](../tests/fixtures/atlas-pilote.mjs) ne mesurent pas la couverture des textes libres. Le cap de **10 000 au total, dont 1 000 animalières** reste distinct de ce pilote. Avant les prochains lots, tester des textes indépendants et mesurer aussi la taille des index et le temps d’ouverture ; à ce volume, un chargement par lots sera nécessaire (notamment la limite native de 4 Mo par fichier texte).
+Les 200 dessins sont des illustrations pédagogiques originales, pas des photos d’identification ni des schémas à l’échelle. Les contrôles d’inventaire, les déclencheurs et le [corpus de recettes](../tests/fixtures/atlas-pilote.mjs) ne mesurent pas la couverture des textes libres. Le cap de **10 000 au total, dont 1 000 animalières** reste distinct de ce pilote. L’[audit sur textes indépendants](ATLAS-AUDIT.md) permet de rejouer le calage, de mesurer l’ouverture et de préparer le découpage des index avant les prochains lots.
 
 ## Sources et reproduction
 

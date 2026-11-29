@@ -6,8 +6,10 @@ import android.graphics.Canvas;
 import android.graphics.Picture;
 import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.view.View;
+import android.view.ViewTreeObserver;
 import android.widget.EditText;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -21,7 +23,10 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import static io.github.initdv.lectura.DeviceChecks.require;
@@ -29,14 +34,15 @@ import static io.github.initdv.lectura.DeviceChecks.require;
 final class AtlasChecks {
     static String run(DeviceChecks d,Context ctx,Refs refs,JSONObject fixture)throws Exception{
         require(Settings.Global.getInt(ctx.getContentResolver(),Settings.Global.AIRPLANE_MODE_ON,0)==1,"Atlas testé en mode avion");
+        JSONArray recognition=fixture.getJSONArray("recognition");
+        String directory=directory(d,ctx,recognition.length());
         AtlasPlan.Catalogue catalogue=refs.atlas();
-        parity(catalogue,fixture);
-        drawings(refs,catalogue,fixture.getJSONArray("recognition"));
-        directory(d,ctx);
+        int segments=parity(catalogue,fixture);
+        drawings(refs,catalogue,recognition);
         String video=stage(d,ctx);
-        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié, répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+video;
+        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié (dont "+segments+" segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+directory+" ; "+video;
     }
-    static void parity(AtlasPlan.Catalogue catalogue,JSONObject fixture)throws Exception{
+    static int parity(AtlasPlan.Catalogue catalogue,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
         require(catalogue.cards.size()==recognition.length()&&recognition.length()==1200,"Catalogue Atlas incomplet");
         Set<String> ids=new HashSet<>();
@@ -50,9 +56,15 @@ final class AtlasChecks {
             require(card.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
             require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
         }
-        JSONArray cases=fixture.getJSONArray("cases");
+        compareCases(catalogue,fixture.getJSONArray("cases"));
+        return compareCases(catalogue,fixture.getJSONArray("lectures"));
+    }
+    private static int compareCases(AtlasPlan.Catalogue catalogue,JSONArray cases)throws Exception{
+        int checked=0;
         for(int i=0;i<cases.length();i++){
             JSONObject c=cases.getJSONObject(i);JSONArray raw=c.getJSONArray("segments"),expected=c.getJSONArray("windows");
+            String label=c.optString("id", "cas "+(i+1));
+            checked+=raw.length();
             List<Script.Segment> segments=new ArrayList<>();
             for(int j=0;j<raw.length();j++){
                 JSONObject seg=raw.getJSONObject(j);String text=seg.getString("texte");
@@ -60,10 +72,10 @@ final class AtlasChecks {
                 s.from=seg.getLong("debutMs");s.to=seg.getLong("finMs");s.speechEnd=seg.optLong("speechEndMs",-1);segments.add(s);
             }
             List<AtlasPlan.Window> actual=catalogue.compile(segments).windows;
-            require(expected.length()==actual.size(),"Parité du calage : "+raw);
+            require(expected.length()==actual.size(),"Parité du calage : "+label+" ("+actual.size()+" fenêtres au lieu de "+expected.length()+")");
             for(int j=0;j<actual.size();j++){
                 JSONObject want=expected.getJSONObject(j);AtlasPlan.Window got=actual.get(j);
-                require(want.getString("id").equals(got.card.id)&&got.from==want.getDouble("debut")&&got.to==want.getDouble("fin"),"Fenêtre Atlas : "+raw);
+                require(want.getString("id").equals(got.card.id)&&got.from==want.getDouble("debut")&&got.to==want.getDouble("fin"),"Fenêtre Atlas : "+label+" à "+got.from+" ms ("+got.card.id+")");
                 JSONObject network=want.optJSONObject("reseau");
                 if(network!=null){
                     span(got.network.router,network.getJSONArray("routeur"));span(got.network.links,network.getJSONArray("liens"));
@@ -81,6 +93,7 @@ final class AtlasChecks {
                 }
             }
         }
+        return checked;
     }
     private static void span(AtlasPlan.Span actual,JSONArray expected)throws Exception{near(expected.getDouble(0),actual.from);near(expected.getDouble(1),actual.to);}
     private static void near(double expected,double actual){require(Math.abs(expected-actual)<.00001,"Temps Atlas : "+actual+" au lieu de "+expected);}
@@ -134,11 +147,38 @@ final class AtlasChecks {
         long hash=0xcbf29ce484222325L;for(int i=0;i<b.getWidth()*rows;i++)hash=(hash^pixels[i])*0x100000001b3L;
         return hash;
     }
-    private static void directory(DeviceChecks d,Context ctx)throws Exception{
+    private static double directoryFrame(DeviceChecks d,MainActivity a,int total)throws Exception{
+        CountDownLatch ready=new CountDownLatch(1);double[] elapsed={0};
+        d.main(()->{
+            View button=DeviceChecks.named(a.content,a.t("atlas.catalogue"));
+            require(button!=null&&button.isEnabled(),"Bouton d’ouverture du catalogue");
+            long start=SystemClock.elapsedRealtimeNanos();
+            require(button.performClick(),"Ouverture du catalogue");
+            View status=DeviceChecks.named(a.content,a.t("atlas.resultats","debut",1,"fin",12,"total",total));
+            require(status!=null,"Première page de l’Atlas");
+            a.root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
+                @Override public boolean onPreDraw(){
+                    if(status.getWidth()>0&&status.getHeight()>0){
+                        a.root.getViewTreeObserver().removeOnPreDrawListener(this);
+                        elapsed[0]=(SystemClock.elapsedRealtimeNanos()-start)/1_000_000.0;
+                        ready.countDown();
+                    }
+                    return true;
+                }
+            });
+        });
+        require(ready.await(8,TimeUnit.SECONDS),"Première page du catalogue non mise en page");
+        return elapsed[0];
+    }
+    private static String directory(DeviceChecks d,Context ctx,int total)throws Exception{
         MainActivity a=d.open(ctx);String[] original={null};
         try{
             d.main(()->{a.dismiss();original[0]=a.project.json().toString();a.go("apropos");});
-            d.click(a,a.t("atlas.catalogue"));d.click(a,a.t("atlas.tous"));d.click(a,"Animalier");
+            d.waitFor("Fenêtre du catalogue prête",()->a.isForeground&&a.hasWindowFocus()&&a.content.getWidth()>0,10000);
+            double cold=directoryFrame(d,a,total);
+            d.main(()->a.go("apropos"));
+            double warm=directoryFrame(d,a,total);
+            d.click(a,a.t("atlas.tous"));d.click(a,"Animalier");
             d.main(()->require(DeviceChecks.named(a.content,a.t("atlas.resultats","debut",1,"fin",12,"total",100))!=null,"100 fiches animalières"));
             d.click(a,a.t("atlas.sousTous"));d.click(a,"Reptiles");
             d.main(()->{
@@ -151,6 +191,7 @@ final class AtlasChecks {
                 require(DeviceChecks.named(a.modal,"À observer : Python royal.")!=null,"Phrase d’essai animale");
                 require(a.project.json().toString().equals(original[0]),"Le répertoire ne modifie pas le projet");
             });
+            return String.format(Locale.ROOT,"répertoire (clic → pré-dessin) %.1f ms à froid / %.1f ms avec index en mémoire",cold,warm);
         }finally{d.main(a::finish);}
     }
     private static String stage(DeviceChecks d,Context ctx)throws Exception{
