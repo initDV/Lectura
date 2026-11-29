@@ -116,10 +116,12 @@ Le workflow produit, séparément de l’APK distribué, un APK d’instrumentat
 avec la même clé. Il installe puis exerce l’APK réel sur une image Android API 31
 KVM. Le rapport `Lectura-comparaison` contient les résultats, les certificats publics,
 l’empreinte de l’APK et `atlas/lectura-atlas.mp4`, contrôlé par SHA-256 après transfert.
-Les images `device/atlas-mp4-prisme.png` et `device/atlas-mp4-texte.png` sont extraites
+Les images `atlas/atlas-mp4-prisme.png` et `atlas/atlas-mp4-texte.png` sont extraites
 sur l’émulateur. La recette `atlas-en-avion` doit rendre les 1 200 fiches, retrouver le
 texte après la planche et décoder une piste audio non muette du MP4. Seule
 l’instrumentation écrit ses preuves dans `Android/media`, lisible par ADB sans root.
+Une fois ces preuves récupérées, les données de l’émulateur sont remises à zéro
+pour la recette distincte d’une installation vierge en mode avion.
 Les tests de codecs utilisent un son synthétique connu ; ils ne prétendent pas
 vérifier une app tierce ou tous les codecs de tous les téléphones. Les vérifications
 visuelles ne sont pas un test d’égalité : consulter les captures et les métriques.
