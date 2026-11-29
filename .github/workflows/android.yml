@@ -276,9 +276,18 @@ jobs:
           echo "::notice file=docs/ANDROID_PARITE.md,title=SDK CI::$(command -v sdkmanager) ; $(command -v adb) ; $(pwd)"
           ls -l android/tests
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
-          grep -E '^LECTURA_OK atlas-natif : 1000 planches .*MP4 avec son décodé' "$LECTURA_REPORT/android-atlas-en-avion.txt"
-          grep -F 'LECTURA_OK mise-a-jour : brouillon et projet' "$LECTURA_REPORT/android-apres-mise-a-jour.txt"
-          test -s "$LECTURA_REPORT/device/lectura-atlas.mp4"
+          if ! grep -E '^LECTURA_OK atlas-natif : 1000 planches .*MP4 avec son décodé' "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
+            echo '::error title=Recette Atlas manquante::Le rapport ne confirme pas les 1000 fiches et le MP4 décodé.'
+            exit 1
+          fi
+          if ! grep -F 'LECTURA_OK mise-a-jour : brouillon et projet' "$LECTURA_REPORT/android-apres-mise-a-jour.txt"; then
+            echo '::error title=Mise à jour non confirmée::La conservation des données depuis la vraie v1.1.6 n’est pas prouvée.'
+            exit 1
+          fi
+          if ! test -s "$LECTURA_REPORT/atlas/lectura-atlas.mp4"; then
+            echo '::error title=Preuve MP4 manquante::Le MP4 Atlas décodé sur l’émulateur n’est pas dans le rapport.'
+            exit 1
+          fi
       - name: Comparer les surfaces de l’application
         if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != ''
         # Pages is an external read-only reference. A missing reference capture cannot

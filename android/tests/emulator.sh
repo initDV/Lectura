@@ -1,15 +1,25 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 : "${ANDROID_HOME:?SDK absent}" "${LECTURA_REPORT:?Dossier de rapport absent}"
 mkdir -p "$LECTURA_REPORT"
 log="$LECTURA_REPORT/emulator.txt"
+phase=preparation
+failed_line= failed_command=
+# Keep the exact failing phase even if later screenshot/voice tests lose the emulator.
+trap 'failed_line=$LINENO failed_command=$BASH_COMMAND' ERR
 report_failure() {
-    code=$?
+    local code=$? message
     if ((code)); then
-        message=$(tail -c 1800 "$log" 2>/dev/null | tr '\r\n' ' ' | sed 's/%/%25/g')
-        printf '::error file=docs/ANDROID_PARITE.md,title=Émulateur API 31::%s\n' "$message"
+        {
+            printf 'Phase : %s\nCode : %s\nLigne : %s\nCommande : %s\n' "$phase" "$code" "$failed_line" "$failed_command"
+            timeout 8 adb devices -l || true
+            df -h "$LECTURA_REPORT" || true
+            tail -c 1800 "$log" 2>/dev/null || true
+        } >"$LECTURA_REPORT/emulator-echec.txt"
+        message="Phase $phase · code $code${failed_line:+ · ligne $failed_line} ${failed_command:0:280}"
+        printf '::error file=android/tests/emulator.sh,title=Échec émulateur API 31::%s\n' "${message//%/%25}"
     fi
-    adb emu kill >/dev/null 2>&1 || true
+    timeout 10 adb emu kill >/dev/null 2>&1 || true
     exit "$code"
 }
 trap report_failure EXIT
@@ -17,10 +27,16 @@ package=io.github.initdv.lectura
 instrument() {
     local phase="$1" class="$2" rc=0 check_log="$LECTURA_REPORT/android-$1.txt"
     shift 2
-    adb shell am force-stop "$package"
-    adb shell input keyevent KEYCODE_WAKEUP
-    adb shell wm dismiss-keyguard
-    timeout 330 adb shell am instrument -w -r "$@" "$package.tests/$package.$class" | tee "$check_log" || rc=$?
+    # This function is called in a conditional, so errexit alone cannot catch these errors.
+    if ! { adb shell am force-stop "$package" &&
+           adb shell input keyevent KEYCODE_WAKEUP &&
+           adb shell wm dismiss-keyguard; } >"$check_log" 2>&1; then
+        local detail
+        detail=$(tail -c 600 "$check_log" | tr '\r\n' ' ')
+        printf '::error title=Préparation de l’instrumentation · %s::%s\n' "$phase" "${detail//%/%25}"
+        return 1
+    fi
+    timeout 330 adb shell am instrument -w -r "$@" "$package.tests/$package.$class" 2>&1 | tee -a "$check_log" || rc=$?
     cat "$check_log" >> "$LECTURA_REPORT/android-checks.txt"
     local result summary=''
     while IFS= read -r result; do
@@ -31,8 +47,9 @@ instrument() {
             summary+="${summary:+%0A}$result"
         fi
     done < <(grep -E '^LECTURA_(OK|ERROR|SKIP)' "$check_log" || true)
-    # GitHub caps annotations per step. Keep the final offline test visible as well.
-    if [[ -n $summary ]]; then
+    # Réserver les annotations de succès aux preuves de l’Atlas et des mises à jour.
+    # Les autres succès sont déjà écrits par tee dans le journal et le rapport.
+    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
     if ((rc)) || grep -q 'LECTURA_ERROR' "$check_log" || ! grep -q '^LECTURA_COMPLETE' "$check_log"; then
@@ -111,6 +128,7 @@ for ((i=0;i<150;i++)); do
         no_radios
         : > "$LECTURA_REPORT/android-checks.txt"
         failures=0
+        phase=mise-a-jour
         if [[ -n ${LECTURA_PREDECESSOR_APK:-} ]]; then
             adb install "${LECTURA_CANDIDATE_APK:-$LECTURA_PREDECESSOR_APK}" | tee -a "$log"
             adb install "$2" | tee -a "$log"
@@ -129,27 +147,46 @@ for ((i=0;i<150;i++)); do
             adb install "$1" | tee -a "$log"
             adb install "$2" | tee -a "$log"
         fi
+        verification="/sdcard/Android/data/$package/files/verification"
+        phase=atlas-en-avion
         adb shell pm clear "$package" | tee -a "$log"
-        instrument atlas-en-avion DeviceChecks -e mode atlas || failures=1
+        if instrument atlas-en-avion DeviceChecks -e mode atlas; then
+            mkdir -p "$LECTURA_REPORT/atlas"
+            if ! timeout 45 adb pull "$verification/lectura-atlas.mp4" "$LECTURA_REPORT/atlas/lectura-atlas.mp4" ||
+                ! test -s "$LECTURA_REPORT/atlas/lectura-atlas.mp4"; then
+                echo '::error title=Vidéo de recette Atlas::Impossible de récupérer le MP4 validé sur l’émulateur.'
+                failures=1
+            fi
+        else
+            failures=1
+        fi
+        phase=installation-en-avion
         instrument installation-en-avion DeviceChecks -e mode clean "${tts[@]}" || failures=1
+        phase=cadence
         instrument cadence DeviceChecks -e mode cadence || failures=1
         # Change display metrics with the app stopped; the next phase opens a new surface.
+        phase=portrait-allonge
         adb shell am force-stop "$package"
         adb shell wm density 288
         adb shell wm size 1080x2400 # 600 dp, a tall portrait.
         instrument portrait-allonge DeviceChecks -e mode portrait-allonge || failures=1
         # At a shorter phone height, the touch controls must still be reachable by scrolling.
+        phase=portrait-court
         adb shell am force-stop "$package"
         adb shell wm density 160
         adb shell wm size 320x568
         instrument portrait-court DeviceChecks -e mode portrait-court || failures=1
+        phase=video-uhd
         adb shell am force-stop "$package"
         adb shell wm size 390x780
         instrument video-uhd DeviceChecks -e mode video-uhd || failures=1
+        phase=reconnexion-android
         adb shell cmd connectivity airplane-mode disable
         adb shell svc wifi enable
         adb shell svc data enable
+        phase=telechargement
         if instrument telechargement DeviceChecks -e mode download; then
+            phase=voix-en-avion
             no_radios
             instrument redemarrage-en-avion DeviceChecks -e mode offline-hd || failures=1
             instrument estelle-en-avion DeviceChecks -e mode offline-estelle || failures=1
@@ -157,9 +194,12 @@ for ((i=0;i<150;i++)); do
         else
             failures=1
         fi
+        phase=recuperation-du-rapport
         adb logcat -d -s AndroidRuntime:E Lectura:E > "$LECTURA_REPORT/android-errors.txt"
-        verification="/sdcard/Android/data/$package/files/verification"
-        adb pull "$verification" "$LECTURA_REPORT/device" || true
+        if ! timeout 75 adb pull "$verification" "$LECTURA_REPORT/device"; then
+            echo '::error title=Rapport Android::Impossible de récupérer les preuves depuis l’émulateur.'
+            failures=1
+        fi
         mv "$LECTURA_REPORT"/device/android-*.png "$LECTURA_REPORT/" 2>/dev/null || true
         if ((!failures)); then
             mkdir -p "$LECTURA_REPORT/voix"
