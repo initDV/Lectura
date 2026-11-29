@@ -102,12 +102,27 @@ final class AtlasChecks {
                 }
                 AtlasPlan plan=compile(catalogue,row.getString(0));AtlasPlan.Window w=plan.windows.get(0);
                 double start=w.marks.isEmpty()?150:(w.marks.get(0).from+w.marks.get(0).to)/2;
-                long a=frame(projection,plan,b,c,pixels,start,false),z=frame(projection,plan,b,c,pixels,6500,false);
-                require(a!=z&&a==frame(projection,plan,b,c,pixels,start,false),"Pose non déterministe ou statique : "+id);
+                double rest=referenceFrame(w);
+                long a=frame(projection,plan,b,c,pixels,start,false),z=frame(projection,plan,b,c,pixels,rest,false);
+                require(a!=z,"Pose statique : "+id+" à "+start+" et "+rest+" ms");
+                require(a==frame(projection,plan,b,c,pixels,start,false),"Pose non déterministe : "+id+" à "+start+" ms");
                 require(distinct.add(frame(projection,plan,b,c,pixels,2800,true)),"Dessin en double : "+id);
                 projection.update(plan,7000,true);require(!projection.draw(c,0,0,b.getWidth(),b.getHeight()),"Cadre encore projeté : "+id);
             }
         }finally{b.recycle();}
+    }
+    static double referenceFrame(AtlasPlan.Window window){
+        // 6500 ms can still show the same gesture as its midpoint (e.g. DHCP).
+        // Compare at full opacity and outside every gesture if such an instant exists.
+        double duration=window.to-window.from, fullFrom=window.from+Math.min(560,duration*.22), fullTo=window.to-Math.min(320,duration*.16);
+        double time=Math.max(fullFrom,fullTo-180);
+        if(window.active(time,false)==null)return time;
+        time=fullFrom;
+        for(AtlasPlan.Mark m:window.marks){
+            if(time<m.from)break;
+            time=Math.max(time,m.to);
+        }
+        return time<fullTo?time:window.from+.12*Math.min(560,duration*.22);
     }
     private static long frame(AtlasProjection projection,AtlasPlan plan,Bitmap b,Canvas c,int[] pixels,double ms,boolean reduced){
         b.eraseColor(AtlasProjection.BACKGROUND);projection.update(plan,ms,reduced);
