@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
 import { ajoutsAttendus, animationsHistoriquesMin, totalAttendu } from './fixtures/atlas-inventaire.mjs';
 import { casAtelier02 } from './fixtures/atlas-atelier-02.mjs';
+import { casAtelier03 } from './fixtures/atlas-atelier-03.mjs';
 import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casLinux, exclusionsLinux } from './fixtures/atlas-linux.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
@@ -217,7 +218,7 @@ async function verifierCatalogue(p) {
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas, ...casAtelier02, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
+  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
       ...exclusionsLinux.map(texte => [texte, null])] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));

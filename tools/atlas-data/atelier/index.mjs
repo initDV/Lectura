@@ -20,6 +20,19 @@ import algorithmes from './serie-02/algorithmes.mjs';
 import signaux from './serie-02/signaux.mjs';
 import modeles from './serie-02/modeles.mjs';
 
+import shell03 from './serie-03/shell.mjs';
+import systemes03 from './serie-03/systemes.mjs';
+import navigateur03 from './serie-03/navigateur.mjs';
+import probabilites03 from './serie-03/probabilites.mjs';
+import lineaire03 from './serie-03/lineaire.mjs';
+import analyse03 from './serie-03/analyse.mjs';
+import protection03 from './serie-03/protection.mjs';
+import git03 from './serie-03/git.mjs';
+import sql03 from './serie-03/sql.mjs';
+import algorithmes03 from './serie-03/algorithmes.mjs';
+import mesures03 from './serie-03/mesures.mjs';
+import apprentissage03 from './serie-03/apprentissage.mjs';
+
 // L'ordre fait partie du contrat : les lots s’ajoutent après le Grand Atlas.
 export const lotsAtelier = Object.freeze({
   'atelier-linux-01.json': linux,
@@ -40,6 +53,15 @@ export const lotsAtelier = Object.freeze({
   'atelier-prog-02.json': algorithmes,
   'atelier-elec-02.json': signaux,
   'atelier-ia-02.json': modeles,
+  'atelier-linux-03.json': [...shell03, ...systemes03],
+  'atelier-web-03.json': navigateur03,
+  'atelier-maths-03.json': [...probabilites03, ...lineaire03, ...analyse03],
+  'atelier-defense-03.json': protection03,
+  'atelier-git-03.json': git03,
+  'atelier-sql-03.json': sql03,
+  'atelier-prog-03.json': algorithmes03,
+  'atelier-elec-03.json': mesures03,
+  'atelier-ia-03.json': apprentissage03,
 });
 
 export const serialiserLot = fiches => '[\n' + fiches.map(f => '  ' + JSON.stringify(f)).join(',\n') + '\n]\n';

@@ -19,7 +19,7 @@ const ligne = f => [f.id, f.lot, ...f.classement, f.nom, f.expressions.join(' | 
 await writeFile(join(out, 'inventaire.tsv'), 'Identifiant\tLot\tDomaine\tSous-domaine\tRubrique\tTitre\tDéclencheurs\tExplication\n' +
   fiches.map(f => ligne(f).join('\t')).join('\n')+'\n');
 const carte = ({ id, classement, svg, nom, expressions, description, lot }) => `<article id="${id}">${svg}
-<div class="info"><p class="rub">${xml(classement[2])} <span>· Série ${lot.includes('-01.') ? '01' : lot.slice(-7,-5)}</span></p>
+<div class="info"><p class="rub">${xml(classement[2])} <span>· Série ${lot.slice(-7,-5)}</span></p>
 <h3>${xml(nom)}</h3><p>${xml(description)}</p><p class="phrase"><strong>Phrase d’essai</strong><br>À observer : ${xml(expressions[0])}.</p>
 <small>${xml(id)}</small></div></article>`;
 const sections = group.map(([titre, cartes], i) => `<section id="rubrique-${i}"><h2>${xml(titre)} <span>${cartes.length}</span></h2>
@@ -39,6 +39,6 @@ article{border:1px solid #2b485b;border-radius:14px;background:#102034;overflow:
 <p>Les exemples et les dessins sont originaux. Dans Lectura, les phrases d’essai déclenchent la planche correspondante en mode Atlas. Les dessins de la galerie s’affichent aussi sans connexion.</p>
 <nav aria-label="Familles de planches">${group.map(([titre, v], i)=>`<a href="#rubrique-${i}">${xml(titre)} · ${v.length}</a>`).join('')}</nav></header>
 <main>${sections}</main></html>\n`);
-await Promise.all([['LICENSE','../LICENSE'],['ATLAS-ATELIER.md','../docs/ATLAS-ATELIER.md'],['ATLAS-ATELIER-LINUX.md','../docs/ATLAS-ATELIER-LINUX.md']].map(([nom, source]) =>
+await Promise.all([['LICENSE','../LICENSE'],['REFERENCES.md','./atlas-data/atelier/REFERENCES.md'],['ATLAS-ATELIER.md','../docs/ATLAS-ATELIER.md'],['ATLAS-ATELIER-LINUX.md','../docs/ATLAS-ATELIER-LINUX.md']].map(([nom, source]) =>
   copyFile(new URL(source, import.meta.url), join(out, nom))));
 console.log(`${fiches.length} SVG, inventaire et galerie : ${out}`);

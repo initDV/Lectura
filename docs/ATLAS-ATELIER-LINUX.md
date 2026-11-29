@@ -1,6 +1,6 @@
 # Recette Linux — 20 phrases
 
-Texte minuté par « Aperçu sans son ». Catalogue : **10 387** fiches.
+Texte minuté par « Aperçu sans son ». Catalogue : **10 687** fiches.
 **15 apparitions**, dont la première maintenue sur une deuxième phrase. Durée estimée : **107 s**.
 
 Les colonnes 0 à 4 reprennent les niveaux historiques du prototype : balise manuelle, expression exacte, synonyme ou variante (y compris contextuelle), catégorie explicite, carte mot-clé. **Dans Lectura, seuls 1 et 2 correspondent à des motifs de sélection.** Les niveaux 0, 3 et 4 ne sont pas exécutés par l’application ; « non appliqué » pointe leur cas témoin. Le maintien du dessin est une règle de continuité, pas un déclencheur ni une carte de remplacement. « — » : pas de motif retenu à ce niveau.

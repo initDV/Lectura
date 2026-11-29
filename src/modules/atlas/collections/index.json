@@ -1,12 +1,15 @@
 {
-  "total": 10387,
+  "total": 10687,
   "collections": [
     "territoires.json", "cours-eau.json", "lacs.json", "constellations.json", "messier.json", "elements.json", "mathematiques.json", "animalier.json", "tech.json",
     "villes-1.json", "villes-2.json", "villes-3.json", "regions.json", "etoiles.json", "exoplanetes.json", "mesures-animales.json",
     "atelier-linux-01.json", "atelier-web-01.json", "atelier-defense-01.json", "atelier-git-01.json", "atelier-sql-01.json",
     "atelier-prog-01.json", "atelier-maths-01.json", "atelier-elec-01.json", "atelier-ia-01.json",
     "atelier-linux-02.json", "atelier-web-02.json", "atelier-maths-02.json",
-    "atelier-defense-02.json", "atelier-git-02.json", "atelier-sql-02.json", "atelier-prog-02.json", "atelier-elec-02.json", "atelier-ia-02.json"
+    "atelier-defense-02.json", "atelier-git-02.json", "atelier-sql-02.json", "atelier-prog-02.json", "atelier-elec-02.json", "atelier-ia-02.json",
+    "atelier-linux-03.json", "atelier-web-03.json", "atelier-maths-03.json",
+    "atelier-defense-03.json", "atelier-git-03.json", "atelier-sql-03.json",
+    "atelier-prog-03.json", "atelier-elec-03.json", "atelier-ia-03.json"
   ],
   "classements": {
     "territoires.json": ["Géographie", "Cartes", "Pays et territoires"],

@@ -34,12 +34,12 @@ export default [
       q(66,102,'auto-fill',B),q(66,167,'auto-fit',M),rail(113,83,[63,63,63,63],[B,B,B,L],29),
       rail(113,149,[84,84,84],[M,M,M],29),p('M305 85l55 24m-20-22 21 14m-55 56h54',O,1.5),q(334,126,'vide',O),
       a(334,131,359,149,O),d(365,149,3,M),q(362,195,'repliée',O)), [286,78,99,116]),
-  f('grid-subgrid',css,'Aligner les sous-éléments sur la grille parente','alignement des pistes avec subgrid|sous grille CSS alignée au parent',
-    'En sous-grille sur l’axe des colonnes, un élément de grille utilise les pistes correspondantes de sa grille parente. Ici, les limites de sa deuxième rangée restent sur les lignes du parent.',
-    'Les limites de colonnes restent communes.', joindre(
-      cadre(42,81,337,103,B),rail(42,83,[83,141,113],[L,B,L],31),rail(125,141,[141,113],[M,M],34),
-      p('M125 79v112m141-112v112',O,1.5),q(212,76,'grille parente',B,14),q(245,197,'sous-grille',M,15),
-      p('M42 128h337m-284 17h19v31H95',L,1.2)), [117,78,159,113], [266,86,266,112,266,141,266,174]),
+  f('alignement-baseline',css,'Aligner des textes sur leur ligne de base','alignement CSS sur la ligne de base|align items baseline dans Flexbox',
+    'Dans cette rangée flex, align-items: baseline aligne les lignes de base des deux premiers textes, même si leurs boîtes n’ont ni la même hauteur ni le même bord supérieur.',
+    'C’est la ligne d’écriture qui s’aligne, pas le haut des boîtes.', joindre(
+      cadre(47,84,327,103,B),r(73,94,112,67,Z,M,2),r(234,123,116,38,Z,P,2),
+      q(128,150,'Grand',M,28),q(292,150,'petit',P,16),p('M57 151h304',O,1.5),
+      d(72,151,3.2,O),d(350,151,3.2,O),q(209,181,'ligne de base',O,14)), [53,131,311,52], [74,151,180,151,246,151,348,151]),
   f('object-fit',css,'Recadrer une image ou la faire tenir','différence object fit cover et contain|recadrage par object fit CSS',
     'Avec contain, tout le contenu de l’image garde son rapport d’aspect dans le cadre ; des bandes peuvent rester. Avec cover, le cadre est rempli et le contenu qui déborde est rogné.',
     'Ajuster le contenu sans étirer ses proportions.', joindre(
@@ -71,12 +71,13 @@ export default [
       q(203,81,'ID',O,14),q(268,81,'classes',S),q(339,81,'types',S),k(35,115,'#intro',M),k(34,165,'.page .titre',B,15),
       [0,1,2].map(i=>joindre(cellule(178+65*i,94,50,27,['1','0','0'][i],i?B:M),cellule(178+65*i,145,50,27,['0','2','0'][i],i?B:O))),
       p('M169 92q0-5 6-5h57v94h-57q-6 0-6-6z',O,1.8),q(269,194,'la première colonne décide',O)), [165,77,72,110]),
-  f('css-couches',css,'Ordre des couches avant la spécificité','ordre des couches de cascade CSS|priorité CSS entre deux layers',
-    'Pour des déclarations normales du même auteur dans deux couches, la couche déclarée après l’autre l’emporte. Même une règle dotée d’un identifiant dans la première couche ne gagne pas contre la règle normale de la dernière ici.',
-    'Ici, les deux déclarations sont normales.', joindre(
-      p('M57 148l129-30 104 26-129 31z',B,2,Z),p('M57 113l129-31 104 27-129 31z',M,2,'#234551'),
-      k(113,114,'.note',M,16),k(200,146,'#note',B,14),a(299,106,367,106,M),q(332,89,'gagne',M,13),
-      q(155,197,'base puis thème',S,15),d(367,106,4,O)), [47,77,333,107]),
+  f('css-layer-important',css,'Les déclarations importantes inversent l’ordre des couches','inversion des couches CSS importantes|ordre inversé des layers avec important',
+    'Pour deux règles de la même origine dans la même liste de couches, la couche déclarée après gagne pour des déclarations normales, mais la première l’emporte quand les deux déclarations sont importantes.',
+    'Ordre déclaré : base, puis thème.', joindre(
+      q(86,106,'normal',B,15),q(85,167,'!important',O,15),
+      cellule(150,83,74,34,'base',L),cellule(285,83,87,34,'thème',M),a(229,100,280,100,M),
+      cellule(150,143,74,34,'base',O),cellule(285,143,87,34,'thème',L),a(279,160,230,160,O),
+      q(245,198,'la flèche va vers la couche gagnante',S,13)), [144,135,233,56], [363,160,285,160,223,160,183,160]),
   f('css-snap',css,'Finir un défilement sur un repère','point d’accrochage scroll snap|défilement CSS avec accrochage',
     'Dans un carrousel configuré pour un accrochage horizontal, une fin de geste peut être ajustée à une position de snap. Ici on illustre un alignement au début d’une carte, pas une animation fixe imposée par le contenu.',
     'Le repère est défini par le conteneur et l’élément.', joindre(

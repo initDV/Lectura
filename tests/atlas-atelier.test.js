@@ -9,6 +9,7 @@ import grand from './fixtures/atlas-grand-integrite.json';
 import { ajoutsAttendus, inventaireAtelier } from './fixtures/atlas-inventaire.mjs';
 import { lireCorpusAtlas, segmentsLecture } from './fixtures/atlas-lectures.mjs';
 import { casAtelier02 } from './fixtures/atlas-atelier-02.mjs';
+import { casAtelier03 } from './fixtures/atlas-atelier-03.mjs';
 import { casLinux, exclusionsLinux, texteLinux } from './fixtures/atlas-linux.mjs';
 
 const lire = path => readFile(new URL(`../src/modules/atlas/${path}`, import.meta.url), 'utf8');
@@ -131,8 +132,8 @@ it('conserve le calage du corpus de référence et tient un journal des 20 phras
 
 // Contrastes de sens : « Simson » n’est pas « Simpson », et la coupure après
 // une mention incertaine ou concurrente doit laisser le cadre au texte.
-it('désambiguïse les sujets voisins de la seconde série', () => {
-  for (const [texte, attendu] of casAtelier02) {
+it('désambiguïse les sujets voisins des séries 02 et 03', () => {
+  for (const [texte, attendu] of [...casAtelier02, ...casAtelier03]) {
     const plans = planifier([seg(texte)]);
     expect(plans.map(p => p.fiche.id), texte).toEqual(attendu ? [attendu] : []);
     if (attendu && plans[0].fiche.scenario?.some(g => g.mots.includes('|'))) expect(plans[0].gestes.length).toBeGreaterThan(0);
