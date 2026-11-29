@@ -4,6 +4,7 @@ import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
 import { totalAttendu, ajoutsAttendus, animationsHistoriquesMin } from '../../tests/fixtures/atlas-inventaire.mjs';
 import { casAtelier02 } from '../../tests/fixtures/atlas-atelier-02.mjs';
 import { casAtelier03 } from '../../tests/fixtures/atlas-atelier-03.mjs';
+import { casAtelier04 } from '../../tests/fixtures/atlas-atelier-04.mjs';
 import { ID_RECETTE_LINUX, texteLinux, exclusionsLinux } from '../../tests/fixtures/atlas-linux.mjs';
 import { casGrandAtlas } from '../../tests/fixtures/atlas-grand.mjs';
 import { casPilote } from '../../tests/fixtures/atlas-pilote.mjs';
@@ -53,7 +54,7 @@ export async function atlasFixture() {
       'Voici un triangle rectangle.', 'Calculons un pourcentage.', 'Voici le théorème de Pythagore.',
       'Voici un triangle de Pascal.', 'Voici la planète Mercure.', 'Or, on lit la suite.', 'Voici l’élément mercure.',
       'Voici le numéro atomique 118.', 'Voici l’élément numéro 119.'].map(text => [segment(text)]),
-    ...[...casPilote, ...casWebMobile, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
+    ...[...casPilote, ...casWebMobile, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
     [segment('Le python royal mue.', 0, 3000), segment('J’écris un script en Python.', 3000, 6000), segment('Python.', 6000, 9000)],
   ].map(segments => cas(segments));
   // Parity on untouched prose uses Web timings, not the Web result as a relevance label.

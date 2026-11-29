@@ -1,19 +1,21 @@
-# Atlas Atelier — trois séries en brouillon
+# Atlas Atelier — quatre séries en brouillon
 
-**687 nouvelles planches sur les 5 000 demandées** : 117 en série 01, 270 en série 02 et 300 en série 03. Le candidat contient **10 687** planches. Il reste **4 313** sujets à illustrer pour atteindre 15 000. Les 10 000 planches du Grand Atlas constituent toujours les 10 000 premières, dans le même ordre et avec les mêmes dessins, classements et gestes. Aucune publication.
+**903 nouvelles planches sur les 5 000 demandées** : 117, 270, 300 et 216 dans les séries 01 à 04. Le candidat contient **10 903** planches. Il reste **4 097** sujets à illustrer pour atteindre 15 000. Les 10 000 planches du Grand Atlas constituent toujours les 10 000 premières, dans le même ordre et avec les mêmes dessins, classements et gestes. Aucune publication.
 
-| Famille | Série 01 | Série 02 | Série 03 | Total Atelier |
-|---|---:|---:|---:|---:|
-| Linux, Termux et réseau | 21 | 43 | 48 | 112 |
-| Développement Web | 12 | 27 | 22 | 61 |
-| Cybersécurité défensive | 12 | 18 | 20 | 50 |
-| Git | 12 | 17 | 20 | 49 |
-| Bases de données | 12 | 21 | 24 | 57 |
-| Programmation | 12 | 23 | 25 | 60 |
-| Mathématiques — approfondissements | 12 | 79 | 85 | 176 |
-| Électronique | 12 | 21 | 25 | 58 |
-| Intelligence artificielle | 12 | 21 | 31 | 64 |
-| **Total** | **117** | **270** | **300** | **687** |
+| Famille | Série 01 | Série 02 | Série 03 | Série 04 | Total Atelier |
+|---|---:|---:|---:|---:|---:|
+| Linux, Termux et réseau | 21 | 43 | 48 | 52 | 164 |
+| Développement Web | 12 | 27 | 22 | 21 | 82 |
+| Cybersécurité défensive | 12 | 18 | 20 | 14 | 64 |
+| Git | 12 | 17 | 20 | 13 | 62 |
+| Bases de données | 12 | 21 | 24 | 18 | 75 |
+| Programmation | 12 | 23 | 25 | 20 | 80 |
+| Mathématiques — approfondissements | 12 | 79 | 85 | 39 | 215 |
+| Électronique | 12 | 21 | 25 | 19 | 77 |
+| Intelligence artificielle | 12 | 21 | 31 | 20 | 84 |
+| **Total** | **117** | **270** | **300** | **216** | **903** |
+
+La série 04 rend visibles des différences que les titres seuls ne montrent pas : **fenêtre TCP côté réception ou côté congestion**, **parcours Git `log` ou comparaison `diff` à trois points**, **mesure à deux fils ou à quatre fils**, **état absorbant ou proportions stationnaires** dans une chaîne de Markov. Elle inclut notamment le masque d’un champ sensible avant journalisation, une transaction IndexedDB, la table de suffixes triés et le théorème des restes chinois. Des sujets qui répétaient des fiches précédentes, comme le tas min ou le tri stable, ont été écartés plutôt que de compter un autre exemple comme une nouvelle notion.
 
 La série 03 distingue notamment **publier un nom de fichier d’un coup** et **rendre son contenu durable**, **additionner des épreuves indépendantes** et **compter un prélèvement dans une population finie**, **intégrer une approximation parabolique (quadrature de Simpson)** et **inverser un classement par agrégation (paradoxe de Simpson)**. Les 85 planches de maths couvrent probabilités et statistique (25), algèbre linéaire (28), analyse et méthodes numériques (32). Les lois, trajets de calcul et signaux emploient des exemples fictifs ; dans le Lecteur, commandes et formules restent du texte et ne sont pas exécutées.
 
@@ -33,8 +35,8 @@ node tools/atlas-export-atelier.mjs artifacts/atelier-a-feuilleter
 ## Contrôles
 
 - Le [verrou du Grand Atlas](../tests/fixtures/atlas-grand-integrite.json) vérifie à l’octet ses **17 sources de dessins**, l’ordre des 10 000 fiches et leurs scénarios effectifs. Le manifeste ne change que pour ajouter des lots après ceux qui existaient. [L’inventaire de recette](../tests/fixtures/atlas-atelier-inventaire.json), distinct du manifeste, fixe la cible et les tailles des lots terminés ; il ne compte pas des entrées à illustrer.
-- **1 491 alias directs et 1 contextuel** : testés contre le catalogue entier, y compris en contexte négatif, cité ou interrogatif. **75 témoins éditoriaux** ([série 02](../tests/fixtures/atlas-atelier-02.mjs), [série 03](../tests/fixtures/atlas-atelier-03.mjs)) distinguent TTL IP/DNS, Simson/Simpson, les deux parcours de graphes, les lois binomiale/hypergéométrique, le refus par défaut et le refus après panne, ou encore le transfert à tête seule et l’adaptation de poids par facteurs de faible rang. Ils vérifient aussi le refus de certains termes nus ou de sujets concurrents.
-- Noms et déclencheurs normalisés, géométries comparées sans texte ni palette, dessins testés dans Chromium hors ligne. La comparaison structurelle inclut les 10 000 anciennes fiches ; la recherche de silhouettes proches se concentre sur les **191 fiches Tech et Maths** antérieures et les **687 ajouts**. Comparer aussi les objectifs des planches : un trajet eulérien visite les *arêtes*, un cycle hamiltonien les *sommets* ; la cycloïde suit la jante de la roue, la trochoïde raccourcie un point intérieur qui ne touche pas le sol. Les signatures ne prouvent pas à elles seules l’absence de doublons de sens.
+- **1 923 alias directs et 1 contextuel** : testés contre le catalogue entier, y compris en contexte négatif, cité ou interrogatif. **111 témoins éditoriaux** ([série 02](../tests/fixtures/atlas-atelier-02.mjs), [série 03](../tests/fixtures/atlas-atelier-03.mjs), [série 04](../tests/fixtures/atlas-atelier-04.mjs)) distinguent TTL IP/DNS, Simson/Simpson, les deux parcours de graphes, les lois binomiale/hypergéométrique, le refus par défaut et le refus après panne, ou encore le transfert à tête seule et l’adaptation de poids par facteurs de faible rang. Ils vérifient aussi le refus de certains termes nus ou de sujets concurrents.
+- Noms et déclencheurs normalisés, géométries comparées sans texte ni palette, dessins testés dans Chromium hors ligne. La comparaison structurelle inclut les 10 000 anciennes fiches ; la recherche de silhouettes proches se concentre sur les **191 fiches Tech et Maths** antérieures et les **903 ajouts**. Comparer aussi les objectifs des planches : un trajet eulérien visite les *arêtes*, un cycle hamiltonien les *sommets* ; la cycloïde suit la jante de la roue, la trochoïde raccourcie un point intérieur qui ne touche pas le sol. Les signatures ne prouvent pas à elles seules l’absence de doublons de sens.
 - `tests/atlas-pwa.browser.mjs` vérifie le répertoire, la lecture hors ligne et les exports. `atlas-en-avion` compare le calage Java à celui du Web, dessine le catalogue et contrôle dans le MP4 le spectre du prisme, le retour au texte, les deux lignes de sortie de `grep` et la piste audio. Il laisse le WAV témoin se terminer avant de vérifier la vidéo décodée. `--check` ne fait que compiler ; il ne remplace pas la recette native ou la migration sur émulateur.
 
 ```sh
@@ -44,7 +46,7 @@ npm test
 npm run build
 # Avec Playwright et Chromium disponibles (variables PLAYWRIGHT_MODULE et CHROMIUM possibles).
 node tests/atlas-atelier.browser.mjs
-node tests/atlas-migration.browser.mjs <ancien-dist> dist 10687
+node tests/atlas-migration.browser.mjs <ancien-dist> dist 10903
 bash android/build.sh --check
 ```
 
