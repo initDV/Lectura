@@ -52,7 +52,10 @@ try {
     const { getDraft, getAudio, saveAudio, saveProject, loadSettings, saveSettings } = await import('./src/modules/storage.js');
     const limite = performance.now() + 9000;
     let draft, wav;
-    while (!(draft = await getDraft()) || draft.texte !== texte || !(wav = await getAudio(draft.id))) {
+    // L’écriture du blob audio peut précéder la sauvegarde automatique de
+    // son nom et de sa source. Attendre les deux avant de dupliquer le projet.
+    while (!(draft = await getDraft()) || draft.texte !== texte || draft.audio?.source !== 'fichier' ||
+      draft.audio.nomFichier !== 'temoin.wav' || !(wav = await getAudio(draft.id))) {
       if (performance.now() > limite) throw Error('Brouillon/WAV avant migration introuvable');
       await new Promise(r => setTimeout(r, 50));
     }

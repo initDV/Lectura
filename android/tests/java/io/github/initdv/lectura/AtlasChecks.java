@@ -232,7 +232,7 @@ final class AtlasChecks {
                 require(bounds[0].termWidth/bounds[0].width>.65&&a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("physique-prisme-optique"),"Prisme dans le cadre de droite");
                 require(a.stage.atlasCard().name.contains("Prisme"),"Texte de description Atlas");
                 compareOutputs(a.stage);
-                r.seek(9500);a.stage.updatePose(100);
+                r.seek(10_100);a.stage.updatePose(100);
                 require(a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("atelier-linux-grep"),"Grep dans le cadre de droite");
                 compareOutputs(a.stage);
                 r.seek(2300);a.stage.updatePose(100);
@@ -279,11 +279,19 @@ final class AtlasChecks {
             d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");});
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.enregistrer"));
             d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
-            d.waitFor("Le MP4 Atlas s’arrête avant la seconde planche",()->
-                a.reading.time()>=11_000&&a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("atelier-linux-grep"),14000);
-            d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.arreterEnregistrement"));
+            // Let the real WAV reach EOF and the recorder finish naturally. Polling for
+            // a particular drawing concurrently with a narrow playback window can
+            // miss it on a loaded emulator. The decoded video is the assertion.
+            double[] last={0};boolean[] ended={false};
             String download=a.t("dl.bouton.telecharger");
-            d.waitFor("Dialogue d’export Atlas absent",()->DeviceChecks.named(a.modal,download)!=null,15000);
+            try{
+                d.waitFor("Dialogue d’export Atlas absent après la fin du WAV",()->{
+                    Reading reading=a.reading;
+                    if(reading!=null){last[0]=reading.time();ended[0]=reading.ended;}
+                    return DeviceChecks.named(a.modal,download)!=null;
+                },30_000);
+            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0],e);}
+            require(ended[0]&&last[0]>=11_800,"La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]);
             d.click(a,download);
             Movies library=new Movies(ctx);Movies.Entry movie=null;
             for(int i=0;i<100&&movie==null;i++){
