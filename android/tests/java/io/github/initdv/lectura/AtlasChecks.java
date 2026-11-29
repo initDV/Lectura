@@ -62,8 +62,9 @@ final class AtlasChecks {
         }
         compareCases(catalogue,fixture.getJSONArray("cases"));
         int lectures=compareCases(catalogue,fixture.getJSONArray("lectures"));
-        compareCases(catalogue,fixture.getJSONArray("atelier"));
-        return lectures+fixture.getJSONArray("atelier").getJSONObject(0).getJSONArray("segments").length;
+        JSONArray atelier=fixture.getJSONArray("atelier");
+        compareCases(catalogue,atelier);
+        return lectures+atelier.getJSONObject(0).getJSONArray("segments").length();
     }
     private static int compareCases(AtlasPlan.Catalogue catalogue,JSONArray cases)throws Exception{
         int checked=0;
