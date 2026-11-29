@@ -105,7 +105,7 @@ final class FramingChecks {
                 a.open(p);a.stage.aicha.reduced=false;a.launch(true);
             });
             d.waitFor("Montage de la scène",()->a.stage.screenLayout().width>0&&a.reading!=null&&a.reading.playing,10000);
-            File dir=ctx.getExternalFilesDir("verification");require(dir!=null,"Stockage de test");
+            File dir=DeviceChecks.proofDirectory(ctx);
             d.main(()->{
                 a.launch(false);
                 float width=a.scene.scroll.getWidth()/a.ui.density;

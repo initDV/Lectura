@@ -63,6 +63,30 @@ no_radios() {
     adb shell svc wifi disable
     adb shell svc data disable
 }
+pull_proof() {
+    local remote=$1 dest=$2 output code=0
+    output=$(timeout 90 adb pull "$remote" "$dest" 2>&1) || code=$?
+    printf '%s\n' "$output" | tee -a "$log"
+    if ((code)); then
+        output=$(tr '\r\n' ' ' <<< "$output")
+        printf '::error title=Transfert de la recette Android::%s · code %s : %s\n' "$remote" "$code" "${output:0:840}"
+        return 1
+    fi
+}
+check_atlas_mp4() {
+    local dir="$LECTURA_REPORT/atlas" expected
+    expected=$(sed -nE '/^LECTURA_OK atlas-natif : /s/.* SHA-256 MP4 : ([a-f0-9]{64})\r?$/\1/p' "$LECTURA_REPORT/android-atlas-en-avion.txt")
+    if [[ ! $expected =~ ^[a-f0-9]{64}$ ]]; then
+        echo '::error title=Empreinte vidéo Atlas manquante::Le test sur émulateur n’a pas fourni de SHA-256 pour son MP4.'
+        return 1
+    fi
+    printf '%s  lectura-atlas.mp4\n' "$expected" > "$dir/sha256.txt"
+    if ! (cd "$dir" && sha256sum -c sha256.txt); then
+        echo '::error title=Intégrité vidéo Atlas::Le MP4 récupéré diffère du fichier décodé sur l’émulateur.'
+        return 1
+    fi
+    printf '::notice title=MP4 Atlas transféré::SHA-256 vérifié après récupération : %s\n' "$expected"
+}
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 export ANDROID_USER_HOME=${RUNNER_TEMP:-${TMPDIR:-/tmp}}/lectura-android
 export ANDROID_AVD_HOME=$ANDROID_USER_HOME/avd
@@ -147,14 +171,13 @@ for ((i=0;i<150;i++)); do
             adb install "$1" | tee -a "$log"
             adb install "$2" | tee -a "$log"
         fi
-        verification="/sdcard/Android/data/$package/files/verification"
+        verification="/storage/emulated/0/Android/media/$package/verification"
         phase=atlas-en-avion
         adb shell pm clear "$package" | tee -a "$log"
         if instrument atlas-en-avion DeviceChecks -e mode atlas; then
             mkdir -p "$LECTURA_REPORT/atlas"
-            if ! timeout 45 adb pull "$verification/lectura-atlas.mp4" "$LECTURA_REPORT/atlas/lectura-atlas.mp4" ||
-                ! test -s "$LECTURA_REPORT/atlas/lectura-atlas.mp4"; then
-                echo '::error title=Vidéo de recette Atlas::Impossible de récupérer le MP4 validé sur l’émulateur.'
+            if ! pull_proof "$verification/lectura-atlas.mp4" "$LECTURA_REPORT/atlas/lectura-atlas.mp4" ||
+                ! check_atlas_mp4; then
                 failures=1
             fi
         else
@@ -196,8 +219,7 @@ for ((i=0;i<150;i++)); do
         fi
         phase=recuperation-du-rapport
         adb logcat -d -s AndroidRuntime:E Lectura:E > "$LECTURA_REPORT/android-errors.txt"
-        if ! timeout 75 adb pull "$verification" "$LECTURA_REPORT/device"; then
-            echo '::error title=Rapport Android::Impossible de récupérer les preuves depuis l’émulateur.'
+        if ! pull_proof "$verification" "$LECTURA_REPORT/device"; then
             failures=1
         fi
         mv "$LECTURA_REPORT"/device/android-*.png "$LECTURA_REPORT/" 2>/dev/null || true

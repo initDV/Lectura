@@ -9,6 +9,8 @@ import android.media.MediaMetadataRetriever;
 import android.provider.Settings;
 import android.view.View;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
@@ -29,8 +31,8 @@ final class AtlasChecks {
         AtlasPlan.Catalogue catalogue=refs.atlas();
         parity(catalogue,fixture);
         drawings(refs,catalogue,fixture.getJSONArray("recognition"));
-        stage(d,ctx);
-        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé";
+        String video=stage(d,ctx);
+        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+video;
     }
     static void parity(AtlasPlan.Catalogue catalogue,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
@@ -112,7 +114,7 @@ final class AtlasChecks {
         long hash=0xcbf29ce484222325L;for(int i=0;i<b.getWidth()*rows;i++)hash=(hash^pixels[i])*0x100000001b3L;
         return hash;
     }
-    private static void stage(DeviceChecks d,Context ctx)throws Exception{
+    private static String stage(DeviceChecks d,Context ctx)throws Exception{
         MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};
         try{
             d.main(()->{
@@ -145,13 +147,14 @@ final class AtlasChecks {
             });
             d.click(a,a.t("android.atlas.recul"));
             d.waitFor("Le saut arrière ne retrouve pas la planche",()->a.stage.atlasCard()!=null,3000);
-            record(d,a,ctx,bounds[0]);
+            String video=record(d,a,ctx,bounds[0]);
             d.main(()->{a.reading.seek(2300);a.stage.updatePose(100);});
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture"));
+            return video;
         }finally{d.main(()->{a.db.set("modeAtlas",false);a.finish();if(source[0]!=null)source[0].delete();});}
     }
-    private static void record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds)throws Exception{
+    private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds)throws Exception{
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");
         try{
             d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");});
@@ -171,25 +174,32 @@ final class AtlasChecks {
             try{
                 require(movie.format.equals("mp4"),"Export Atlas attendu en MP4");
                 MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
-                File dir=ctx.getExternalFilesDir("verification");require(dir!=null,"Stockage de test");
+                File dir=DeviceChecks.proofDirectory(ctx);
+                int peak=0,projected,text;
                 try(Pcm audio=Pcm.decode(movie.file,dir)){
-                    short[] values=new short[4096];int n=audio.read(audio.rate*2,values,values.length),peak=0;
+                    short[] values=new short[4096];int n=audio.read(audio.rate*2,values,values.length);
                     for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)values[i]));
                     require(peak>500,"La piste du WAV est muette dans la vidéo Atlas : "+peak);
                 }
                 try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
                     decoder.setDataSource(movie.file.getPath());
-                    int projected=spectrum(decoder,bounds,4_500_000),text=spectrum(decoder,bounds,7_300_000);
+                    projected=spectrum(decoder,bounds,4_500_000,new File(dir,"atlas-mp4-prisme.png"));
+                    text=spectrum(decoder,bounds,7_300_000,new File(dir,"atlas-mp4-texte.png"));
                     require(projected>12&&text*3<projected,"Le spectre du prisme doit disparaître au retour du texte dans le MP4 : "+projected+" / "+text);
                 }
-                Files.copy(movie.file.toPath(),new File(dir,"lectura-atlas.mp4").toPath(),StandardCopyOption.REPLACE_EXISTING);
+                File proof=new File(dir,"lectura-atlas.mp4");
+                Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                return "prisme → texte : "+projected+" → "+text+" pixels rouges, crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
             }finally{library.delete(movie);}
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }
-    private static int spectrum(MediaMetadataRetriever decoder,SceneLayout bounds,long micros){
+    private static int spectrum(MediaMetadataRetriever decoder,SceneLayout bounds,long micros,File image)throws IOException{
         Bitmap frame=decoder.getScaledFrameAtTime(micros,MediaMetadataRetriever.OPTION_CLOSEST,360,640);
         require(frame!=null,"Image MP4 Atlas indécodable à "+micros+" µs");
         try{
+            try(FileOutputStream out=new FileOutputStream(image)){
+                require(frame.compress(Bitmap.CompressFormat.PNG,100,out),"Capture du MP4 à "+micros+" µs");
+            }
             float s=Math.min(frame.getWidth()/bounds.width,frame.getHeight()/bounds.height);
             int left=Math.round(frame.getWidth()/2f+(bounds.termX+bounds.termWidth*.54f-bounds.width/2)*s);
             int right=Math.round(frame.getWidth()/2f+(bounds.bodyRight()-bounds.width/2)*s);

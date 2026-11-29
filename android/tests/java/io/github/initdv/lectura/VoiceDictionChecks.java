@@ -130,7 +130,7 @@ final class VoiceDictionChecks {
     }
 
     static void sample(Refs refs,String name,Pcm audio)throws Exception {
-        File dir=refs.context.getExternalFilesDir("verification");
+        File dir=DeviceChecks.proofDirectory(refs.context);
         Files.write(new File(dir,"voix-texte.txt").toPath(),(SAMPLE+"\n").getBytes(StandardCharsets.UTF_8));
         // Transfer as opaque test data, not as an audio item in Android's shared storage.
         File sample=new File(dir,"voix-"+name+".bin");

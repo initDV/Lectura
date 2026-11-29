@@ -53,6 +53,18 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Separate signed test APK; no instrumentation hooks in the product. */
 public final class DeviceChecks extends Instrumentation {
+    // Test-only outputs: Android/media is accessible to adb without rooting the emulator.
+    // Android/data is app-private on API 31; never change the production app’s storage rules.
+    @SuppressWarnings("deprecation")
+    static File proofDirectory(Context ctx)throws IOException{
+        File[] media=ctx.getExternalMediaDirs();
+        if(media.length==0||media[0]==null)throw new IOException("Stockage partagé de l’émulateur indisponible");
+        File dir=new File(media[0],"verification");
+        if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException("Dossier de recette inaccessible : "+dir);
+        new File(dir,".nomedia").createNewFile();
+        return dir;
+    }
+
     private Bundle args;
     @Override public void onCreate(Bundle options){args=options;start();}
     private boolean failed;
@@ -201,7 +213,7 @@ public final class DeviceChecks extends Instrumentation {
         require(Build.VERSION.SDK_INT==31,"API Android "+Build.VERSION.SDK_INT);
         MainActivity a=(MainActivity)startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try{
-            File dir=ctx.getExternalFilesDir("verification");require(dir!=null,"Stockage de test");
+            File dir=proofDirectory(ctx);
             waitFor("La fenêtre de test doit être prête",()->a.isForeground&&a.hasWindowFocus(),15000);
             main(()->{require(a.modal!=null,"Tutoriel au premier démarrage");a.fullscreen();});screen(a,dir,"tuto");
             click(a,"Passer");screen(a,dir,"scene");main(()->{
@@ -502,7 +514,7 @@ public final class DeviceChecks extends Instrumentation {
             if(step!=null)for(int j=0;j<2;j++)near(entry.step[j],step.getDouble(j),row.getString("name"));
             checked+=robotPoses(entry,row.getJSONArray("poses"));
         }
-        MainActivity a=open(ctx);File input=tone(ctx,5),dir=ctx.getExternalFilesDir("verification");
+        MainActivity a=open(ctx);File input=tone(ctx,5),dir=proofDirectory(ctx);
         String text="Demain, on part à 8 h 30. Tu seras là ? Parfait !", name="robot-salut-"+System.currentTimeMillis();
         String format=a.db.settings.optString("formatVideo","9:16");
         float[] framing=new float[4];
@@ -792,7 +804,7 @@ public final class DeviceChecks extends Instrumentation {
         return "SRT/VTT exacts à 0,5×, 1×, 1,25× et 2× ; timeline préservée";
     }
     private String subtitlesAndPng(Context ctx)throws Exception{
-        MainActivity a=open(ctx);File dir=ctx.getExternalFilesDir("verification");File input=tone(ctx,6);
+        MainActivity a=open(ctx);File dir=proofDirectory(ctx);File input=tone(ctx,6);
         File srt=new File(dir,"lectura-export.srt"),vtt=new File(dir,"lectura-export.vtt"),png=new File(dir,"lectura-capture.png");
         JSONObject f=fixtures().getJSONObject("subtitles");
         try{
@@ -821,7 +833,7 @@ public final class DeviceChecks extends Instrumentation {
         }finally{input.delete();main(()->{a.db.audio(a.project).delete();a.finish();});}
     }
     File tone(Context ctx,int seconds)throws Exception {
-        File dir=ctx.getExternalFilesDir("verification");require(dir!=null,"Stockage de test");
+        File dir=proofDirectory(ctx);
         File wav=File.createTempFile("tone-",".wav",dir);int rate=48000,frames=rate*seconds;
         try(RandomAccessFile out=new RandomAccessFile(wav,"rw")){Pcm.header(out,1,rate,frames*2);
             for(int i=0;i<frames;i++){short x=(short)(11000*Math.sin(2*Math.PI*440*i/rate));out.writeByte(x&255);out.writeByte(x>>8);}}
@@ -875,7 +887,7 @@ public final class DeviceChecks extends Instrumentation {
     }
     private String imported(Context ctx)throws Exception{
         MainActivity a=open(ctx);boolean spoken=Arrays.asList(getContext().getAssets().list("")).contains("lips-spoken.wav");
-        String name=spoken?"lips-spoken.wav":"lips-reference.wav";File input=assetFile(ctx,name),dir=ctx.getExternalFilesDir("verification");
+        String name=spoken?"lips-spoken.wav":"lips-reference.wav";File input=assetFile(ctx,name),dir=proofDirectory(ctx);
         var test=fixtures().getJSONObject("lips");String text=test.getString("text");float speed=(float)test.getDouble("speed");
         try{
             main(()->{a.dismiss();Project p=new Project(a.db.settings);p.speed=speed;p.text=text;a.open(p);a.importAudio(Uri.fromFile(input),name);});
@@ -1013,7 +1025,7 @@ public final class DeviceChecks extends Instrumentation {
             long begin=android.os.SystemClock.elapsedRealtime();
             waitFor("Audio du moteur Android local",()->a.reading!=null&&a.reading.pcm!=null&&a.reading.playing,30000);
             long startup=android.os.SystemClock.elapsedRealtime()-begin;
-            JSONArray frames=sampleReading(a,ctx.getExternalFilesDir("verification"),"tts",20000);
+            JSONArray frames=sampleReading(a,proofDirectory(ctx),"tts",20000);
             boolean command=false;
             for(int i=0,start=text.indexOf("$ "),end=text.indexOf('\n',start);i<frames.length();i++){
                 var frame=frames.getJSONArray(i);int chars=frame.getInt(1);
@@ -1225,7 +1237,7 @@ public final class DeviceChecks extends Instrumentation {
     }
     private String offlineHd(Context ctx)throws Exception{
         airplane(ctx);
-        MainActivity a=open(ctx);File dir=ctx.getExternalFilesDir("verification");
+        MainActivity a=open(ctx);File dir=proofDirectory(ctx);
         try {
             waitFor("Fenêtre de lecture hors ligne",()->a.isForeground&&a.hasWindowFocus(),15000);
             main(()->{
@@ -1282,7 +1294,7 @@ public final class DeviceChecks extends Instrumentation {
     }
     private String offlineNewVoice(Context ctx,String id)throws Exception {
         require(noNetwork(ctx),"Réseau actif avant synthèse "+id);
-        MainActivity a=open(ctx);File dir=ctx.getExternalFilesDir("verification");
+        MainActivity a=open(ctx);File dir=proofDirectory(ctx);
         try {
             waitFor("Fenêtre voix native au premier plan",()->a.isForeground&&a.hasWindowFocus(),15000);
             boolean automatic=id.equals("estelle");String text=VoiceDictionChecks.SAMPLE;
@@ -1512,7 +1524,7 @@ public final class DeviceChecks extends Instrumentation {
                     require(Math.abs(p.to-p.speechEnd-pauses[i])<=1&&pcmPeak(wav,p.from+1,p.speechEnd-1)>900
                         &&pcmPeak(wav,p.speechEnd+1,p.to-1)==0,"Durée et signal Siwis : "+p.text);
                 }
-                Files.copy(wav.file.toPath(),new File(ctx.getExternalFilesDir("verification"),"android-siwis-dialogue-1.1.wav").toPath(),StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(wav.file.toPath(),new File(proofDirectory(ctx),"android-siwis-dialogue-1.1.wav").toPath(),StandardCopyOption.REPLACE_EXISTING);
             }
             try(Pcm sample=a.hd.synth(VoiceDictionChecks.SAMPLE,"siwis",28,(n,total)->{}).pcm){
                 VoiceDictionChecks.sample(a.refs,"01-siwis-douce",sample);

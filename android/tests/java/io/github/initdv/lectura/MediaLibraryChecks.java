@@ -28,7 +28,7 @@ import static io.github.initdv.lectura.DeviceChecks.require;
 final class MediaLibraryChecks implements DeviceChecks.FeatureCheck {
     @Override public String run(DeviceChecks d,Context ctx)throws Exception{
         require(DeviceChecks.noNetwork(ctx),"La médiathèque doit s’ouvrir sans réseau");
-        File proof=ctx.getExternalFilesDir("verification");
+        File proof=DeviceChecks.proofDirectory(ctx);
         // Real encoded exports from the MP4 and MP3 checks earlier in this instrumentation.
         File mp3=new File(proof,"lectura-test.mp3"),mp4=new File(proof,"lectura-test.mp4");
         byte[] audio=Files.readAllBytes(mp3.toPath()),video=Files.readAllBytes(mp4.toPath());

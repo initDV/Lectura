@@ -181,6 +181,8 @@ jobs:
           test "$current" = "$expected"
           echo "::notice title=Certificat APK Lectura::SHA-256 $current (commit $GITHUB_SHA)"
           printf 'Commit : %s\nNouveau : %s\n' "$GITHUB_SHA" "$current" > "$LECTURA_REPORT/apk-certificates.txt"
+          (cd "$RUNNER_TEMP" && sha256sum Lectura.apk) > "$LECTURA_REPORT/apk-sha256.txt"
+          echo "::notice title=Empreinte de l’APK signé::$(cat "$LECTURA_REPORT/apk-sha256.txt")"
           aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
           metadata() { "$aapt" dump badging "$1" | sed -n '1p'; }
           version() { sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p" <<< "$1"; }
