@@ -1,6 +1,6 @@
 # Catalogue de l’Atlas
 
-Les mêmes fiches sont lues dans Lectura Web et converties en index compact et en SVG individuels à la compilation de l’APK natif. Les fichiers des **1 000 fiches d’origine** sont conservés à l’octet près. Le catalogue totalise **1 200 fiches** avec le pilote.
+Les mêmes fiches alimentent les [paquets Web et Android](ATLAS-PAQUETS.md), qui séparent le calage, le répertoire et les dessins. Les fichiers des **1 000 fiches d’origine** sont conservés à l’octet près. Le catalogue totalise **1 200 fiches** avec le pilote.
 
 | Inventaire | Fiches | Données |
 | --- | ---: | --- |
@@ -39,7 +39,7 @@ Un seul emplacement principal par fiche : **Animalier › Reptiles › Serpents 
 
 **Lecture d’essai :** mettre les trois phrases dans des paragraphes ou sous-titres séparés. « Le python royal mue. » montre l’animal ; « J’écris un script en Python. » montre le programme ; « On l’appelle Python. » laisse le texte. Deux sujets explicites dans la même plage sont également laissés au texte : sépare leurs plages pour les montrer l’un après l’autre.
 
-Les 200 dessins sont des illustrations pédagogiques originales, pas des photos d’identification ni des schémas à l’échelle. Les contrôles d’inventaire, les déclencheurs et le [corpus de recettes](../tests/fixtures/atlas-pilote.mjs) ne mesurent pas la couverture des textes libres. Le cap de **10 000 au total, dont 1 000 animalières** reste distinct de ce pilote. L’[audit sur textes indépendants](ATLAS-AUDIT.md) permet de rejouer le calage, de mesurer l’ouverture et de préparer le découpage des index avant les prochains lots.
+Les 200 dessins sont des illustrations pédagogiques originales, pas des photos d’identification ni des schémas à l’échelle. Les contrôles d’inventaire, les déclencheurs et le [corpus de recettes](../tests/fixtures/atlas-pilote.mjs) ne mesurent pas la couverture des textes libres. Le cap de **10 000 au total, dont 1 000 animalières** reste distinct de ce pilote. L’[audit sur textes indépendants](ATLAS-AUDIT.md) permet de rejouer le calage, de mesurer l’ouverture et de choisir les corrections utiles avant les prochains lots.
 
 ## Sources et reproduction
 

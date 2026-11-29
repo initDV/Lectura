@@ -1,6 +1,8 @@
 # Atlas : mesurer avant d’agrandir le catalogue
 
-L’inventaire de 1 200 fiches et la reconnaissance d’un alias par fiche ne disent pas à quelle fréquence une illustration aide sur un texte non préparé. La recette ci-dessous dissocie **calage**, **pertinence éditoriale** et **coût d’ouverture**. Elle n’ajoute ni fiche ni alias, et ne change pas le découpage des textes.
+> Les résultats chiffrés de l’audit initial ci-dessous décrivent le build `508f72c2d1`, avant le [découpage en paquets](ATLAS-PAQUETS.md) et la correction de « page web ». Les commandes rejouent les mesures avec la version courante.
+
+L’inventaire de 1 200 fiches et la reconnaissance d’un alias par fiche ne disent pas à quelle fréquence une illustration aide sur un texte non préparé. La recette ci-dessous dissocie **calage**, **pertinence éditoriale** et **coût d’ouverture**. Le protocole ne modifie ni les fiches ni le découpage des textes.
 
 ## Corpus et lecture
 
@@ -22,7 +24,7 @@ node tools/atlas-audit.mjs artifacts/audit-atlas-1200
 node tools/atlas-audit.mjs artifacts/audit-local texte-1.txt texte-2.txt
 ```
 
-Les fichiers `resume.tsv`, `calage.tsv`, `poids.tsv` et `resultats.json` sont écrits localement ; `calage.tsv` et le JSON contiennent le texte lu. Le programme emploie le minutage automatique de l’aperçu silencieux, sans SRT ni ajout de locutions. Il indique la planche (ou aucune) au milieu de chaque segment, avec les 1 000 fiches d’origine puis avec le catalogue complet. Les deux essais utilisent le même moteur. L’instrumentation Android compare les fenêtres et les gestes obtenus sur ces mêmes segments. **L’accord entre moteurs ne juge pas la pertinence d’une planche.**
+Les fichiers `resume.tsv`, `calage.tsv`, `poids.tsv` et `resultats.json` sont écrits localement ; `calage.tsv` et le JSON contiennent le texte lu. Le programme emploie le minutage automatique de l’aperçu silencieux, sans SRT ni ajout de locutions. Il indique la planche (ou aucune) au milieu de chaque segment, avec les 1 000 fiches d’origine puis avec le catalogue complet. Les deux essais utilisent le même moteur. Après la correction de « page web », le corpus donne 0 segment illustré à 1 000 fiches et 1 à 1 200 (Transport TCP) avec le même moteur actuel : les deux projections inadaptées ne survivent pas. L’instrumentation Android compare les fenêtres et les gestes obtenus sur ces mêmes segments. **L’accord entre moteurs ne juge pas la pertinence d’une planche.**
 
 ### Première lecture des résultats
 
@@ -38,7 +40,7 @@ Avant une correction d’alias, noter à la main ce qui devrait être projeté o
 ## Poids et ouverture à froid
 
 - **Web** : les 11 JSON du catalogue (dessins compris) font **6 223 424 octets bruts**, ou **542 749 octets** en additionnant le gzip des fichiers. Aujourd’hui, l’ouverture de la première page du répertoire les lit tous, même si elle ne montre que 12 fiches. Ce poids exclut le code, le fond et les polices.
-- **Android** : **1 327 029 octets bruts** pour l’index pré-tokenisé, plus **4 607 773** pour les SVG chargés à la demande. `Refs.text` impose **4 000 000 octets** par fichier texte ouvert. Le build refuse désormais un index trop lourd, avant d’écrire les fichiers Atlas dans la zone de préparation. La limite côté lecteur est inchangée.
+- **Android** : **1 327 029 octets bruts** pour l’index pré-tokenisé, plus **4 607 773** pour les SVG chargés à la demande. `Refs.text` impose **4 000 000 octets** par fichier texte ouvert. Ce format unique avait besoin d’un contrôle de taille au build. La limite côté lecteur est inchangée.
 - **Projection de taille, pas un catalogue généré** : à taille moyenne par fiche constante, un index unique pourrait atteindre la limite vers **3 623 fiches** et mesurer **11,0 Mo** à 10 000. De nouveaux domaines peuvent modifier cette moyenne. Le poids compressé de l’APK ne lève pas la limite de lecture du fichier décompressé.
 
 ```sh
@@ -54,6 +56,6 @@ Sur Android 12, `atlas-en-avion` mesure du clic au pré-dessin de la première p
 
 ## Suite recommandée
 
-1. Prioriser les cas où une bonne fiche reste muette ou une planche inadaptée masque le texte. Ajouter un témoin ambigu et un témoin positif pour chaque règle, sans rendre la reconnaissance dépendante d’une phrase « À observer : … ».
-2. Séparer **index de calage**, **métadonnées de recherche** et **dessins**. Garder un manifeste commun avec ordre, quantités et empreintes. Borner les fichiers d’index natifs bien sous 4 Mo ; ne pas simplement relever la limite. La projection doit chercher dans l’ensemble des sujets, sans exiger un domaine choisi dans le répertoire.
-3. Sur le Web, découpler la lecture de la première page et les vecteurs individuels, tout en conservant un ensemble hors ligne complet de la même version. Refaire les migrations, le rendu et le MP4 sur les deux plateformes avant d’augmenter sensiblement l’inventaire. À 10 000, mesurer sur au moins un téléphone de milieu de gamme en plus du navigateur et de l’émulateur.
+1. Prioriser les cas où une bonne fiche reste muette ou une planche inadaptée masque le texte. À chaque règle, vérifier des témoins positifs, ambigus et négatifs ; garder d’autres extraits pour valider la pertinence.
+2. Le calage, le répertoire et les SVG sont désormais [séparés](ATLAS-PAQUETS.md). Avant les gros lots, vérifier le précache et la mémoire sur téléphone et faire évoluer les tests d’inventaire qui attendent aujourd’hui 1 200 fiches.
+3. Refaire la migration, le rendu hors ligne et le MP4 sur les deux plateformes à chaque ajout significatif.

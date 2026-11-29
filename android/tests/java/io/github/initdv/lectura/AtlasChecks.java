@@ -21,6 +21,7 @@ import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -37,23 +38,26 @@ final class AtlasChecks {
         JSONArray recognition=fixture.getJSONArray("recognition");
         String directory=directory(d,ctx,recognition.length());
         AtlasPlan.Catalogue catalogue=refs.atlas();
-        int segments=parity(catalogue,fixture);
+        int segments=parity(catalogue,refs.atlasDirectory(),fixture);
         drawings(refs,catalogue,recognition);
         String video=stage(d,ctx);
         return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié (dont "+segments+" segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+directory+" ; "+video;
     }
-    static int parity(AtlasPlan.Catalogue catalogue,JSONObject fixture)throws Exception{
+    static int parity(AtlasPlan.Catalogue catalogue,List<AtlasPacks.Entry> directory,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
         require(catalogue.cards.size()==recognition.length()&&recognition.length()==1200,"Catalogue Atlas incomplet");
         Set<String> ids=new HashSet<>();
+        HashMap<String,AtlasPacks.Entry> entries=new HashMap<>();
+        for(AtlasPacks.Entry e:directory)entries.put(e.id,e);
+        require(entries.size()==recognition.length(),"Répertoire Atlas incomplet");
         JSONArray paths=fixture.getJSONArray("classement");
         for(int i=0;i<recognition.length();i++){
             JSONArray x=recognition.getJSONArray(i);String text=x.getString(0),id=x.getString(1);
             require(ids.add(id),"Doublon Atlas : "+id);
             AtlasPlan plan=compile(catalogue,text);
             require(plan.windows.size()==1&&plan.at(900).card.id.equals(id),"Reconnaissance de "+id+" : "+text);
-            JSONArray path=paths.getJSONArray(i);AtlasPlan.Card card=plan.at(900).card;
-            require(card.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
+            JSONArray path=paths.getJSONArray(i);AtlasPacks.Entry entry=entries.get(id);
+            require(entry!=null&&entry.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
             require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
         }
         compareCases(catalogue,fixture.getJSONArray("cases"));
@@ -154,11 +158,11 @@ final class AtlasChecks {
             require(button!=null&&button.isEnabled(),"Bouton d’ouverture du catalogue");
             long start=SystemClock.elapsedRealtimeNanos();
             require(button.performClick(),"Ouverture du catalogue");
-            View status=DeviceChecks.named(a.content,a.t("atlas.resultats","debut",1,"fin",12,"total",total));
-            require(status!=null,"Première page de l’Atlas");
+            String label=a.t("atlas.resultats","debut",1,"fin",12,"total",total);
             a.root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener(){
                 @Override public boolean onPreDraw(){
-                    if(status.getWidth()>0&&status.getHeight()>0){
+                    View status=DeviceChecks.named(a.content,label);
+                    if(status!=null&&status.getWidth()>0&&status.getHeight()>0){
                         a.root.getViewTreeObserver().removeOnPreDrawListener(this);
                         elapsed[0]=(SystemClock.elapsedRealtimeNanos()-start)/1_000_000.0;
                         ready.countDown();

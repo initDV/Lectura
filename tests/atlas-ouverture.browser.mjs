@@ -68,9 +68,10 @@ try {
           return { ouvertureMs, filtrageMs, fichiers, fiches };
         });
         assert.deepEqual(mesures.fiches, ['animal-python-royal']);
-        assert.ok(mesures.fichiers.some(f => f.fichier === 'planches.json'));
-        assert.ok(mesures.fichiers.some(f => f.fichier === 'collections/index.json'));
-        assert.ok(mesures.fichiers.some(f => f.fichier === 'collections/animalier.json'));
+        assert.ok(mesures.fichiers.some(f => /^paquets\/index-/u.test(f.fichier)));
+        assert.ok(mesures.fichiers.some(f => /^paquets\/repertoire-/u.test(f.fichier)));
+        assert.ok(mesures.fichiers.every(f => /^paquets\/(?:index|repertoire)-[a-f0-9]{16}\.json$/u.test(f.fichier)),
+          'Ni dessins ni calage ni fichiers sources à l’ouverture du répertoire');
         echantillons.push(mesures);
       } finally {
         await p.close();

@@ -1,35 +1,45 @@
 // Répertoire à la demande, distinct du mode de projection et sans écriture du projet.
 import { h, field, copyText } from '../../ui/dom.js';
 import { t } from '../i18n.js';
-import { notify } from '../errors.js';
-import { amorce, catalogueEmbarque } from './catalogue.js';
+import { notify, logError } from '../errors.js';
+import { plierRecherche } from './format.js';
+import { dessinEmbarque, repertoireEmbarque } from './embarque.js';
 
-const plier = s => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/œ/gu, 'oe').replace(/[^\p{L}\p{N}]+/gu, ' ');
 const ordre = new Intl.Collator('fr', { sensitivity: 'base', numeric: true });
 const parPage = 12;
 
 function entree(fiche) {
-  const exemple = amorce(fiche);
+  const { exemple } = fiche;
   const details = h('details', { class: 'card', dataset: { fiche: fiche.id } },
     h('summary', { text: fiche.nom }),
     h('p', { class: 'small muted', text: fiche.classement.join(' › ') }),
     fiche.espece ? h('i', { text: fiche.espece }) : null,
     h('p', { text: fiche.description }));
-  details.addEventListener('toggle', () => {
-    if (!details.open || details.querySelector('img')) return;
-    const image = h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fiche.svg),
-      alt: fiche.nom, width: 420, height: 248 });
-    const copier = h('button', { type: 'button', class: 'btn', text: t('atlas.copier'),
-      onClick: async () => notify(t(await copyText(exemple) ? 'commun.copie' : 'commun.copieEchec'), 'info') });
-    details.append(image);
-    if (exemple) details.append(h('p', { class: 'small', text: exemple }), copier);
+  let charge = false, erreur;
+  details.addEventListener('toggle', async () => {
+    if (!details.open || charge) return;
+    charge = true; erreur?.remove();
+    const attente = h('p', { class: 'small muted', role: 'status', text: t('commun.chargement') });
+    details.append(attente);
+    try {
+      const svg = await dessinEmbarque(fiche);
+      if (!details.isConnected) return;
+      const image = h('img', { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg),
+        alt: fiche.nom, width: 420, height: 248 });
+      details.append(image);
+    } catch (err) {
+      charge = false; logError('atlas', err);
+      erreur = h('p', { class: 'small muted', role: 'status', text: t('err.ecranTitre') });
+      details.append(erreur);
+    } finally { attente.remove(); }
   });
+  if (exemple) details.append(h('p', { class: 'small', text: exemple }), h('button', { type: 'button', class: 'btn', text: t('atlas.copier'),
+    onClick: async () => notify(t(await copyText(exemple) ? 'commun.copie' : 'commun.copieEchec'), 'info') }));
   return details;
 }
 
 export async function remplirRepertoire(cadre) {
-  const data = (await catalogueEmbarque()).map(fiche => ({ fiche, chemin: fiche.classement.join(' › '),
-    index: plier([fiche.nom, fiche.espece, ...fiche.classement, ...fiche.expressions].join(' ')) }));
+  const data = (await repertoireEmbarque()).map(fiche => ({ fiche, chemin: fiche.classement.join(' › ') }));
   data.sort((a, b) => ordre.compare(a.chemin, b.chemin) || ordre.compare(a.fiche.nom, b.fiche.nom));
   const domaines = [...new Set(data.map(({ fiche }) => fiche.classement[0]))];
   const options = (noms, tous) => [h('option', { value: '', text: t(tous) }), ...noms.map(nom => h('option', { value: nom, text: nom }))];
@@ -43,9 +53,9 @@ export async function remplirRepertoire(cadre) {
   let page = 0;
 
   function remplir() {
-    const mots = plier(recherche.value).trim().split(/\s+/u).filter(Boolean);
-    const fiches = data.filter(({ fiche, index }) => (!filtre.value || fiche.classement[0] === filtre.value) &&
-      (!sous.value || fiche.classement[1] === sous.value) && mots.every(m => index.includes(m)));
+    const mots = plierRecherche(recherche.value).split(/\s+/u).filter(Boolean);
+    const fiches = data.filter(({ fiche }) => (!filtre.value || fiche.classement[0] === filtre.value) &&
+      (!sous.value || fiche.classement[1] === sous.value) && mots.every(m => fiche.recherche.includes(m)));
     const debut = page * parPage, fin = Math.min(fiches.length, debut + parPage);
     statut.textContent = fiches.length ? t('atlas.resultats', { debut: debut + 1, fin, total: fiches.length }) : t('atlas.vide');
     prev.disabled = !page;

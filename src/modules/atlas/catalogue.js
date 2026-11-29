@@ -44,16 +44,6 @@ export async function chargerCatalogue(lire) {
   return resultats;
 }
 
-let embarque;
-export function catalogueEmbarque() {
-  const lire = async chemin => {
-    const res = await fetch(new URL(chemin, import.meta.url));
-    if (!res.ok) throw Error(`Atlas : ${res.status}`);
-    return res.json();
-  };
-  return embarque ??= chargerCatalogue(lire).catch(err => { embarque = null; throw err; });
-}
-
 // Le répertoire peut suggérer une phrase de lecture sans modifier le projet.
 export const amorce = fiche => /^(?:animal|tech)-/u.test(fiche.id)
   ? `À observer : ${fiche.expressions[0]}.` : '';

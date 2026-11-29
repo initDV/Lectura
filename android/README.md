@@ -120,6 +120,9 @@ Les images `atlas/atlas-mp4-prisme.png` et `atlas/atlas-mp4-texte.png` sont extr
 sur l’émulateur. La recette `atlas-en-avion` doit rendre les 1 200 fiches, retrouver le
 texte après la planche et décoder une piste audio non muette du MP4. Seule
 l’instrumentation écrit ses preuves dans `Android/media`, lisible par ADB sans root.
+Le [format par paquets](../docs/ATLAS-PAQUETS.md) sépare les données du répertoire
+et du calage. Les fichiers JSON restent sous 500 000 octets, sans relever la limite
+de lecture native de 4 000 000 octets.
 Une fois ces preuves récupérées, les données de l’émulateur sont remises à zéro
 pour la recette distincte d’une installation vierge en mode avion.
 Les tests de codecs utilisent un son synthétique connu ; ils ne prétendent pas

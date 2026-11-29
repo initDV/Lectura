@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { empaqueterAtlas, LIMITE_INDEX_ATLAS_ANDROID } from '../android/atlas-assets.mjs';
+import { PLAFOND_PAQUET } from '../tools/atlas-paquets.mjs';
 import { atlasFixture } from '../android/tests/atlas.mjs';
 import { corpusAtlas, lireCorpusAtlas, segmentsLecture } from './fixtures/atlas-lectures.mjs';
 
@@ -21,15 +22,16 @@ it('fixe le corpus indépendant avant de comparer les mêmes segments sur Androi
   }
 });
 
-it('refuse au build un index Android trop lourd en octets UTF-8, sans écrire de données partielles', async () => {
+it('refuse au build une seule fiche trop lourde pour un lot, sans écrire de données partielles', async () => {
   const lectureNative = await readFile(new URL('../android/src/io/github/initdv/lectura/Refs.java', import.meta.url), 'utf8');
   expect(Number(lectureNative.match(/read\(in, ([0-9_]+)\)/u)[1].replaceAll('_', ''))).toBe(LIMITE_INDEX_ATLAS_ANDROID);
+  expect(PLAFOND_PAQUET).toBeLessThan(LIMITE_INDEX_ATLAS_ANDROID);
   const dossier = await mkdtemp(join(tmpdir(), 'lectura-index-'));
   try {
     const fiche = { id: 'mesure', nom: 'Mesure', svg: '<svg/>', expressions: ['objet de mesure'],
-      description: 'é'.repeat(LIMITE_INDEX_ATLAS_ANDROID / 2 + 1) };
+      description: 'é'.repeat(PLAFOND_PAQUET / 2 + 1) };
     const lire = nom => nom.endsWith('/planches.json') ? [fiche] : { total: 1, collections: [] };
-    await expect(empaqueterAtlas(dossier, lire)).rejects.toThrow(/index de \d+ octets, limite 4000000/u);
+    await expect(empaqueterAtlas(dossier, lire)).rejects.toThrow(/fiche mesure dépasse 500000 octets/u);
     expect(await readdir(dossier)).toEqual([]);
   } finally {
     await rm(dossier, { recursive: true, force: true });

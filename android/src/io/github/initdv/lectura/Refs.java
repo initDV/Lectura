@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 
 /** Immutable drawings, dictionaries and tokens from the audited web source. */
@@ -23,6 +24,8 @@ final class Refs {
     final AichaDirection direction;
     final Typeface mono;
     private AtlasPlan.Catalogue atlas;
+    private final Object directoryLock=new Object();
+    private List<AtlasPacks.Entry> atlasDirectory;
     final ArrayList<JSONObject> characters = new ArrayList<>();
     Refs(Context c) {
         context = c;
@@ -38,9 +41,16 @@ final class Refs {
     }
     InputStream open(String file) throws IOException { return context.getAssets().open(file); }
     synchronized AtlasPlan.Catalogue atlas(){
-        if(atlas==null)atlas=new AtlasPlan.Catalogue(json("atlas/index.json"));
+        if(atlas==null)atlas=new AtlasPlan.Catalogue(json("atlas/index.json"),this::atlasAsset);
         return atlas;
     }
+    List<AtlasPacks.Entry> atlasDirectory(){
+        synchronized(directoryLock){
+            if(atlasDirectory==null)atlasDirectory=AtlasPacks.directory(json("atlas/index.json"),this::atlasAsset);
+            return atlasDirectory;
+        }
+    }
+    private JSONObject atlasAsset(String file){return json("atlas/"+file);}
     String text(String file) {
         try (InputStream in = open(file)) { return new String(read(in, 4_000_000), StandardCharsets.UTF_8); }
         catch (IOException e) { throw new IllegalStateException(file, e); }

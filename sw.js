@@ -29,6 +29,8 @@ self.addEventListener('fetch', (e) => {
   // Voix HD : cache d'abord (gros fichiers immuables). Le catalogue index.json suit la règle normale (réseau d'abord).
   if (u.pathname.includes('/models/') && !u.pathname.endsWith('/index.json')) return e.respondWith(cacheFirst(r, MODELS));
   if (r.headers.has('range')) return; // laisser le navigateur gérer les requêtes audio partielles
+  // Les URL Atlas contiennent une empreinte : un ancien document ne mélange pas les lots d’un nouveau build.
+  if (/\/src\/modules\/atlas\/paquets\/(?:index|calage|repertoire|dessins)-[a-f0-9]{16}\.json$/u.test(u.pathname)) return e.respondWith(cacheFirst(r, VERSION));
   e.respondWith(networkFirst(r));
 });
 

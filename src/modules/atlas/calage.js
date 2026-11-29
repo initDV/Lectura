@@ -16,6 +16,11 @@ const rupture = /\b(?:mais|cependant|tandis que|alors que)\b/u;
 // L’APK reçoit ces mêmes règles, avec les expressions et scénarios déjà tokenisés.
 export const REGLES_ATLAS = Object.freeze({ doute, renvoi, exclus, citations: citationsAtlas, liaison, rupture });
 
+// Le dessin montre l’adaptation à deux écrans, pas n’importe quelle page web.
+// On garde l’expression pour la recherche, et les JSON historiques à l’octet.
+export const expressionsCalage = fiche => fiche.id === 'web-mobile'
+  ? fiche.expressions.filter(e => cles(e).join(' ') !== 'page web') : fiche.expressions;
+
 export function compilerPlanches(planches) {
   const motifs = new Map(), rappels = new Map(), scenarios = new Map();
   for (const fiche of planches) {
@@ -27,7 +32,7 @@ export function compilerPlanches(planches) {
       if (!motifs.has(premier)) motifs.set(premier, []);
       motifs.get(premier).push({ fiche, suite, contexte });
     };
-    for (const expression of fiche.expressions) ajouter(expression);
+    for (const expression of expressionsCalage(fiche)) ajouter(expression);
     for (const c of fiche.contextuelles ?? []) ajouter(c.expression, { avant: (c.avant ?? []).map(cles), apres: (c.apres ?? []).map(cles) });
   }
 

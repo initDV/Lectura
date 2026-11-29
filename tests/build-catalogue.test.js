@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { createHash } from 'node:crypto';
 import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { VISAGES } from '../src/modules/aicha/visages.js';
 
@@ -16,7 +17,7 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
   const lire = (p) => JSON.parse(bytes(p));
   const node = (...args) => execFileSync(process.execPath, args, { cwd: dossier, encoding: 'utf8' });
   try {
-    for (const fichier of ['tools/build.mjs', 'tools/character-catalogue.mjs', 'tools/fetch_voice.mjs', 'android/assets.mjs', 'android/atlas-assets.mjs', 'android/data',
+    for (const fichier of ['tools/build.mjs', 'tools/atlas-paquets.mjs', 'tools/character-catalogue.mjs', 'tools/fetch_voice.mjs', 'android/assets.mjs', 'android/atlas-assets.mjs', 'android/data',
       'android/AndroidManifest.xml', 'package.json', 'index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'LICENSE', 'THIRD_PARTY_LICENSES.md', 'src', 'characters',
       'data', 'icons', 'fonts', 'app', 'privacy', 'robots.txt', 'sitemap.xml', 'google121a4ae782cb28f.html']) {
       const dest = join(dossier, fichier);
@@ -57,23 +58,47 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     const precache = JSON.parse(bytes('dist/sw.js').toString().match(/const SHELL = (\[[^\]]*\]);/)[1]);
     expect(precache.filter((url) => url.startsWith('./characters/')).map((url) => url.slice('./characters/'.length)).sort()).toEqual(attendus);
     expect(precache).toEqual(expect.arrayContaining(['./src/modules/aicha/stage.js', './src/modules/aicha/visages.js', './src/modules/aicha/humeurs.js',
-      './data/fond-atlas.svg', './src/modules/atlas/calage.js', './src/modules/atlas/projection.js', './src/modules/atlas/planches.json',
+      './data/fond-atlas.svg', './src/modules/atlas/calage.js', './src/modules/atlas/projection.js', './src/modules/atlas/embarque.js',
       './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']));
     expect(readdirSync(join(dossier, 'dist'))).not.toContain('atlas');
     const catalogue = await chargerCatalogue(p => lire(`src/modules/atlas/${p}`));
-    const atlas = lire('assets/atlas/index.json');
-    expect(atlas.fiches.map(({ id }) => id)).toEqual(catalogue.map(({ id }) => id));
-    expect(new Set(readdirSync(join(dossier, 'assets/atlas')))).toEqual(new Set(['index.json', ...catalogue.map(({ id }) => `${id}.svg`)]));
+    const atlas = lire('assets/atlas/index.json'), webRoot = 'src/modules/atlas/paquets';
+    const embed = bytes('dist/src/modules/atlas/embarque.js').toString();
+    const fileIndex = embed.match(/const INDEX_ATLAS = '(index-[a-f0-9]{16}\.json)';/u)[1];
+    const indexWeb = lire(`dist/${webRoot}/${fileIndex}`);
+    expect(fileIndex).toBe(`index-${createHash('sha256').update(bytes(`dist/${webRoot}/${fileIndex}`)).digest('hex').slice(0,16)}.json`);
+    const fichiersWeb = [`./${webRoot}/${fileIndex}`], fichiersAndroid = ['index.json'];
+    const importer = (index, type, root, noter) => index.lots.flatMap(lot => {
+      const { fichier, octets, sha256 } = lot[type]; const contenu = bytes(`${root}/${fichier}`);
+      expect(contenu.length, fichier).toBe(octets);
+      expect(octets, fichier).toBeLessThanOrEqual(500_000);
+      expect(createHash('sha256').update(contenu).digest('hex'), fichier).toBe(sha256);
+      const { fiches } = JSON.parse(contenu.toString());
+      expect(fiches, fichier).toHaveLength(lot.n);
+      noter(fichier);
+      return fiches;
+    });
+    const webPack = type => importer(indexWeb, type, `dist/${webRoot}`, f => fichiersWeb.push(`./${webRoot}/${f}`));
+    const natif = type => importer(atlas, type, 'assets/atlas', f => fichiersAndroid.push(f));
+    const webCalage = webPack('calage'), webRepertoire = webPack('repertoire'), webDessins = webPack('dessins');
+    const calage = natif('calage'), repertoire = natif('repertoire');
+    expect(atlas.total).toBe(catalogue.length);
+    expect(indexWeb.total).toBe(catalogue.length);
+    for (const couche of [calage, repertoire, webCalage, webRepertoire, webDessins]) expect(couche.map(f => f.id)).toEqual(catalogue.map(c => c.id));
+    expect(new Set(readdirSync(join(dossier, 'assets/atlas')))).toEqual(new Set([...fichiersAndroid, ...catalogue.map(({ id }) => `${id}.svg`)]));
     for (const { id, svg } of catalogue) expect(bytes(`assets/atlas/${id}.svg`).toString(), id).toBe(svg);
-    expect(atlas.fiches.map(({ classement }) => classement)).toEqual(catalogue.map(({ classement }) => classement));
-    expect(atlas.fiches.map(({ espece, exemple }) => [espece, exemple])).toEqual(catalogue.map(f => [f.espece, amorce(f) || undefined]));
-    expect(atlas.fiches.every(p => !p.svg && p.expressions.length > 0)).toBe(true);
-    expect(atlas.fiches.find(p => p.id === atlas.reseau.id)).toBeDefined();
-    const precacheAtlas = precache.filter(url => url.startsWith('./src/modules/atlas/'));
-    const nomsCollection = lire('src/modules/atlas/collections/index.json').collections;
-    for (const nom of ['planches.json', 'catalogue.js', 'repertoire.js', ...nomsCollection.map((n) => `collections/${n}`), 'collections/index.json']) {
-      expect(precacheAtlas, nom).toContain(`./src/modules/atlas/${nom}`);
-    }
+    expect(webDessins).toEqual(catalogue.map(({ id, svg }) => ({ id, svg })));
+    expect(webRepertoire).toEqual(repertoire);
+    expect(repertoire.map(({ classement }) => classement)).toEqual(catalogue.map(({ classement }) => classement));
+    expect(repertoire.map(({ espece, exemple }) => [espece, exemple])).toEqual(catalogue.map(f => [f.espece, amorce(f) || undefined]));
+    expect([...calage, ...webCalage].every(p => !p.svg && !p.classement && p.expressions.length > 0)).toBe(true);
+    expect(repertoire.every(p => !p.svg && !p.gestes && p.recherche)).toBe(true);
+    expect(calage.find(p => p.id === atlas.reseau.id)).toBeDefined();
+    expect(calage.find(p => p.id === 'web-mobile').expressions).not.toContainEqual(['page','web']);
+    const precacheAtlas = precache.filter(url => url.startsWith(`./${webRoot}/`));
+    expect(precacheAtlas.sort()).toEqual(fichiersWeb.sort());
+    expect(readdirSync(join(dossier, 'dist/src/modules/atlas'))).not.toContain('planches.json');
+    expect(readdirSync(join(dossier, 'dist/src/modules/atlas'))).not.toContain('collections');
     expect(lire('assets/expressions.json').visages).toEqual(VISAGES);
     const visages = 'src/modules/aicha/visages.js';
     const source = bytes(visages).toString(), web = bytes(`dist/${visages}`).toString();

@@ -111,9 +111,8 @@ async function verifierCatalogue(p) {
   const { count, exemples } = await p.evaluate(async ({ capturer, lectures }) => {
     const { creerProjection } = await import('./src/modules/atlas/projection.js');
     const { compilerPlanches } = await import('./src/modules/atlas/calage.js');
-    const { chargerCatalogue } = await import('./src/modules/atlas/catalogue.js');
-    const lire = async (chemin) => (await fetch(`./src/modules/atlas/${chemin}`)).json();
-    const planches = await chargerCatalogue(lire);
+    const { calageEmbarque, dessinEmbarque } = await import('./src/modules/atlas/embarque.js');
+    const planches = await calageEmbarque();
     const planifier = compilerPlanches(planches), zone = document.createElement('div');
     const xml = new DOMParser(), exemples = {};
     zone.style.cssText = 'position:fixed;left:-800px;top:0;width:230px;height:310px;';
@@ -132,7 +131,7 @@ async function verifierCatalogue(p) {
     try {
       projection.charger();
       for (const fiche of planches) {
-        const dessin = xml.parseFromString(fiche.svg, 'image/svg+xml');
+        const dessin = xml.parseFromString(await dessinEmbarque(fiche), 'image/svg+xml');
         if (dessin.documentElement.localName !== 'svg' || dessin.querySelector('parsererror')) {
           throw new Error(`SVG invalide : ${fiche.id}`);
         }
@@ -511,11 +510,14 @@ try {
       await new Promise((r) => setTimeout(r, 60));
     }
     const atlas = './src/modules/atlas/';
-    const index = await caches.match(`${atlas}collections/index.json`);
+    const { INDEX_ATLAS } = await import('./src/modules/atlas/embarque.js');
+    const index = await caches.match(`${atlas}paquets/${INDEX_ATLAS}`);
     if (!index) throw new Error('Manifeste Atlas absent du cache Lectura');
-    const { collections } = await index.json();
-    for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'repertoire.js', 'planches.json', 'calage.js',
-      'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...collections.map(n => `collections/${n}`)].map(n => atlas+n)]) {
+    const { lots, total } = await index.json();
+    if (total !== 1200) throw new Error('Inventaire hors ligne différent');
+    const fichiers = lots.flatMap(lot => ['calage','repertoire','dessins'].map(type => `paquets/${lot[type].fichier}`));
+    for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'repertoire.js', 'embarque.js', 'calage.js',
+      'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...fichiers].map(n => atlas+n)]) {
       if (!(await caches.match(asset))) throw new Error(`${asset} absent du cache Lectura`);
     }
   }, texte);

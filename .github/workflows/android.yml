@@ -99,6 +99,7 @@ jobs:
       - name: Vérifier les bibliothèques 64 bits et les deux catalogues dans l’APK
         run: |
           python3 - "$RUNNER_TEMP/Lectura.apk" <<'PY'
+          import hashlib
           import json
           import os
           import struct
@@ -127,12 +128,31 @@ jobs:
               for collection in manifest['collections']:
                   cards.extend(json.loads((atlas / 'collections' / collection).read_bytes()))
               wanted = [card['id'] for card in cards]
-              index = json.loads(apk.read('assets/atlas/index.json'))
-              if len(cards) != 1200 or len(set(wanted)) != 1200 or [card['id'] for card in index['fiches']] != wanted:
-                  raise SystemExit('Atlas : index de l’APK et catalogue source différents.')
-              atlas_assets = {n for n in apk.namelist() if n.startswith('assets/atlas/') and not n.endswith('/')}
-              if atlas_assets != {'assets/atlas/index.json', *(f'assets/atlas/{ident}.svg' for ident in wanted)}:
-                  raise SystemExit('Atlas : un SVG manque ou un fichier inattendu a été embarqué.')
+              root = 'assets/atlas/'
+              index = json.loads(apk.read(root + 'index.json'))
+              listed = {root + 'index.json'}
+              if len(cards) != 1200 or len(set(wanted)) != len(cards) or index['total'] != len(cards) or index['format'] != 1:
+                  raise SystemExit('Atlas : manifeste de l’APK et catalogue source différents.')
+              for kind in ('calage', 'repertoire'):
+                  ids = []
+                  for lot in index['lots']:
+                      part = lot[kind]
+                      if part['fichier'] != f"{kind}-{part['sha256'][:16]}.json":
+                          raise SystemExit('Atlas : référence de lot non versionnée.')
+                      filename = root + part['fichier']
+                      raw = apk.read(filename)
+                      if len(raw) != part['octets'] or len(raw) > 500000 or hashlib.sha256(raw).hexdigest() != part['sha256']:
+                          raise SystemExit(f'Atlas : empreinte ou taille invalide : {filename}')
+                      rows = json.loads(raw)['fiches']
+                      if len(rows) != lot['n'] or any('svg' in row for row in rows):
+                          raise SystemExit(f'Atlas : lot invalide : {filename}')
+                      listed.add(filename)
+                      ids.extend(row['id'] for row in rows)
+                  if ids != wanted:
+                      raise SystemExit(f'Atlas : ordre ou identifiants modifiés dans {kind}.')
+              atlas_assets = {n for n in apk.namelist() if n.startswith(root) and not n.endswith('/')}
+              if atlas_assets != listed | {f'{root}{ident}.svg' for ident in wanted}:
+                  raise SystemExit('Atlas : dessin ou lot manquant, ou fichier inattendu.')
               for card in cards:
                   fromstring(card['svg'])  # Une racine SVG unique, sans dessin perdu après </svg>.
                   if apk.read(f"assets/atlas/{card['id']}.svg") != card['svg'].encode():

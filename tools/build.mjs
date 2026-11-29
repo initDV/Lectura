@@ -9,6 +9,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statS
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { empaqueterPersonnages, reindexerPersonnages } from './character-catalogue.mjs';
+import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
+import { ecrirePaquets, preparerAtlasWeb } from './atlas-paquets.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(racine, 'dist');
 const A_COPIER = ['index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'LICENSE', 'THIRD_PARTY_LICENSES.md', 'src', 'data', 'icons', 'fonts'];
@@ -19,12 +21,20 @@ const annoncer = (ids) => console.log(`✔ characters/index.json : ${ids.length}
 
 const lister = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? lister(p) : [p]; });
 
-function construire() {
+async function construire() {
   if (!existsSync(join(racine, 'THIRD_PARTY_LICENSES.md'))) throw new Error('THIRD_PARTY_LICENSES.md est absent.');
   rmSync(dist, { recursive: true, force: true });
   mkdirSync(dist, { recursive: true });
   annoncer(empaqueterPersonnages(catalogue, join(dist, 'characters')));
   for (const f of A_COPIER) cpSync(join(racine, f), join(dist, f), { recursive: true });
+  const atlasSrc = join(racine, 'src/modules/atlas'), atlasDest = join(dist, 'src/modules/atlas');
+  const planches = await chargerCatalogue(n => readFileSync(join(atlasSrc, n), 'utf8'));
+  const nomIndex = await ecrirePaquets(join(atlasDest, 'paquets'), preparerAtlasWeb(planches), true);
+  const embarque = join(atlasDest, 'embarque.js');
+  const codeAtlas = readFileSync(embarque, 'utf8');
+  if (!codeAtlas.includes("const INDEX_ATLAS = '';")) throw Error('Point d’entrée Atlas introuvable.');
+  writeFileSync(embarque, codeAtlas.replace("const INDEX_ATLAS = '';", `const INDEX_ATLAS = '${nomIndex}';`));
+  for (const n of ['planches.json', 'collections']) rmSync(join(atlasDest, n), { recursive: true });
   writeFileSync(join(dist, '.nojekyll'), '');
   let voix = 'non incluse (lance « npm run voice » avant le build pour proposer la voix HD)';
   if (existsSync(join(racine, 'models', 'index.json'))) { cpSync(join(racine, 'models'), join(dist, 'models'), { recursive: true }); voix = 'incluse (téléchargée par l\'utilisateur seulement à sa demande)'; }
@@ -106,7 +116,7 @@ function construire() {
 
 try {
   if (process.argv.includes('--index')) annoncer(reindexerPersonnages(catalogue));
-  else construire();
+  else await construire();
 } catch (err) {
   console.error(`✖ ${err.message}`);
   process.exit(1);

@@ -5,7 +5,7 @@ import { ID_RESEAU, memePoseReseau, peindreReseau, poserReseau } from './reseau-
 import { ID_CONDENSATION } from './scenarios.js';
 import { memePoseCondensation, peindreCondensation, poserCondensation } from './condensation.js';
 import { memePoseGeste, peindreGeste, poserGeste } from './gestes.js';
-import { catalogueEmbarque } from './catalogue.js';
+import { calageEmbarque, dessinEmbarque } from './embarque.js';
 
 const dessinsAnimes = new Map([
   [ID_RESEAU, { poser: (e, ms, r) => poserReseau(e.reseau, ms, r), peindre: peindreReseau, meme: memePoseReseau }],
@@ -14,7 +14,7 @@ const dessinsAnimes = new Map([
 
 let catalogue;
 function chargerPlanches() {
-  return catalogue ??= catalogueEmbarque().then(compilerPlanches).catch((err) => { catalogue = null; throw err; });
+  return catalogue ??= calageEmbarque().then(compilerPlanches).catch((err) => { catalogue = null; throw err; });
 }
 
 const largeur = 420, hauteur = 332;
@@ -77,9 +77,12 @@ export function creerProjection(zone, reduire) {
     if (entree) images.delete(fiche);
     else {
       entree = { image: null };
-      const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fiche.svg);
-      img.decode().then(() => { entree.image = img; }, (err) => logError('atlas', err));
+      dessinEmbarque(fiche).then(async svg => {
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        await img.decode();
+        entree.image = img;
+      }).catch(err => logError('atlas', err));
     }
     images.set(fiche, entree);
     if (images.size > 6) images.delete(images.keys().next().value);

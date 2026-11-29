@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
@@ -27,18 +28,11 @@ final class AtlasPlan {
     static double unit(double u){return Math.max(0,Math.min(1,u));}
     static double ease(double u){double r=unit(u);return r*r*(3-2*r);}
     static final class Card {
-        final String id,name,description,espece,exemple;
-        final List<String> classement;
-        final List<String[]> expressions;
+        final String id,name,description;
         final List<String> reminders=new ArrayList<>();
         final List<Step> steps=new ArrayList<>();
         Card(JSONObject o){
             id=o.optString("id");name=o.optString("nom");description=o.optString("description");
-            espece=o.optString("espece");exemple=o.optString("exemple");
-            JSONArray path=o.optJSONArray("classement");
-            if(path==null||path.length()!=3)throw new IllegalArgumentException("Atlas : classement incomplet pour "+id);
-            classement=List.of(path.optString(0),path.optString(1),path.optString(2));
-            expressions=phrases(o.optJSONArray("expressions"));
             for(String[] r:phrases(o.optJSONArray("rappels")))reminders.add(" "+String.join(" ",r)+" ");
             JSONArray gs=o.optJSONArray("gestes");
             for(int i=0;gs!=null&&i<gs.length();i++)steps.add(new Step(i,gs.optJSONObject(i)));
@@ -147,7 +141,7 @@ final class AtlasPlan {
         private final HashMap<String,List<Motif>> motifs=new HashMap<>();
         private final List<String[]> routers,devices,links,exchanges,flows;
         private final Pattern doubt,reference,exclude,quote,join,change;
-        Catalogue(JSONObject index){
+        Catalogue(JSONObject index,Function<String,JSONObject> file){
             JSONObject rules=index.optJSONObject("regles"),net=index.optJSONObject("reseau"),glass=index.optJSONObject("condensation");
             doubt=pattern(rules,"doute",0);reference=pattern(rules,"renvoi",0);exclude=pattern(rules,"exclus",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE);
             quote=pattern(rules,"citations",0);join=pattern(rules,"liaison",0);change=pattern(rules,"rupture",0);
@@ -155,16 +149,15 @@ final class AtlasPlan {
             JSONObject terms=net.optJSONObject("mots");
             routers=phrases(terms.optJSONArray("routeur"));devices=phrases(terms.optJSONArray("appareil"));links=phrases(terms.optJSONArray("lien"));
             exchanges=phrases(terms.optJSONArray("echange"));flows=phrases(terms.optJSONArray("flux"));
-            JSONArray list=index.optJSONArray("fiches");
-            for(int i=0;i<list.length();i++){
-                JSONObject o=list.optJSONObject(i);Card c=new Card(o);cards.add(c);
-                for(String[] word:c.expressions)add(new Motif(c,word,List.of(),List.of()));
+            AtlasPacks.read(index,file,"calage",o->{
+                Card c=new Card(o);cards.add(c);
+                for(String[] word:phrases(o.optJSONArray("expressions")))add(new Motif(c,word,List.of(),List.of()));
                 JSONArray contextual=o.optJSONArray("contextuelles");
                 for(int j=0;contextual!=null&&j<contextual.length();j++){
                     JSONObject v=contextual.optJSONObject(j);
                     add(new Motif(c,words(v.optJSONArray("mots")),phrases(v.optJSONArray("avant")),phrases(v.optJSONArray("apres"))));
                 }
-            }
+            });
         }
         private void add(Motif motif){if(motif.words.length>0)motifs.computeIfAbsent(motif.words[0],k->new ArrayList<>()).add(motif);}
         private static Pattern pattern(JSONObject o,String key,int flags){
