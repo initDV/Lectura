@@ -23,13 +23,13 @@ export async function empaqueterAtlas(output, read) {
     };
   });
   await mkdir(dossier, { recursive: true });
-  await Promise.all([
-    writeFile(join(dossier, 'index.json'), JSON.stringify({ fiches,
-      regles: Object.fromEntries(Object.entries(REGLES_ATLAS).map(([k, v]) => [k, v.source])),
-      reseau: { id: ID_RESEAU, mots: MOTS_RESEAU, dessin: DESSIN_RESEAU },
-      condensation: { id: ID_CONDENSATION, dessin: DESSIN_CONDENSATION },
-    })),
-    // Charger uniquement le vecteur réellement utilisé, pas un arbre de mille dessins au lancement.
-    ...planches.map(({ id, svg }) => writeFile(join(dossier, `${id}.svg`), svg)),
-  ]);
+  await writeFile(join(dossier, 'index.json'), JSON.stringify({ fiches,
+    regles: Object.fromEntries(Object.entries(REGLES_ATLAS).map(([k, v]) => [k, v.source])),
+    reseau: { id: ID_RESEAU, mots: MOTS_RESEAU, dessin: DESSIN_RESEAU },
+    condensation: { id: ID_CONDENSATION, dessin: DESSIN_CONDENSATION },
+  }));
+  // Un vecteur par fichier pour le chargement à la demande. Borner les fichiers ouverts au build.
+  for (let i = 0; i < planches.length; i += 32) {
+    await Promise.all(planches.slice(i, i + 32).map(({ id, svg }) => writeFile(join(dossier, `${id}.svg`), svg)));
+  }
 }

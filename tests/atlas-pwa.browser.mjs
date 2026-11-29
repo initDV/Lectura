@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { join } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
+import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
 const amont = new URL(process.env.LECTURA_URL || 'http://127.0.0.1:4314/');
 const prefixe = '/Lectura/';
@@ -106,13 +107,14 @@ const attendreTemps = (p, seuil) => p.evaluate(async (seuil) => {
 
 // Passe tout le catalogue par le même canvas que la scène, après redémarrage hors ligne.
 async function verifierCatalogue(p) {
-  return p.evaluate(async () => {
+  const { count, exemples } = await p.evaluate(async (capturer) => {
     const { creerProjection } = await import('./src/modules/atlas/projection.js');
     const { compilerPlanches } = await import('./src/modules/atlas/calage.js');
     const { chargerCatalogue } = await import('./src/modules/atlas/catalogue.js');
     const lire = async (chemin) => (await fetch(`./src/modules/atlas/${chemin}`)).json();
     const planches = await chargerCatalogue(lire);
     const planifier = compilerPlanches(planches), zone = document.createElement('div');
+    const xml = new DOMParser(), exemples = {};
     zone.style.cssText = 'position:fixed;left:-800px;top:0;width:230px;height:310px;';
     zone.setAttribute('aria-hidden', 'true');
     document.body.append(zone);
@@ -129,6 +131,10 @@ async function verifierCatalogue(p) {
     try {
       projection.charger();
       for (const fiche of planches) {
+        const dessin = xml.parseFromString(fiche.svg, 'image/svg+xml');
+        if (dessin.documentElement.localName !== 'svg' || dessin.querySelector('parsererror')) {
+          throw new Error(`SVG invalide : ${fiche.id}`);
+        }
         let timeline, evenement;
         for (const nom of fiche.expressions) {
           const segs = [{ texte: `Voici ${nom}.`, debutMs: 0, finMs: 7000 }];
@@ -146,12 +152,25 @@ async function verifierCatalogue(p) {
         if (mobile === fixe || await image(timeline, fiche.id, t) !== mobile) {
           throw new Error(`Geste absent ou pose non reproductible : ${fiche.id}`);
         }
+        if (capturer && ['element-o', 'element-og', 'math-pythagore', 'math-triangle-pascal'].includes(fiche.id)) {
+          exemples[fiche.id] = mobile.split(',')[1];
+        }
+        projection.image(timeline, 7000);
+        if (projection.peindre) throw new Error(`Projection hors sous-titre : ${fiche.id}`);
       }
-      return planches.length;
+      for (const texte of ['Voici Mercure.', 'Voici la planète Mercure.', 'Or, on continue.', 'Voici l’élément numéro 119.', 'Voici M31.', 'La carte du Burkina Faso ?', 'On cite « carte du Burkina Faso ». ',
+        'On ne montre pas la carte du Burkina Faso.', 'Voici la carte du Burkina Faso et le lac Malawi.']) {
+        projection.image({ segs: [{ texte, debutMs: 0, finMs: 7000 }] }, 2500);
+        if (projection.peindre) throw new Error(`Le texte devrait rester visible : ${texte}`);
+      }
+      return { count: planches.length, exemples };
     } finally {
       projection.dispose(); zone.remove();
     }
-  });
+  }, Boolean(captures));
+  if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
+    writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
+  return count;
 }
 
 try {
@@ -231,10 +250,11 @@ try {
 
   await atlas(p, false);
   await btn(p, 'Pause').click();
+  // Les captures et le chargement initial peuvent avoir laissé passer le premier sous-titre.
+  await poserA(p, 1000);
   await projeter(p, 'reseau-local');
   const image = async () => createHash('sha256').update(await p.locator(canvasZone).evaluate(c => c.toDataURL())).digest('hex');
   const cadrePortrait = await cadreCommun(p);
-  await poserA(p, 1000);
   const veille = await image();
   await poserA(p, 1800);
   const routeur = await image();
@@ -396,6 +416,22 @@ try {
     await p.screenshot({ path: join(captures, 'planche-1440.png'), fullPage: true });
   }
   if (process.env.ATLAS_VIDEO === '1') {
+    // Prépare le codec à la demande une fois connecté, puis enregistre sans aucun réseau.
+    await p.evaluate(async () => {
+      const modules = ['aac-encode.js', 'src/fdk.wasm.js'].map(f => `./src/vendor/aac/${f}`);
+      await Promise.all(modules.map(async (path) => {
+        const res = await fetch(path);
+        if (!res.ok) throw new Error(`Codec introuvable : ${path}`);
+        await res.arrayBuffer();
+        const delai = performance.now() + 2500;
+        while (!(await caches.match(path))) {
+          if (performance.now() > delai) throw new Error(`Codec absent du cache : ${path}`);
+          await new Promise(r => setTimeout(r, 25));
+        }
+      }));
+    });
+    coupe = true;
+    await c.setOffline(true);
     await (await menu(p, 'Enregistrer la vidéo')).click();
     await p.locator('.rec-badge').waitFor();
     await attendreTemps(p, 5300);
@@ -421,7 +457,8 @@ try {
     const video = await telechargement;
     const bytes = await readFile(await video.path());
     assert.ok(bytes.length > 20000);
-    if (captures) await video.saveAs(join(captures, `video-atlas.${video.suggestedFilename().split('.').at(-1)}`));
+    assert.match(video.suggestedFilename(), /\.mp4$/i);
+    if (captures) await video.saveAs(join(captures, 'video-atlas.mp4'));
   }
   await p.setViewportSize({ width: 320, height: 568 });
 
@@ -432,10 +469,12 @@ try {
       if (performance.now() > delai) throw new Error('Brouillon non sauvegardé');
       await new Promise((r) => setTimeout(r, 60));
     }
-    for (const asset of ['./data/fond-atlas.svg', './src/modules/atlas/projection.js', './src/modules/atlas/catalogue.js', './src/modules/atlas/planches.json',
-      './src/modules/atlas/collections/index.json', './src/modules/atlas/collections/territoires.json', './src/modules/atlas/collections/cours-eau.json',
-      './src/modules/atlas/collections/lacs.json', './src/modules/atlas/collections/constellations.json', './src/modules/atlas/collections/messier.json',
-      './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']) {
+    const atlas = './src/modules/atlas/';
+    const index = await caches.match(`${atlas}collections/index.json`);
+    if (!index) throw new Error('Manifeste Atlas absent du cache Lectura');
+    const { collections } = await index.json();
+    for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'planches.json', 'calage.js',
+      'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...collections.map(n => `collections/${n}`)].map(n => atlas+n)]) {
       if (!(await caches.match(asset))) throw new Error(`${asset} absent du cache Lectura`);
     }
   }, texte);
@@ -458,8 +497,9 @@ try {
   assert.ok((await lireZone()).texte.includes(textes[0]));
   const nombre = await verifierCatalogue(p);
   const lireAtlas = async (chemin) => JSON.parse(await readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
-  const catalogueSource = [...(await lireAtlas('planches.json')), ...(await lireAtlas('collections/index.json')).collections.flatMap(n => lireAtlas(`collections/${n}`))];
+  const catalogueSource = await chargerCatalogue(lireAtlas);
   assert.equal(nombre, catalogueSource.length);
+  assert.equal(nombre, 1000);
   assert.deepEqual(erreurs, []);
   console.log(`Atlas : ${nombre} planches animées hors ligne, états du réseau, du verre et du prisme ; cadre commun, WAV, mouvements réduits, pause, sauts, PNG${process.env.ATLAS_VIDEO === '1' ? ', vidéo' : ''} et hors ligne OK.`);
 } finally {

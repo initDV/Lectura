@@ -65,7 +65,9 @@ jobs:
             sha256sum index.html sw.js manifest.webmanifest src/version.js models/index.json \
               app/index.html app/styles.css app/reveal.js privacy/index.html robots.txt sitemap.xml google121a4ae782cb28f.html \
               characters/*.json characters/*.svg src/modules/aicha/*.js \
-              src/modules/robot-motion.js src/modules/robot-stage.js src/ui/scene-export.js
+              src/modules/robot-motion.js src/modules/robot-stage.js src/ui/scene-export.js \
+              src/modules/atlas/*.js src/modules/atlas/planches.json src/modules/atlas/collections/*.json \
+              data/fond-atlas.svg THIRD_PARTY_LICENSES.md
             echo LECTURA_SHA256
           } >> "$GITHUB_OUTPUT"
       - uses: actions/configure-pages@v5
@@ -107,7 +109,7 @@ jobs:
           }
           for tentative in {1..12}; do
             if verifier; then
-              echo '::notice title=Pages vérifié::PWA, catalogue et rigs, exports, téléchargements, confidentialité et référencement correspondent au build vérifié.'
+              echo '::notice title=Pages vérifié::PWA, personnages, Atlas, licences, exports, téléchargements, confidentialité et référencement correspondent au build vérifié.'
               exit 0
             fi
             sleep 5

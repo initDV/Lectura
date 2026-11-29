@@ -83,6 +83,9 @@ public final class DeviceChecks extends Instrumentation {
             case "offline-kokoro":
                 check("kokoro-en-avion",()->offlineNewVoice(ctx,"kokoro-siwis"));
                 break;
+            case "atlas":
+                check("atlas-natif",()->AtlasChecks.run(this,ctx,refs,fixtures().getJSONObject("atlas")));
+                break;
             case "cadence":
                 check("cadence",()->ScenePacingChecks.run(this,ctx));
                 break;
@@ -99,7 +102,6 @@ public final class DeviceChecks extends Instrumentation {
                 check("avion",()->airplane(ctx));
                 check("surfaces",()->surfaces(ctx));
                 check("fixtures",()->refsAndModels(refs));
-                check("atlas-natif",()->AtlasChecks.run(this,ctx,refs,fixtures().getJSONObject("atlas")));
                 check("prosodie-pcm",()->prosody(refs));
                 check("diction-estelle-kokoro",()->VoiceDictionChecks.run(refs));
                 check("jeu-du-personnage",()->performance(refs));

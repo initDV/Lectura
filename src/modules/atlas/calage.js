@@ -38,7 +38,7 @@ export function compilerPlanches(planches) {
     const citations = [...texte.matchAll(citationsAtlas)];
     const finMot = (i) => tokens[i].index + tokens[i][0].length;
     const correspond = (suite, i) => {
-      if (!suite.every((cle, j) => cle === liste[i + j])) return false;
+      if (!suite.length || !suite.every((cle, j) => cle === liste[i + j])) return false;
       const debut = tokens[i].index, fin = finMot(i + suite.length - 1);
       return !citations.some((m) => debut < m.index + m[0].length && fin > m.index) &&
         liaison.test(texte.slice(debut, fin));

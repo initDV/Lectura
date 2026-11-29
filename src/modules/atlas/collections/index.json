@@ -1,3 +1,3 @@
 {
-  "collections": ["territoires.json", "cours-eau.json", "lacs.json", "constellations.json", "messier.json"]
+  "collections": ["territoires.json", "cours-eau.json", "lacs.json", "constellations.json", "messier.json", "elements.json", "mathematiques.json"]
 }

@@ -1,13 +1,10 @@
 name: Lectura Android
 
 on:
-  push:
-    branches: ['arena/d2229c4f-lectura']
-    paths: ['android/**', 'characters/**', 'src/modules/aicha/**', 'src/modules/character-spec.js', 'tools/character-catalogue.mjs', '.github/workflows/android.yml']
   workflow_dispatch:
     inputs:
       predecessor_run:
-        description: 'Run Android précédent à comparer pour la signature (facultatif)'
+        description: 'Run candidat à tester en plus de la v1.1.6 publique (facultatif)'
         type: string
 
 permissions:
@@ -16,17 +13,15 @@ permissions:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   android:
     if: github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
     runs-on: ubuntu-24.04
-    # A normal branch push exercises the same Android code without the release key.
-    environment: ${{ github.event_name == 'workflow_dispatch' && 'android-signing' || 'android-recette' }}
+    environment: android-signing
     steps:
       - name: Exiger les secrets de signature permanente
-        if: github.event_name == 'workflow_dispatch'
         env:
           KEYSTORE_PRESENT: ${{ secrets.KEYSTORE_BASE64 != '' && 'yes' || 'no' }}
           PASSWORD_PRESENT: ${{ secrets.KEYSTORE_PASSWORD != '' && 'yes' || 'no' }}
@@ -49,7 +44,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Relever l’empreinte publique avant la première signature
-        if: github.event_name == 'workflow_dispatch' && hashFiles('android/signing-cert.sha256') == ''
+        if: hashFiles('android/signing-cert.sha256') == ''
         env:
           LECTURA_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           LECTURA_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -92,7 +87,6 @@ jobs:
           JS
           echo "LECTURA_TEST_SPEECH_WAV=$RUNNER_TEMP/lips-spoken.wav" >> "$GITHUB_ENV"
       - name: Compiler et signer avec le certificat permanent
-        if: github.event_name == 'workflow_dispatch'
         env:
           LECTURA_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
           LECTURA_STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -102,26 +96,16 @@ jobs:
         run: |
           LECTURA_BUILD="${GITHUB_SHA:0:8}" LECTURA_VERSION_CODE="$GITHUB_RUN_NUMBER" \
             LECTURA_TEST_APK="$RUNNER_TEMP/LecturaTests.apk" bash android/ci-signing.sh build "$RUNNER_TEMP/Lectura.apk"
-      - name: Compiler uniquement pour l’émulateur, avec une clé jetable
-        if: github.event_name == 'push'
-        env:
-          LECTURA_STORE_PASS: test-only
-        run: |
-          export LECTURA_KEYSTORE="$RUNNER_TEMP/lectura-test.p12"
-          keytool -genkeypair -keystore "$LECTURA_KEYSTORE" -storetype PKCS12 -storepass:env LECTURA_STORE_PASS \
-            -keyalg RSA -keysize 2048 -validity 7 -alias lectura -dname 'CN=Lectura tests uniquement'
-          digest=$(keytool -exportcert -keystore "$LECTURA_KEYSTORE" -storepass:env LECTURA_STORE_PASS -alias lectura | sha256sum)
-          LECTURA_SIGNING_CERT_SHA256="${digest%% *}" LECTURA_BUILD="${GITHUB_SHA:0:8}" LECTURA_VERSION_CODE="$GITHUB_RUN_NUMBER" \
-            LECTURA_TEST_APK="$RUNNER_TEMP/LecturaTests.apk" bash android/build.sh "$RUNNER_TEMP/Lectura.apk"
-          rm -f "$LECTURA_KEYSTORE"
-      - name: Vérifier les bibliothèques 64 bits et le catalogue dans l’APK
+      - name: Vérifier les bibliothèques 64 bits et les deux catalogues dans l’APK
         run: |
           python3 - "$RUNNER_TEMP/Lectura.apk" <<'PY'
           import json
+          import os
           import struct
           import sys
           from pathlib import Path
           from zipfile import ZipFile
+          from xml.etree.ElementTree import fromstring
 
           with ZipFile(sys.argv[1]) as apk:
               source = Path('characters')
@@ -136,7 +120,30 @@ jobs:
               for name in expected:
                   if apk.read('assets/characters/' + name) != (source / name).read_bytes():
                       raise SystemExit(f'Dessin ou fiche modifié : {name}')
-              print(f'::notice title=Catalogue::Les {len(expected)} fichiers sont identiques aux sources du catalogue.')
+              print(f'::notice title=Personnages::Les {len(expected)} fichiers sont identiques aux sources du catalogue.')
+              atlas = Path('src/modules/atlas')
+              manifest = json.loads((atlas / 'collections/index.json').read_bytes())
+              cards = json.loads((atlas / 'planches.json').read_bytes())
+              for collection in manifest['collections']:
+                  cards.extend(json.loads((atlas / 'collections' / collection).read_bytes()))
+              wanted = [card['id'] for card in cards]
+              index = json.loads(apk.read('assets/atlas/index.json'))
+              if len(cards) != 1000 or len(set(wanted)) != 1000 or [card['id'] for card in index['fiches']] != wanted:
+                  raise SystemExit('Atlas : index de l’APK et catalogue source différents.')
+              atlas_assets = {n for n in apk.namelist() if n.startswith('assets/atlas/') and not n.endswith('/')}
+              if atlas_assets != {'assets/atlas/index.json', *(f'assets/atlas/{ident}.svg' for ident in wanted)}:
+                  raise SystemExit('Atlas : un SVG manque ou un fichier inattendu a été embarqué.')
+              for card in cards:
+                  fromstring(card['svg'])  # Une racine SVG unique, sans dessin perdu après </svg>.
+                  if apk.read(f"assets/atlas/{card['id']}.svg") != card['svg'].encode():
+                      raise SystemExit(f"Atlas : dessin différent dans l’APK : {card['id']}")
+              if apk.read('assets/THIRD_PARTY_LICENSES.md') != Path('THIRD_PARTY_LICENSES.md').read_bytes():
+                  raise SystemExit('Atlas : avis de licence manquants ou différents.')
+              if any(n.endswith(('.geojson', '/PeriodicTableJSON.json')) for n in apk.namelist()):
+                  raise SystemExit('Atlas : sources brutes embarquées dans l’APK.')
+              if json.loads(apk.read('assets/version.json'))['native'] != os.environ['GITHUB_SHA'][:8]:
+                  raise SystemExit('APK d’un autre commit.')
+              print(f'::notice title=Atlas::Les {len(wanted)} SVG de l’APK correspondent à ce commit.')
               for abi, machine in [('arm64-v8a', 183), ('x86_64', 62)]:
                   for lib in ['onnxruntime', 'onnxruntime4j_jni', 'sherpa-onnx-jni']:
                       path = f'lib/{abi}/lib{lib}.so'
@@ -149,9 +156,8 @@ jobs:
           print('::notice title=ABI et poids::ONNX et Sherpa présents en ARM64 et x86_64 ; aucun modèle vocal incorporé.')
           PY
       - name: Récupérer un candidat de référence sur demande
-        if: github.event_name == 'workflow_dispatch' && inputs.predecessor_run != ''
-        timeout-minutes: 2
-        continue-on-error: true
+        if: inputs.predecessor_run != ''
+        timeout-minutes: 4
         uses: actions/download-artifact@v4
         with:
           name: Lectura-Android-API31+
@@ -159,55 +165,56 @@ jobs:
           run-id: ${{ inputs.predecessor_run }}
           path: ${{ runner.temp }}/lectura-predecessor
       - name: Comparer les certificats de signature
-        if: github.event_name == 'workflow_dispatch'
         timeout-minutes: 4
         id: certificates
         env:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
           REFERENCE_RUN: ${{ inputs.predecessor_run }}
         run: |
+          set -euo pipefail
           signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           mkdir -p "$LECTURA_REPORT"
           fingerprint() { "$signer" verify --print-certs "$1" | awk '/certificate SHA-256 digest:/ {print $NF}'; }
           current=$(fingerprint "$RUNNER_TEMP/Lectura.apk")
+          expected=$(tr -d '[:space:]' < android/signing-cert.sha256)
           test -n "$current"
-          echo "::notice title=Certificat APK Lectura::SHA-256 $current"
-          echo "Nouveau : $current" > "$LECTURA_REPORT/apk-certificates.txt"
-          previous="$RUNNER_TEMP/lectura-predecessor/Lectura.apk"
-          if [[ -z "$REFERENCE_RUN" ]]; then
-            # Test the actual public APK, with a bounded download and its pinned hash.
-            mkdir -p "$(dirname "$previous")"
-            curl -fsSL --retry 3 --retry-all-errors --connect-timeout 10 --max-time 85 --retry-max-time 170 \
-              'https://github.com/initDV/Lectura/releases/download/v1.1.5/Lectura.apk' -o "$previous"
-            printf '%s  %s\n' 'f8e94b6e33caf2545e5c7d3899c1f779cd8e5a14c23d61c0ac466980c6c6de79' "$previous" | sha256sum -c -
-          fi
-          if [[ -f "$previous" ]]; then
+          test "$current" = "$expected"
+          echo "::notice title=Certificat APK Lectura::SHA-256 $current (commit $GITHUB_SHA)"
+          printf 'Commit : %s\nNouveau : %s\n' "$GITHUB_SHA" "$current" > "$LECTURA_REPORT/apk-certificates.txt"
+          aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          metadata() { "$aapt" dump badging "$1" | sed -n '1p'; }
+          version() { sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p" <<< "$1"; }
+          new_info=$(metadata "$RUNNER_TEMP/Lectura.apk")
+          check_reference() {
+            local previous=$1 label=$2 old previous_info before after
             old=$(fingerprint "$previous")
-            test -n "$old"
-            echo "Précédent : $old" >> "$LECTURA_REPORT/apk-certificates.txt"
-            if [[ "$current" != "$old" ]]; then
-              echo '::error title=Pas une mise à jour::Les deux APK n’ont pas le même certificat.'
+            if [[ $old != "$current" ]]; then
+              echo "::error title=Pas une mise à jour::$label : les deux APK n’ont pas le même certificat."
               exit 1
             fi
-            aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
-            metadata() { "$aapt" dump badging "$1" | sed -n '1p'; }
             previous_info=$(metadata "$previous")
-            new_info=$(metadata "$RUNNER_TEMP/Lectura.apk")
-            version() { sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p" <<< "$1"; }
             before=$(version "$previous_info"); after=$(version "$new_info")
             if [[ $previous_info != "package: name='io.github.initdv.lectura' "* || $new_info != "package: name='io.github.initdv.lectura' "* || -z $before || -z $after ]] || ((after <= before)); then
-              echo '::error title=Pas une mise à jour::Identifiant d’application différent ou versionCode non croissant.'
+              echo "::error title=Pas une mise à jour::$label : identifiant différent ou versionCode non croissant."
               exit 1
             fi
-            echo "::notice title=Signature de mise à jour::Même certificat, versionCode $before → $after."
-            printf 'versionCode précédent : %s\nversionCode nouveau : %s\n' "$before" "$after" >> "$LECTURA_REPORT/apk-certificates.txt"
-            echo "LECTURA_PREDECESSOR_APK=$previous" >> "$GITHUB_ENV"
-          else
-            echo '::warning title=APK de référence indisponible::Mise à jour en place non testée.'
-            echo 'Précédent : artifact indisponible' >> "$LECTURA_REPORT/apk-certificates.txt"
+            echo "::notice title=Signature de mise à jour::$label · même certificat, versionCode $before → $after."
+            printf '%s : %s · versionCode %s → %s\n' "$label" "$old" "$before" "$after" >> "$LECTURA_REPORT/apk-certificates.txt"
+          }
+          # Toujours éprouver le vrai APK distribué, pas seulement un ancien candidat.
+          public_apk="$RUNNER_TEMP/Lectura-public-v1.1.6.apk"
+          curl -fsSL --retry 3 --retry-all-errors --connect-timeout 10 --max-time 85 --retry-max-time 170 \
+            'https://github.com/initDV/Lectura/releases/download/v1.1.6/Lectura.apk' -o "$public_apk"
+          printf '%s  %s\n' '5bfe618c4dc2c71b9aff3f84ca46c6bb474839119d4b8247276624ba40defbdb' "$public_apk" | sha256sum -c -
+          check_reference "$public_apk" 'v1.1.6 publique'
+          echo "LECTURA_PREDECESSOR_APK=$public_apk" >> "$GITHUB_ENV"
+          if [[ -n "$REFERENCE_RUN" ]]; then
+            candidate="$RUNNER_TEMP/lectura-predecessor/Lectura.apk"
+            test -s "$candidate"
+            check_reference "$candidate" "Candidat du run $REFERENCE_RUN"
+            echo "LECTURA_CANDIDATE_APK=$candidate" >> "$GITHUB_ENV"
           fi
       - name: Sources correspondantes et notices Android
-        if: github.event_name == 'workflow_dispatch'
         run: |
           mkdir -p "$RUNNER_TEMP/lectura-sources"
           git archive --format=tar.gz --prefix=Lectura/ HEAD > "$RUNNER_TEMP/lectura-sources/lectura.tar.gz"
@@ -215,7 +222,6 @@ jobs:
           curl -fsSL --retry 2 "https://codeload.github.com/zhuker/lamejs/tar.gz/$rev" -o "$RUNNER_TEMP/lectura-sources/lamejs.tar.gz"
           cp android/README.md android/licenses/*.md android/licenses/*.txt "$RUNNER_TEMP/lectura-sources/"
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
         with:
           name: Lectura-Android-sources
           path: ${{ runner.temp }}/lectura-sources
@@ -270,6 +276,9 @@ jobs:
           echo "::notice file=docs/ANDROID_PARITE.md,title=SDK CI::$(command -v sdkmanager) ; $(command -v adb) ; $(pwd)"
           ls -l android/tests
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
+          grep -E '^LECTURA_OK atlas-natif : 1000 planches .*MP4 avec son décodé' "$LECTURA_REPORT/android-atlas-en-avion.txt"
+          grep -F 'LECTURA_OK mise-a-jour : brouillon et projet' "$LECTURA_REPORT/android-apres-mise-a-jour.txt"
+          test -s "$LECTURA_REPORT/device/lectura-atlas.mp4"
       - name: Comparer les surfaces de l’application
         if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != ''
         # Pages is an external read-only reference. A missing reference capture cannot

@@ -11,9 +11,9 @@ Activer **Menu → Atlas**, coller un des textes ci-dessous dans l’éditeur, p
 - **Tranchée couverte** — « Voici la construction en tranchée couverte. On ouvre la chaussée. On construit le tunnel. Puis on rétablit la chaussée. » La coupe met en avant chaque étape.
 - **Réseau local** — « Dans un réseau local, le routeur relie les appareils. Les appareils échangent des données. La lecture continue. » Le routeur s’allume, les liens se dessinent puis un signal circule seulement lorsqu’un échange est lu.
 
-Les **100 planches** ont des étapes propres à leur dessin. Certaines suivent un trajet (un rayon, une flèche, une orbite) ; d’autres éclairent une partie de la planche (une colonne, une couche, une observation). Si la lecture nomme la notion sans en décrire les étapes, les éléments importants sont mis en avant brièvement, sans inventer un trajet ni lancer de boucle.
+Les planches ont des étapes propres à leur dessin. L’[inventaire et les sources](ATLAS-CATALOGUE.md) détaillent le contenu des collections. Certaines suivent un trajet (un rayon, une flèche, une orbite) ; d’autres éclairent une partie de la planche (une colonne, une couche, une observation). Si la lecture nomme la notion sans en décrire les étapes, les éléments importants sont mis en avant brièvement, sans inventer un trajet ni lancer de boucle.
 
-### Les 21 nouvelles notions
+### Les 21 ajouts aux planches du prototype
 
 | Domaine | Planches ajoutées |
 | --- | --- |
@@ -28,10 +28,15 @@ Pour voir le rayon et les couleurs se séparer :
 
 > Dans un prisme optique, le rayon de lumière blanche arrive sur le verre. À la sortie, les couleurs se séparent : du rouge au violet. La lecture continue.
 
+- **Éléments** — « Voici l’atome d’oxygène. La répartition des électrons montre deux couches. Le numéro atomique correspond au nombre de protons. »
+- **Maths** — « Voici une fonction affine. On mesure la pente de la droite. Son ordonnée à l’origine est un. »
+
+Les notices de l’Atlas sont disponibles hors ligne dans **À propos → Licences**.
+
 ## Calage et ressources
 
-- Le catalogue `src/modules/atlas/planches.json` contient les 79 planches du prototype et 21 nouvelles illustrations, avec leurs expressions, variantes et descriptions. Le repérage se fait sur les **segments préparés par Lectura**, sans les redécouper : plages importées (SRT/VTT) si valides, sinon minutage habituel de la source. Le calage d’un fichier sans sous-titres reste une estimation comme pour le terminal.
-- Les zones, tracés et locutions propres à chaque planche sont dans `src/modules/atlas/scenarios.js` (le réseau conserve son tracé dédié). Les gestes sont datés en fonction de la position de ces locutions dans le segment et, si la source le fournit, de la fin de parole. Les sous-titres bornent les segments, sans alignement audio mot à mot.
+- `src/modules/atlas/planches.json` conserve les 100 originaux (79 planches du prototype et 21 ajouts). Le manifeste `collections/index.json` liste les compléments lus par le Web, Android et les tests (1 000 fiches au total). Le repérage se fait sur les **segments préparés par Lectura**, sans les redécouper : plages importées (SRT/VTT) si valides, sinon minutage habituel de la source. Le calage d’un fichier sans sous-titres reste une estimation comme pour le terminal.
+- Les zones, tracés et locutions sont dans `scenario` sur chaque fiche de collection. `src/modules/atlas/scenarios.js` reste le repli historique (le réseau conserve son tracé dédié). Les gestes sont datés en fonction de la position de ces locutions dans le segment et, si la source le fournit, de la fin de parole. Les sous-titres bornent les segments, sans alignement audio mot à mot.
 - Une seule planche à la fois. Les commandes et commentaires, les notions sans planche, deux sujets concurrents ou une mention incertaine ne déclenchent pas de nouveau dessin. Une locution de suite peut prolonger une planche déjà active dans le passage contigu ; elle ne la déclenche jamais seule. Un blanc ou un autre sujet rend la place au texte. Pause, reprise et sauts utilisent la même position de lecture pour tous les gestes. En mouvements réduits, les étapes restent indiquées par des poses fixes, sans déplacement ni survol d’introduction.
 - Le fond et les planches sont locaux et précachés. Le code Atlas est importé seulement si le mode est actif. Le PNG et la vidéo utilisent le même compositeur, qui alterne texte et hologramme dans un seul cadre. Ni l’éditeur ni le menu ne sont capturés.
 
@@ -41,7 +46,7 @@ Dans la scène Android, le même choix **Menu → Atlas** fonctionne sans change
 
 `android/atlas-assets.mjs` embarque les SVG et prépare un index des expressions et des gestes depuis les fichiers Web. L’application ne charge aucun site ni script. La sélection des planches est préparée dans le worker à partir de `Reading.timeline`, les vecteurs sont lus à la demande, et le texte reste visible si un dessin n’est pas disponible. Les gestes du prisme, du réseau ou du verre utilisent toujours le temps source, pas un compteur d’images. Le lecteur natif prend en charge le sous-ensemble SVG du catalogue (formes, libellés, dégradés et tirets) ; les ornements tels que les motifs et marqueurs SVG ne sont pas reproduits à l’identique.
 
-Le scénario d’instrumentation `atlas-natif` compare le calage Android aux fixtures calculées par la PWA, rend toutes les planches en mode avion, puis vérifie le menu, la pause, les sauts et le retour au texte sur un WAV avec SRT. Il compare aussi les surfaces PNG et vidéo. `bash android/build.sh --check` compile l’instrumentation sans l’exécuter ; le workflow Android la lance sur API 31.
+Le scénario d’instrumentation `atlas-natif` compare le calage Android aux fixtures calculées par la PWA, rend toutes les planches en mode avion, puis vérifie le menu, la pause, les sauts et le retour au texte sur un WAV avec SRT. Il compare les surfaces PNG et vidéo et décode le MP4 exporté pour vérifier la planche, le retour au texte et la piste son. `bash android/build.sh --check` compile l’instrumentation sans l’exécuter ; le workflow Android signé la lance sur API 31, après installation par-dessus la v1.1.6 publique sur l’émulateur.
 
 ## Vérification Web
 
@@ -52,4 +57,4 @@ npm run preview -- 4314
 PLAYWRIGHT_MODULE=playwright node tests/atlas-pwa.browser.mjs
 ```
 
-La recette utilise le build sous `/Lectura/` en portrait 320 × 568 et à 1440 × 900. Elle vérifie les phases du réseau, du verre et du prisme, la pause, les mouvements réduits, le cadre commun en présentation, la continuité du WAV, le défilement, les sauts et le PNG. Après redémarrage avec accès HTTP coupé, elle parcourt également les 100 planches et compare leurs poses sur le canvas de projection. `LECTURA_URL` indique une autre adresse HTTP locale du build, `CHROMIUM` un autre exécutable, `ATLAS_CAPTURES` le dossier de captures et `ATLAS_VIDEO=1` ajoute un enregistrement vidéo réel.
+La recette utilise le build sous `/Lectura/` en portrait 320 × 568 et à 1440 × 900. Elle vérifie les phases du réseau, du verre et du prisme, la pause, les mouvements réduits, le cadre commun en présentation, la continuité du WAV, le défilement, les sauts et le PNG. Après redémarrage avec accès HTTP coupé, elle parcourt également toutes les planches du manifeste et compare leurs poses sur le canvas de projection. `LECTURA_URL` indique une autre adresse HTTP locale du build, `CHROMIUM` un autre exécutable, `ATLAS_CAPTURES` le dossier de captures et `ATLAS_VIDEO=1` (codecs optionnels mis en cache avant coupure réseau) ajoute un enregistrement vidéo réel.

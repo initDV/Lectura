@@ -9,9 +9,49 @@ Règle du projet : uniquement des licences MIT, Apache-2.0, BSD, ISC, MPL, OFL o
 |---|---|---|---|
 | JetBrains Mono (variable, sous-ensemble latin) | Police de toute l'interface | SIL Open Font License 1.1 (`fonts/OFL-JetBrainsMono.txt`) | https://github.com/JetBrains/JetBrainsMono, paquet `@fontsource-variable/jetbrains-mono` 5.3.0 |
 
-Tout le reste du dossier publié (code, robots SVG, icônes de l'interface, icônes de l'application, dictionnaires de
-mots-clés, textes d'exemple, convertisseur texte → phonèmes) a été écrit ou dessiné pour Lectura : licence MIT.
+Le code, les robots SVG, les icônes, les dictionnaires de mots-clés, les textes d’exemple et le
+convertisseur texte → phonèmes écrits pour Lectura restent sous licence MIT. Les données Atlas ci-dessous
+conservent leurs licences propres.
 Aucune bibliothèque JavaScript tierce n'est chargée au démarrage.
+
+### Données géographiques et célestes de l’Atlas
+
+- **Natural Earth**, données géographiques 1:50m, domaine public :
+  [instantané des couches vectorielles](https://github.com/nvkelso/natural-earth-vector/tree/ca96624a56bd078437bca8184e78163e5039ad19).
+  Lectura projette et simplifie les contours ; les cartes n’ont pas valeur de référence légale.
+- **d3-celestial**, Olaf Frohn, BSD-3-Clause :
+  [instantané du catalogue céleste](https://github.com/ofrohn/d3-celestial/tree/7e720a3de062059d4c5400a379146a601d9010e0).
+  Étoiles XHIP (Anderson & Francis), limites IAU (Davenhall & Leggett), objets Messier
+  (Hartmut Frommert / SEDS). Cartes Lectura calculées à partir de ces données, coordonnées J2000.
+
+Copyright (c) 2015, Olaf Frohn
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+### Éléments chimiques de l’Atlas — CC BY-SA 3.0
+
+Les 118 fiches de `src/modules/atlas/collections/elements.json` et leurs SVG dans l’APK
+sont une adaptation Lectura de **[Periodic-Table-JSON](https://github.com/Bowserinator/Periodic-Table-JSON/tree/a4859536499c2cb7ddf2666d8273e4ec98084d0a)**,
+par Bowserinator et les [contributeurs du jeu de données](https://github.com/Bowserinator/Periodic-Table-JSON/graphs/contributors),
+notamment d’après les articles Wikipédia crédités par `source` dans l’instantané amont.
+[Notice d’origine](https://github.com/Bowserinator/Periodic-Table-JSON/blob/a4859536499c2cb7ddf2666d8273e4ec98084d0a/LICENSE.md) ·
+[Licence Creative Commons Attribution – Partage dans les mêmes conditions 3.0 non transposé (texte juridique)](https://creativecommons.org/licenses/by-sa/3.0/legalcode).
+
+Lectura traduit les noms, limite l’inventaire aux numéros atomiques 1–118 et dessine les
+répartitions par couche de l’atome neutre. Aucun résumé, visuel ou modèle 3D amont n’est
+redistribué. Ces **fiches et illustrations** restent sous **CC BY-SA 3.0** : conserver le crédit,
+le lien de licence et signaler les adaptations ; redistribuer les adaptations sous la même licence
+ou une licence compatible. Cette licence ne remplace pas la licence MIT du code Lectura.
+Les dessins mathématiques de la collection voisine sont des créations Lectura, sans données tierces.
 
 ## 2. Chargé seulement si l'utilisateur télécharge la voix « Lectura HD »
 

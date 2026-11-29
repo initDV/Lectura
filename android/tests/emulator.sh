@@ -112,8 +112,16 @@ for ((i=0;i<150;i++)); do
         : > "$LECTURA_REPORT/android-checks.txt"
         failures=0
         if [[ -n ${LECTURA_PREDECESSOR_APK:-} ]]; then
-            adb install "$LECTURA_PREDECESSOR_APK" | tee -a "$log"
+            adb install "${LECTURA_CANDIDATE_APK:-$LECTURA_PREDECESSOR_APK}" | tee -a "$log"
             adb install "$2" | tee -a "$log"
+            if [[ -n ${LECTURA_CANDIDATE_APK:-} ]]; then
+                # Run two independent upgrades. Only clean the CI emulator BETWEEN them.
+                instrument avant-mise-a-jour-candidat UpgradeChecks -e mode seed || failures=1
+                adb install -r "$1" | tee -a "$log"
+                instrument apres-mise-a-jour-candidat UpgradeChecks || failures=1
+                adb uninstall "$package" | tee -a "$log"
+                adb install "$LECTURA_PREDECESSOR_APK" | tee -a "$log"
+            fi
             instrument avant-mise-a-jour UpgradeChecks -e mode seed || failures=1
             adb install -r "$1" | tee -a "$log" # No uninstall or clear between these two tests.
             instrument apres-mise-a-jour UpgradeChecks || failures=1
@@ -122,6 +130,7 @@ for ((i=0;i<150;i++)); do
             adb install "$2" | tee -a "$log"
         fi
         adb shell pm clear "$package" | tee -a "$log"
+        instrument atlas-en-avion DeviceChecks -e mode atlas || failures=1
         instrument installation-en-avion DeviceChecks -e mode clean "${tts[@]}" || failures=1
         instrument cadence DeviceChecks -e mode cadence || failures=1
         # Change display metrics with the app stopped; the next phase opens a new surface.

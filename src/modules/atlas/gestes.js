@@ -21,13 +21,13 @@ function compilerTrajet(coordonnees) {
  * La fiche porte son propre scénario (`scenario`) ; le catalogue historique
  * `SCENARIOS` reste le secours pour les planches qui ne le définissent pas.
  * @param {Object|string} fiche - fiche ou identifiant de planche.
- * @param {Object} cles - clés à retenir pour le calage.
+ * @param {function(string): string[]} cles - normalisation des mots.
  * @returns {Object[]} commandes canoniques ordonnées.
  */
 export function compilerScenario(fiche, cles) {
   const id = typeof fiche === 'string' ? fiche : fiche?.id;
-  const scenario = (typeof fiche === 'object' && fiche?.scenario) ?? SCENARIOS[id] ?? [];
-  const motifs = (s) => s ? s.split('|').map(cles) : [];
+  const scenario = fiche?.scenario ?? SCENARIOS[id] ?? [];
+  const motifs = (s) => s ? s.split('|').map(cles).filter(m => m.length) : [];
   return scenario.map((g, index) => {
     const suite = motifs(g.suite);
     return { index, mots: [...motifs(g.mots), ...suite], suite, zone: g.zone, trajet: compilerTrajet(g.trajet) };

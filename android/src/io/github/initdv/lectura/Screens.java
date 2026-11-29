@@ -321,6 +321,9 @@ final class Screens {
         addButton(c,a.db.locale().equals("en")?"Android component notices":"Licences des composants Android",null,false,()->{
             LinearLayout sheet=a.sheet(t("apropos.licences"));small(sheet,a.refs.text("COMPOSANTS-ANDROID.md"),0);
         },8);
+        addButton(c,t("apropos.licences")+" · Atlas",null,false,()->{
+            LinearLayout sheet=a.sheet(t("apropos.licences")+" · Atlas");small(sheet,a.refs.text("THIRD_PARTY_LICENSES.md"),0);
+        },8);
         c=card(t("apropos.journal"),14);small(c,t("apropos.journal.aide"),0);
         TextView journal=u.text(journal(),12.8f,u.text,400);journal.setTextIsSelectable(true);u.pad(journal,10,10);journal.setBackground(u.shape(u.bg,10,u.border,1));
         ScrollView sc=u.scroll();sc.addView(journal);c.addView(sc,u.lp(Ui.MATCH,Math.min(260,34+Math.max(0,a.journal.size()-1)*24)));

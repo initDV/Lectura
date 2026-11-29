@@ -4,6 +4,8 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Picture;
+import android.media.MediaFormat;
+import android.media.MediaMetadataRetriever;
 import android.provider.Settings;
 import android.view.View;
 import java.io.File;
@@ -11,6 +13,8 @@ import java.io.InputStream;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -26,11 +30,11 @@ final class AtlasChecks {
         parity(catalogue,fixture);
         drawings(refs,catalogue,fixture.getJSONArray("recognition"));
         stage(d,ctx);
-        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié, menu, SRT/WAV, pause, sauts, cadre unique et parité PNG/vidéo";
+        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé";
     }
     static void parity(AtlasPlan.Catalogue catalogue,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
-        require(catalogue.cards.size()==recognition.length()&&recognition.length()>=100,"Catalogue Atlas incomplet");
+        require(catalogue.cards.size()==recognition.length()&&recognition.length()==1000,"Catalogue Atlas incomplet");
         Set<String> ids=new HashSet<>();
         for(int i=0;i<recognition.length();i++){
             JSONArray x=recognition.getJSONArray(i);String text=x.getString(0),id=x.getString(1);
@@ -114,6 +118,7 @@ final class AtlasChecks {
             d.main(()->{
                 a.dismiss();a.db.set("modeAtlas",false);
                 Project p=new Project(a.db.settings);p.character="aicha";p.fileAudio=true;p.fileName="atlas.wav";p.duration=10800;p.speed=1;
+                p.title="verification-atlas-"+System.nanoTime();
                 Script.importSubtitles("1\n00:00:01,000 --> 00:00:03,200\nDans un prisme optique, le rayon de lumière blanche arrive.\n\n"
                     +"2\n00:00:03,200 --> 00:00:05,600\nLes couleurs se séparent du rouge au violet.\n\n"
                     +"3\n00:00:06,200 --> 00:00:10,700\nLa lecture reprend et le texte continue dans le même cadre.\n",p);
@@ -140,9 +145,61 @@ final class AtlasChecks {
             });
             d.click(a,a.t("android.atlas.recul"));
             d.waitFor("Le saut arrière ne retrouve pas la planche",()->a.stage.atlasCard()!=null,3000);
+            record(d,a,ctx,bounds[0]);
+            d.main(()->{a.reading.seek(2300);a.stage.updatePose(100);});
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture"));
         }finally{d.main(()->{a.db.set("modeAtlas",false);a.finish();if(source[0]!=null)source[0].delete();});}
+    }
+    private static void record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds)throws Exception{
+        String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");
+        try{
+            d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");});
+            d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.enregistrer"));
+            d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
+            d.waitFor("WAV interrompu pendant la vidéo Atlas",()->a.reading.time()>7900&&a.stage.atlasCard()==null,10000);
+            d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.arreterEnregistrement"));
+            String download=a.t("dl.bouton.telecharger");
+            d.waitFor("Dialogue d’export Atlas absent",()->DeviceChecks.named(a.modal,download)!=null,15000);
+            d.click(a,download);
+            Movies library=new Movies(ctx);Movies.Entry movie=null;
+            for(int i=0;i<100&&movie==null;i++){
+                for(Movies.Entry item:library.list())if(item.title.equals(title)){movie=item;break;}
+                if(movie==null)Thread.sleep(100);
+            }
+            require(movie!=null,"Le MP4 Atlas n’a pas été enregistré");
+            try{
+                require(movie.format.equals("mp4"),"Export Atlas attendu en MP4");
+                MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
+                File dir=ctx.getExternalFilesDir("verification");require(dir!=null,"Stockage de test");
+                try(Pcm audio=Pcm.decode(movie.file,dir)){
+                    short[] values=new short[4096];int n=audio.read(audio.rate*2,values,values.length),peak=0;
+                    for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)values[i]));
+                    require(peak>500,"La piste du WAV est muette dans la vidéo Atlas : "+peak);
+                }
+                try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
+                    decoder.setDataSource(movie.file.getPath());
+                    int projected=spectrum(decoder,bounds,4_500_000),text=spectrum(decoder,bounds,7_300_000);
+                    require(projected>12&&text*3<projected,"Le spectre du prisme doit disparaître au retour du texte dans le MP4 : "+projected+" / "+text);
+                }
+                Files.copy(movie.file.toPath(),new File(dir,"lectura-atlas.mp4").toPath(),StandardCopyOption.REPLACE_EXISTING);
+            }finally{library.delete(movie);}
+        }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
+    }
+    private static int spectrum(MediaMetadataRetriever decoder,SceneLayout bounds,long micros){
+        Bitmap frame=decoder.getScaledFrameAtTime(micros,MediaMetadataRetriever.OPTION_CLOSEST,360,640);
+        require(frame!=null,"Image MP4 Atlas indécodable à "+micros+" µs");
+        try{
+            float s=Math.min(frame.getWidth()/bounds.width,frame.getHeight()/bounds.height);
+            int left=Math.round(frame.getWidth()/2f+(bounds.termX+bounds.termWidth*.54f-bounds.width/2)*s);
+            int right=Math.round(frame.getWidth()/2f+(bounds.bodyRight()-bounds.width/2)*s);
+            int count=0;
+            for(int y=frame.getHeight()*3/10;y<frame.getHeight()*7/10;y++)for(int x=left;x<right;x++){
+                int rgb=frame.getPixel(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
+                if(r>126&&r>g+24&&r>b+24)count++;
+            }
+            return count;
+        }finally{frame.recycle();}
     }
     private static void compareOutputs(Stage stage){
         int w=420,h=748;Bitmap png=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888),video=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);

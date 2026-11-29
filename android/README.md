@@ -106,21 +106,24 @@ le voyant REC n’apparaissent. La capture PNG garde son propre cadrage.
 
 ## Vérifier
 
-Sur la branche de travail, la recette déclenchée par un push utilise une clé de test
-jetable et n’archive aucun APK. Le lancement manuel du workflow utilise le certificat
-permanent, vérifie la mise à jour et n’archive l’APK distribuable qu’après la recette.
+La compilation de contrôle ne nécessite aucune clé. La recette **Lectura Android**
+est lancée manuellement sur la branche de travail et utilise le certificat permanent.
+Elle installe la v1.1.6 distribuée, y enregistre des données puis installe le candidat
+par-dessus sans réinitialisation. Avec `predecessor_run`, elle répète aussi ce test
+sur le candidat signé de référence. Aucun APK n’est archivé si la recette échoue.
 
 Le workflow produit, séparément de l’APK distribué, un APK d’instrumentation signé
 avec la même clé. Il installe puis exerce l’APK réel sur une image Android API 31
-KVM ; le rapport `Lectura-comparaison` contient les captures Pages et Android, les
-mesures et les résultats des contrôles. Les tests de codecs utilisent un son
+KVM ; le rapport `Lectura-comparaison` contient les résultats, les certificats publics
+et `device/lectura-atlas.mp4`. La recette `atlas-en-avion` doit rendre les 1 000 fiches,
+retrouver le texte après la planche et décoder une piste audio non muette du MP4. Les tests de codecs utilisent un son
 synthétique connu ; ils ne prétendent pas vérifier une app tierce ou tous les
 codecs de tous les téléphones. Les vérifications visuelles ne sont pas un test
 d’égalité : consulter les captures et les métriques.
 
-La CI teste une installation vierge en mode avion et un redémarrage après
-un téléchargement réel. Si l’APK précédent est disponible, elle exerce aussi
-`adb install -r` avec un brouillon, un projet, un WAV et des réglages préexistants.
+La CI teste aussi une installation vierge en mode avion et un redémarrage après
+un téléchargement réel des voix. Dans l’app, **À propos → Licences · Atlas**
+affiche les crédits du catalogue sans connexion.
 
 Sur un téléphone : télécharge une voix dans **Réglages → Lectura HD**, puis coupe
 le Wi‑Fi et les données en activant le mode avion. Relance Lectura, sélectionne
