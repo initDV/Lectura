@@ -5,7 +5,7 @@ import { ID_RESEAU, memePoseReseau, peindreReseau, poserReseau } from './reseau-
 import { ID_CONDENSATION } from './scenarios.js';
 import { memePoseCondensation, peindreCondensation, poserCondensation } from './condensation.js';
 import { memePoseGeste, peindreGeste, poserGeste } from './gestes.js';
-import { chargerCatalogue } from './catalogue.js';
+import { catalogueEmbarque } from './catalogue.js';
 
 const dessinsAnimes = new Map([
   [ID_RESEAU, { poser: (e, ms, r) => poserReseau(e.reseau, ms, r), peindre: peindreReseau, meme: memePoseReseau }],
@@ -14,11 +14,7 @@ const dessinsAnimes = new Map([
 
 let catalogue;
 function chargerPlanches() {
-  const lire = (chemin) => fetch(new URL(chemin, import.meta.url)).then((res) => {
-    if (!res.ok) throw new Error(`Atlas : ${res.status}`);
-    return res.json();
-  });
-  return catalogue ??= chargerCatalogue(lire).then(compilerPlanches).catch((err) => { catalogue = null; throw err; });
+  return catalogue ??= catalogueEmbarque().then(compilerPlanches).catch((err) => { catalogue = null; throw err; });
 }
 
 const largeur = 420, hauteur = 332;

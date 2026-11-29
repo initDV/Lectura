@@ -1,8 +1,16 @@
-import { readFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeAll, expect, it } from 'vitest';
 import { cles, compilerPlanches } from '../src/modules/atlas/calage.js';
-import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
+import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { compilerScenario } from '../src/modules/atlas/gestes.js';
+
+import { casPilote } from './fixtures/atlas-pilote.mjs';
+import historiques from './fixtures/atlas-originaux.json';
 
 const lire = path => readFile(new URL(`../src/modules/atlas/${path}`, import.meta.url), 'utf8');
 const segment = texte => ({ texte, debutMs: 0, finMs: 7000 });
@@ -12,12 +20,12 @@ beforeAll(async () => {
   planifier = compilerPlanches(catalogue);
 });
 
-it('livre exactement les 1 000 fiches, dont les 118 éléments officiels et les 40 nouveaux sujets mathématiques', async () => {
-  const compte = { territoires: 200, 'cours-eau': 180, lacs: 164, constellations: 88, messier: 110, elements: 118, mathematiques: 40 };
+it('livre exactement 1 200 fiches : les 1 000 originales, 100 animalières et 100 tech', async () => {
+  const compte = { territoires: 200, 'cours-eau': 180, lacs: 164, constellations: 88, messier: 110, elements: 118, mathematiques: 40, animalier: 100, tech: 100 };
   expect(JSON.parse(await lire('collections/index.json')).collections).toEqual(Object.keys(compte).map(n => `${n}.json`));
   expect(JSON.parse(await lire('planches.json'))).toHaveLength(100);
   for (const [nom, total] of Object.entries(compte)) expect(JSON.parse(await lire(`collections/${nom}.json`))).toHaveLength(total);
-  expect(catalogue).toHaveLength(1000);
+  expect(catalogue).toHaveLength(1200);
   const elements = JSON.parse(await lire('collections/elements.json'));
   elements.forEach((fiche, i) => {
     expect(fiche.expressions).toContain(`numéro atomique ${i + 1}`);
@@ -28,9 +36,9 @@ it('livre exactement les 1 000 fiches, dont les 118 éléments officiels et les 
   expect(elements.at(-1).svg).toContain('RÉPARTITION MODÉLISÉE');
   const maths = JSON.parse(await lire('collections/mathematiques.json'));
   expect(maths.some(({ id }) => id === 'math-fractions' || id === 'math-pourcentages')).toBe(false);
-  for (const fiche of [...elements, ...maths]) {
+  for (const fiche of [...elements, ...maths, ...catalogue.filter(amorce)]) {
     expect(fiche.svg.match(/<\/?svg\b/gu), fiche.id).toEqual(['<svg', '</svg']);
-    expect(fiche.svg.endsWith('</g></svg>') && fiche.svg.includes('id="diagramme"'), fiche.id).toBe(true);
+    expect(fiche.svg.endsWith('</svg>') && fiche.svg.includes('id="diagramme"'), fiche.id).toBe(true);
     for (const { zone, trajet } of fiche.scenario) {
       const [x, y, w, h] = zone;
       expect(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 420 && y + h <= 248, fiche.id).toBe(true);
@@ -44,7 +52,10 @@ it('livre exactement les 1 000 fiches, dont les 118 éléments officiels et les 
 
 it('fait reconnaître chaque sujet et conserve des alias directs et des dessins distincts', () => {
   const ids = new Set(), alias = new Map(), dessins = new Set();
-  for (const { id, expressions, svg } of catalogue) {
+  for (const fiche of catalogue) {
+    const { id, expressions, svg, classement } = fiche;
+    expect(classement, id).toHaveLength(3);
+    expect(classement.every(nom => nom.length > 0), id).toBe(true);
     expect(id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
     expect(ids.has(id), id).toBe(false);
     ids.add(id);
@@ -59,9 +70,47 @@ it('fait reconnaître chaque sujet et conserve des alias directs et des dessins 
       expect(cle, id).not.toBe('');
       expect(alias.get(cle) ?? id, `${id} : ${e}`).toBe(id);
       alias.set(cle, id);
+      if (amorce(fiche)) expect(planifier([segment(`Voici ${e}.`)]).map(p => p.fiche.id), e).toEqual([id]);
     }
     expect(expressions.some(e => planifier([segment(`Voici ${e}.`)])[0]?.fiche.id === id), id).toBe(true);
   }
+});
+
+it('garde les 1 000 dessins, données et scénarios d’origine à l’octet', async () => {
+  for (const [chemin, sha] of Object.entries(historiques)) {
+    expect(createHash('sha256').update(await lire(chemin)).digest('hex'), chemin).toBe(sha);
+  }
+});
+
+it('reproduit les deux lots sans réseau et donne une place par fiche', async () => {
+  const temp = await mkdtemp(join(tmpdir(), 'lectura-pilote-'));
+  try {
+    execFileSync(process.execPath, [fileURLToPath(new URL('../tools/atlas-pilote.mjs', import.meta.url)), temp]);
+    for (const nom of ['animalier.json', 'tech.json']) expect(await readFile(join(temp, nom), 'utf8')).toBe(await lire(`collections/${nom}`));
+    const faune = catalogue.filter(f => f.classement[0] === 'Animalier');
+    const tech = catalogue.filter(f => f.id.startsWith('tech-'));
+    expect(faune).toHaveLength(100);
+    expect(new Set(faune.map(f => f.espece).filter(Boolean)).size).toBe(70);
+    for (const k of ['Anatomie et cycles', 'Comportements et habitats']) expect(faune.filter(f => f.classement[1] === k)).toHaveLength(15);
+    expect(tech.every(f => f.classement[0] === 'Tech')).toBe(true);
+    expect(new Set(tech.map(f => f.classement[1])).size).toBe(10);
+    expect(faune.find(f => f.id === 'animal-python-royal').classement).toEqual(['Animalier', 'Reptiles', 'Serpents']);
+    for (const fiche of [...faune, ...tech]) expect(planifier([segment(amorce(fiche))])[0]?.fiche.id, fiche.id).toBe(fiche.id);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+it('choisit des idées distinctes du pilote sans projeter les homonymes nus, la citation ou la négation', () => {
+  for (const [texte, id] of casPilote) expect(planifier([segment(texte)]).map(p => p.fiche.id), texte).toEqual(id ? [id] : []);
+  const segs = casPilote.slice(0, 2).concat([casPilote.find(([texte]) => texte === 'Python.')]).map(([texte], i) =>
+    ({ texte, debutMs: i * 3000, finMs: (i + 1) * 3000 }));
+  expect(planifier(segs).map(({ fiche, debut, fin }) => [fiche.id, debut, fin])).toEqual([
+    ['animal-python-royal', 0, 3000], ['tech-python', 3000, 6000],
+  ]);
+  const [[requete]] = casPilote.filter(([, id]) => id === 'tech-requete-http');
+  const [http] = planifier([segment(requete)]);
+  expect(http.gestes.filter(g => !g.survol).map(g => g.geste.index)).toEqual([1, 2, 3]);
 });
 
 it('distingue les sujets voisins et les mentions ambiguës dans le catalogue complet', () => {

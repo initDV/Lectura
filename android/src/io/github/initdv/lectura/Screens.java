@@ -45,9 +45,10 @@ final class Screens {
         top(root,route);
         scroll=u.scroll();root.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));body=u.col();u.pad(body,14,18,14,48);
         scroll.addView(u.centered(body,960),new ScrollView.LayoutParams(-1,-2));
-        uiHeading("nav."+route);
-        switch(route){case "projets":projects();break;case "personnages":characters();break;case "reglages":settings();break;case "apropos":about();break;default:break;}
-        if(!route.equals("apropos"))addButton(body,t("nav.retour"),route.equals("reglages")?null:"back",!route.equals("projets"),()->a.go("scene"),14);
+        uiHeading(route.equals("atlas")?"atlas.catalogue":"nav."+route);
+        switch(route){case "projets":projects();break;case "personnages":characters();break;case "reglages":settings();break;case "apropos":about();break;case "atlas":new AtlasDirectory(a,body);break;default:break;}
+        if(route.equals("atlas"))addButton(body,t("nav.apropos"),"back",false,()->a.go("apropos"),14);
+        else if(!route.equals("apropos"))addButton(body,t("nav.retour"),route.equals("reglages")?null:"back",!route.equals("projets"),()->a.go("scene"),14);
     }
     private String t(String key,Object... v){return a.t(key,v);}
     private void top(LinearLayout root,String active){
@@ -312,6 +313,7 @@ final class Screens {
     private void about(){
         LinearLayout c=card("Lectura Android "+version(),0);para(c,t("apropos.description"),0);small(c,t("reglages.version")+" : "+version()+" ("+build()+")",12);
         addButton(c,t("apropos.revoirTuto"),null,false,()->{a.db.set("tutorielVu",false);a.tutorial(1);},12);
+        addButton(c,t("atlas.catalogue"),null,false,()->a.go("atlas"),8);
         c=card(t("apropos.confidentialite"),14);para(c,t("apropos.confidentialite.texte"),0);
         c=card(t("apropos.raccourcis"),14);String[] names={t("touche.espace"),"← →","P","S","R","M","F","E"},keys={"scene.lecture","aide.pm5","scene.presentation","scene.capture","scene.enregistrer","scene.muet","scene.pleinEcran","aide.expression"};
         for(int i=0;i<names.length;i++){LinearLayout r=u.row();u.add(c,r,6);TextView k=u.text(names[i],13.6f,u.mutedText,400);k.setBackground(u.shape(u.surface2,6,0,0));u.pad(k,6,2);r.addView(k);u.gap(r,14);u.grow(r,u.p(t(keys[i])));}

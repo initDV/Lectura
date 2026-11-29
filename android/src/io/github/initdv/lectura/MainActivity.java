@@ -96,7 +96,7 @@ public final class MainActivity extends Activity {
         if(hdDownload!=null)hdDownload.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();super.onDestroy();}
     @Override public void onBackPressed(){
         if(modal!=null){Runnable r=backModal;dismiss();if(r!=null)r.run();}
-        else if(stage!=null&&stage.presenting)presentation(false);else if(fullscreen)fullscreen();else if(!route.equals("scene"))go("scene");else super.onBackPressed();
+        else if(stage!=null&&stage.presenting)presentation(false);else if(fullscreen)fullscreen();else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
     }
     boolean reduced(){return !android.animation.ValueAnimator.areAnimatorsEnabled();}
     boolean online(){ConnectivityManager cm=getSystemService(ConnectivityManager.class);return cm.getActiveNetwork()!=null;}

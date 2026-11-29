@@ -1,4 +1,4 @@
-"""Reproduit et compare les sept collections complémentaires distribuées avec Lectura."""
+"""Reproduit et compare les neuf collections complémentaires distribuées avec Lectura."""
 import argparse
 from hashlib import sha256
 import json
@@ -26,7 +26,8 @@ def main():
         for script, path in [('geographie.py', args.sources), ('ciel.py', args.sources/'ciel')]:
             subprocess.run([sys.executable, '-B', str(HERE/script), str(path), '--out', temp], check=True)
         for script, arguments in [('atlas-elements.mjs', [args.sources/'chimie/PeriodicTableJSON.json', Path(temp)/'elements.json']),
-                                  ('atlas-maths.mjs', [Path(temp)/'mathematiques.json'])]:
+                                  ('atlas-maths.mjs', [Path(temp)/'mathematiques.json']),
+                                  ('atlas-pilote.mjs', [Path(temp)])]:
             subprocess.run(['node', str(HERE.parent/script), *map(str, arguments)], check=True)
         noms = set(json.loads((COLLECTIONS/'index.json').read_bytes())['collections'])
         if noms != {path.name for path in Path(temp).glob('*.json')}:

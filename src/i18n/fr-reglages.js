@@ -1,6 +1,17 @@
 // @ts-check
 // fr-reglages.js : textes français des réglages, de la voix et de l'écran À propos.
 export default {
+  'atlas.catalogue': 'Catalogue Atlas',
+  'atlas.domaine': 'Domaine',
+  'atlas.tous': 'Tous les domaines',
+  'atlas.sousDomaine': 'Sous-domaine',
+  'atlas.sousTous': 'Tous les sous-domaines',
+  'atlas.recherche': 'Rechercher une fiche',
+  'atlas.vide': 'Aucune fiche trouvée.',
+  'atlas.resultats': 'Fiches : {debut}–{fin} / {total}',
+  'atlas.precedent': 'Précédent',
+  'atlas.suivant': 'Suivant',
+  'atlas.copier': 'Copier la phrase d’essai',
   'reglages.langue': 'Langue',
   'reglages.langue.choix': 'Langue de l’interface',
   'reglages.voix': 'Voix par défaut',

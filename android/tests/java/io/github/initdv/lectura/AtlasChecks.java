@@ -8,6 +8,7 @@ import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.provider.Settings;
 import android.view.View;
+import android.widget.EditText;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -31,18 +32,22 @@ final class AtlasChecks {
         AtlasPlan.Catalogue catalogue=refs.atlas();
         parity(catalogue,fixture);
         drawings(refs,catalogue,fixture.getJSONArray("recognition"));
+        directory(d,ctx);
         String video=stage(d,ctx);
-        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+video;
+        return catalogue.cards.size()+" planches embarquées rendues hors ligne ; calage Web vérifié, répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+video;
     }
     static void parity(AtlasPlan.Catalogue catalogue,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
-        require(catalogue.cards.size()==recognition.length()&&recognition.length()==1000,"Catalogue Atlas incomplet");
+        require(catalogue.cards.size()==recognition.length()&&recognition.length()==1200,"Catalogue Atlas incomplet");
         Set<String> ids=new HashSet<>();
+        JSONArray paths=fixture.getJSONArray("classement");
         for(int i=0;i<recognition.length();i++){
             JSONArray x=recognition.getJSONArray(i);String text=x.getString(0),id=x.getString(1);
             require(ids.add(id),"Doublon Atlas : "+id);
             AtlasPlan plan=compile(catalogue,text);
             require(plan.windows.size()==1&&plan.at(900).card.id.equals(id),"Reconnaissance de "+id+" : "+text);
+            JSONArray path=paths.getJSONArray(i);AtlasPlan.Card card=plan.at(900).card;
+            require(card.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
             require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
         }
         JSONArray cases=fixture.getJSONArray("cases");
@@ -113,6 +118,25 @@ final class AtlasChecks {
         b.getPixels(pixels,0,b.getWidth(),0,top,b.getWidth(),rows);
         long hash=0xcbf29ce484222325L;for(int i=0;i<b.getWidth()*rows;i++)hash=(hash^pixels[i])*0x100000001b3L;
         return hash;
+    }
+    private static void directory(DeviceChecks d,Context ctx)throws Exception{
+        MainActivity a=d.open(ctx);String[] original={null};
+        try{
+            d.main(()->{a.dismiss();original[0]=a.project.json().toString();a.go("apropos");});
+            d.click(a,a.t("atlas.catalogue"));d.click(a,a.t("atlas.tous"));d.click(a,"Animalier");
+            d.main(()->require(DeviceChecks.named(a.content,a.t("atlas.resultats","debut",1,"fin",12,"total",100))!=null,"100 fiches animalières"));
+            d.click(a,a.t("atlas.sousTous"));d.click(a,"Reptiles");
+            d.main(()->{
+                View label=DeviceChecks.named(a.content,a.t("atlas.recherche"));require(label!=null,"Recherche Atlas");
+                EditText search=a.content.findViewById(label.getLabelFor());require(search!=null,"Champ de recherche Atlas");search.setText("python regius");
+            });
+            d.click(a,"Python royal");
+            d.main(()->{
+                require(DeviceChecks.named(a.modal,"Animalier › Reptiles › Serpents")!=null&&DeviceChecks.named(a.modal,"Python regius")!=null,"Détail du Python royal");
+                require(DeviceChecks.named(a.modal,"À observer : Python royal.")!=null,"Phrase d’essai animale");
+                require(a.project.json().toString().equals(original[0]),"Le répertoire ne modifie pas le projet");
+            });
+        }finally{d.main(a::finish);}
     }
     private static String stage(DeviceChecks d,Context ctx)throws Exception{
         MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};

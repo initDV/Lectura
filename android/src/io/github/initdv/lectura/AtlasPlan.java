@@ -27,11 +27,18 @@ final class AtlasPlan {
     static double unit(double u){return Math.max(0,Math.min(1,u));}
     static double ease(double u){double r=unit(u);return r*r*(3-2*r);}
     static final class Card {
-        final String id,name,description;
+        final String id,name,description,espece,exemple;
+        final List<String> classement;
+        final List<String[]> expressions;
         final List<String> reminders=new ArrayList<>();
         final List<Step> steps=new ArrayList<>();
         Card(JSONObject o){
             id=o.optString("id");name=o.optString("nom");description=o.optString("description");
+            espece=o.optString("espece");exemple=o.optString("exemple");
+            JSONArray path=o.optJSONArray("classement");
+            if(path==null||path.length()!=3)throw new IllegalArgumentException("Atlas : classement incomplet pour "+id);
+            classement=List.of(path.optString(0),path.optString(1),path.optString(2));
+            expressions=phrases(o.optJSONArray("expressions"));
             for(String[] r:phrases(o.optJSONArray("rappels")))reminders.add(" "+String.join(" ",r)+" ");
             JSONArray gs=o.optJSONArray("gestes");
             for(int i=0;gs!=null&&i<gs.length();i++)steps.add(new Step(i,gs.optJSONObject(i)));
@@ -151,7 +158,7 @@ final class AtlasPlan {
             JSONArray list=index.optJSONArray("fiches");
             for(int i=0;i<list.length();i++){
                 JSONObject o=list.optJSONObject(i);Card c=new Card(o);cards.add(c);
-                for(String[] word:phrases(o.optJSONArray("expressions")))add(new Motif(c,word,List.of(),List.of()));
+                for(String[] word:c.expressions)add(new Motif(c,word,List.of(),List.of()));
                 JSONArray contextual=o.optJSONArray("contextuelles");
                 for(int j=0;contextual!=null&&j<contextual.length();j++){
                     JSONObject v=contextual.optJSONObject(j);

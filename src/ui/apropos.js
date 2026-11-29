@@ -4,7 +4,7 @@ import { h, add, clear, copyText } from './dom.js';
 import { icon } from './icons.js';
 import { t } from '../modules/i18n.js';
 import { VERSION, BUILD } from '../version.js';
-import { getJournal, clearJournal, buildReport, notify } from '../modules/errors.js';
+import { getJournal, clearJournal, buildReport, logError, notify } from '../modules/errors.js';
 import { isIos, isStandalone } from '../modules/pwa.js';
 import { majReglages } from '../app.js';
 
@@ -18,12 +18,22 @@ export async function render(root) {
     journal.textContent = j.length ? j.slice().reverse().map((e) => `[${e.date}] ${e.ou} : ${e.message}`).join('\n') : t('apropos.journal.vide');
   };
   dessiner();
+  const liste = h('div');
+  let atlas;
+  const repertoire = h('details', { class: 'card', onToggle: () => {
+    if (!repertoire.open || atlas) return;
+    liste.textContent = t('commun.chargement');
+    atlas = import('../modules/atlas/repertoire.js').then(m => m.remplirRepertoire(liste)).catch(err => {
+      atlas = null; liste.textContent = t('err.ecranTitre'); logError('atlas', err);
+    });
+  } }, h('summary', { text: t('atlas.catalogue') }), liste);
 
   add(root,
     h('h1', { text: t('nav.apropos') }),
     h('section', { class: 'card' }, h('h2', { text: `Lectura Web ${VERSION}` }),
       h('p', { text: t('apropos.description') }), h('p', { class: 'muted small', text: `${t('reglages.version')} : ${VERSION} (${BUILD})` }),
       h('button', { type: 'button', class: 'btn', text: t('apropos.revoirTuto'), onClick: async () => { await majReglages({ tutorielVu: false }); (await import('./tutoriel.js')).ouvrirTutoriel(); } })),
+    repertoire,
     h('section', { class: 'card' }, h('h2', { text: t('apropos.confidentialite') }), h('p', { text: t('apropos.confidentialite.texte') })),
     isStandalone() ? null : h('section', { class: 'card' }, h('h2', { text: t('apropos.installer') }),
       h('p', { text: t(isIos() ? 'accueil.installer.ios' : 'apropos.installer.texte') })),

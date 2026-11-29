@@ -64,3 +64,6 @@ details > summary { cursor: pointer; min-height: var(--tap); display: flex; alig
 
 /* Compteur à côté d'un titre repliable */
 summary > .muted { margin-left: 0.4em; }
+
+[data-atlas='resultats'] { margin-top: 12px; }
+[data-atlas='resultats'] img { display: block; max-width: 100%; height: auto; }

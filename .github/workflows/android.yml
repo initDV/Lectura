@@ -128,7 +128,7 @@ jobs:
                   cards.extend(json.loads((atlas / 'collections' / collection).read_bytes()))
               wanted = [card['id'] for card in cards]
               index = json.loads(apk.read('assets/atlas/index.json'))
-              if len(cards) != 1000 or len(set(wanted)) != 1000 or [card['id'] for card in index['fiches']] != wanted:
+              if len(cards) != 1200 or len(set(wanted)) != 1200 or [card['id'] for card in index['fiches']] != wanted:
                   raise SystemExit('Atlas : index de l’APK et catalogue source différents.')
               atlas_assets = {n for n in apk.namelist() if n.startswith('assets/atlas/') and not n.endswith('/')}
               if atlas_assets != {'assets/atlas/index.json', *(f'assets/atlas/{ident}.svg' for ident in wanted)}:
@@ -278,8 +278,8 @@ jobs:
           echo "::notice file=docs/ANDROID_PARITE.md,title=SDK CI::$(command -v sdkmanager) ; $(command -v adb) ; $(pwd)"
           ls -l android/tests
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
-          if ! grep -E '^LECTURA_OK atlas-natif : 1000 planches .*MP4 avec son décodé' "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
-            echo '::error title=Recette Atlas manquante::Le rapport ne confirme pas les 1000 fiches et le MP4 décodé.'
+          if ! grep -E '^LECTURA_OK atlas-natif : 1200 planches .*MP4 avec son décodé' "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
+            echo '::error title=Recette Atlas manquante::Le rapport ne confirme pas les 1200 fiches et le MP4 décodé.'
             exit 1
           fi
           if ! grep -F 'LECTURA_OK mise-a-jour : brouillon et projet' "$LECTURA_REPORT/android-apres-mise-a-jour.txt"; then

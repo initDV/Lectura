@@ -1,6 +1,17 @@
 // @ts-check
 // en-settings.js : English strings for settings, voice and About.
 export default {
+  'atlas.catalogue': 'Atlas catalogue',
+  'atlas.domaine': 'Domain',
+  'atlas.tous': 'All domains',
+  'atlas.sousDomaine': 'Topic',
+  'atlas.sousTous': 'All topics',
+  'atlas.recherche': 'Find a card',
+  'atlas.vide': 'No cards found.',
+  'atlas.resultats': 'Cards: {debut}–{fin} / {total}',
+  'atlas.precedent': 'Previous',
+  'atlas.suivant': 'Next',
+  'atlas.copier': 'Copy the sample sentence',
   'reglages.langue': 'Language',
   'reglages.langue.choix': 'Interface language',
   'reglages.voix': 'Default voice',

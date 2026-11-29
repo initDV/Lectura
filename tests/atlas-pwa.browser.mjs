@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { join } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
+import { casPilote } from './fixtures/atlas-pilote.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
 const amont = new URL(process.env.LECTURA_URL || 'http://127.0.0.1:4314/');
@@ -107,7 +108,7 @@ const attendreTemps = (p, seuil) => p.evaluate(async (seuil) => {
 
 // Passe tout le catalogue par le même canvas que la scène, après redémarrage hors ligne.
 async function verifierCatalogue(p) {
-  const { count, exemples } = await p.evaluate(async (capturer) => {
+  const { count, exemples } = await p.evaluate(async ({ capturer, lectures }) => {
     const { creerProjection } = await import('./src/modules/atlas/projection.js');
     const { compilerPlanches } = await import('./src/modules/atlas/calage.js');
     const { chargerCatalogue } = await import('./src/modules/atlas/catalogue.js');
@@ -152,7 +153,7 @@ async function verifierCatalogue(p) {
         if (mobile === fixe || await image(timeline, fiche.id, t) !== mobile) {
           throw new Error(`Geste absent ou pose non reproductible : ${fiche.id}`);
         }
-        if (capturer && ['element-o', 'element-og', 'math-pythagore', 'math-triangle-pascal'].includes(fiche.id)) {
+        if (capturer && ['element-o', 'element-og', 'math-pythagore', 'math-triangle-pascal', 'animal-python-royal', 'animal-grand-dauphin', 'tech-python', 'tech-requete-http', 'tech-resolution-dns'].includes(fiche.id)) {
           exemples[fiche.id] = mobile.split(',')[1];
         }
         projection.image(timeline, 7000);
@@ -163,14 +164,54 @@ async function verifierCatalogue(p) {
         projection.image({ segs: [{ texte, debutMs: 0, finMs: 7000 }] }, 2500);
         if (projection.peindre) throw new Error(`Le texte devrait rester visible : ${texte}`);
       }
+      for (const [texte, id] of lectures) {
+        const timeline = { segs: [{ texte, debutMs: 0, finMs: 7000 }] };
+        if (id) await image(timeline, id, 2400);
+        else {
+          projection.image(timeline, 2400);
+          if (projection.peindre) throw new Error(`Projection indue : ${texte}`);
+        }
+      }
       return { count: planches.length, exemples };
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, Boolean(captures));
+  }, { capturer: Boolean(captures), lectures: casPilote });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
   return count;
+}
+
+async function verifierRepertoire(p, brouillon) {
+  await p.evaluate(() => { location.hash = '#/apropos'; });
+  const catalogue = p.locator('details.card').filter({ has: p.getByText('Catalogue Atlas', { exact: true }) });
+  await catalogue.locator(':scope > summary').click();
+  const domaine = catalogue.getByLabel('Domaine', { exact: true });
+  const sous = catalogue.getByLabel('Sous-domaine', { exact: true });
+  const recherche = catalogue.getByRole('searchbox', { name: 'Rechercher une fiche' });
+  await domaine.selectOption('Animalier');
+  await catalogue.getByText('Fiches : 1–12 / 100', { exact: true }).waitFor();
+  await btn(p, 'Suivant').click();
+  await catalogue.getByText('Fiches : 13–24 / 100', { exact: true }).waitFor();
+  await sous.selectOption('Reptiles');
+  await recherche.fill('python regius');
+  await catalogue.getByText('Fiches : 1–1 / 1', { exact: true }).waitFor();
+  const animal = catalogue.locator('[data-fiche="animal-python-royal"]');
+  await animal.locator('summary').click();
+  await animal.getByText('Animalier › Reptiles › Serpents', { exact: true }).waitFor();
+  await animal.getByText('À observer : Python royal.', { exact: true }).waitFor();
+  await animal.getByRole('img', { name: 'Python royal', exact: true }).evaluate(img => img.decode());
+  assert.equal(await animal.getByRole('button', { name: 'Copier la phrase d’essai' }).isVisible(), true);
+  if (captures) await animal.screenshot({ path: join(captures, 'catalogue-python-royal.png') });
+  await domaine.selectOption('Tech');
+  await recherche.fill('script python');
+  const programme = catalogue.locator('[data-fiche="tech-python"]');
+  await programme.locator('summary').click();
+  await programme.getByRole('img', { name: 'Programmation en Python' }).evaluate(img => img.decode());
+  if (captures) await programme.screenshot({ path: join(captures, 'catalogue-python-tech.png') });
+  await recherche.fill('abc123def456');
+  await catalogue.getByText('Aucune fiche trouvée.', { exact: true }).waitFor();
+  assert.equal(await p.evaluate(async () => (await (await import('./src/modules/storage.js')).getDraft()).texte), brouillon);
 }
 
 try {
@@ -473,7 +514,7 @@ try {
     const index = await caches.match(`${atlas}collections/index.json`);
     if (!index) throw new Error('Manifeste Atlas absent du cache Lectura');
     const { collections } = await index.json();
-    for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'planches.json', 'calage.js',
+    for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'repertoire.js', 'planches.json', 'calage.js',
       'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...collections.map(n => `collections/${n}`)].map(n => atlas+n)]) {
       if (!(await caches.match(asset))) throw new Error(`${asset} absent du cache Lectura`);
     }
@@ -499,9 +540,10 @@ try {
   const lireAtlas = async (chemin) => JSON.parse(await readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
   const catalogueSource = await chargerCatalogue(lireAtlas);
   assert.equal(nombre, catalogueSource.length);
-  assert.equal(nombre, 1000);
+  assert.equal(nombre, 1200);
+  await verifierRepertoire(p, texte);
   assert.deepEqual(erreurs, []);
-  console.log(`Atlas : ${nombre} planches animées hors ligne, états du réseau, du verre et du prisme ; cadre commun, WAV, mouvements réduits, pause, sauts, PNG${process.env.ATLAS_VIDEO === '1' ? ', vidéo' : ''} et hors ligne OK.`);
+  console.log(`Atlas : ${nombre} planches animées hors ligne, états du réseau, du verre et du prisme ; répertoire filtré et homonymes, cadre commun, WAV, mouvements réduits, pause, sauts, PNG${process.env.ATLAS_VIDEO === '1' ? ', vidéo' : ''} et hors ligne OK.`);
 } finally {
   await browser.close();
   await new Promise((r) => { relais.close(r); relais.closeAllConnections(); });

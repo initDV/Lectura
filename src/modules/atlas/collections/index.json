@@ -1,3 +1,13 @@
 {
-  "collections": ["territoires.json", "cours-eau.json", "lacs.json", "constellations.json", "messier.json", "elements.json", "mathematiques.json"]
+  "total": 1200,
+  "collections": ["territoires.json", "cours-eau.json", "lacs.json", "constellations.json", "messier.json", "elements.json", "mathematiques.json", "animalier.json", "tech.json"],
+  "classements": {
+    "territoires.json": ["Géographie", "Cartes", "Pays et territoires"],
+    "cours-eau.json": ["Géographie", "Hydrographie", "Cours d’eau"],
+    "lacs.json": ["Géographie", "Hydrographie", "Lacs et retenues"],
+    "constellations.json": ["Astronomie", "Cartes célestes", "Constellations"],
+    "messier.json": ["Astronomie", "Ciel profond", "Catalogue Messier"],
+    "elements.json": ["Sciences", "Chimie", "Éléments"],
+    "mathematiques.json": ["Mathématiques", "Notions", "Géométrie et calcul"]
+  }
 }

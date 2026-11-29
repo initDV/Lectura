@@ -5,17 +5,18 @@ import { cles, REGLES_ATLAS } from '../src/modules/atlas/calage.js';
 import { DESSIN_CONDENSATION } from '../src/modules/atlas/condensation.js';
 import { DESSIN_RESEAU, ID_RESEAU, MOTS_RESEAU } from '../src/modules/atlas/reseau-local.js';
 import { ID_CONDENSATION, SCENARIOS } from '../src/modules/atlas/scenarios.js';
-import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
+import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
 export async function empaqueterAtlas(output, read) {
   const planches = await chargerCatalogue((chemin) => read(`src/modules/atlas/${chemin}`));
   const dossier = join(output, 'atlas');
   const identifiants = new Set();
   const tokens = (liste) => liste?.map(cles).filter(s => s.length) ?? [];
-  const fiches = planches.map(({ id, nom, description, svg, expressions, contextuelles, rappels, scenario }) => {
+  const fiches = planches.map(fiche => {
+    const { id, nom, description, svg, expressions, contextuelles, rappels, scenario, classement, espece } = fiche;
     if (!/^[a-z0-9-]+$/.test(id) || identifiants.has(id) || !svg.startsWith('<svg')) throw Error(`Planche Atlas invalide : ${id}`);
     identifiants.add(id);
-    return { id, nom, description, expressions: tokens(expressions), rappels: tokens(rappels),
+    return { id, nom, description, classement, espece, exemple: amorce(fiche) || undefined, expressions: tokens(expressions), rappels: tokens(rappels),
       contextuelles: contextuelles?.map(({ expression, avant, apres }) => ({ mots: cles(expression), avant: tokens(avant), apres: tokens(apres) })),
       gestes: (scenario ?? SCENARIOS[id] ?? []).map(({ mots, suite, zone, trajet }) => ({
         mots: tokens(mots.split('|')), suite: tokens(suite?.split('|')), zone, trajet,

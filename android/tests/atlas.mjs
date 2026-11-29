@@ -1,6 +1,7 @@
 // Control the Java planner against the PWA for each shipped subject and representative edge cases.
 import { readFile } from 'node:fs/promises';
 import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
+import { casPilote } from '../../tests/fixtures/atlas-pilote.mjs';
 import { compilerPlanches } from '../../src/modules/atlas/calage.js';
 
 export async function atlasFixture() {
@@ -44,9 +45,11 @@ export async function atlasFixture() {
       'Voici un triangle rectangle.', 'Calculons un pourcentage.', 'Voici le théorème de Pythagore.',
       'Voici un triangle de Pascal.', 'Voici la planète Mercure.', 'Or, on lit la suite.', 'Voici l’élément mercure.',
       'Voici le numéro atomique 118.', 'Voici l’élément numéro 119.'].map(text => [segment(text)]),
+    ...casPilote.map(([texte]) => [segment(texte)]),
+    [segment('Le python royal mue.', 0, 3000), segment('J’écris un script en Python.', 3000, 6000), segment('Python.', 6000, 9000)],
   ].map(segments => ({ segments, windows: compiler(segments).map(({ fiche, debut, fin, gestes, reseau }) => ({
     id: fiche.id, debut, fin, reseau,
     gestes: gestes?.map(({ geste, debut, fin, survol }) => [geste.index, debut, fin, survol]),
   })) }));
-  return { recognition, cases };
+  return { recognition, cases, classement: planches.map(({ classement }) => classement) };
 }

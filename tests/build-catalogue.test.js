@@ -4,12 +4,13 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
+import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { VISAGES } from '../src/modules/aicha/visages.js';
 
 const racine = fileURLToPath(new URL('../', import.meta.url));
 const liste = ['aicha', 'charlotte', 'doriane', 'monique', 'prisca', 'robot_lectura', 'robot_rouge'];
 
-it('livre exactement le même catalogue en PWA et dans les assets natifs, même en présence d’un dessin non indexé', () => {
+it('livre exactement le même catalogue en PWA et dans les assets natifs, même en présence d’un dessin non indexé', async () => {
   const dossier = mkdtempSync(join(tmpdir(), 'lectura-catalogue-'));
   const bytes = (p) => readFileSync(join(dossier, p));
   const lire = (p) => JSON.parse(bytes(p));
@@ -59,18 +60,18 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
       './data/fond-atlas.svg', './src/modules/atlas/calage.js', './src/modules/atlas/projection.js', './src/modules/atlas/planches.json',
       './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']));
     expect(readdirSync(join(dossier, 'dist'))).not.toContain('atlas');
-    const planches = lire('src/modules/atlas/planches.json');
-    const collections = lire('src/modules/atlas/collections/index.json').collections.flatMap(nom => lire(`src/modules/atlas/collections/${nom}`));
-    const catalogue = [...planches, ...collections];
+    const catalogue = await chargerCatalogue(p => lire(`src/modules/atlas/${p}`));
     const atlas = lire('assets/atlas/index.json');
     expect(atlas.fiches.map(({ id }) => id)).toEqual(catalogue.map(({ id }) => id));
     expect(new Set(readdirSync(join(dossier, 'assets/atlas')))).toEqual(new Set(['index.json', ...catalogue.map(({ id }) => `${id}.svg`)]));
     for (const { id, svg } of catalogue) expect(bytes(`assets/atlas/${id}.svg`).toString(), id).toBe(svg);
+    expect(atlas.fiches.map(({ classement }) => classement)).toEqual(catalogue.map(({ classement }) => classement));
+    expect(atlas.fiches.map(({ espece, exemple }) => [espece, exemple])).toEqual(catalogue.map(f => [f.espece, amorce(f) || undefined]));
     expect(atlas.fiches.every(p => !p.svg && p.expressions.length > 0)).toBe(true);
     expect(atlas.fiches.find(p => p.id === atlas.reseau.id)).toBeDefined();
     const precacheAtlas = precache.filter(url => url.startsWith('./src/modules/atlas/'));
     const nomsCollection = lire('src/modules/atlas/collections/index.json').collections;
-    for (const nom of ['planches.json', 'catalogue.js', ...nomsCollection.map((n) => `collections/${n}`), 'collections/index.json']) {
+    for (const nom of ['planches.json', 'catalogue.js', 'repertoire.js', ...nomsCollection.map((n) => `collections/${n}`), 'collections/index.json']) {
       expect(precacheAtlas, nom).toContain(`./src/modules/atlas/${nom}`);
     }
     expect(lire('assets/expressions.json').visages).toEqual(VISAGES);

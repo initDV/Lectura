@@ -117,7 +117,7 @@ avec la même clé. Il installe puis exerce l’APK réel sur une image Android 
 KVM. Le rapport `Lectura-comparaison` contient les résultats, les certificats publics,
 l’empreinte de l’APK et `atlas/lectura-atlas.mp4`, contrôlé par SHA-256 après transfert.
 Les images `device/atlas-mp4-prisme.png` et `device/atlas-mp4-texte.png` sont extraites
-sur l’émulateur. La recette `atlas-en-avion` doit rendre les 1 000 fiches, retrouver le
+sur l’émulateur. La recette `atlas-en-avion` doit rendre les 1 200 fiches, retrouver le
 texte après la planche et décoder une piste audio non muette du MP4. Seule
 l’instrumentation écrit ses preuves dans `Android/media`, lisible par ADB sans root.
 Les tests de codecs utilisent un son synthétique connu ; ils ne prétendent pas
@@ -126,7 +126,7 @@ visuelles ne sont pas un test d’égalité : consulter les captures et les mét
 
 La CI teste aussi une installation vierge en mode avion et un redémarrage après
 un téléchargement réel des voix. Dans l’app, **À propos → Licences · Atlas**
-affiche les crédits du catalogue sans connexion.
+affiche les crédits sans connexion ; **À propos → Catalogue Atlas** ouvre le classement et les dessins embarqués.
 
 Sur un téléphone : télécharge une voix dans **Réglages → Lectura HD**, puis coupe
 le Wi‑Fi et les données en activant le mode avion. Relance Lectura, sélectionne

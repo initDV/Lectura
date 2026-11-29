@@ -51,7 +51,8 @@ répartitions par couche de l’atome neutre. Aucun résumé, visuel ou modèle 
 redistribué. Ces **fiches et illustrations** restent sous **CC BY-SA 3.0** : conserver le crédit,
 le lien de licence et signaler les adaptations ; redistribuer les adaptations sous la même licence
 ou une licence compatible. Cette licence ne remplace pas la licence MIT du code Lectura.
-Les dessins mathématiques de la collection voisine sont des créations Lectura, sans données tierces.
+Les dessins mathématiques et le pilote Animalier et Tech sont des créations Lectura sous MIT.
+Le pilote ne redistribue ni photos, ni illustrations, ni jeux de données externes.
 
 ## 2. Chargé seulement si l'utilisateur télécharge la voix « Lectura HD »
 
