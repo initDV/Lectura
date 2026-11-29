@@ -133,7 +133,10 @@ La CI teste aussi une installation vierge en mode avion et un redémarrage aprè
 un téléchargement réel des voix. Dans l’app, **À propos → Licences · Atlas**
 affiche les crédits sans connexion ; **À propos → Catalogue Atlas** ouvre le classement et les dessins embarqués.
 
-Sur un téléphone : télécharge une voix dans **Réglages → Lectura HD**, puis coupe
+Pour valider l’Atlas sur un vrai appareil sans télécharger de voix, suivre la
+[recette sur téléphone](../docs/ATLAS-RECETTE-TELEPHONE.md) et son témoin WAV/SRT.
+
+Pour les voix, sur un téléphone : télécharge une voix dans **Réglages → Lectura HD**, puis coupe
 le Wi‑Fi et les données en activant le mode avion. Relance Lectura, sélectionne
 la voix HD dans la scène et lis un nouveau texte. Essaie aussi une voix système
 locale et un fichier audio.
