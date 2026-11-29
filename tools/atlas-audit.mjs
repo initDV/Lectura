@@ -29,10 +29,12 @@ const lire = nom => fichiers.get(nom).toString('utf8');
 const historique = JSON.parse(await readFile(new URL('../tests/fixtures/atlas-originaux.json', import.meta.url), 'utf8'));
 const catalogue = await chargerCatalogue(lire);
 for (const [nom, sha] of Object.entries(historique)) {
-  if (empreinte(fichiers.get(nom)) !== sha) throw Error(`Référence de 1 000 fiches modifiée : ${nom}`);
+  if (empreinte(fichiers.get(nom)) !== sha) throw Error(`Référence de 1 200 fiches modifiée : ${nom}`);
 }
+// Les empreintes couvrent aussi le pilote 1 200 ; la colonne avant de cet audit reste à 1 000.
+const ajoutsPilote = new Set(['animalier.json', 'tech.json']);
 const base = await chargerCatalogue(nom => nom === manifeste ? { ...indexWeb, total: 1000,
-  collections: indexWeb.collections.filter(n => Object.hasOwn(historique, `collections/${n}`)) } : lire(nom));
+  collections: indexWeb.collections.filter(n => !ajoutsPilote.has(n) && Object.hasOwn(historique, `collections/${n}`)) } : lire(nom));
 const planifier = compilerPlanches(catalogue), planifierBase = compilerPlanches(base);
 const textes = locaux.length ? await Promise.all(locaux.map(async (p, i) => ({ id: `local-${i + 1}`, titre: basename(p), texte: await readFile(p, 'utf8') }))) : await lireCorpusAtlas();
 

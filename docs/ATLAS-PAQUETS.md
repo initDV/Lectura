@@ -13,6 +13,12 @@ Les lots suivent l’ordre éditorial, **128 fiches et 500 000 octets UTF‑8 
 
 Le service worker précache l’ensemble à l’installation, avant activation, et sert les URL Atlas à empreinte depuis le cache en priorité. Ainsi l’ouverture du répertoire ne lit pas les SVG et la lecture n’a pas besoin d’aller sur le réseau. Les noms propres au contenu évitent de confondre deux versions de lots. Si une ressource est absente, le texte reste visible plutôt que de bloquer la lecture. En développement le lecteur peut encore utiliser les JSON éditoriaux directement ; `npm run build` est nécessaire pour tester le paquet et l’installation hors connexion.
 
+## Coût du Grand Atlas sur le Web
+
+À **1 Mbit/s** avec **120 ms** de délai serveur par requête (Chromium, trois profils neufs par build, sans les voix HD), l’installation hors ligne complète a pris **19,69 s** de médiane pour le pilote et **73,89 s** pour le build Grand Atlas `60e857b5a4`. Les corps HTTP passent de **1,23 à 6,95 Mo**, l’espace CacheStorage estimé de **8,25 à 86,28 Mo**. Une fiche et son dessin ont été rouverts sans réseau après chaque installation. Ces chiffres mesurent le précache complet, pas le délai d’affichage initial ni le comportement d’un téléphone.
+
+Le répertoire à 10 000 fiches lit **5 353 773 octets** de JSON (manifeste et métadonnées), sans charger le calage ni les dessins. L’APK distribue 79 lots de calage et 79 de répertoire ; son plus gros lot de calage reste à **171 785 octets**. Rejouer `tests/atlas-installation.browser.mjs` et `tests/atlas-ouverture.browser.mjs` pour séparer le coût d’installation du coût d’ouverture après installation.
+
 ## Mesures historiques du pilote à 1 200 fiches
 
 - Web : **572 312 octets** lus pour ouvrir le répertoire contre **6 223 424** dans le build d’audit précédent. Aucun lot de calage ou de dessin n’est demandé pour rendre les 12 premières lignes. La contrepartie est un précache Atlas légèrement plus lourd : **672 270 o gzip** (couches et code) contre **573 965 o**.

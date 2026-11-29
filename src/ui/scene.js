@@ -78,18 +78,19 @@ export async function render(root) {
   applyTheme(fenetre, projet.terminal);
   let optionsCadrage = store.settings.cadrageAtlas, dimensionsAtlas, modaleCadrage;
   function cadrerAtlas() {
-    if (!modeAtlas || !dimensionsAtlas?.w || !dimensionsAtlas?.h) return;
-    const { w, h } = dimensionsAtlas;
+    if (!modeAtlas) return;
+    // Relire la taille courante : une notification de redimensionnement peut encore
+    // décrire le cadre classique au moment où l’Atlas ou la présentation s’ouvre.
+    const { width: w, height: h } = stage.getBoundingClientRect();
+    if (!w || !h) return;
+    dimensionsAtlas = { w, h };
     const { holo, acteur } = cadreAtlas(w, h, optionsCadrage, perso?.svg.viewBox.baseVal);
     for (const [region, cadre] of Object.entries({ holo, acteur })) {
       if (cadre) for (const axe of ['x', 'y', 'w', 'h']) stage.style.setProperty(`--atlas-${region}-${axe}`, `${cadre[axe]}px`);
     }
     termBody.scrollTop = termBody.scrollHeight;
   }
-  const observateurCadre = new window.ResizeObserver(([{ contentRect }]) => {
-    dimensionsAtlas = { w: contentRect.width, h: contentRect.height };
-    cadrerAtlas();
-  });
+  const observateurCadre = new window.ResizeObserver(cadrerAtlas);
   observateurCadre.observe(stage);
   const titreFab = () => {
     const nom = t(modeAtlas ? 'atlas.cadrage.titre' : 'nav.reglages');
@@ -378,7 +379,7 @@ export async function render(root) {
     const actif = typeof force === 'boolean' ? force : !scene.classList.contains('presenting');
     scene.classList.toggle('presenting', actif);
     controls.setCapture(actif);
-    if (modeAtlas) termBody.scrollTop = termBody.scrollHeight;
+    cadrerAtlas();
     if (actif) { window.scrollTo(0, 0); notify(t('scene.presentationAide'), 'info', 3500); }
   }
   function chargerAtlas() {

@@ -32,7 +32,7 @@ const relais = createServer((req, res) => {
 const fenetre = '.stage > .term-pane > .term-window';
 const texteZone = `${fenetre} > .term-body`, canvasZone = `${fenetre} > canvas`;
 const btn = (p, name) => p.getByRole('button', { name, exact: true });
-const menu = async (p, name) => { await btn(p, 'Menu').click(); return btn(p, name); };
+const menu = async (p, name) => { await btn(p, 'Menu').click(); return btn(p.getByRole('dialog', { name: 'Menu' }), name); };
 async function atlas(p, etaitActif) {
   const choix = await menu(p, 'Atlas');
   assert.equal(await choix.getAttribute('aria-pressed'), String(etaitActif));

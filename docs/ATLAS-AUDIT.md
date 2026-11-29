@@ -2,7 +2,7 @@
 
 > Les résultats chiffrés de l’audit initial ci-dessous décrivent le build `508f72c2d1`, avant le [découpage en paquets](ATLAS-PAQUETS.md) et la correction de « page web ». Les commandes rejouent les mesures avec la version courante.
 
-L’inventaire du pilote (1 200 fiches) et la reconnaissance d’un alias par fiche ne disent pas à quelle fréquence une illustration aide sur un texte non préparé. La recette ci-dessous dissocie **calage**, **pertinence éditoriale** et **coût d’ouverture**. Le protocole ne modifie ni les fiches ni le découpage des textes.
+L’inventaire du Grand Atlas (10 000 fiches) et la reconnaissance d’un alias par fiche ne disent pas à quelle fréquence une illustration aide sur un texte non préparé. La recette ci-dessous dissocie **calage**, **pertinence éditoriale** et **coût d’ouverture**. Le protocole ne modifie ni les fiches ni le découpage des textes.
 
 ## Corpus et lecture
 
@@ -19,7 +19,7 @@ Le [corpus figé](../tests/fixtures/atlas-lectures.json) contient six extraits p
 
 ```sh
 # Rejouer à l’identique, sans téléchargement :
-node tools/atlas-audit.mjs artifacts/audit-atlas-1200
+node tools/atlas-audit.mjs artifacts/grand-atlas/audit
 # Ou relire d’autres textes UTF-8 sans les ajouter au dépôt :
 node tools/atlas-audit.mjs artifacts/audit-local texte-1.txt texte-2.txt
 ```
@@ -39,7 +39,7 @@ Avant une correction d’alias, noter à la main ce qui devrait être projeté o
 
 ## Poids et ouverture à froid
 
-- **Web** : les 11 JSON du catalogue (dessins compris) font **6 223 424 octets bruts**, ou **542 749 octets** en additionnant le gzip des fichiers. Aujourd’hui, l’ouverture de la première page du répertoire les lit tous, même si elle ne montre que 12 fiches. Ce poids exclut le code, le fond et les polices.
+- **Web** : les 11 JSON du catalogue (dessins compris) font **6 223 424 octets bruts**, ou **542 749 octets** en additionnant le gzip des fichiers. Dans le build initial, l’ouverture de la première page du répertoire les lit tous, même si elle ne montre que 12 fiches. Ce poids exclut le code, le fond et les polices.
 - **Android** : **1 327 029 octets bruts** pour l’index pré-tokenisé, plus **4 607 773** pour les SVG chargés à la demande. `Refs.text` impose **4 000 000 octets** par fichier texte ouvert. Ce format unique avait besoin d’un contrôle de taille au build. La limite côté lecteur est inchangée.
 - **Projection de taille, pas un catalogue généré** : à taille moyenne par fiche constante, un index unique pourrait atteindre la limite vers **3 623 fiches** et mesurer **11,0 Mo** à 10 000. De nouveaux domaines peuvent modifier cette moyenne. Le poids compressé de l’APK ne lève pas la limite de lecture du fichier décompressé.
 

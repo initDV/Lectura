@@ -20,7 +20,7 @@ it('fixe le corpus indépendant avant de comparer les mêmes segments sur Androi
     expect(titre && auteur && licence).toBeTruthy();
     expect(source).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[a-f0-9]{40}\//u);
   }
-});
+}, 30000); // La fixture native valide aussi les déclencheurs des 10 000 fiches.
 
 it('refuse au build une seule fiche trop lourde pour un lot, sans écrire de données partielles', async () => {
   const lectureNative = await readFile(new URL('../android/src/io/github/initdv/lectura/Refs.java', import.meta.url), 'utf8');

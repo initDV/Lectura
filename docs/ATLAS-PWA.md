@@ -59,6 +59,9 @@ npm run build
 npm run preview -- 4314
 # Dans un autre terminal, avec Playwright et Chromium disponibles :
 PLAYWRIGHT_MODULE=playwright node tests/atlas-pwa.browser.mjs
+PLAYWRIGHT_MODULE=playwright node tests/atlas-cadrage.browser.mjs
 ```
 
 La recette utilise le build sous `/Lectura/` en portrait 320 × 568 et à 1440 × 900. Elle vérifie les phases du réseau, du verre et du prisme, la pause, les mouvements réduits, le cadre commun en présentation, la continuité du WAV, le défilement, les sauts et le PNG. Après redémarrage avec accès HTTP coupé, elle lit et reconnaît les 10 000 SVG du manifeste, puis compare les poses des 1 200 planches du pilote et d’un échantillon de l’extension sur le canvas de projection. Le répertoire, ses filtres et le cas Python animal/langage/ambigu sont exercés sans réseau. `LECTURA_URL` indique une autre adresse HTTP locale du build, `CHROMIUM` un autre exécutable, `ATLAS_CAPTURES` le dossier de captures et `ATLAS_VIDEO=1` (codecs optionnels mis en cache avant coupure réseau) ajoute un enregistrement vidéo réel.
+
+La recette de cadrage parcourt les sept personnages à 390 × 780. Elle vérifie séparément les dimensions HOLO, le zoom et les deux axes du personnage, le retour au cadrage classique et, avec Aïcha, l’entrée et la sortie de présentation.
