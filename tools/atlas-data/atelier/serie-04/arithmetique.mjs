@@ -1,4 +1,4 @@
-import {fiche,a,d,p,pts,q,r,ligne as l,caseTexte as c,grille,repere,B,I,L,M,O,R,S,Z} from './briques.mjs';
+import {fiche,a,d,p,pts,q,r,caseTexte as c,grille,repere,B,I,L,M,O,R,S,Z} from './briques.mjs';
 const f=fiche('maths','Mathématiques — approfondissements',O,'Mathématiques'), A='Arithmétique des entiers', C='Dénombrement et invariants', G='Graphes et réseaux discrets';
 const dos=(x,y,r0,c0)=>Array.from({length:4},(_,i)=>d(x+(i%2-0.5)*r0,y+(Math.floor(i/2)-0.5)*r0,4,c0[i])).join('');
 export default [
