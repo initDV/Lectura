@@ -9,6 +9,7 @@ import { cles, compilerPlanches } from '../src/modules/atlas/calage.js';
 import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { compilerScenario } from '../src/modules/atlas/gestes.js';
 
+import { inventaireAtelier, totalAttendu } from './fixtures/atlas-inventaire.mjs';
 import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
 import historiques from './fixtures/atlas-originaux.json';
@@ -21,15 +22,14 @@ beforeAll(async () => {
   planifier = compilerPlanches(catalogue);
 });
 
-it('livre 10 117 planches, avec le Grand Atlas suivi des lots Atelier', async () => {
+it('livre le Grand Atlas suivi des lots Atelier attendus', async () => {
   const compte = { territoires: 200, 'cours-eau': 180, lacs: 164, constellations: 88, messier: 110, elements: 118, mathematiques: 40, animalier: 100, tech: 100,
-    'villes-1': 1500, 'villes-2': 1500, 'villes-3': 1500, regions: 700, etoiles: 1700, exoplanetes: 1000, 'mesures-animales': 900,
-    'atelier-linux-01': 21, 'atelier-web-01': 12, 'atelier-defense-01': 12, 'atelier-git-01': 12, 'atelier-sql-01': 12,
-    'atelier-prog-01': 12, 'atelier-maths-01': 12, 'atelier-elec-01': 12, 'atelier-ia-01': 12 };
-  expect(JSON.parse(await lire('collections/index.json')).collections).toEqual(Object.keys(compte).map(n => `${n}.json`));
+    'villes-1': 1500, 'villes-2': 1500, 'villes-3': 1500, regions: 700, etoiles: 1700, exoplanetes: 1000,  'mesures-animales': 900 };
+  const lots = { ...Object.fromEntries(Object.entries(compte).map(([id, n]) => [`${id}.json`, n])), ...inventaireAtelier.lots };
+  expect(JSON.parse(await lire('collections/index.json')).collections).toEqual(Object.keys(lots));
   expect(JSON.parse(await lire('planches.json'))).toHaveLength(100);
-  for (const [nom, total] of Object.entries(compte)) expect(JSON.parse(await lire(`collections/${nom}.json`))).toHaveLength(total);
-  expect(catalogue).toHaveLength(10117);
+  for (const [nom, total] of Object.entries(lots)) expect(JSON.parse(await lire(`collections/${nom}`))).toHaveLength(total);
+  expect(catalogue).toHaveLength(totalAttendu);
   const elements = JSON.parse(await lire('collections/elements.json'));
   elements.forEach((fiche, i) => {
     expect(fiche.expressions).toContain(`numéro atomique ${i + 1}`);

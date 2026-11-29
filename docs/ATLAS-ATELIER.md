@@ -1,48 +1,54 @@
-# Atlas Atelier — première série (brouillon)
+# Atlas Atelier — séries 01 et 02 (brouillon)
 
-**117 nouvelles planches sur les 5 000 demandées**, soit **10 117 au total** dans la PR de travail. Il reste **4 883** planches à produire et valider. Ce lot ne porte pas le catalogue à 15 000. Les 10 000 du Grand Atlas sont toujours les 10 000 premières, dans le même ordre, avec les mêmes données et dessins. Aucune publication.
+**387 nouvelles planches sur les 5 000 demandées** : **117** dans la première série et **270** dans la seconde. Le candidat contient donc **10 387** planches, pas 15 000. Il reste **4 613** sujets et dessins à produire. Les 10 000 planches du Grand Atlas sont toujours les 10 000 premières, dans le même ordre, avec les mêmes données et dessins. Aucune publication.
 
-## Répartition des ajouts
+| Famille | Série 01 | Série 02 | Total Atelier |
+|---|---:|---:|---:|
+| Linux, Termux et réseau | 21 | 43 | 64 |
+| Développement Web | 12 | 27 | 39 |
+| Cybersécurité défensive | 12 | 18 | 30 |
+| Git | 12 | 17 | 29 |
+| Bases de données | 12 | 21 | 33 |
+| Programmation | 12 | 23 | 35 |
+| Mathématiques — approfondissements | 12 | 79 | 91 |
+| Électronique | 12 | 21 | 33 |
+| Intelligence artificielle | 12 | 21 | 33 |
+| **Total** | **117** | **270** | **387** |
 
-| Sous-domaine | Planches | Rubriques |
-|---|---:|---|
-| Linux, Termux et réseau | 21 | Commandes et shell **8** ; fichiers et permissions **5** ; paquets et services **3** ; Termux **2** ; réseaux IP **3** |
-| Développement Web | 12 | Mise en page CSS **6** ; DOM et événements **3** ; HTML et accessibilité **3** |
-| Cybersécurité défensive | 12 | Contrôle et authentification **4** ; protection des données **5** ; intégrité et résilience **3** |
-| Git | 12 | État de travail et index **4** ; historique **5** ; références et synchronisation **3** |
-| Bases de données | 12 | Requêtes et calculs SQL **5** ; structures de stockage **3** ; transactions et concurrence **4** |
-| Programmation | 12 | Structures de données **3** ; algorithmes et états **4** ; mécanismes de langage **3** ; conception et tests **2** |
-| Mathématiques — approfondissements | 12 | Géométrie **3** ; mathématiques discrètes **2** ; algèbre et analyse **4** ; statistiques et probabilités **3** |
-| Électronique | 12 | Circuits analogiques **6** ; logique et bus **4** ; mesure et alimentation **2** |
-| Intelligence artificielle | 12 | Évaluation et données **6** ; apprentissage **3** ; prédiction et regroupement **3** |
-| **Total** | **117** | **0** nouvel ajout géographique, astronomique ou animalier |
+La seconde série ajoute notamment les deux mesures du TTL en IP et en DNS, l’héritage de groupe pour un dossier, l’ordre des couches CSS, le chemin de reprise d’une page SQL, la compression de chemin dans union-find, les neuf points du cercle d’Euler, la propagation d’un bit dans un registre et la validation par groupes de personnes. Les SVG utilisent des primitives communes mais montrent des phénomènes différents. Les courbes sont tracées à partir de leurs équations ; les chronogrammes à partir des états logiques spécifiés ; la table de distance d’édition à partir des deux mots de l’exemple. Aucun scénario de cybersécurité ne montre une procédure d’exploitation. Les commandes et formules figurent comme texte ; le Lecteur ne les exécute pas.
 
-Dans cette série **117/117** sont des SVG spécifiques au sujet, composés à partir de primitives vectorielles. Seuls le cadre, les styles et les primitives sont communs. Le dessin de `grep` suit les lignes gardées et rejetées, celui du pont de diodes suit une demi-alternance, celui du déterminant montre une aire orientée et celui du `reflog` relie les anciennes positions de HEAD. Pas de cartes de catégorie ou de mot-clé comptées comme des planches. Les commandes à l’intérieur des SVG sont du texte, jamais exécutées.
+## Essayer les planches
 
-## Essayer et contrôler
+1. Dans le candidat, ouvrir **À propos → Catalogue Atlas → Tech → Linux, Termux et réseau**, puis chercher `filtre grep` ou `durée de cache TTL DNS`. Sous **Mathématiques**, chercher `cercle des neuf points` ou `courbe en chaînette`.
+2. Copier la phrase proposée dans le Lecteur ; activer **Menu → Atlas → Aperçu sans son**. Quand le déclencheur est prononcé, le cadre commun affiche le SVG et le geste de lecture. La légende et l’exemple restent dans la fiche du répertoire.
+3. Le [journal Linux](ATLAS-ATELIER-LINUX.md) couvre **20 phrases**, avec les motifs réellement examinés, un maintien de planche et des cas où le texte reste visible. La numérotation du prototype est conservée dans le journal, mais ses cartes de repli ne sont pas ajoutées au moteur de sélection.
+4. Pour feuilleter ou réutiliser les dessins, exporter une galerie autonome et les SVG individuels dans **un nouveau dossier** :
 
-1. Dans le candidat, **À propos → Catalogue Atlas → Tech → Linux, Termux et réseau**, chercher `filtre grep` puis ouvrir la fiche. La phrase à copier est reconnue dans **Menu → Atlas → Aperçu sans son**. Les planches de maths se trouvent dans le domaine **Mathématiques**.
-2. Le [journal Linux](ATLAS-ATELIER-LINUX.md) couvre **20 phrases**, avec les motifs réellement examinés, un maintien de planche et des cas où le texte reste visible. La numérotation du prototype est conservée dans le journal, mais ses cartes de repli ne sont pas ajoutées au moteur de sélection.
-3. Le [verrou du Grand Atlas](../tests/fixtures/atlas-grand-integrite.json) vérifie les octets des 17 fichiers de planches historiques, les scénarios historiques, le classement et l’ordre effectifs. L’ajout des lots se fait à la fin du manifeste. Les tests maintiennent les attendus des lectures historiques, des exports et du cadre HOLO.
-4. **351 alias directs et 1 contextuel** : testés contre le catalogue entier, y compris la non-sélection pour une citation, une question ou une négation. Le répertoire et le calage partagent les expressions, mais seul le calage impose les conditions de contexte.
-5. Noms et déclencheurs normalisés, géométries comparées sans texte ni palette, et recherche de silhouettes proches au rendu. La comparaison structurelle inclut les 10 000 anciennes fiches ; la revue des silhouettes se concentre sur les **191 fiches Tech et Maths** antérieures et les 117 nouvelles. Ces contrôles détectent des collisions ; ils ne certifient pas à eux seuls l’absence de doublons de sens. Pour la revue éditoriale, comparer l’objectif et le phénomène montré, pas le seul titre (« version candidate » n’est pas « gestionnaire de paquets », « savepoint » n’est pas « transaction »).
+```sh
+node tools/atlas-export-atelier.mjs artifacts/atelier-a-feuilleter
+```
+
+## Contrôles
+
+- Le [verrou du Grand Atlas](../tests/fixtures/atlas-grand-integrite.json) vérifie à l’octet ses **17 sources de dessins**, l’ordre des 10 000 fiches et leurs scénarios effectifs. Le manifeste ne change que pour ajouter des lots après ceux qui existaient. [L’inventaire de recette](../tests/fixtures/atlas-atelier-inventaire.json), distinct du manifeste, fixe la cible et les tailles des lots terminés ; il ne compte pas des entrées à illustrer.
+- **891 alias directs et 1 contextuel** : testés contre le catalogue entier, y compris en contexte négatif, cité ou interrogatif. [28 témoins éditoriaux](../tests/fixtures/atlas-atelier-02.mjs) distinguent notamment TTL IP/DNS, Simson/Simpson, les deux parcours de graphes et les deux manières d’échantillonner une bascule. Ils vérifient aussi le refus de certains termes nus ou de sujets concurrents.
+- Noms et déclencheurs normalisés, géométries comparées sans texte ni palette, dessins testés dans Chromium hors ligne. La comparaison structurelle inclut les 10 000 anciennes fiches ; la recherche de silhouettes proches se concentre sur les **191 fiches Tech et Maths** antérieures et les **387 ajouts**. Comparer aussi les objectifs des planches : un trajet eulérien visite les *arêtes*, un cycle hamiltonien les *sommets* ; la cycloïde suit la jante de la roue, la trochoïde raccourcie un point intérieur qui ne touche pas le sol. Les signatures ne prouvent pas à elles seules l’absence de doublons de sens.
+- `tests/atlas-pwa.browser.mjs` vérifie le répertoire, la lecture hors ligne et les exports. `atlas-en-avion` compare le calage Java à celui du Web, dessine le catalogue et contrôle dans le MP4 le spectre du prisme, le retour au texte, les deux lignes de sortie de `grep` et la piste audio. `--check` ne fait que compiler ; il ne remplace pas la recette native ou la migration sur émulateur.
 
 ```sh
 node tools/atlas-atelier.mjs --check
 node tools/atlas-journal.mjs
 npm test
 npm run build
-# Le chemin vers Playwright/Chromium peut être fourni par PLAYWRIGHT_MODULE et CHROMIUM.
+# Avec Playwright et Chromium disponibles (variables PLAYWRIGHT_MODULE et CHROMIUM possibles).
 node tests/atlas-atelier.browser.mjs
-node tests/atlas-migration.browser.mjs <dist-grand-atlas> dist 10117
+node tests/atlas-migration.browser.mjs <ancien-dist> dist 10387
 bash android/build.sh --check
 ```
 
-La recette Web complète `tests/atlas-pwa.browser.mjs` vérifie la réouverture hors ligne, la sélection, les poses et les exports PNG/MP4. La recette Android `atlas-en-avion` parcourt l’inventaire natif, vérifie les 20 phrases en plus du corpus historique, et contrôle le rendu du prisme puis de `grep` dans le MP4 décodé. `--check` compile seulement : il ne remplace ni cette recette sur émulateur, ni l’essai d’installation avec conservation des projets.
-
 ## Ajouter un lot sans déplacer les autres
 
-- Rédiger l’objectif, un scénario démonstratif et les expressions qualifiées ; écarter une notion déjà représentée. En cybersécurité, couvrir la protection, la vérification et la récupération, pas des procédures d’exploitation.
-- Composer le SVG avec la géométrie utile à l’explication (trajets, formes, zones, ordre, mesures). Vérifier l’exemple, la lisibilité des textes et la pertinence des gestes. Un changement de titre, de style ou de valeurs d’un exemple ne suffit pas à faire un nouveau sujet.
-- Identifier et documenter les références techniques. Ne reprendre un dessin, un texte ou des données tierces que si les droits le permettent et après ajout des notices requises. Les dessins et exemples de la première série sont originaux ; le [relevé des références](../tools/atlas-data/atelier/REFERENCES.md) ne sert pas d’entrée au générateur.
-- Ajouter un nouveau fichier source et son lot en fin de liste. Générer dans un répertoire de travail, vérifier les différences, puis n’ajouter que le nouveau lot au catalogue. Contrôler l’intégrité historique, les sous-domaines et l’index complet, le rendu des deux plateformes, le delta de précache et les mises à jour. La cible 15 000 n’est atteinte qu’après réception des **5 000 sujets et dessins distincts**, pas avec des lots de titres à illustrer.
+- Définir le phénomène, son objectif et l’exemple, puis comparer le classement et la description des sujets voisins. Écarter un équivalent, un homonyme insuffisamment qualifié ou une simple variante numérique. En cybersécurité, couvrir prévention, vérification et récupération, pas les procédures d’exploitation.
+- Composer des tracés utiles à l’explication (liaison, trajectoire, zone de comparaison, chronogramme). Donner un repère de geste sur le phénomène et vérifier la lisibilité en petit format. Changer le titre, la palette ou les valeurs d’une planche n’en fait pas un nouveau sujet.
+- Documenter les [références](../tools/atlas-data/atelier/REFERENCES.md). Les copies locales de documents n’entrent pas dans la distribution. Toute réutilisation future doit respecter ses droits et conserver ses avis.
+- Ajouter le lot en fin de liste. Régénérer les JSON puis contrôler l’intégrité historique, les alias, les gestes, le rendu sur les deux plateformes et les mises à jour avec données conservées. Le test des paquets à **15 000 entrées synthétiques** vérifie un plafond technique ; aucune de ses entrées ne compte dans l’Atelier. Seuls **5 000 sujets illustrés** permettront de déclarer le catalogue éditorial à 15 000.

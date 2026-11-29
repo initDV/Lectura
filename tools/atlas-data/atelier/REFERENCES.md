@@ -1,4 +1,4 @@
-# Références éditoriales — série 01
+# Références éditoriales — Atlas Atelier
 
 Les SVG, données fictives, exemples et formulations sont originaux pour Lectura (licence du dépôt). Les documents ci-dessous donnent les règles techniques et mathématiques ; pas de capture, d’extrait de dessin, de traduction de page ni d’exemple de référence copié dans les lots. Les archives de consultation ne sont ni versionnées ni requises pour reproduire les fichiers JSON.
 
@@ -13,3 +13,15 @@ Les SVG, données fictives, exemples et formulations sont originaux pour Lectura
 | Programmation | [Référence du langage Python 3.13.5](https://github.com/python/cpython/tree/6cb20a219a860eaf687b2d968b41c480c7461909/Doc/reference), tests de propriétés et structures/algorithmes de cours (exemples construits dans le lot). |
 | Mathématiques et électronique | Démonstrations par construction (points, longueurs, graphes, proportions calculées sur exemples fictifs) ; circuits idéalisés de cours. [Spécification I²C UM10204](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) pour l’acquittement au neuvième cycle. |
 | IA | [Guide scikit-learn 1.7.2](https://github.com/scikit-learn/scikit-learn/tree/25dee604bae18205b01548348388baf7a1cdfe0e/doc) : `common_pitfalls`, calibration, évaluation, k plus proches voisins, DBSCAN et importance par permutation. Les courbes ne sont pas des résultats d’expériences réelles. |
+
+## Repères de la série 02
+
+Les exemples supplémentaires sont également originaux. Les documents de référence indiquent les conditions d’application et les conventions ; aucune archive ni ressource graphique tierce n’est nécessaire au générateur.
+
+- Linux, Termux et réseau : [Coreutils](https://www.gnu.org/software/coreutils/manual/) (`sort`, `cut`, `paste`, `tr`, `wc`, `stat`, `df` et `du`), [man-pages Linux](https://www.kernel.org/doc/man-pages/) (`fork`, `execve`, `wait`, `pid_namespaces`, `acl`), [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu), [Termux Wiki](https://wiki.termux.com/wiki/Termux_file_system_layout), RFC [1812](https://www.rfc-editor.org/rfc/rfc1812), [1035](https://www.rfc-editor.org/rfc/rfc1035), [9293](https://www.rfc-editor.org/rfc/rfc9293) et [4861](https://www.rfc-editor.org/rfc/rfc4861).
+- Web : même révision MDN que ci-dessus (cascade, flex/grid, formats HTML, observateurs), [HTML Living Standard](https://html.spec.whatwg.org/) pour la boucle d’événements, [HTTP Semantics, RFC 9110](https://www.rfc-editor.org/rfc/rfc9110) pour les requêtes conditionnelles, les plages et la négociation.
+- Défense : [NIST SP 800-34r1](https://csrc.nist.gov/pubs/sp/800/34/r1/final) pour la reprise, RFC [6749](https://www.rfc-editor.org/rfc/rfc6749) et [7009](https://www.rfc-editor.org/rfc/rfc7009) pour la portée et la révocation, [Reproducible Builds](https://reproducible-builds.org/docs/definition/) pour la définition des sorties reproductibles. Les processus et ressources illustrés sont fictifs.
+- Git et PostgreSQL : mêmes révisions que la série 01, notamment `git-bisect`, `git-merge-base`, `git-bundle`, `git-sparse-checkout`, les sections PostgreSQL `queries`, `indexes`, `brin` et `explicit-locking`. [Git LFS](https://github.com/git-lfs/git-lfs/blob/main/docs/spec.md) pour le rôle du pointeur. Les requêtes et historiques illustrés ne proviennent d’aucun dépôt ou serveur de production.
+- Programmation : même référence Python (`compound_stmts`, `datamodel`) ; [Unicode UAX #15](https://www.unicode.org/reports/tr15/) pour l’équivalence canonique et la forme NFC, [RFC 3629](https://www.rfc-editor.org/rfc/rfc3629) pour UTF-8. Les tables de parcours utilisent des entrées créées pour les planches.
+- Mathématiques : équations paramétriques et constructions présentes dans `serie-02/courbes.mjs` et `serie-02/geometrie.mjs` ; définitions usuelles des graphes dans `serie-02/discretes.mjs` ; points et exemples exprimés dans le repère du dessin. Les chronogrammes électroniques sont idéalisés, avec les conditions I²C de la même spécification que pour la série 01.
+- IA : même guide scikit-learn, sections sur les groupes, séries temporelles, échantillonnages, métriques et arbres. Les points, courbes et scores servent à expliquer des définitions, pas à annoncer les performances d’un modèle évalué.

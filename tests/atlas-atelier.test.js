@@ -6,7 +6,9 @@ import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { compilerScenario } from '../src/modules/atlas/gestes.js';
 import { lotsAtelier, serialiserLot } from '../tools/atlas-data/atelier/index.mjs';
 import grand from './fixtures/atlas-grand-integrite.json';
+import { ajoutsAttendus, inventaireAtelier } from './fixtures/atlas-inventaire.mjs';
 import { lireCorpusAtlas, segmentsLecture } from './fixtures/atlas-lectures.mjs';
+import { casAtelier02 } from './fixtures/atlas-atelier-02.mjs';
 import { casLinux, exclusionsLinux, texteLinux } from './fixtures/atlas-linux.mjs';
 
 const lire = path => readFile(new URL(`../src/modules/atlas/${path}`, import.meta.url), 'utf8');
@@ -33,18 +35,16 @@ it('verrouille chaque lot des 10 000, leur ordre, le classement et les gestes ef
 
 it('reproduit les seuls lots ajoutés sans réseau et conserve leur répartition exacte', async () => {
   const index = JSON.parse(await lire('collections/index.json'));
-  const noms = Object.keys(lotsAtelier);
-  expect(index.collections.slice(grand.collections.length)).toEqual(noms);
+  expect(index.collections.slice(grand.collections.length)).toEqual(Object.keys(inventaireAtelier.lots));
+  expect(Object.fromEntries(Object.entries(lotsAtelier).map(([nom, fiches]) => [nom, fiches.length]))).toEqual(inventaireAtelier.lots);
   for (const [nom, fiches] of Object.entries(lotsAtelier)) expect(await lire(`collections/${nom}`), nom).toBe(serialiserLot(fiches));
-  expect(ajouts).toHaveLength(117);
-  expect(Object.fromEntries([...Map.groupBy(ajouts, f => f.classement[1])].map(([k, v]) => [k, v.length]))).toEqual({
-    'Linux, Termux et réseau': 21, 'Développement Web': 12, 'Cybersécurité défensive': 12, Git: 12,
-    'Bases de données': 12, Programmation: 12, 'Mathématiques — approfondissements': 12, Électronique: 12, 'Intelligence artificielle': 12,
-  });
+  expect(ajouts).toHaveLength(ajoutsAttendus);
+  expect(grand.total).toBe(inventaireAtelier.historique);
+  expect(ajoutsAttendus).toBeLessThanOrEqual(inventaireAtelier.cibleAtelier);
   expect(ajouts.every(f => f.classement[0] === 'Tech' || f.classement[0] === 'Mathématiques')).toBe(true);
 });
 
-it('reconnaît tous les alias directs et contextuels des ajouts parmi les 10 117 fiches', () => {
+it('reconnaît tous les alias directs et contextuels des ajouts dans le catalogue entier', () => {
   const noms = new Set(historique.map(f => cle(f.nom)));
   const clefs = f => [...f.expressions, ...(f.contextuelles ?? []).map(c => c.expression)].map(cle);
   const alias = new Set(historique.flatMap(clefs));
@@ -127,4 +127,14 @@ it('conserve le calage du corpus de référence et tient un journal des 20 phras
   expect(traces[14].correspondances).toEqual([expect.objectContaining({ expression: 'ARP', contextuel: true, niveau: 2 })]);
   trace([seg(exclusionsLinux[0])]);
   expect(traces.at(-1)).toMatchObject({ id: null, raison: 'notions concurrentes' });
+});
+
+// Contrastes de sens : « Simson » n’est pas « Simpson », et la coupure après
+// une mention incertaine ou concurrente doit laisser le cadre au texte.
+it('désambiguïse les sujets voisins de la seconde série', () => {
+  for (const [texte, attendu] of casAtelier02) {
+    const plans = planifier([seg(texte)]);
+    expect(plans.map(p => p.fiche.id), texte).toEqual(attendu ? [attendu] : []);
+    if (attendu && plans[0].fiche.scenario?.some(g => g.mots.includes('|'))) expect(plans[0].gestes.length).toBeGreaterThan(0);
+  }
 });

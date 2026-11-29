@@ -180,7 +180,7 @@ for ((i=0;i<150;i++)); do
                 ! check_atlas_mp4; then
                 failures=1
             fi
-            for image in atlas-mp4-prisme.png atlas-mp4-texte.png; do
+            for image in atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png; do
                 if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image" ||
                     ! test -s "$LECTURA_REPORT/atlas/$image"; then
                     failures=1
@@ -188,6 +188,13 @@ for ((i=0;i<150;i++)); do
             done
         else
             failures=1
+            # Retain decoded evidence of a failing comparison before clearing the app.
+            mkdir -p "$LECTURA_REPORT/atlas-echec"
+            for media in lectura-atlas.mp4 atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png; do
+                if adb shell test -f "$verification/$media"; then
+                    pull_proof "$verification/$media" "$LECTURA_REPORT/atlas-echec/$media" || true
+                fi
+            done
         fi
         # The Atlas scenario opens a project, completes a reading and changes the
         # persisted view preference. A fresh install test must not inherit these.

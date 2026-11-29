@@ -1,0 +1,24 @@
+{
+  "historique": 10000,
+  "cibleAtelier": 5000,
+  "lots": {
+    "atelier-linux-01.json": 21,
+    "atelier-web-01.json": 12,
+    "atelier-defense-01.json": 12,
+    "atelier-git-01.json": 12,
+    "atelier-sql-01.json": 12,
+    "atelier-prog-01.json": 12,
+    "atelier-maths-01.json": 12,
+    "atelier-elec-01.json": 12,
+    "atelier-ia-01.json": 12,
+    "atelier-linux-02.json": 43,
+    "atelier-web-02.json": 27,
+    "atelier-maths-02.json": 79,
+    "atelier-defense-02.json": 18,
+    "atelier-git-02.json": 17,
+    "atelier-sql-02.json": 21,
+    "atelier-prog-02.json": 23,
+    "atelier-elec-02.json": 21,
+    "atelier-ia-02.json": 21
+  }
+}

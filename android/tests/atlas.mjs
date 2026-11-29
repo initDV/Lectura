@@ -1,6 +1,8 @@
 // Control the Java planner against the PWA for each shipped subject and representative edge cases.
 import { readFile } from 'node:fs/promises';
 import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
+import { totalAttendu, ajoutsAttendus, animationsHistoriquesMin } from '../../tests/fixtures/atlas-inventaire.mjs';
+import { casAtelier02 } from '../../tests/fixtures/atlas-atelier-02.mjs';
 import { ID_RECETTE_LINUX, texteLinux, exclusionsLinux } from '../../tests/fixtures/atlas-linux.mjs';
 import { casGrandAtlas } from '../../tests/fixtures/atlas-grand.mjs';
 import { casPilote } from '../../tests/fixtures/atlas-pilote.mjs';
@@ -11,6 +13,7 @@ import { compilerPlanches } from '../../src/modules/atlas/calage.js';
 export async function atlasFixture() {
   const lire = async (chemin) => JSON.parse(await readFile(new URL(`../../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
   const planches = await chargerCatalogue(lire);
+  if (planches.length !== totalAttendu) throw Error(`Atlas : ${totalAttendu} planches attendues`);
   const compiler = compilerPlanches(planches);
   const segment = (texte, debutMs = 0, finMs = 7000, speechEndMs) => ({ texte, debutMs, finMs, speechEndMs });
   const recognition = planches.map(({ expressions, id }) => {
@@ -49,7 +52,7 @@ export async function atlasFixture() {
       'Voici un triangle rectangle.', 'Calculons un pourcentage.', 'Voici le théorème de Pythagore.',
       'Voici un triangle de Pascal.', 'Voici la planète Mercure.', 'Or, on lit la suite.', 'Voici l’élément mercure.',
       'Voici le numéro atomique 118.', 'Voici l’élément numéro 119.'].map(text => [segment(text)]),
-    ...[...casPilote, ...casWebMobile, ...casGrandAtlas, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
+    ...[...casPilote, ...casWebMobile, ...casGrandAtlas, ...casAtelier02, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
     [segment('Le python royal mue.', 0, 3000), segment('J’écris un script en Python.', 3000, 6000), segment('Python.', 6000, 9000)],
   ].map(segments => cas(segments));
   // Parity on untouched prose uses Web timings, not the Web result as a relevance label.
@@ -57,7 +60,7 @@ export async function atlasFixture() {
   const aliasAtelier = planches.filter(f => f.id.startsWith('atelier-')).flatMap(f =>
     f.expressions.map(e => ({ id: f.id, ...cas([segment(`Voici ${e}.`)]) })));
   const atelier = [{ id: ID_RECETTE_LINUX, ...cas(segmentsLecture(texteLinux)) }, ...aliasAtelier];
-  return { recognition, cases, lectures, atelier, classement: planches.map(({ classement }) => classement) };
+  return { totalAttendu, animationsMin: animationsHistoriquesMin + ajoutsAttendus, recognition, cases, lectures, atelier, classement: planches.map(({ classement }) => classement) };
 
   function cas(segments) {
     return { segments, windows: compiler(segments).map(({ fiche, debut, fin, gestes, reseau }) => ({

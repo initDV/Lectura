@@ -39,13 +39,13 @@ final class AtlasChecks {
         String directory=directory(d,ctx,recognition.length());
         AtlasPlan.Catalogue catalogue=refs.atlas();
         int segments=parity(catalogue,refs.atlasDirectory(),fixture);
-        int animated=drawings(refs,catalogue,recognition);
+        int animated=drawings(refs,catalogue,recognition,fixture.getInt("animationsMin"));
         String video=stage(d,ctx);
         return catalogue.cards.size()+" planches embarquées rendues hors ligne ("+animated+" animations contrôlées) ; calage Web vérifié (dont "+segments+" segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+directory+" ; "+video;
     }
     static int parity(AtlasPlan.Catalogue catalogue,List<AtlasPacks.Entry> directory,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
-        require(catalogue.cards.size()==recognition.length()&&recognition.length()==10117,"Catalogue Atlas incomplet");
+        require(catalogue.cards.size()==recognition.length()&&recognition.length()==fixture.getInt("totalAttendu"),"Catalogue Atlas incomplet");
         Set<String> ids=new HashSet<>();
         HashMap<String,AtlasPacks.Entry> entries=new HashMap<>();
         for(AtlasPacks.Entry e:directory)entries.put(e.id,e);
@@ -108,7 +108,7 @@ final class AtlasChecks {
         Script.Segment s=new Script.Segment(text,0,text.length(),Script.SPOKEN);s.to=7000;
         return catalogue.compile(List.of(s));
     }
-    private static int drawings(Refs refs,AtlasPlan.Catalogue catalogue,JSONArray list)throws Exception{
+    private static int drawings(Refs refs,AtlasPlan.Catalogue catalogue,JSONArray list,int animationMinimum)throws Exception{
         AtlasProjection projection=new AtlasProjection(refs);Bitmap b=Bitmap.createBitmap(295,272,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);
         Set<Long> distinct=new HashSet<>();int[] pixels=new int[b.getWidth()*b.getHeight()];
         int animated=0;
@@ -137,7 +137,7 @@ final class AtlasChecks {
                 projection.update(plan,7000,true);require(!projection.draw(c,0,0,b.getWidth(),b.getHeight()),"Cadre encore projeté : "+id);
             }
         }finally{b.recycle();}
-        require(animated>=1537,"Échantillon d’animations Atlas incomplet");return animated;
+        require(animated>=animationMinimum,"Échantillon d’animations Atlas incomplet");return animated;
     }
     static double referenceFrame(AtlasPlan.Window window){
         // 6500 ms can still show the same gesture as its midpoint (e.g. DHCP).
@@ -214,12 +214,12 @@ final class AtlasChecks {
         try{
             d.main(()->{
                 a.dismiss();a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
-                Project p=new Project(a.db.settings);p.character="aicha";p.fileAudio=true;p.fileName="atlas.wav";p.duration=10800;p.speed=1;
+                Project p=new Project(a.db.settings);p.character="aicha";p.fileAudio=true;p.fileName="atlas.wav";p.duration=12000;p.speed=1;
                 p.title="verification-atlas-"+System.nanoTime();
                 Script.importSubtitles("1\n00:00:01,000 --> 00:00:03,200\nDans un prisme optique, le rayon de lumière blanche arrive.\n\n"
                     +"2\n00:00:03,200 --> 00:00:05,600\nLes couleurs se séparent du rouge au violet.\n\n"
                     +"3\n00:00:06,200 --> 00:00:08,500\nLa lecture reprend et le texte continue dans le même cadre.\n\n"
-                    +"4\n00:00:08,600 --> 00:00:10,700\nLa commande grep garde les deux lignes de thé.\n",p);
+                    +"4\n00:00:08,600 --> 00:00:11,800\nLa commande grep garde les deux lignes de thé.\n",p);
                 source[0]=a.db.audio(p);wave(source[0]);a.open(p);original[0]=a.stage;
             });
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
@@ -279,7 +279,8 @@ final class AtlasChecks {
             d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");});
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.enregistrer"));
             d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
-            d.waitFor("WAV interrompu pendant la vidéo Atlas",()->a.reading.time()>7900&&a.stage.atlasCard()==null,10000);
+            d.waitFor("Le MP4 Atlas s’arrête avant la seconde planche",()->
+                a.reading.time()>=11_000&&a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("atelier-linux-grep"),14000);
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.arreterEnregistrement"));
             String download=a.t("dl.bouton.telecharger");
             d.waitFor("Dialogue d’export Atlas absent",()->DeviceChecks.named(a.modal,download)!=null,15000);
@@ -294,7 +295,10 @@ final class AtlasChecks {
                 require(movie.format.equals("mp4"),"Export Atlas attendu en MP4");
                 MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
                 File dir=DeviceChecks.proofDirectory(ctx);
-                int peak=0,projected,text,grep;
+                int peak=0,projected,text;
+                int[] grep;
+                File proof=new File(dir,"lectura-atlas.mp4");
+                Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
                 try(Pcm audio=Pcm.decode(movie.file,dir)){
                     short[] values=new short[4096];int n=audio.read(audio.rate*2,values,values.length);
                     for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)values[i]));
@@ -304,13 +308,14 @@ final class AtlasChecks {
                     decoder.setDataSource(movie.file.getPath());
                     projected=pixels(decoder,bounds,4_500_000,new File(dir,"atlas-mp4-prisme.png"))[0];
                     int[] fond=pixels(decoder,bounds,7_300_000,new File(dir,"atlas-mp4-texte.png"));text=fond[0];
-                    grep=pixels(decoder,bounds,9_500_000,new File(dir,"atlas-mp4-grep.png"))[1];
+                    long duration=Long.parseLong(decoder.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                    require(duration>10_200,"Le MP4 ne couvre pas la dernière image demandée : "+duration+" ms");
+                    grep=pixels(decoder,bounds,10_100_000,new File(dir,"atlas-mp4-grep.png"));
                     require(projected>12&&text*3<projected,"Le spectre du prisme doit disparaître au retour du texte dans le MP4 : "+projected+" / "+text);
-                    require(grep>12&&fond[1]*3<grep,"La sortie grep doit apparaître dans le MP4 : "+fond[1]+" / "+grep);
+                    require(grep[1]+grep[2]>=18&&grep[1]>=2*fond[1]+4&&grep[2]>=2*fond[2]+4,
+                        "Deux lignes dans la sortie grep du MP4 : fond "+fond[1]+"/"+fond[2]+" ; planche "+grep[1]+"/"+grep[2]);
                 }
-                File proof=new File(dir,"lectura-atlas.mp4");
-                Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                return "prisme → texte : "+projected+" → "+text+" pixels rouges ; grep : "+grep+" pixels menthe, crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
+                return "prisme → texte : "+projected+" → "+text+" pixels rouges ; grep : "+grep[1]+"/"+grep[2]+" pixels menthe (deux lignes), crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
             }finally{library.delete(movie);}
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }
@@ -324,15 +329,28 @@ final class AtlasChecks {
             float s=Math.min(frame.getWidth()/bounds.width,frame.getHeight()/bounds.height);
             int left=Math.round(frame.getWidth()/2f+(bounds.termX+bounds.termWidth*.54f-bounds.width/2)*s);
             int right=Math.round(frame.getWidth()/2f+(bounds.bodyRight()-bounds.width/2)*s);
-            int red=0,mint=0;
+            int red=0;
             for(int y=frame.getHeight()*3/10;y<frame.getHeight()*7/10;y++)for(int x=left;x<right;x++){
                 int rgb=frame.getPixel(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
                 if(r>126&&r>g+24&&r>b+24)red++;
-                // Allow the codec and scaling to mix the mint strokes with the dark blue background.
-                if(g>=110&&g>r+12&&b>r+8&&g+9>=b)mint++;
             }
-            return new int[]{red,mint};
+            // Map the two lines on the right of the filter, not the surrounding frame or halo.
+            // Two scales: containment of the stage in the export, then of the SVG in the body.
+            float x=bounds.termX+1,y=bounds.bodyTop(),w=bounds.bodyRight()-x,h=bounds.bodyBottom()-y;
+            float k=Math.min(w*.96f/420,h*.95f/332),ink=s*k*402f/420;
+            float X=(frame.getWidth()-bounds.width*s)/2+(x+(w-420*k)/2+9*k)*s;
+            float Y=(frame.getHeight()-bounds.height*s)/2+(y+(h-332*k)/2+11*k)*s;
+            return new int[]{red,mint(frame,X,Y,ink,141,162),mint(frame,X,Y,ink,165,186)};
         }finally{frame.recycle();}
+    }
+    private static int mint(Bitmap image,float x,float y,float k,int top,int bottom){
+        int n=0;
+        for(int j=(int)Math.floor(y+top*k);j<Math.ceil(y+bottom*k);j++)
+            for(int i=(int)Math.floor(x+276*k);i<Math.ceil(x+363*k);i++){
+                int rgb=image.getPixel(i,j),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
+                if(g>=96&&g>r+20&&b>r+13&&g+8>=b)n++;
+            }
+        return n;
     }
     private static void compareOutputs(Stage stage){
         int w=420,h=748;Bitmap png=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888),video=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
@@ -348,7 +366,7 @@ final class AtlasChecks {
         }finally{png.recycle();video.recycle();}
     }
     private static void wave(File f)throws Exception{
-        int rate=16000,length=172800;
+        int rate=16000,length=192000;
         ByteBuffer samples=ByteBuffer.allocate(length*2).order(ByteOrder.LITTLE_ENDIAN);
         for(int i=0;i<length;i++)samples.putShort((short)(1400*Math.sin(i*2*Math.PI*200/rate)));
         try(RandomAccessFile out=new RandomAccessFile(f,"rw")){Pcm.header(out,1,rate,length*2L);out.write(samples.array());}

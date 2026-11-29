@@ -5,6 +5,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { join } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
+import { ajoutsAttendus, animationsHistoriquesMin, totalAttendu } from './fixtures/atlas-inventaire.mjs';
+import { casAtelier02 } from './fixtures/atlas-atelier-02.mjs';
 import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casLinux, exclusionsLinux } from './fixtures/atlas-linux.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
@@ -215,11 +217,11 @@ async function verifierCatalogue(p) {
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
+  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas, ...casAtelier02, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
       ...exclusionsLinux.map(texte => [texte, null])] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
-  assert.ok(animees >= 1537);
+  assert.ok(animees >= animationsHistoriquesMin + ajoutsAttendus);
   return { count, animees };
 }
 
@@ -584,7 +586,7 @@ try {
   }
   await p.setViewportSize({ width: 320, height: 568 });
 
-  await p.evaluate(async (texte) => {
+  await p.evaluate(async ({ texte, totalAttendu }) => {
     const { getDraft } = await import('./src/modules/storage.js');
     const delai = performance.now() + 7000;
     while ((await getDraft())?.texte !== texte) {
@@ -596,13 +598,13 @@ try {
     const index = await caches.match(`${atlas}paquets/${INDEX_ATLAS}`);
     if (!index) throw new Error('Manifeste Atlas absent du cache Lectura');
     const { lots, total } = await index.json();
-    if (total !== 10117) throw new Error('Inventaire hors ligne différent');
+    if (total !== totalAttendu) throw new Error('Inventaire hors ligne différent');
     const fichiers = lots.flatMap(lot => ['calage','repertoire','dessins'].map(type => `paquets/${lot[type].fichier}`));
     for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'repertoire.js', 'embarque.js', 'calage.js',
       'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...fichiers].map(n => atlas+n)]) {
       if (!(await caches.match(asset))) throw new Error(`${asset} absent du cache Lectura`);
     }
-  }, texte);
+  }, { texte, totalAttendu });
   coupe = true;
   await c.setOffline(true);
   const reponse = await p.reload();
@@ -630,7 +632,7 @@ try {
   const lireAtlas = async (chemin) => JSON.parse(await readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
   const catalogueSource = await chargerCatalogue(lireAtlas);
   assert.equal(nombre, catalogueSource.length);
-  assert.equal(nombre, 10117);
+  assert.equal(nombre, totalAttendu);
   await verifierRepertoire(p, texte);
   assert.deepEqual(erreurs, []);
   console.log(`Atlas : ${nombre} SVG analysés hors ligne, ${animees} animations contrôlées, états du réseau, du verre et du prisme ; répertoire filtré et homonymes, cadre commun, WAV, mouvements réduits, pause, sauts, PNG${process.env.ATLAS_VIDEO === '1' ? ', vidéo' : ''} et hors ligne OK.`);
