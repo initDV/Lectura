@@ -109,6 +109,10 @@ final class AtlasDirectory {
             detail.addView(u.art(new Svg(in,true),1),u.lp(Ui.MATCH,236));
         } catch(Exception e) { a.log("atlas",e);u.add(detail,u.p(a.t("err.ecranTitre")),8); }
         u.add(detail,u.p(c.description),8);
+        if(!c.source.isEmpty()){
+            TextView ref=u.text(a.t("atlas.source")+" : "+c.source+(c.sourceUrl.isEmpty()?"":"\n"+c.sourceUrl),12,u.mutedText,500);
+            ref.setTextIsSelectable(true);u.add(detail,ref,7);
+        }
         if(!c.example.isEmpty()) {
             u.add(detail,u.p(c.example),8);
             u.add(detail,u.button(a.t("atlas.copier"),null,false,true,()->a.copy(c.name,c.example)),8);

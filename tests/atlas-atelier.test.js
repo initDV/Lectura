@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { beforeAll, expect, it } from 'vitest';
+import { signature } from './support/atlas-signature.mjs';
 import { cles, compilerPlanches, indexPlanche } from '../src/modules/atlas/calage.js';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { compilerScenario } from '../src/modules/atlas/gestes.js';
@@ -11,6 +12,7 @@ import { lireCorpusAtlas, segmentsLecture } from './fixtures/atlas-lectures.mjs'
 import { casAtelier02 } from './fixtures/atlas-atelier-02.mjs';
 import { casAtelier03 } from './fixtures/atlas-atelier-03.mjs';
 import { casAtelier04 } from './fixtures/atlas-atelier-04.mjs';
+import { casAtelier05 } from './fixtures/atlas-atelier-05.mjs';
 import { casLinux, exclusionsLinux, texteLinux } from './fixtures/atlas-linux.mjs';
 
 const lire = path => readFile(new URL(`../src/modules/atlas/${path}`, import.meta.url), 'utf8');
@@ -42,7 +44,7 @@ it('reproduit les seuls lots ajoutés sans réseau et conserve leur répartition
   for (const [nom, fiches] of Object.entries(lotsAtelier)) expect(await lire(`collections/${nom}`), nom).toBe(serialiserLot(fiches));
   expect(ajouts).toHaveLength(ajoutsAttendus);
   expect(grand.total).toBe(inventaireAtelier.historique);
-  expect(ajoutsAttendus).toBeLessThanOrEqual(inventaireAtelier.cibleAtelier);
+  expect(ajoutsAttendus).toBe(inventaireAtelier.cibleAtelier);
   expect(ajouts.every(f => f.classement[0] === 'Tech' || f.classement[0] === 'Mathématiques')).toBe(true);
 });
 
@@ -72,23 +74,6 @@ it('reconnaît tous les alias directs et contextuels des ajouts dans le catalogu
   for (const texte of exclusionsLinux) expect(ids(texte), texte).toEqual([]);
 });
 
-// Signature indépendante du texte, de la palette, des guillemets, de l’ordre
-// des attributs et de l’ordre des formes. Le corps est isolé du cadre commun.
-const geometrie = new Set('x y x1 y1 x2 y2 cx cy r rx ry width height d points transform'.split(' '));
-function signature(svg) {
-  const start = svg.indexOf('<g id="diagramme">');
-  const art = start < 0 ? svg : svg.slice(start, svg.lastIndexOf('</g>'));
-  const formes = [];
-  for (const [, type, attributs] of art.matchAll(/<(g|circle|ellipse|rect|line|path|polyline|polygon)\b([^>]*)>/gu)) {
-    const props = [];
-    for (const [, k, , v] of attributs.matchAll(/([a-z0-9-]+)\s*=\s*(['"])(.*?)\2/gu)) {
-      if (geometrie.has(k)) props.push(`${k}=${v.trim().replace(/[,\s]+/gu, ' ')}`);
-    }
-    if (props.length) formes.push(`${type} ${props.sort().join(';')}`);
-  }
-  return { formes: formes.length, cle: sha256(formes.sort().join('\n')) };
-}
-
 it('refuse une géométrie répétée même si les textes ou les couleurs diffèrent', () => {
   const formes = new Map(ajouts.map(f => {
     const { cle: k, formes } = signature(f.svg);
@@ -101,8 +86,17 @@ it('refuse une géométrie répétée même si les textes ou les couleurs diffè
     if (formes.has(k)) throw Error(`Dessin ${formes.get(k)} = ${id}`);
   }
   for (const f of ajouts) {
-    expect(f.svg, f.id).not.toMatch(/<!|(?:href|src|style|on\w+)\s*=|url\(/iu);
-    for (const [, tag] of f.svg.matchAll(/<([a-z]+)\b/giu)) expect(['svg', 'g', 'rect', 'path', 'circle', 'ellipse', 'text'], f.id).toContain(tag);
+    expect(f.svg, f.id).not.toMatch(/<!|<\?/u);
+    // Inspecter le balisage, pas les libellés : « readAsDataURL() »
+    // peut être une légende ou un titre sans être une ressource externe.
+    for (const [, tag, attributs] of f.svg.matchAll(/<([a-z][\w:-]*)\b([^<>]*)>/giu)) {
+      expect(['svg', 'g', 'rect', 'path', 'circle', 'ellipse', 'text'], f.id).toContain(tag);
+      for (const [, nom, double, simple] of attributs.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/gu)) {
+        if (/(?:^|:)(?:href|src|style|on\w+)$/iu.test(nom) || (nom !== 'aria-label' && /url\s*\(/iu.test(double ?? simple))) {
+          throw Error(`${f.id} : attribut SVG externe ou actif ${nom}`);
+        }
+      }
+    }
     expect(f.scenario.length, f.id).toBeGreaterThan(0);
   }
 }, 30000);
@@ -134,7 +128,7 @@ it('conserve le calage du corpus de référence et tient un journal des 20 phras
 // Contrastes de sens : « Simson » n’est pas « Simpson », et la coupure après
 // une mention incertaine ou concurrente doit laisser le cadre au texte.
 it('désambiguïse les sujets voisins des séries Atelier', () => {
-  for (const [texte, attendu] of [...casAtelier02, ...casAtelier03, ...casAtelier04]) {
+  for (const [texte, attendu] of [...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05]) {
     const plans = planifier([seg(texte)]);
     expect(plans.map(p => p.fiche.id), texte).toEqual(attendu ? [attendu] : []);
     if (attendu && plans[0].fiche.scenario?.some(g => g.mots.includes('|'))) expect(plans[0].gestes.length).toBeGreaterThan(0);

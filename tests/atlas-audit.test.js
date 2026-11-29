@@ -12,7 +12,7 @@ it('fixe le corpus indépendant avant de comparer les mêmes segments sur Androi
   const bytes = await readFile(corpusAtlas);
   expect(createHash('sha256').update(bytes).digest('hex')).toBe('7c9eb935724a0dc6dada06adf7ce1ce23db0d85b19c067e9d25a3d438a8a06bb');
   const textes = await lireCorpusAtlas();
-  const atlas = await atlasFixture();
+  const { base: atlas } = await atlasFixture();
   expect(atlas.lectures).toHaveLength(6);
   expect(atlas.lectures.reduce((n, r) => n + r.segments.length, 0)).toBe(81);
   expect(atlas.lectures.map(({ id, segments }) => [id, segments])).toEqual(textes.map(({ id, texte }) => [id, segmentsLecture(texte)]));

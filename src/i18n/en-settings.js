@@ -19,6 +19,7 @@ export default {
   'atlas.resultats': 'Cards: {debut}–{fin} / {total}',
   'atlas.precedent': 'Previous',
   'atlas.suivant': 'Next',
+  'atlas.source': 'Reference',
   'atlas.copier': 'Copy the sample sentence',
   'reglages.langue': 'Language',
   'reglages.langue.choix': 'Interface language',

@@ -1,5 +1,5 @@
 {
-  "total": 10903,
+  "total": 15000,
   "collections": [
     "territoires.json", "cours-eau.json", "lacs.json", "constellations.json", "messier.json", "elements.json", "mathematiques.json", "animalier.json", "tech.json",
     "villes-1.json", "villes-2.json", "villes-3.json", "regions.json", "etoiles.json", "exoplanetes.json", "mesures-animales.json",
@@ -12,7 +12,18 @@
     "atelier-prog-03.json", "atelier-elec-03.json", "atelier-ia-03.json",
     "atelier-linux-04.json", "atelier-web-04.json", "atelier-maths-04.json", "atelier-defense-04.json",
     "atelier-git-04.json", "atelier-sql-04.json", "atelier-prog-04.json", "atelier-elec-04.json",
-    "atelier-ia-04.json"
+    "atelier-ia-04.json",
+    "atelier-linux-01-05.json", "atelier-linux-02-05.json", "atelier-linux-03-05.json", "atelier-linux-04-05.json", "atelier-web-01-05.json",
+    "atelier-web-02-05.json", "atelier-web-03-05.json", "atelier-web-04-05.json", "atelier-web-05-05.json", "atelier-web-06-05.json",
+    "atelier-web-07-05.json", "atelier-web-08-05.json", "atelier-web-09-05.json", "atelier-web-10-05.json", "atelier-web-11-05.json",
+    "atelier-web-12-05.json", "atelier-web-13-05.json", "atelier-web-14-05.json", "atelier-web-15-05.json", "atelier-web-16-05.json",
+    "atelier-web-17-05.json", "atelier-web-18-05.json", "atelier-web-19-05.json", "atelier-web-20-05.json", "atelier-web-21-05.json",
+    "atelier-web-22-05.json", "atelier-web-23-05.json", "atelier-web-24-05.json", "atelier-web-25-05.json", "atelier-web-26-05.json",
+    "atelier-web-27-05.json", "atelier-web-28-05.json", "atelier-web-29-05.json", "atelier-defense-01-05.json", "atelier-defense-02-05.json",
+    "atelier-defense-03-05.json", "atelier-defense-04-05.json", "atelier-defense-05-05.json", "atelier-defense-06-05.json", "atelier-defense-07-05.json",
+    "atelier-defense-08-05.json", "atelier-git-01-05.json", "atelier-git-02-05.json", "atelier-sql-01-05.json", "atelier-sql-02-05.json",
+    "atelier-sql-03-05.json", "atelier-prog-01-05.json", "atelier-prog-02-05.json", "atelier-prog-03-05.json", "atelier-maths-01-05.json",
+    "atelier-maths-02-05.json", "atelier-maths-03-05.json", "atelier-elec-01-05.json", "atelier-elec-02-05.json", "atelier-ia-01-05.json"
   ],
   "classements": {
     "territoires.json": ["Géographie", "Cartes", "Pays et territoires"],

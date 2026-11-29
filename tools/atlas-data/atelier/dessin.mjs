@@ -30,9 +30,11 @@ export const g = (mots, zone, trajet = null, suite = '') => ({ mots, suite, zone
 
 export function atelier(famille, domaine, sousDomaine, couleur) {
   return (cle, rubrique, nom, alias, description, art, pied, scenario, options = {}) => {
+    const titre = options.titre ?? nom;
+    const tailleTitre = options.tailleTitre ?? Math.min(21, n(367 / (.64 * nom.length)));
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 248" role="img" aria-label="${xml(nom)}">` +
       r(7, 7, 406, 234, F, L, 14) + t(20, 23, sousDomaine.toUpperCase(), couleur, 11) +
-      t(20, 46, nom, I, Math.min(21, n(367 / (.64 * nom.length))), 'start', 'sans-serif', 700) +
+      t(20, 46, titre, I, tailleTitre, 'start', 'sans-serif', 700) +
       ln(20, 55, 400, 55, L, 1) + `<g id="diagramme">${art}</g>` +
       ln(20, 207, 400, 207, L, 1) + m(210, 229, pied, S, Math.min(14, n(370 / (.62 * pied.length)))) + '</svg>';
     return { id: `atelier-${famille}-${cle}`, nom, classement: [domaine, sousDomaine, rubrique], description,

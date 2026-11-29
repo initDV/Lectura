@@ -22,8 +22,8 @@ export function verifierPlanches(planches) {
 }
 
 export function ficheRepertoire(fiche) {
-  const { id, nom, description, classement, espece, expressions } = fiche;
-  return { id, nom, description, classement, espece, exemple: amorce(fiche) || undefined,
+  const { id, nom, description, classement, espece, expressions, source } = fiche;
+  return { id, nom, description, classement, espece, source, exemple: amorce(fiche) || undefined,
     recherche: plierRecherche([nom, espece, ...classement, ...expressions].join(' ')) };
 }
 

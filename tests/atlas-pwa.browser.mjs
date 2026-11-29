@@ -9,6 +9,7 @@ import { ajoutsAttendus, animationsHistoriquesMin, totalAttendu } from './fixtur
 import { casAtelier02 } from './fixtures/atlas-atelier-02.mjs';
 import { casAtelier03 } from './fixtures/atlas-atelier-03.mjs';
 import { casAtelier04 } from './fixtures/atlas-atelier-04.mjs';
+import { casAtelier05 } from './fixtures/atlas-atelier-05.mjs';
 import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casLinux, exclusionsLinux } from './fixtures/atlas-linux.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
@@ -219,7 +220,7 @@ async function verifierCatalogue(p) {
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
+  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
       ...exclusionsLinux.map(texte => [texte, null])] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
@@ -260,6 +261,14 @@ async function verifierRepertoire(p, brouillon) {
   await grep.locator('summary').click();
   await grep.getByRole('img', { name: 'Filtrer des lignes avec grep' }).evaluate(img => img.decode());
   await grep.getByText('À observer : commande grep.', { exact: true }).waitFor();
+  await sous.selectOption('Développement Web');
+  await recherche.fill('window matchmedia');
+  const media = catalogue.locator('[data-fiche="atelier-web-idl-window-match-media"]');
+  await media.locator('summary').click();
+  await media.getByRole('img', { name: 'Window.matchMedia()' }).evaluate(img => img.decode());
+  const attribution = media.getByRole('link', { name: /^Source : MDN CC BY-SA/u });
+  assert.match((await attribution.getAttribute('href')) ?? '', /^https:\/\/github\.com\/mdn\/translated-content\/blob\/[0-9a-f]{40}\//u);
+  if (captures) await media.screenshot({ path: join(captures, 'catalogue-source-mdn.png') });
   await domaine.selectOption('Géographie'); await sous.selectOption('Villes');
   await recherche.fill('ouagadougou');
   const ville = catalogue.locator('[data-fiche="geo-ville-1159151173"]');

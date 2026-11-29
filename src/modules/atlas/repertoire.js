@@ -15,6 +15,13 @@ function entree(fiche) {
     h('p', { class: 'small muted', text: fiche.classement.join(' › ') }),
     fiche.espece ? h('i', { text: fiche.espece }) : null,
     h('p', { text: fiche.description }));
+  if (fiche.source?.ref) {
+    const { ref, path, url, documentation, traduction, citation } = fiche.source;
+    const lien = [traduction, documentation, url].find(u => /^https:\/\/[^\s]+$/u.test(u ?? ''));
+    const label = [typeof citation === 'string' ? citation : ref, path].filter(Boolean).join(' · ');
+    const attrs = { class: 'small muted', text: `${t('atlas.source')} : ${label}` };
+    details.append(lien ? h('p', null, h('a', { ...attrs, href: lien, target: '_blank', rel: 'noopener noreferrer' })) : h('p', attrs));
+  }
   let charge = false, erreur;
   details.addEventListener('toggle', async () => {
     if (!details.open || charge) return;

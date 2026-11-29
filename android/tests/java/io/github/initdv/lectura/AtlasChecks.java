@@ -38,10 +38,15 @@ final class AtlasChecks {
         JSONArray recognition=fixture.getJSONArray("recognition");
         String directory=directory(d,ctx,recognition.length());
         AtlasPlan.Catalogue catalogue=refs.atlas();
+        long verificationStart=SystemClock.elapsedRealtime();
         int segments=parity(catalogue,refs.atlasDirectory(),fixture);
+        int aliases=parityAlias(catalogue,fixture,d::fixtureAsset);
+        long calageMs=SystemClock.elapsedRealtime()-verificationStart;
+        long drawingStart=SystemClock.elapsedRealtime();
         int animated=drawings(refs,catalogue,recognition,fixture.getInt("animationsMin"));
+        long dessinMs=SystemClock.elapsedRealtime()-drawingStart;
         String video=stage(d,ctx);
-        return catalogue.cards.size()+" planches embarquées rendues hors ligne ("+animated+" animations contrôlées) ; calage Web vérifié (dont "+segments+" segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+directory+" ; "+video;
+        return catalogue.cards.size()+" planches embarquées rendues hors ligne ("+animated+" animations contrôlées) ; calage Web vérifié ("+aliases+" alias Atelier et "+segments+" segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+directory+" ; calage="+calageMs+" ms, dessins="+dessinMs+" ms ; "+video;
     }
     static int parity(AtlasPlan.Catalogue catalogue,List<AtlasPacks.Entry> directory,JSONObject fixture)throws Exception{
         JSONArray recognition=fixture.getJSONArray("recognition");
@@ -50,6 +55,9 @@ final class AtlasChecks {
         HashMap<String,AtlasPacks.Entry> entries=new HashMap<>();
         for(AtlasPacks.Entry e:directory)entries.put(e.id,e);
         require(entries.size()==recognition.length(),"Répertoire Atlas incomplet");
+        AtlasPacks.Entry reference=entries.get("atelier-web-idl-window-match-media");
+        require(reference!=null&&reference.source.startsWith("MDN CC BY-SA")&&reference.sourceUrl.contains("/mdn/translated-content/blob/"),
+            "Crédit et page de source de la fiche MDN");
         JSONArray paths=fixture.getJSONArray("classement");
         for(int i=0;i<recognition.length();i++){
             JSONArray x=recognition.getJSONArray(i);String text=x.getString(0),id=x.getString(1);
@@ -65,6 +73,20 @@ final class AtlasChecks {
         JSONArray atelier=fixture.getJSONArray("atelier");
         compareCases(catalogue,atelier);
         return lectures+atelier.getJSONObject(0).getJSONArray("segments").length();
+    }
+    @FunctionalInterface interface AssetTemoin { JSONObject lire(String nom)throws Exception; }
+    static int parityAlias(AtlasPlan.Catalogue catalogue,JSONObject fixture,AssetTemoin lire)throws Exception{
+        int controles=0, nombre=fixture.getInt("nombreLotsAlias"), attendu=fixture.getInt("nombreAlias");
+        require(nombre>0&&nombre<=attendu,"Manifeste des alias Atelier");
+        for(int i=1;i<=nombre;i++){
+            JSONArray cas=lire.lire("atlas-verification-"+i+".json").getJSONArray("cas");
+            require(cas.length()>0,"Lot d’alias Atelier vide");
+            int segments=compareCases(catalogue,cas);
+            require(segments==cas.length(),"Un segment par témoin d’alias Atelier");
+            controles+=segments;
+        }
+        require(controles==attendu,"Recette des alias Atelier incomplète : "+controles+" / "+attendu);
+        return controles;
     }
     private static int compareCases(AtlasPlan.Catalogue catalogue,JSONArray cases)throws Exception{
         int checked=0;

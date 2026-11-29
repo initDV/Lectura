@@ -19,6 +19,7 @@ export default {
   'atlas.resultats': 'Fiches : {debut}–{fin} / {total}',
   'atlas.precedent': 'Précédent',
   'atlas.suivant': 'Suivant',
+  'atlas.source': 'Source',
   'atlas.copier': 'Copier la phrase d’essai',
   'reglages.langue': 'Langue',
   'reglages.langue.choix': 'Langue de l’interface',

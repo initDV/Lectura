@@ -46,11 +46,18 @@ final class AtlasPacks {
         return List.copyOf(result);
     }
     static final class Entry {
-        final String id,name,description,species,example,path,search;
+        final String id,name,description,species,example,path,search,source,sourceUrl;
         final List<String> classement;
         Entry(JSONObject o){
             id=o.optString("id");name=o.optString("nom");description=o.optString("description");
             species=o.optString("espece");example=o.optString("exemple");search=o.optString("recherche");
+            JSONObject ref=o.optJSONObject("source");
+            if(ref==null){source="";sourceUrl="";}
+            else{
+                String n=ref.opt("citation") instanceof String?ref.optString("citation"):ref.optString("ref"),p=ref.optString("path");
+                source=p.isEmpty()?n:n+" · "+p;
+                sourceUrl=ref.optString("traduction",ref.optString("documentation",ref.optString("url")));
+            }
             JSONArray c=o.optJSONArray("classement");
             if(c==null||c.length()!=3||search.isEmpty())throw new IllegalArgumentException("Atlas : métadonnées incomplètes pour "+id);
             classement=List.of(c.optString(0),c.optString(1),c.optString(2));path=String.join(" › ",classement);

@@ -61,6 +61,15 @@ ou une licence compatible. Cette licence ne remplace pas la licence MIT du code 
 Les dessins mathématiques et le pilote Animalier et Tech sont des créations Lectura sous MIT.
 Le pilote ne redistribue ni photos, ni illustrations, ni jeux de données externes.
 
+### Références de l’Atlas Atelier
+
+- **MDN Web Docs**, auteurs et contributeurs indiqués dans l’historique de chaque page : courts extraits anglais et français, reproduits avec leur crédit, sous [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). Les extraits sont raccourcis et le balisage est retiré. https://github.com/mdn/content/blob/e21e38d7e664b58b5ff6f050dc4f43e247d98d11/LICENSE.md
+- **tldr-pages**, auteurs et contributeurs du projet, sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) pour les courts extraits d’aide-mémoire : adaptation des emplacements à substituer et de la mise en forme. https://github.com/tldr-pages/tldr/blob/be87019246c3e2839b725be4a7b30359ff2463a1/LICENSE.md
+- **W3C/WHATWG et auteurs des spécifications**, fragments de contrats et types liés à leur spécification via [Webref](https://github.com/w3c/webref) 3.88.0 ; **MDN**, métadonnées `mdn-data` et `@mdn/browser-compat-data` sous [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **NIST**, SP 800-53 révision 5, catalogue OSCAL 5.2.0 sous [CC0](https://creativecommons.org/publicdomain/zero/1.0/), extraits de critères défensifs non assimilables à un audit. **Linux man-pages**, signatures C et brefs intitulés, auteurs et notices par page. **PostgreSQL**, signatures et courts exemples de la documentation 17, [PostgreSQL License](https://www.postgresql.org/about/licence/).
+
+Le répertoire affiche les crédits et la référence épinglée ; la galerie et son inventaire reprennent les liens d’origine. Les extraits conservent leur licence. Les figures et exercices originaux ne redistribuent aucun visuel ni média d’amont.
+
 ## 2. Chargé seulement si l'utilisateur télécharge la voix « Lectura HD »
 
 Ces fichiers ne sont pas dans le dépôt Git. `tools/fetch_voice.mjs` les place dans `models/` au moment du déploiement.

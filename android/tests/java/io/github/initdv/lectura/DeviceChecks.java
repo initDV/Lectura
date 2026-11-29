@@ -620,11 +620,14 @@ public final class DeviceChecks extends Instrumentation {
     }
     private JSONObject testFixtures;
     private JSONObject fixtures()throws Exception{
-        if(testFixtures==null)try(InputStream in=getContext().getAssets().open("fixtures.json")){
-            // Asset d’instrumentation généré dans le dépôt, borné également par fixtures.mjs.
-            testFixtures=Refs.parse(new String(Refs.read(in,4_000_000),StandardCharsets.UTF_8));
-        }
+        if(testFixtures==null)testFixtures=fixtureAsset("fixtures.json");
         return testFixtures;
+    }
+    JSONObject fixtureAsset(String name)throws Exception{
+        try(InputStream in=getContext().getAssets().open(name)){
+            // Cap identique à chaque lot produit par fixtures.mjs.
+            return Refs.parse(new String(Refs.read(in,4_000_000),StandardCharsets.UTF_8));
+        }
     }
     private File assetFile(Context ctx,String name)throws Exception{
         File target=File.createTempFile("fixture-",".wav",ctx.getCacheDir());
