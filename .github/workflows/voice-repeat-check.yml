@@ -40,7 +40,7 @@ jobs:
           arts=("${profiles[@]/#/Recette-Android-}")
           bash android/tests/voice-recette/quality-collect.sh "$SOURCE_RUN" "$in" "${arts[@]}"
           sudo unshare --net runuser -u "$USER" -- "$(command -v python)" android/tests/voice-recette/quality.py \
-            "$in" "$out" "$RUNNER_TEMP/plan/plan-parle.json" --profils "${profiles[@]}" | tee "$out/controle.txt"
+            "$in" "$out" "$RUNNER_TEMP/plan/plan-parle.json" --profils "${profiles[@]}" > "$out/controle.txt"
           python - "$in" "$out" "${arts[@]}" <<'PY'
           import json, sys
           from pathlib import Path
@@ -58,7 +58,9 @@ jobs:
               checks.append(dict(profil=name.removeprefix('Recette-Android-'), meme_pcm=a['wav_sha256']==b['wav_sha256'],
                                  pid=a['pid'], verifications_par_phase=100, mp4_temoin=True))
           (out/'controle-paires.json').write_text(json.dumps(checks, ensure_ascii=False, indent=2)+'\n')
-          print(f'::notice title=22 prises contrôlées::Mêmes PID, modèles chargés et recalcul intégral ; SRT et 100 fenêtres de visèmes par prise ; 11 MP4 témoins relus.')
+          for proof in json.loads((out/'comparaisons.json').read_text()):
+              print('::notice title=WAV progressif vs référence::'+json.dumps(proof, ensure_ascii=False))
+          print('::notice title=22 prises contrôlées::Mêmes PID, modèles chargés et recalcul intégral ; SRT et 100 fenêtres de visèmes par prise ; 11 MP4 témoins relus.')
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -99,3 +101,29 @@ jobs:
           name: Recette-traces-liaisons
           path: ${{ runner.temp }}/phones/liaisons-chaud.json
           if-no-files-found: error
+  arm:
+    name: Relire les mesures Linux ARM64 publiées
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recette-Linux-arm64
+          path: ${{ runner.temp }}/linux-arm
+          github-token: ${{ github.token }}
+          run-id: 46513663022
+      - name: Vérifier les résultats JSON et publier la paire parallèle
+        # GitHub limite à dix annotations par étape. Les douze JSON sont dans l'artefact de la mesure.
+        run: |
+          python3 - "$RUNNER_TEMP/linux-arm" <<'PY'
+          from pathlib import Path
+          import json, sys
+          p=Path(sys.argv[1])
+          for profile in ('REFERENCE','PREPACK','THREADS','TUNED','INT8','PARALLEL'):
+              a,b=(json.loads((p/profile/phase/'mesure.json').read_bytes()) for phase in ('froid','chaud'))
+              assert a['architecture']==b['architecture']=='aarch64' and a['phrases']==b['phrases']==100
+              assert a['chargement_ms']>0 and b['chargement_ms']==0
+              if profile=='PARALLEL':
+                  for r in (a,b):
+                      print(f'::notice title=Hôte 100 PARALLEL {r["phase"]}::'+json.dumps(r, ensure_ascii=False, separators=(',',':')))
+          PY
