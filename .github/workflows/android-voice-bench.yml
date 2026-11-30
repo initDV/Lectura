@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: voice-bench-${{ github.ref }}
+  group: voice-bench-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -73,12 +73,11 @@ jobs:
           printf 'ANDROID_NDK_HOME=%s\n' "$ndk" >> "$GITHUB_ENV"
           rustup update stable --no-self-update
           rustup default stable
-          cargo install cargo-ndk --version 4.1.2 --locked
       - name: Compiler Phonon CPU sans poids incorporés
         run: |
           log="$RUNNER_TEMP/phonon-build.txt"
           if ! bash android/voice-bench/native/build.sh "$RUNNER_TEMP/phonon" > "$log" 2>&1; then
-            detail=$(tail -c 1600 "$log"); echo "::error title=Construction Phonon::${detail//$'\n'/%0A}"
+            detail=$(grep -E -m 8 "error|fatal|warning:.*NDK" "$log" | cut -c1-400 | tail -6 || true); echo "::error title=Construction Phonon::${detail//$'\n'/%0A}"
             tail -150 "$log"; exit 1
           fi
           tail -50 "$log"
@@ -89,23 +88,35 @@ jobs:
           ort=1.24.3
           curl -fsSL --retry 2 "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ort/onnxruntime-android-$ort.aar" -o "$RUNNER_TEMP/ort.aar"
           bash android/fetch-voice-runtimes.sh "$RUNNER_TEMP/voice-runtime"
-          LECTURA_BUILD="${GITHUB_SHA:0:8}" LECTURA_ORT_AAR="$RUNNER_TEMP/ort.aar" LECTURA_VOICE_DEPS="$RUNNER_TEMP/voice-runtime" \
+          log="$RUNNER_TEMP/banc-construction.txt"
+          if ! LECTURA_BUILD="${GITHUB_SHA:0:8}" LECTURA_ORT_AAR="$RUNNER_TEMP/ort.aar" LECTURA_VOICE_DEPS="$RUNNER_TEMP/voice-runtime" \
             BENCH_PHONON_LIBS="$RUNNER_TEMP/phonon" BENCH_TEST_APK="$RUNNER_TEMP/banc-tests/BancTests.apk" \
-            bash android/voice-bench/build.sh "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk"
-          cp android/voice-bench/README.md android/voice-bench/assets/100-phrases.txt "$RUNNER_TEMP/banc-apk/"
+            bash android/voice-bench/build.sh "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk" > "$log" 2>&1; then
+            detail=$(tail -c 1500 "$log"); echo "::error title=Construction APK du banc::${detail//$'\n'/%0A}"
+            cat "$log"; exit 1
+          fi
+          cat "$log"
+          cp android/voice-bench/{README.md,pack.py} android/voice-bench/assets/100-phrases.txt "$RUNNER_TEMP/banc-apk/"
           (cd "$RUNNER_TEMP/banc-apk" && sha256sum Lectura-Banc-Voix.apk > sha256.txt)
           "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk" | grep -F "name='io.github.initdv.lectura.bancvoix'"
           echo "::notice title=APK de comparaison::$(cat "$RUNNER_TEMP/banc-apk/sha256.txt") ; $(stat -c %s "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk") octets"
           python - "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk" <<'PY'
-          import struct,sys
+          import json,struct,sys
+          from pathlib import Path
           from zipfile import ZipFile
           with ZipFile(sys.argv[1]) as z:
               assert not any(n.endswith(('.onnx','.gguf','.preset','.safetensors')) for n in z.namelist())
+              sizes={}
               for abi,machine in [('arm64-v8a',183),('x86_64',62)]:
                   for lib in ('libonnxruntime.so','libonnxruntime4j_jni.so','libsherpa-onnx-jni.so','libptts_ffi.so','libbenchphonon.so'):
+                      file=f'lib/{abi}/{lib}'
+                      sizes[file]=z.getinfo(file).compress_size
                       with z.open(f'lib/{abi}/{lib}') as f:
                           h=f.read(20)
                           assert h[:6]==b'\x7fELF\x02\x01' and struct.unpack_from('<H',h,18)[0]==machine, (abi,lib)
+              Path(sys.argv[1]).with_name('taille-composants.json').write_text(json.dumps(sizes, indent=2)+'\n')
+              runtime=lambda label: sum(n for name,n in sizes.items() if label in name)
+              print(f"::notice title=Poids compressé des bibliothèques (2 ABI)::ORT {runtime('libonnxruntime')} o ; Sherpa {runtime('libsherpa')} o ; Phonon {runtime('libptts')+runtime('libbenchphonon')} o")
           PY
       - uses: actions/upload-artifact@v4
         with:

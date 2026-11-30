@@ -30,8 +30,12 @@ check(){
   local name=$1
   shift
   adb shell am force-stop "$pkg"
-  timeout 290 adb shell am instrument -w -r "$@" "$pkg.tests/io.github.initdv.lectura.BenchDevice" | tee "$BANC_REPORT/$name.txt"
-  grep -q '^BANC_OK ' "$BANC_REPORT/$name.txt"
+  if ! timeout 290 adb shell am instrument -w -r "$@" "$pkg.tests/io.github.initdv.lectura.BenchDevice" | tee "$BANC_REPORT/$name.txt" \
+    || ! grep -q '^BANC_OK ' "$BANC_REPORT/$name.txt"; then
+    local detail; detail=$(tail -c 1500 "$BANC_REPORT/$name.txt")
+    echo "::error title=Android 12 · $name::${detail//$'\n'/%0A}"
+    return 1
+  fi
 }
 check installation -e mode install
 adb shell cmd connectivity airplane-mode enable

@@ -62,7 +62,7 @@ final class BenchPlayback implements AutoCloseable,VoiceRender.Prefix {
             track.setStartThresholdInFrames(Math.max(1,Math.min(track.getBufferSizeInFrames(),rate/40)));
             byte[] bytes=new byte[2*Math.max(1,rate/20)];
             Audibility audible=new Audibility(rate);
-            long submitted=0,head=0,lastAdvance=SystemClock.elapsedRealtime(),starved=-1;
+            long submitted=0,head=0,lastAdvance=SystemClock.elapsedRealtime(),starved=-1,starvedAtFrame=-1;
             boolean playing=false;
             while(true){
                 Pcm.interrupted();long now=SystemClock.elapsedRealtime();
@@ -70,11 +70,11 @@ final class BenchPlayback implements AutoCloseable,VoiceRender.Prefix {
                 long next=Integer.toUnsignedLong(track.getPlaybackHeadPosition());
                 if(next>head){head=next;lastAdvance=now;}
                 if(firstMs<0&&audible.frame>=0&&head>audible.frame)firstMs=now-click;
-                // Only count playback drains caused by the producer; ignore silence in the WAV and the final drain.
-                if(playing&&!finished&&head>=submitted&&submitted==available){if(starved<0)starved=now;}
-                else if(starved>=0&&head<submitted){
+                // Only count drains caused by synthesis, until the head actually advances again.
+                if(starved>=0&&head>starvedAtFrame){
                     long pause=now-starved;if(pause>=GAP_MS){gaps++;waitMs+=pause;}starved=-1;
                 }
+                if(playing&&!finished&&head>=submitted&&submitted==available&&starved<0){starved=now;starvedAtFrame=head;}
                 if((finished&&head>=available)||(!entire&&firstMs>=0&&now-click-firstMs>=200))break;
                 int n=(int)Math.min(bytes.length/2,available-submitted);
                 if(n>0){
@@ -82,12 +82,12 @@ final class BenchPlayback implements AutoCloseable,VoiceRender.Prefix {
                     int sent=track.write(bytes,0,2*n,AudioTrack.WRITE_NON_BLOCKING);
                     if(sent<0||(sent&1)!=0)throw new IOException("Écriture AudioTrack : "+sent);
                     if(sent>0){
+                        if(submitted<=head)lastAdvance=now;
                         audible.append(bytes,sent);submitted+=sent/2;
                         if(!playing){track.play();playing=true;lastAdvance=now;}
                     }
                 }
-                if(submitted>head&&now-lastAdvance>8000&&starved<0)throw new IOException("L’horloge audio n’avance pas.");
-                if(n==0)lastAdvance=now; // Waiting for synthesis is not a stuck device.
+                if(submitted>head&&now-lastAdvance>8000)throw new IOException("L’horloge audio n’avance pas.");
                 SystemClock.sleep(POLL_MS);
             }
             underruns=track.getUnderrunCount();

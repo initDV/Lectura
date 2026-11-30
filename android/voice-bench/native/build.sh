@@ -15,10 +15,19 @@ unset RUSTFLAGS CARGO_ENCODED_RUSTFLAGS
 common='-C strip=symbols -C link-arg=-Wl,-z,max-page-size=16384'
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="$common -C target-cpu=generic"
 export CARGO_TARGET_X86_64_LINUX_ANDROID_RUSTFLAGS="$common -C target-cpu=x86-64"
-cargo ndk -p 31 -t arm64-v8a -t x86_64 -o "$out" build --release --locked -p ptts-ffi
 bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
+export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android31-clang"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$bin/x86_64-linux-android31-clang"
+export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
+export CC_x86_64_linux_android="$CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER"
+export CXX_aarch64_linux_android="$bin/aarch64-linux-android31-clang++"
+export CXX_x86_64_linux_android="$bin/x86_64-linux-android31-clang++"
+export AR_aarch64_linux_android="$bin/llvm-ar" AR_x86_64_linux_android="$bin/llvm-ar"
 for abi in arm64-v8a x86_64; do
   platform=aarch64-linux-android; if [[ $abi == x86_64 ]]; then platform=x86_64-linux-android; fi
+  mkdir -p "$out/$abi"
+  cargo build --target "$platform" --release --locked -p ptts-ffi
+  cp "target/$platform/release/libptts_ffi.so" "$out/$abi/"
   "$bin/${platform}31-clang" -std=c17 -Wall -Wextra -Werror -shared -O2 -fPIC -Wl,-z,max-page-size=16384 \
     -I ptts-ffi/include "$lab/phonon.c" -L "$out/$abi" -lptts_ffi -o "$out/$abi/libbenchphonon.so"
   "$bin/llvm-readelf" --dynamic "$out/$abi/libbenchphonon.so" | grep -F '[libptts_ffi.so]'

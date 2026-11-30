@@ -4,7 +4,7 @@ L’APK **Lectura · Banc voix**, Android 12+ sur ARM64, s’installe à côté 
 
 ## Installation des voix, réseau allumé
 
-1. Choisis **Estelle · ONNX actuel**, puis **Installer les poids publics du profil**. Ce téléchargement vérifie l’archive et suffit aussi pour poids réorganisés, deux fils, blocs et progressif. Fais de même pour **Piper · Siwis douce** et **Kokoro-82M INT8 · Siwis**. Ce sont les voix utilisées par Lectura, pas des voix système ni des replis. Le banc utilise les mêmes paquets installés dans ses propres données.
+1. Choisis **Estelle · ONNX actuel**, puis **Installer les poids publics du profil**. Ce téléchargement vérifie l’archive et suffit aussi pour poids réorganisés, deux fils, blocs et progressif. Fais de même pour **Piper · Siwis douce** et **Kokoro-82M INT8 · Siwis**. Ce sont les voix utilisées par Lectura, pas des voix système ni des replis. Pour les comparer avec les mêmes entrées, le banc applique aux moteurs le plan commun qui conserve les clauses (Lectura peut découper Piper autrement). Le banc utilise les mêmes paquets installés dans ses propres données.
 2. Pour **INT8 Estelle**, en plus du pack officiel, extrais `Estelle-banc-int8.zip` de l’artefact du même nom de la CI et sélectionne *ce ZIP non décompressé* dans **Importer le ZIP Estelle INT8**. Le graphe `flow_lm_main` est remplacé uniquement dans ce profil ; le décodeur Mimi, le tokenizer, la voix et les autres graphes restent ceux du pack actuel. Ce n’est ni un réglage global ni un autre modèle vocal.
 3. Pour **Phonon 40M français**, la [fiche officielle Gradium](https://huggingface.co/gradium/phonon-40m-fr) exige une acceptation individuelle. **Essai non commercial uniquement** (poids, tokenizer et voix CC BY-NC 4.0). Un APK gratuit n’autorise pas pour autant un usage commercial par un créateur. Les fichiers ne sont ni publiés sur GitHub, ni inclus dans le banc. Le banc ne demande ni ne reçoit de jeton.
 
@@ -16,7 +16,7 @@ L’APK **Lectura · Banc voix**, Android 12+ sur ARM64, s’installe à côté 
    python3 android/voice-bench/pack.py phonon phonon-fr Phonon-fr-local.zip
    ```
 
-   Copie le ZIP sur le téléphone et choisis **Importer le ZIP Phonon**. Garde-le localement. Le banc utilise la bibliothèque CPU de Gradium v0.7.1 à deux fils, avec la voix par défaut du pack ; **ce n’est pas Estelle**. Ni NPU, ni vitesse annoncée au premier bloc ne sont utilisés comme résultat. Les empreintes du manifeste contrôlent l’intégrité de l’import, pas l’origine d’un ZIP reçu d’un tiers : prépare ce dernier toi-même depuis le site officiel.
+   Le script `pack.py` est aussi joint à l’artefact APK (`python3 pack.py phonon phonon-fr Phonon-fr-local.zip`). Copie le ZIP sur le téléphone et choisis **Importer le ZIP Phonon**. Garde-le localement. Le banc utilise la bibliothèque CPU de Gradium v0.7.1 à deux fils, avec la voix par défaut du pack ; **ce n’est pas Estelle**. Ni NPU, ni vitesse annoncée au premier bloc ne sont utilisés comme résultat. Les empreintes du manifeste contrôlent l’intégrité de l’import, pas l’origine d’un ZIP reçu d’un tiers : prépare ce dernier toi-même depuis le site officiel.
 
 ## Mesures sur le téléphone
 
