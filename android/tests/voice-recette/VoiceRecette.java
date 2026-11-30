@@ -6,6 +6,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
@@ -89,7 +90,7 @@ public final class VoiceRecette extends Instrumentation {
     }
     private static int mouth(VoiceBench bench,VoiceBench.Result result,VoiceBench.Profile p)throws Exception {
         var marks=Library.readJson(new File(result.directory,"reperes.json")).getJSONArray("phrases");
-        String source=Files.readString(new File(result.directory,"source.txt").toPath());
+        String source=new String(Files.readAllBytes(new File(result.directory,"source.txt").toPath()),StandardCharsets.UTF_8);
         G2p french=new G2p(new JSONObject(bench.readAsset("g2p.json")));
         G2p.Profile style=p==VoiceBench.Profile.KOKORO?G2p.Profile.KOKORO:p==VoiceBench.Profile.PIPER?G2p.Profile.SIWIS:G2p.Profile.PIPER;
         AichaMouth lips=new AichaMouth();
