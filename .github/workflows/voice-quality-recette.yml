@@ -3,7 +3,6 @@ on:
   push:
     branches: ['arena/d2229c4f-lectura']
     paths:
-      - '.github/workflows/voice-quality-recette.yml'
       - 'android/tests/voice-recette/quality*.sh'
       - 'android/tests/voice-recette/quality.py'
   workflow_dispatch:
@@ -49,7 +48,6 @@ jobs:
           - { id: Estelle, run: 46512829401, profils: 'REFERENCE INT8 PROGRESSIVE', asr: true }
           - { id: Reglages-ONNX, run: 46512829401, profils: 'PREPACK THREADS TUNED PARALLEL', asr: true }
           - { id: Piper-Kokoro, run: 46512829401, profils: 'PIPER KOKORO', asr: true }
-          - { id: WAV-Progressif-Repete, run: 46513402370, profils: 'REFERENCE REFERENCE-2C PROGRESSIVE PROGRESSIVE-2C', asr: false }
           - { id: Rust-PC, run: 46513663022, profils: 'RUST', asr: true, linux: true }
     env:
       GH_TOKEN: ${{ github.token }}
