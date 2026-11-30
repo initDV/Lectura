@@ -55,9 +55,17 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
+      - name: Préparer les outils Android
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
       - name: SDK, NDK et Rust
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          trap 'echo "::error title=Outils du banc::Ligne $LINENO : $BASH_COMMAND"' ERR
+          command -v sdkmanager
+          command -v cargo
           test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" || sdkmanager 'build-tools;37.0.0'
           ndk="$ANDROID_HOME/ndk/28.2.13676358"
@@ -67,7 +75,13 @@ jobs:
           rustup default stable
           cargo install cargo-ndk --version 4.1.2 --locked
       - name: Compiler Phonon CPU sans poids incorporés
-        run: bash android/voice-bench/native/build.sh "$RUNNER_TEMP/phonon"
+        run: |
+          log="$RUNNER_TEMP/phonon-build.txt"
+          if ! bash android/voice-bench/native/build.sh "$RUNNER_TEMP/phonon" > "$log" 2>&1; then
+            detail=$(tail -c 1600 "$log"); echo "::error title=Construction Phonon::${detail//$'\n'/%0A}"
+            tail -150 "$log"; exit 1
+          fi
+          tail -50 "$log"
       - name: Compiler et signer l’application de test (clé distincte)
         run: |
           set -euo pipefail
@@ -130,6 +144,11 @@ jobs:
         with:
           name: Estelle-banc-int8
           path: ${{ runner.temp }}/banc-apk
+      - name: Préparer les outils Android
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
       - name: Émulateur et vrais packs
         env:
           BANC_REPORT: ${{ runner.temp }}/banc-rapport
@@ -143,4 +162,45 @@ jobs:
         with:
           name: Banc-Voix-preuves-emulateur-x86-64
           path: ${{ runner.temp }}/banc-rapport
+          if-no-files-found: warn
+  arm64-estelle:
+    name: 100 phrases Estelle — Linux ARM64 (pas le téléphone)
+    needs: prepare-int8
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-banc-int8
+          path: ${{ runner.temp }}/int8
+      - name: Préparer les outils Android
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - name: Corpus complet, sans lecture ni cache
+        run: |
+          set -euo pipefail
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
+          d="$RUNNER_TEMP/arm64"
+          out="$RUNNER_TEMP/arm64-rapport"
+          mkdir -p "$d" "$out"
+          curl -fsSL --retry 2 'https://github.com/ByBrawe/Okuvia-models/releases/download/pocket-multilingual-preset-20261026/fr-pocket-tts-202610-preset.zip' -o "$d/estelle.zip"
+          (cd "$d" && echo '6068d9e5fa2b91c92bda8a3d874c34a3f99799cd5bef45634644b4e37febf718  estelle.zip' | sha256sum -c && unzip -q estelle.zip)
+          (cd "$RUNNER_TEMP/int8" && sha256sum -c sha256.txt && unzip -q Estelle-banc-int8.zip flow_lm_main.onnx)
+          if ! bash android/voice-bench/tests/host-estelle.sh "$d" "$RUNNER_TEMP/int8/flow_lm_main.onnx" "$out" 2>&1 | tee "$out/journal.txt"; then
+            detail=$(tail -c 1400 "$out/journal.txt"); echo "::error title=Banc ARM64::${detail//$'\n'/%0A}"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Banc-100-phrases-Linux-ARM64
+          path: ${{ runner.temp }}/arm64-rapport
           if-no-files-found: warn
