@@ -24,6 +24,28 @@ Tailles en millions d’octets, hors caches. Pendant l’installation, il faut e
 
 Le terminal garde le texte exact. Une préparation locale génère l’audio à 1×, y compris pour les voix système compatibles avec `synthesizeToFile`. Estelle et Kokoro lisent les propositions d’une phrase ensemble, sans redémarrer la synthèse à chaque virgule. Siwis douce (Piper) conserve sa diction et son rythme. La vitesse du lecteur change aussi la durée des silences. Un fichier audio importé n’est pas retouché. Voir [la recette de diction et les voix à comparer](../docs/VOIX-FR.md#estelle-et-kokoro-sur-android).
 
+### Choisir quand Estelle commence à lire
+
+Dans **Réglages → Voix → Lecture progressive avec Estelle**, active ou désactive
+le départ anticipé. Le choix est mémorisé sur cet appareil. **Désactivé par défaut** :
+la préparation complète reste le comportement habituel. Activé, à **1×**, Estelle
+peut commencer dès qu’au moins trois phrases et six secondes d’audio sont prêtes,
+si le rythme de synthèse le permet. Le lecteur attend une nouvelle avance s’il
+rattrape la synthèse. Un texte trop court, un audio déjà préparé ou une autre vitesse
+utilise la préparation habituelle. Les autres voix et les fichiers audio importés
+ne sont pas concernés. La pause et l’arrêt fonctionnent pendant la préparation ;
+la recherche, le changement de vitesse en cours de lecture et les exports attendent
+le fichier complet.
+
+L’interrupteur fonctionne avec **Estelle standard**, sans téléchargement supplémentaire.
+Dans **Voix Lectura HD hors ligne → Estelle**, le bouton **Importer la variante INT8 (ZIP)**
+permet aussi d’essayer le [graphe expérimental testé dans le banc](https://github.com/initDV/Lectura/actions/runs/46504970968/artifacts/15420231252).
+Extrais le ZIP d’artefact Actions, puis sélectionne son fichier `Estelle-banc-int8.zip`
+sans l’ouvrir. L’application vérifie l’archive et le graphe ; elle conserve les poids
+standard. Les deux modes utilisent la même variante installée ; **Revenir à Estelle
+standard** ne retire que le graphe INT8. Kyutai Pocket TTS et Estelle (CC BY 4.0),
+conversion ONNX par Okuvia, quantification dynamique INT8 par Lectura.
+
 En **Auto**, les expressions prennent en compte le contexte (par ex. « Bravo ! » → enthousiasme), la ponctuation et les négations. Inclinaisons, gestes de bras et de regard, anticipation avant la fin d’une question, retours au calme : les gestes sont lus sur la même horloge que l’audio. Les limites de fragments sont mesurées ; les positions des mots sont estimées lorsque le moteur n’en fournit pas. Les poses manuelles, le réglage d’expressivité et le mode d’animations réduites gardent la priorité.
 
 ## Installer un APK de test

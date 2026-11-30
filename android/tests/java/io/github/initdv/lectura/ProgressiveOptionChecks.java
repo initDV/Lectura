@@ -27,7 +27,8 @@ final class ProgressiveOptionChecks {
         File archive=new File(dir,"estelle.zip");
         // Feed the same public verified input to the app's ordinary installation path, without a network dependency in the VM.
         require(offline(ctx),"Réseau actif pendant l'installation de la fixture locale");
-        Files.move(archive.toPath(),new VoicePacks(models).partial(VoicePacks.ESTELLE).toPath(),StandardCopyOption.REPLACE_EXISTING);
+        Files.copy(archive.toPath(),new VoicePacks(models).partial(VoicePacks.ESTELLE).toPath(),StandardCopyOption.REPLACE_EXISTING);
+        Files.delete(archive.toPath());
         try(Hd hd=new Hd(new Refs(ctx))){
             hd.download("estelle",(done,total)->{});
             require(hd.installed(hd.voice("estelle"))&&!hd.int8Installed(),"Estelle standard absente ou variante activée implicitement");
@@ -42,7 +43,7 @@ final class ProgressiveOptionChecks {
             checks.main(()->{a.dismiss();a.db.set("tutorielVu",true);a.db.set("langue","fr");a.db.set("modeAtlas",true);a.go("reglages");});
             checks.main(()->{
                 Switch toggle=toggle(a);require(!toggle.isChecked()&&!a.progressiveEnabled(),"Interrupteur actif par défaut");
-                require(toggle.performClick()&&a.progressiveEnabled(),"Impossible d'activer le progressif");
+                toggle.performClick();require(toggle.isChecked()&&a.progressiveEnabled(),"Impossible d'activer le progressif");
                 a.go("scene");a.go("reglages");
                 require(toggle(a).isChecked()&&new Library(a.refs).settings.optBoolean(ProgressivePlayback.SETTING),"Préférence non mémorisée");
             });
@@ -80,7 +81,7 @@ final class ProgressiveOptionChecks {
             checks.waitFor("La piste progressive n'a pas atteint la dernière trame après recherche et reprise",()->a.reading==active[0]&&a.reading.ended,15000);
             checks.main(()->{
                 require(a.reading.terminal.shown==source.length(),"Dernier texte non affiché");
-                a.go("reglages");require(toggle(a).performClick()&&!a.progressiveEnabled(),"Impossible de désactiver le progressif");
+                a.go("reglages");toggle(a).performClick();require(!a.progressiveEnabled(),"Impossible de désactiver le progressif");
                 require(!new Library(a.refs).settings.optBoolean(ProgressivePlayback.SETTING),"Désactivation non mémorisée");
             });
             // Force a new assembled WAV, but use identical phrase samples from the same voice/variant cache.
@@ -97,12 +98,12 @@ final class ProgressiveOptionChecks {
             });
             require(digest.equals(VoicePacks.sha256(a.reading.pcm.file))&&offline(ctx),"WAV différent ou réseau réactivé");
             // An actual cancellation must clear the pending producer and its stage, not turn it into a hidden read.
-            checks.main(()->{a.go("reglages");require(toggle(a).performClick(),"Réactivation");openProject(a,source+"\nVoici la phrase de relance.");a.scene.launch.performClick();a.stop();
+            checks.main(()->{a.go("reglages");toggle(a).performClick();require(a.progressiveEnabled(),"Réactivation");openProject(a,source+"\nVoici la phrase de relance.");a.scene.launch.performClick();a.stop();
                 require(!a.preparing&&a.reading==null&&a.stopped,"La lecture continue après Arrêter");});
             a.queue.submit(()->{}).get();
             File[] pending=wav.getParentFile().listFiles((d,n)->n.startsWith("synthese-")&&n.endsWith(".part"));
             require(pending!=null&&pending.length==0,"Préfixe abandonné dans le stockage");
-            checks.main(()->{a.go("reglages");require(toggle(a).performClick(),"Retour au réglage désactivé");});
+            checks.main(()->{a.go("reglages");toggle(a).performClick();require(!a.progressiveEnabled(),"Retour au réglage désactivé");});
             return "bouton désactivé initialement, OUI/NON mémorisés ; INT8 importé explicitement ; 36 phrases hors réseau ; premier son avant le WAV ("+early+
                 " ms incluant 160 ms de lecture), pause et reprise jusqu’à la fin ; même WAV/SRT en mode complet (cache phrases chaud, "+full+" ms, non comparable) ; export protégé, arrêt nettoyé";
         }finally{checks.main(a::finish);}
