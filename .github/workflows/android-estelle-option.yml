@@ -1,0 +1,77 @@
+name: Lectura Android — option Estelle progressive
+on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths:
+      - '.github/workflows/android-estelle-option.yml'
+      - 'android/tests/estelle-option/**'
+      - 'android/tests/java/**/ProgressiveOptionChecks.java'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: estelle-option-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  interface:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-banc-int8
+          path: ${{ runner.temp }}/option-input
+          github-token: ${{ github.token }}
+          run-id: 46504970968
+      - name: Construire le lecteur et son instrumentation avec un certificat éphémère
+        run: |
+          set -Eeuo pipefail
+          trap 'echo "::error title=Préparation du candidat de test::Ligne $LINENO : $BASH_COMMAND"' ERR
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" || sdkmanager 'build-tools;37.0.0'
+          python -m pip install fonttools==4.61.1 brotli==1.1.0
+          d="$RUNNER_TEMP/option-input"
+          ort=1.24.3
+          curl -fsSL --retry 2 "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ort/onnxruntime-android-$ort.aar" -o "$d/ort.aar"
+          curl -fsSL --retry 2 'https://github.com/ByBrawe/Okuvia-models/releases/download/pocket-multilingual-preset-20261026/fr-pocket-tts-202610-preset.zip' -o "$d/estelle.zip"
+          (cd "$d" && echo '6068d9e5fa2b91c92bda8a3d874c34a3f99799cd5bef45634644b4e37febf718  estelle.zip' | sha256sum -c)
+          export LECTURA_KEYSTORE="$RUNNER_TEMP/test-estelle.p12" LECTURA_STORE_PASS=estelle-test LECTURA_ORT_AAR="$d/ort.aar"
+          export LECTURA_TEST_APK="$d/LecturaTests.apk"
+          keytool -genkeypair -storetype PKCS12 -keystore "$LECTURA_KEYSTORE" -storepass:env LECTURA_STORE_PASS \
+            -alias lectura -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=Lectura Recette Éphémère'
+          export LECTURA_SIGNING_CERT_SHA256=$(keytool -exportcert -keystore "$LECTURA_KEYSTORE" -storepass:env LECTURA_STORE_PASS -alias lectura | sha256sum | cut -d' ' -f1)
+          bash android/build.sh "$d/Lectura.apk"
+      - name: Tester l’interrupteur, l’import INT8 et la lecture d’Android hors ligne
+        run: |
+          set -Eeuo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          bash android/tests/estelle-option/emulator.sh "$RUNNER_TEMP/option-input"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Estelle-option-controle-Android
+          path: ${{ runner.temp }}/option-report/
+          if-no-files-found: ignore

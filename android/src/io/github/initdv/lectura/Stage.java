@@ -126,7 +126,7 @@ final class Stage extends FrameLayout {
     private void atlasPose(Reading r,double ms){
         if(!atlasMode)return;
         if(atlasRequested!=null&&atlasRequested!=r)cancelAtlasPlan();
-        if(r!=null&&r.atlas==null&&atlasRequested==null){
+        if(r!=null&&!r.rendering()&&r.atlas==null&&atlasRequested==null){
             atlasRequested=r;
             // Enabled in the middle of a reading: keep the text visible while the worker compiles its plan.
             atlasTask=a.queue.submit(()->{
@@ -154,7 +154,7 @@ final class Stage extends FrameLayout {
             }
             Script.Segment seg=r.timeline.at(ms);
             long end=seg==null?0:seg.speechEnd<0?seg.to:seg.speechEnd;
-            boolean voicing=r.playing&&seg!=null&&seg.type==Script.SPOKEN&&ms<end;
+            boolean voicing=r.playing&&!r.buffering()&&seg!=null&&seg.type==Script.SPOKEN&&ms<end;
             sprite.choreography=a.stopped&&!r.ended?null:r.choreography;
             sprite.direct(a.stopped?null:r.performance,ms,a.forced);
             sprite.viseme=voicing?r.viseme(ms,ms,cursor):0;sprite.shape=voicing?r.shape():48;

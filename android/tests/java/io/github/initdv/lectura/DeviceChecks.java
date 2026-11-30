@@ -89,6 +89,13 @@ public final class DeviceChecks extends Instrumentation {
                 check("piper-en-avion",()->offlineHd(ctx));
                 check("siwis-piper-en-avion",()->offlineSiwis(ctx));
                 break;
+            case "progressive-install":
+                check("progressif-voix-installee",()->ProgressiveOptionChecks.install(ctx));
+                break;
+            case "progressive-option":
+                check("progressif-interrupteur",()->ProgressiveOptionChecks.run(this,ctx));
+                check("progressif-tampon",()->ProgressiveOptionChecks.feeder(ctx));
+                break;
             case "offline-estelle":
                 check("estelle-auto-en-avion",()->offlineNewVoice(ctx,"estelle"));
                 break;

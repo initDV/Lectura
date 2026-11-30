@@ -38,7 +38,7 @@ const voices = [
 ];
 const version = (await read('android/AndroidManifest.xml')).match(/\bandroid:versionName="(\d+\.\d+\.\d+)"/)?.[1];
 if (!version) throw Error('Version Android absente du manifeste.');
-const defaults = { ...DEFAUTS, moteurVoix: 'auto', voixId: '', qualiteVideo: '720p' };
+const defaults = { ...DEFAUTS, moteurVoix: 'auto', voixId: '', qualiteVideo: '720p', lectureProgressiveEstelle: false };
 const androidStrings = (labels, overrides) => ({ ...labels, ...overrides });
 await mkdir(output, { recursive: true });
 await mkdir(resolve(res, 'mipmap-xxxhdpi'), { recursive: true });
@@ -77,6 +77,18 @@ await Promise.all([
     'android.cadrage.reset': 'Réinitialiser le cadrage',
     'android.voice.auto': 'Automatique · Estelle en priorité',
     'android.voice.autoHelp': 'Sans Estelle : Siwis, Tom ou une voix système locale déjà installée.',
+    'android.voice.progressive': 'Lecture progressive avec Estelle',
+    'android.voice.progressive.help': 'À 1×, commence à lire dès que quelques phrases sont prêtes. Si la synthèse prend du retard, la lecture attend la suite. Le réglage est sans effet sur les autres voix et les audios importés.',
+    'android.voice.progressive.render': 'La suite du texte est en préparation…',
+    'android.voice.progressive.wait': 'En attente de la suite du texte…',
+    'android.voice.progressive.export': 'Attends la fin de la synthèse pour exporter l’audio et ses repères.',
+    'android.voice.int8.help': 'Variante INT8 expérimentale (facultative). Le mode progressif fonctionne aussi avec Estelle standard.',
+    'android.voice.int8.import': 'Importer la variante INT8 (ZIP)',
+    'android.voice.int8.verify': 'Vérification locale du pack Estelle INT8…',
+    'android.voice.int8.active': 'Estelle INT8 est utilisée dans les deux modes de lecture. La voix standard reste installée.',
+    'android.voice.int8.remove': 'Revenir à Estelle standard',
+    'android.voice.int8.removeConfirm': 'Retirer uniquement la variante INT8 et conserver la voix Estelle standard ?',
+    'android.voice.int8.removed': 'Estelle standard est de nouveau utilisée.',
     'android.voice.main': 'Voix principale',
     'android.voice.backup': 'Secours Piper',
     'android.voice.use': 'Utiliser cette voix',
@@ -112,6 +124,18 @@ await Promise.all([
     'android.cadrage.reset': 'Reset scene layout',
     'android.voice.auto': 'Automatic · Estelle first',
     'android.voice.autoHelp': 'Without Estelle: Siwis, Tom or an already installed local system voice.',
+    'android.voice.progressive': 'Progressive playback with Estelle',
+    'android.voice.progressive.help': 'At 1×, plays as soon as a few sentences are ready. Playback waits if synthesis falls behind. This setting does not affect other voices or imported audio.',
+    'android.voice.progressive.render': 'Preparing the rest of the text…',
+    'android.voice.progressive.wait': 'Waiting for more audio…',
+    'android.voice.progressive.export': 'Wait for synthesis to finish before exporting audio and timings.',
+    'android.voice.int8.help': 'Optional experimental INT8 variant. Progressive playback also works with standard Estelle.',
+    'android.voice.int8.import': 'Import the INT8 variant (ZIP)',
+    'android.voice.int8.verify': 'Checking the Estelle INT8 pack locally…',
+    'android.voice.int8.active': 'Estelle INT8 is used for both playback modes. The standard voice stays installed.',
+    'android.voice.int8.remove': 'Switch back to standard Estelle',
+    'android.voice.int8.removeConfirm': 'Remove only the INT8 variant and keep the standard Estelle voice?',
+    'android.voice.int8.removed': 'Standard Estelle is now in use.',
     'android.voice.main': 'Primary voice',
     'android.voice.backup': 'Piper fallback',
     'android.voice.use': 'Use this voice',

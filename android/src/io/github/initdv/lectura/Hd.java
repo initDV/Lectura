@@ -43,6 +43,7 @@ final class Hd implements AutoCloseable {
     private final File models,phrases,whole;
     private final G2p g2p;
     private final VoicePacks packs;
+    private final EstelleVariant variant;
     private final JSONObject pronunciation;
     private final Map<String,float[]> l1=new LinkedHashMap<>(16,.75f,true);
     private long l1Bytes;
@@ -59,7 +60,7 @@ final class Hd implements AutoCloseable {
     Hd(Refs refs){this(refs.context,refs::json);}
     Hd(Context context,Function<String,JSONObject> assets){
         models=Library.dir(context.getFilesDir(),"models");phrases=Library.dir(context.getCacheDir(),"phrases");whole=Library.dir(context.getCacheDir(),"synthese");
-        packs=new VoicePacks(models);
+        packs=new VoicePacks(models);variant=new EstelleVariant(models);
         JSONArray data=array(assets.apply("hd-voices.json"),"voices");
         for(int i=0;i<data.length();i++)voices.add(data.optJSONObject(i));g2p=new G2p(assets.apply("g2p.json"));pronunciation=assets.apply("prononciation.json");
         try{catalogue=Library.readJson(new File(models,"index.json"));}catch(Exception ignored){try{catalogue=assets.apply("hd-index.json");}catch(Exception ignored2){}}
@@ -76,6 +77,14 @@ final class Hd implements AutoCloseable {
         List<String> names=new ArrayList<>();if(lang.equals("fr"))for(String id:List.of("estelle","siwis","tom"))if(installed(voice(id)))names.add(id);return names;
     }
     String autoVoice(String lang){List<String> names=automatic(lang);return names.isEmpty()?"":names.get(0);}
+    boolean int8Installed(){return packs.installed(VoicePacks.ESTELLE)&&variant.installed();}
+    void importInt8(InputStream in)throws IOException {
+        if(!installed(voice("estelle")))throw new IOException("Installe Estelle avant d’importer la variante INT8.");
+        variant.install(in);close();
+    }
+    void removeInt8()throws IOException {close();Files.deleteIfExists(variant.graph.toPath());}
+    private boolean int8(JSONObject v){return pack(v)==VoicePacks.ESTELLE&&variant.installed();}
+    private String variantKey(JSONObject v){return int8(v)?"int8-"+EstelleVariant.GRAPH_SHA+"|":"";}
     private File part(String name){return new File(models,name);}
     private File onnx(JSONObject v){return part(model(v)+".onnx");}
     private File cfg(JSONObject v){return part(model(v)+".onnx.json");}
@@ -107,6 +116,7 @@ final class Hd implements AutoCloseable {
             JSONObject v=group.get(0);VoicePacks.Spec spec=pack(v);
             boolean installed=modelOnDisk(v);
             long complete=installed?(spec!=null?spec.installedBytes:onnx(v).length()+cfg(v).length()):0;
+            if(installed&&spec==VoicePacks.ESTELLE&&variant.installed())complete+=variant.graph.length();
             long partial=archiveInProgress(v).length()+(!installed&&spec==null?cfg(v).length():0);
             if(complete==0&&partial==0)continue;
             out.add(new VoiceStorage(group,complete,partial));
@@ -180,7 +190,8 @@ final class Hd implements AutoCloseable {
         String expected=p.optString("sha256");if(!expected.isEmpty()&&!expected.equalsIgnoreCase(digest(temp))){temp.delete();throw new IOException("Modèle Piper corrompu : "+target.getName());}
         Files.move(temp.toPath(),target.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);progress.update(n,n);
     }
-    void remove(String id){JSONObject v=voice(id);if(v==null)return;if(loaded.equals(model(v)))close();VoicePacks.Spec spec=pack(v);if(spec!=null){packs.remove(spec);return;}onnx(v).delete();part(onnx(v).getName()+".part").delete();cfg(v).delete();}
+    void remove(String id){JSONObject v=voice(id);if(v==null)return;if(loaded.equals(variantKey(v)+model(v)))close();VoicePacks.Spec spec=pack(v);if(spec!=null){
+        if(spec==VoicePacks.ESTELLE)variant.graph.delete();packs.remove(spec);return;}onnx(v).delete();part(onnx(v).getName()+".part").delete();cfg(v).delete();}
     void removeAll(){close();for(File dir:new File[]{models,phrases,whole}){File[] all=dir.listFiles();if(all!=null)for(File f:all)VoicePacks.erase(f);}l1.clear();l1Bytes=0;}
     private String digest(File file)throws IOException {try(InputStream in=new BufferedInputStream(new FileInputStream(file))){MessageDigest sha=hash("SHA-256");byte[] b=new byte[65536];
         for(int n;(n=in.read(b))!=-1;){Pcm.interrupted();sha.update(b,0,n);}return hex(sha.digest());}}
@@ -192,7 +203,7 @@ final class Hd implements AutoCloseable {
     private float[] phrase(JSONObject v,String text,JSONObject config)throws Exception {
         VoicePacks.Spec spec=pack(v);boolean estelle=spec==VoicePacks.ESTELLE;
         String revision=estelle?"phrase-mimi-5|":spec==VoicePacks.KOKORO?"phrase-kokoro-5|":"phrase-piper-fr-6|";
-        String id=key("SHA-1",revision+v.optString("id")+"|"+text);float[] out=l1.get(id);if(out!=null)return out;
+        String id=key("SHA-1",revision+variantKey(v)+v.optString("id")+"|"+text);float[] out=l1.get(id);if(out!=null)return out;
         File f=new File(phrases,id+".f32");long bytes=f.length();
         int stride=estelle?Mimi.SAMPLES_PER_LATENT*4:4,limit=estelle?Mimi.MAX_FRAMES*stride:64*1024*1024;
         if(bytes>0&&bytes%stride==0&&bytes<=limit){try(InputStream in=new FileInputStream(f)){
@@ -222,13 +233,17 @@ final class Hd implements AutoCloseable {
         for(int i=0;i<f.length;i++)if((size+=f[i].length())>bytes||i>=count){if(extension.equals(".wav"))new File(dir,f[i].getName().replace(".wav",".json")).delete();f[i].delete();}
     }
     private void ensureLoaded(JSONObject voice)throws Exception {
-        if(loaded.equals(model(voice)))return;
+        String key=variantKey(voice)+model(voice);
+        if(loaded.equals(key))return;
         close();Pcm.interrupted();VoicePacks.Spec spec=pack(voice);
         try {
-            if(spec==VoicePacks.ESTELLE)pocket=new Pocket(packs.path(spec));
+            if(spec==VoicePacks.ESTELLE){
+                if(int8(voice)){int n=Math.min(2,Pocket.defaultThreads());pocket=new Pocket(packs.path(spec),n,n,true,false,new java.util.Random(),variant.graph);}
+                else pocket=new Pocket(packs.path(spec));
+            }
             else if(spec==VoicePacks.KOKORO)kokoro=new Kokoro(packs.path(spec),g2p);
             else ort=new Ort(onnx(voice));
-            loaded=model(voice);
+            loaded=key;
         }catch(LinkageError e){close();throw new IOException("Runtime vocal indisponible sur ce processeur.",e);}
     }
     void preload(String id)throws Exception {JSONObject v=voice(id);if(installed(v))ensureLoaded(v);}
@@ -243,9 +258,9 @@ final class Hd implements AutoCloseable {
             &&plan.stream().allMatch(f->!f.spoken.isEmpty())&&plan.stream().mapToInt(f->f.spoken.length()).sum()<=WARM_CHARS){
             // Even the WAV and its dates can be ready on a short, stable text. Same cache and
             // rendering path as an explicit launch, no playback/network/secondary inference job.
-            synth(text,v,cps,plan,(n,total)->{}).pcm.close();return;
+            synth(text,v,cps,plan,(n,total)->{},null).pcm.close();return;
         }
-        if(estelle&&wholeFile(text,id,cps,ESTELLE_WAV).isFile())return;
+        if(estelle&&wholeFile(text,id,cps,ESTELLE_WAV+variantKey(v)).isFile())return;
         JSONObject config=piper?Library.readJson(cfg(v)):null;int n=0,chars=0;
         for(SpeechPlan.Fragment p:plan){
             Pcm.interrupted();
@@ -259,20 +274,23 @@ final class Hd implements AutoCloseable {
         return new File(whole,key("SHA-256",revision+id+"|"+cps+"|"+text)+".wav");
     }
     Synthesis synth(String text,String id,int cps,Progress progress)throws Exception {
+        return synth(text,id,cps,progress,null);
+    }
+    Synthesis synth(String text,String id,int cps,Progress progress,VoiceRender.Prefix prefix)throws Exception {
         if(text.length()>SpeechPlan.MAX_TEXT)throw new IOException("Texte trop long pour la synthèse.");
         JSONObject v=voice(id);if(!installed(v))throw new IOException("Voix HD non installée.");
-        return synth(text,v,cps,spokenPlan(text,pack(v)),progress);
+        return synth(text,v,cps,spokenPlan(text,pack(v)),progress,prefix);
     }
-    private Synthesis synth(String text,JSONObject v,int cps,List<SpeechPlan.Fragment> plan,Progress progress)throws Exception {
+    private Synthesis synth(String text,JSONObject v,int cps,List<SpeechPlan.Fragment> plan,Progress progress,VoiceRender.Prefix prefix)throws Exception {
         String id=v.optString("id");VoicePacks.Spec spec=pack(v);boolean estelle=spec==VoicePacks.ESTELLE;
         String revision=estelle?ESTELLE_WAV:spec==VoicePacks.KOKORO?"rendu-kokoro-8|":"rendu-7|";
-        File wav=wholeFile(text,id,cps,revision),json=new File(whole,wav.getName().replace(".wav",".json"));
+        File wav=wholeFile(text,id,cps,revision+variantKey(v)),json=new File(whole,wav.getName().replace(".wav",".json"));
         JSONObject config=spec==null?Library.readJson(cfg(v)):null;
         int rate=estelle?Pocket.RATE:config==null?24000:object(config,"audio").optInt("sample_rate",22050);
         Synthesis saved=VoiceRender.cached(wav,json,plan,rate,progress);if(saved!=null)return saved;
         VoiceRender.Profile profile=estelle?VoiceRender.Profile.ESTELLE:spec==VoicePacks.KOKORO?VoiceRender.Profile.PACK:
             id.equals("siwis")?VoiceRender.Profile.SIWIS:VoiceRender.Profile.STANDARD;
-        Synthesis result=VoiceRender.render(whole,wav,json,plan,rate,cps,profile,w->phrase(v,w,config),progress);
+        Synthesis result=VoiceRender.render(whole,wav,json,plan,rate,cps,profile,w->phrase(v,w,config),progress,prefix);
         prune(whole,".wav",6,Pcm.MAX_BYTES);return result;
     }
     @Override public void close(){

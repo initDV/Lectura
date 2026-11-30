@@ -15,7 +15,8 @@ curl -fsSL --retry 2 "https://codeload.github.com/zhuker/lamejs/tar.gz/$lame_rev
 tar -xzf "$w/lame.tar.gz" -C "$w" --wildcards '*/src/main/java/mp3/*' '*/src/main/java/mpg/*'
 lame="$w/lamejs-$lame_rev/src/main/java"
 mkdir -p "$w"/{classes,test,dex}
-find android/src android/voice-bench/src "$lame/mp3" "$lame/mpg" -name '*.java' ! -name Main.java ! -name LameTest.java ! -name Parse.java \
+git archive 2f84762 android/src android/voice-bench/src | tar -x -C "$w"
+find "$w/android/src" "$w/android/voice-bench/src" "$lame/mp3" "$lame/mpg" -name '*.java' ! -name Main.java ! -name LameTest.java ! -name Parse.java \
   ! -name GetAudio.java ! -name BRHist.java | sort > "$w/ref"
 javac --release 11 -encoding UTF-8 -cp "$jar" -d "$w/classes" @"$w/ref"
 jar cf "$w/reference.jar" -C "$w/classes" .

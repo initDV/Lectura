@@ -57,6 +57,7 @@ final class ExportUi implements AutoCloseable {
         if(finishing)return;
         if(recording!=null){stop();return;}
         if(a.reading==null||a.stage==null||a.preparing){a.note(t("scene.err.rienACapturer"),"info");return;}
+        if(a.reading.rendering()){a.note(t("android.voice.progressive.export"),"info");return;}
         Reading reading=a.reading;Stage stage=a.stage;boolean portrait=portrait();MediaExport.Quality quality=quality();
         String title=a.project.base();
         try{

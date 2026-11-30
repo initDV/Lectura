@@ -19,7 +19,7 @@ final class ScenePage {
     final android.widget.ImageView mute;
     final View capture;
     final LinearLayout actions,atlasSeeks;
-    final TextView back5,next5;
+    final TextView back5,next5,progressiveStatus;
     ScenePage(MainActivity a,Stage stage){
         this.a=a;u=a.ui;this.stage=stage;scroll=u.scroll();scroll.setFillViewport(true);
         LinearLayout box=u.col();box.setFocusableInTouchMode(true);box.setDescendantFocusability(LinearLayout.FOCUS_BEFORE_DESCENDANTS);
@@ -54,6 +54,7 @@ final class ScenePage {
         mute=(android.widget.ImageView)u.iconButton("volume",a.t("scene.muet"),u.mutedText,20,()->{a.muted=!a.muted;a.adjustVolume();});actions.addView(mute,u.lp(44,44));u.gap(actions,6);
         SeekBar volume=u.range(100,(int)Math.round(a.volume()*100),u.fill,n->{a.db.set("volume",n/100.);a.adjustVolume();});
         volume.setContentDescription(a.t("scene.volume"));actions.addView(volume,new LinearLayout.LayoutParams(0,u.d(44),1));
+        progressiveStatus=u.small("");progressiveStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);u.add(panel,progressiveStatus,6);
         atlasSeeks=u.row();atlasSeeks.setGravity(Gravity.CENTER_HORIZONTAL);panel.addView(atlasSeeks,u.lp(Ui.MATCH,48));
         back5=u.button("−5 s","rewind",()->a.seek(-5000));back5.setContentDescription(a.t("android.atlas.recul"));
         next5=u.button("+5 s","forward",()->a.seek(5000));next5.setContentDescription(a.t("android.atlas.avance"));
@@ -81,13 +82,17 @@ final class ScenePage {
     void present(boolean b){stage.present(b);panel.setVisibility(b?View.GONE:View.VISIBLE);capture.invalidate();layout();if(b)scroll.scrollTo(0,0);}
     void voice(){String name=a.voiceName();voice.setText("• "+name);}
     void update(){
-        float s=a.project.speed;speed.setText(String.format(Locale.ROOT,"%.2fx",s));u.enable(minus,s>.5,.4f);u.enable(plus,s<2,.4f);
+        boolean rendering=a.reading!=null&&a.reading.rendering();
+        float s=a.project.speed;speed.setText(String.format(Locale.ROOT,"%.2fx",s));u.enable(minus,!rendering&&s>.5,.4f);u.enable(plus,!rendering&&s<2,.4f);
+        if(rendering){String label=a.t(a.reading.buffering()?"android.voice.progressive.wait":"android.voice.progressive.render");
+            if(!label.contentEquals(progressiveStatus.getText()))progressiveStatus.setText(label);}
+        progressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);
         boolean playing=a.reading!=null&&a.reading.playing,paused=a.reading!=null&&!playing&&!a.stopped&&!a.reading.ended;
         launch.setText(a.t(playing?"scene.pause":paused?"scene.reprendre":"scene.lancer"));u.setIcon(launch,playing?"pause":"play",20,0xffffffff,8);
         u.enable(launch,!a.preparing,.5f);u.enable(stop,playing||paused||a.preparing,.5f);mute.setImageDrawable(u.iconDrawable(a.muted?"mute":"volume",20,u.mutedText));
         mute.setSelected(a.muted);mute.setContentDescription(a.t(a.muted?"scene.sonActif":"scene.muet"));
         atlasSeeks.setVisibility(stage.atlasMode?View.VISIBLE:View.GONE);
-        boolean seekable=a.reading!=null&&(!a.stopped||a.reading.ended)&&!a.preparing;
+        boolean seekable=a.reading!=null&&(!a.stopped||a.reading.ended)&&!a.preparing&&!rendering;
         u.enable(back5,seekable,.5f);u.enable(next5,seekable,.5f);
         if(scroll.getWidth()>0)layout();
     }

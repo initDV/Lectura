@@ -273,6 +273,11 @@ final class Screens {
         String id=a.hdId();boolean hd=Hd.hdEngine(p.engine)||!id.isEmpty();
         TextView voice=u.button(a.voiceName(),"chevron",a::chooseVoice);voice.setContentDescription(t("scene.voix.choisir"));u.add(c,voice,5);
         if(p.engine.equals("auto"))small(c,t("android.voice.autoHelp"),5);
+        android.widget.Switch progressive=new android.widget.Switch(a);
+        u.style(progressive,15,u.text,500);progressive.setMinimumHeight(u.d(48));
+        progressive.setText(t("android.voice.progressive"));progressive.setChecked(a.progressiveEnabled());
+        progressive.setOnCheckedChangeListener((b,value)->a.db.set(ProgressivePlayback.SETTING,value));u.add(c,progressive,8);
+        small(c,t("android.voice.progressive.help"),2);
         slider(c,t("voix.vitesse"),10,40,Math.round(p.speed*20),true,n->number(n/20.),n->{p.speed=n/20f;a.db.set("vitesseVoix",p.speed);},null);
         if(hd)small(c,t("voix.hauteurIndispo"),0);
         slider(c,t("voix.hauteur"),0,40,Math.round(p.pitch*20),!hd,n->number(n/20.),n->{p.pitch=n/20f;a.db.set("hauteurVoix",p.pitch);},null);
