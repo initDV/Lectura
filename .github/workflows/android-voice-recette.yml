@@ -14,7 +14,7 @@ permissions:
   contents: read
   actions: read
 concurrency:
-  group: recette-100-voix-${{ github.ref }}
+  group: recette-100-voix-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -78,6 +78,7 @@ jobs:
       matrix:
         test:
           - { id: REFERENCE, profile: REFERENCE, cores: 4 }
+          - { id: REFERENCE-2C, profile: REFERENCE, cores: 2 }
           - { id: PREPACK, profile: PREPACK, cores: 4 }
           - { id: THREADS, profile: THREADS, cores: 4 }
           - { id: TUNED, profile: TUNED, cores: 4 }

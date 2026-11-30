@@ -96,8 +96,12 @@ for phase in ('froid','chaud'):
     if not file.exists(): continue
     r=json.loads(file.read_bytes()); r.update(phase=phase, vcpu=cores, cpu_hote=cpu)
     rows.append(r)
-    proof = {k:r[k] for k in ('profil','phase','vcpu','cpu_hote','chargement_ms','generation_ms','premier_son_ms','wav_pret_ms','audio_ms','rss_base_kio','rss_pic_kio','coupures','attente_ms','underruns_audio_track','fichiers_modele_octets','corpus_sha256','wav_sha256','atlas_fenetres')}
+    proof = {k:r[k] for k in ('profil','phase','vcpu','cpu_hote','chargement_ms','generation_ms','premier_son_ms','wav_pret_ms','audio_ms','rss_base_kio','rss_pic_kio','coupures','attente_ms','underruns_audio_track','fichiers_modele_octets','corpus_sha256','wav_sha256','atlas_fenetres','modele_id','threads_par_graphe','temps_retour_ms','verifications_levres','pid','thermique_debut','thermique_fin')}
     print(f'::notice title=Mesure 100 {r["profil"]} {phase} {cores}c::{json.dumps(proof, separators=(",",":"), ensure_ascii=False)}')
+if (p/'chaud'/'annulation.json').is_file():
+    print('::notice title=Annulation et relance::' + (p/'chaud'/'annulation.json').read_text().replace('\n', ' '))
+if (p/'chaud'/'export-video.txt').is_file():
+    print('::notice title=MP4 témoin::' + (p/'chaud'/'export-video.txt').read_text().strip())
 (p/'mesures.json').write_text(json.dumps(rows, ensure_ascii=False, indent=2)+'\n')
 PY
 exit "$status"
