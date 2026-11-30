@@ -1,0 +1,122 @@
+name: Recette voix — 100 phrases en mode avion
+on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths:
+      - '.github/workflows/android-voice-recette.yml'
+      - 'android/tests/voice-recette/VoiceRecette.java'
+      - 'android/tests/voice-recette/AndroidManifest.xml'
+      - 'android/tests/voice-recette/build-instrumentation.sh'
+      - 'android/tests/voice-recette/emulator-full.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: recette-100-voix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  instrumentation:
+    name: Instrumentation interne — APK existant inchangé hors signature
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Banc-Voix-Android
+          path: ${{ runner.temp }}/banc-source
+          github-token: ${{ github.token }}
+          run-id: 46504970968
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-banc-int8
+          path: ${{ runner.temp }}/banc-source
+          github-token: ${{ github.token }}
+          run-id: 46504970968
+      - name: Vérifier et préparer les APK de la recette
+        run: |
+          set -Eeuo pipefail
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" || sdkmanager 'build-tools;37.0.0'
+          git diff --exit-code 2f84762 -- android/src android/voice-bench/src android/voice-bench/assets
+          d="$RUNNER_TEMP/banc-source"; out="$RUNNER_TEMP/recette-apk"
+          (cd "$d" && echo 'e35361b3b76045650ba9e9fb235fede05668394febec6a713a44dd3f0ceada17  Estelle-banc-int8.zip' | sha256sum -c)
+          if ! bash android/tests/voice-recette/build-instrumentation.sh "$d" "$out" > "$RUNNER_TEMP/instrumentation.txt" 2>&1; then
+            detail=$(tail -c 1500 "$RUNNER_TEMP/instrumentation.txt"); echo "::error title=Instrumentation::${detail//$'\n'/%0A}"
+            cat "$RUNNER_TEMP/instrumentation.txt"; exit 1
+          fi
+          cat "$RUNNER_TEMP/instrumentation.txt"
+          cp "$d/Estelle-banc-int8.zip" "$out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recette-APKs-internes-CI
+          path: ${{ runner.temp }}/recette-apk
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+  android:
+    name: Android 12 • ${{ matrix.test.id }}
+    needs: instrumentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - { id: REFERENCE, profile: REFERENCE, cores: 4 }
+          - { id: PREPACK, profile: PREPACK, cores: 4 }
+          - { id: THREADS, profile: THREADS, cores: 4 }
+          - { id: TUNED, profile: TUNED, cores: 4 }
+          - { id: INT8, profile: INT8, cores: 4 }
+          - { id: PARALLEL, profile: PARALLEL, cores: 4 }
+          - { id: PROGRESSIVE, profile: PROGRESSIVE, cores: 4 }
+          - { id: PROGRESSIVE-2C, profile: PROGRESSIVE, cores: 2 }
+          - { id: PIPER, profile: PIPER, cores: 4 }
+          - { id: KOKORO, profile: KOKORO, cores: 4 }
+          - { id: PHONON, profile: PHONON, cores: 4 }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recette-APKs-internes-CI
+          path: ${{ runner.temp }}/recette-apk
+      - name: 100 phrases, froid puis chaud sans PCM en cache
+        env:
+          RECETTE_PROFIL: ${{ matrix.test.profile }}
+          RECETTE_CORES: ${{ matrix.test.cores }}
+          RECETTE_OUT: ${{ runner.temp }}/preuves
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          bash android/tests/voice-recette/emulator-full.sh "$RUNNER_TEMP/recette-apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Recette-Android-${{ matrix.test.id }}
+          path: ${{ runner.temp }}/preuves
+          if-no-files-found: warn
