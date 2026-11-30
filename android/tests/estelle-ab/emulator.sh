@@ -33,8 +33,9 @@ case $1 in
     printf 'no\n' | avdmanager create avd -f -n estelle_ab -k "$image" -d pixel_4
     emu="$ANDROID_HOME/emulator/emulator"
     "$emu" -accel-check | tee "$base/kvm.txt"
+    # The default Android x86 CPU model can mask AVX2 even with KVM. Expose the same host CPU to all four profiles.
     "$emu" -avd estelle_ab -port 5554 -accel on -cores 4 -memory 6144 -partition-size 4096 -no-window -no-snapshot -noaudio \
-      -gpu swiftshader_indirect -no-boot-anim -camera-back none < /dev/null > "$base/emulateur.txt" 2>&1 &
+      -gpu swiftshader_indirect -no-boot-anim -camera-back none -qemu -cpu host < /dev/null > "$base/emulateur.txt" 2>&1 &
     timeout 140 adb wait-for-device
     boot=0
     for ((i=0;i<150;i++)); do
