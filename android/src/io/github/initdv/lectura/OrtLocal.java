@@ -18,7 +18,11 @@ final class OrtLocal {
     private final Class<?> tensorType,optionsType;
     private final Method create,createFloat,createInt,info,run,open,output,floatBuffer;
     private final Class<? extends Enum> valueTypes;
-    OrtLocal()throws Exception {
+    private final boolean prepack,arena;
+    OrtLocal()throws Exception {this(false,false);}
+    // Non-default choices are used by the host benchmark, not by playback.
+    OrtLocal(boolean prepack,boolean arena)throws Exception {
+        this.prepack=prepack;this.arena=arena;
         Class<?> environment=Class.forName("ai.onnxruntime.OrtEnvironment");
         tensorType=Class.forName("ai.onnxruntime.OnnxTensor");
         Class<?> session=Class.forName("ai.onnxruntime.OrtSession");
@@ -57,9 +61,9 @@ final class OrtLocal {
             try(AutoCloseable opts=(AutoCloseable)optionsType.getConstructor().newInstance()) {
                 call(optionsType.getMethod("setIntraOpNumThreads",int.class),opts,threads);
                 call(optionsType.getMethod("setInterOpNumThreads",int.class),opts,1);
-                // Avoid a second packed copy of the large inference weights and large arenas retained per session.
-                call(optionsType.getMethod("addConfigEntry",String.class,String.class),opts,"session.disable_prepacking","1");
-                call(optionsType.getMethod("setCPUArenaAllocator",boolean.class),opts,false);
+                // Playback avoids a second packed copy of the weights and retained CPU arenas.
+                if(!prepack)call(optionsType.getMethod("addConfigEntry",String.class,String.class),opts,"session.disable_prepacking","1");
+                call(optionsType.getMethod("setCPUArenaAllocator",boolean.class),opts,arena);
                 session=(AutoCloseable)call(open,env,file.getPath(),opts);
             }
         }

@@ -21,16 +21,19 @@ final class Pocket implements AutoCloseable {
     private OrtLocal.Session main,flow,text;
     private Mimi decoder;
     private final Map<String,AutoCloseable> preset=new LinkedHashMap<>();
-    private final Random random=new Random();
-    Pocket(File path)throws Exception {
+    private final Random random;
+    static int defaultThreads(){return Math.min(4,Math.max(1,Runtime.getRuntime().availableProcessors()));}
+    Pocket(File path)throws Exception {this(path,defaultThreads(),defaultThreads(),false,false,new Random());}
+    // The host benchmark can vary CPU settings and replay identical sampling noise.
+    Pocket(File path,int generationThreads,int decoderThreads,boolean prepack,boolean arena,Random random)throws Exception {
+        this.random=random;
         File models=new File(path,"models");
         tokenizer=new LocalUnigram(Files.readAllBytes(new File(models,"tokenizer.model").toPath()));
-        ort=new OrtLocal();
-        int n=Math.min(4,Math.max(1,Runtime.getRuntime().availableProcessors()));
+        ort=new OrtLocal(prepack,arena);
         try {
-            Pcm.interrupted();main=ort.session(new File(models,"flow_lm_main.onnx"),n);
-            Pcm.interrupted();flow=ort.session(new File(models,"flow_lm_flow.onnx"),n);
-            Pcm.interrupted();decoder=new Mimi(ort,new File(models,"mimi_decoder.onnx"),n);
+            Pcm.interrupted();main=ort.session(new File(models,"flow_lm_main.onnx"),generationThreads);
+            Pcm.interrupted();flow=ort.session(new File(models,"flow_lm_flow.onnx"),generationThreads);
+            Pcm.interrupted();decoder=new Mimi(ort,new File(models,"mimi_decoder.onnx"),decoderThreads);
             Pcm.interrupted();text=ort.session(new File(models,"text_conditioner.onnx"),1);
             readPreset(new File(path,"voices/estelle.preset"));
         }catch(Exception|LinkageError e){close();throw e;}
@@ -59,7 +62,8 @@ final class Pocket implements AutoCloseable {
         }
         if(b.hasRemaining())throw new IOException("Préréglage Estelle inattendu.");
     }
-    float[] generate(String raw)throws Exception{return decoder.decode(latents(raw));}
+    float[] generate(String raw)throws Exception{return decode(latents(raw));}
+    float[] decode(float[] frames)throws Exception{return decoder.decode(frames);}
     static String prompt(String raw)throws IOException {
         String s=raw.replace('’','\'').replace('‘','\'').replace(':',',').replace(';',',').replace('…','.')
             .replaceAll("[\\s\\p{Z}]+"," ").trim().replaceFirst("[, -]+$", "");
