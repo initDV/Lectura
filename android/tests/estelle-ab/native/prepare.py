@@ -66,7 +66,7 @@ impl Tokenizer {
         if kind != "tokenizers" && kind != "json" { bail!("JSON tokenizer required"); }
         let path = crate::download::download_if_necessary(path)?;
         let tokenizer = tokenizers::Tokenizer::from_file(&path)
-            .map_err(|e| anyhow::anyhow!("{e}"))?
+            .map_err(|e| anyhow::anyhow!("{e}"))
             .with_context(|| format!("cannot load {}", path.display()))?;
         if tokenizer.get_vocab_size(true) != n_bins { bail!("wrong tokenizer vocabulary size"); }
         Ok(Self(Box::new(tokenizer)))
