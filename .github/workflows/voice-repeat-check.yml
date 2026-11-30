@@ -66,3 +66,36 @@ jobs:
           name: Recette-controle-repetitions
           path: ${{ runner.temp }}/controle
           if-no-files-found: warn
+  phones:
+    name: Consolider les transcriptions phonétiques brutes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Extraire les traces IPA de la reconnaissance hors réseau
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/diction"; out="$RUNNER_TEMP/phones"; mkdir -p "$out"
+          bash android/tests/voice-recette/quality-collect.sh 46514291968 "$d" Diction-Estelle Diction-Reglages-ONNX Diction-Piper-Kokoro
+          python3 - "$d" "$out" <<'PY'
+          import json, sys
+          from pathlib import Path
+          d,out=map(Path,sys.argv[1:]); rows={}
+          for f in sorted(d.glob('*/*/chaud/controle.json')):
+              r=json.loads(f.read_bytes()); p=f.parent.parent.name
+              if 'liaisons' in r:
+                  rows[p]=r['liaisons']
+                  trace={v['texte']:v['phones'] for v in r['liaisons'].values()}
+                  print(f'::notice title=IPA brut {p}::'+json.dumps(trace, ensure_ascii=False, separators=(',',':')))
+          assert len(rows)==9
+          (out/'liaisons-chaud.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recette-traces-liaisons
+          path: ${{ runner.temp }}/phones/liaisons-chaud.json
+          if-no-files-found: error
