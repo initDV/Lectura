@@ -1,0 +1,68 @@
+name: Estelle Rust — bibliothèques Android du banc A/B
+on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths: ['.github/workflows/android-estelle-rust.yml', 'android/tests/estelle-ab/native/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  jni:
+    name: Pocket TTS Rust • ${{ matrix.abi }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: x86_64, target: x86_64-linux-android }
+          - { abi: arm64-v8a, target: aarch64-linux-android }
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - name: Compiler Pocket TTS v4.0.1 et le pont JNI, sans poids embarqués
+        env:
+          CARGO_NET_GIT_FETCH_WITH_CLI: 'true'
+          CARGO_TERM_COLOR: never
+        run: |
+          set -Eeuo pipefail
+          trap 'echo "::error title=Outils natifs::Ligne $LINENO : $BASH_COMMAND"' ERR
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          test -d "$ANDROID_NDK_HOME" || sdkmanager 'ndk;28.2.13676358'
+          rustup update stable --no-self-update
+          rustup default stable
+          out="$RUNNER_TEMP/native"; mkdir -p "$out"
+          log="$out/compilation.txt"
+          if ! bash android/tests/estelle-ab/native/build.sh '${{ matrix.target }}' "$out" > "$log" 2>&1; then
+            detail=$(tail -c 2100 "$log"); echo "::error title=Construction JNI Pocket TTS::${detail//$'\n'/%0A}"; tail -100 "$log"; exit 1
+          fi
+          cat "$out/build.txt"
+          (cd "$out" && sha256sum '${{ matrix.abi }}'/*.so > sha256.txt)
+          echo "::notice title=Rust Android ${{ matrix.abi }}::$(tr '\n' ';' < "$out/build.txt") $(stat -c '%s %n' "$out/${{ matrix.abi }}/"*.so | sed 's|.*/| |' | paste -sd';')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Estelle-Rust-JNI-${{ matrix.abi }}
+          path: ${{ runner.temp }}/native
+          if-no-files-found: warn
+  arm-device:
+    name: Vérifier la possibilité d’une exécution Android ARM64 accélérée
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 4
+    steps:
+      - name: Disponibilité KVM sur le runner ARM64
+        run: |
+          arch=$(uname -m)
+          if [[ -c /dev/kvm ]]; then
+            ls -l /dev/kvm
+            echo "::notice title=Plateforme ARM64::$arch ; périphérique KVM présent, pas encore une exécution Android."
+          else
+            echo "::notice title=Plateforme ARM64::$arch ; pas de /dev/kvm sur ce runner. Le build arm64-v8a ne constitue pas une mesure Android ARM64."
+          fi
