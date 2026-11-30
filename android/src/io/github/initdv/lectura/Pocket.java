@@ -24,14 +24,17 @@ final class Pocket implements AutoCloseable {
     private final Random random;
     static int defaultThreads(){return Math.min(4,Math.max(1,Runtime.getRuntime().availableProcessors()));}
     Pocket(File path)throws Exception {this(path,defaultThreads(),defaultThreads(),false,false,new Random());}
-    // The host benchmark can vary CPU settings and replay identical sampling noise.
+    // The benchmarks can vary CPU settings and replay identical sampling noise.
     Pocket(File path,int generationThreads,int decoderThreads,boolean prepack,boolean arena,Random random)throws Exception {
+        this(path,generationThreads,decoderThreads,prepack,arena,random,null);
+    }
+    Pocket(File path,int generationThreads,int decoderThreads,boolean prepack,boolean arena,Random random,File alternateMain)throws Exception {
         this.random=random;
         File models=new File(path,"models");
         tokenizer=new LocalUnigram(Files.readAllBytes(new File(models,"tokenizer.model").toPath()));
         ort=new OrtLocal(prepack,arena);
         try {
-            Pcm.interrupted();main=ort.session(new File(models,"flow_lm_main.onnx"),generationThreads);
+            Pcm.interrupted();main=ort.session(alternateMain==null?new File(models,"flow_lm_main.onnx"):alternateMain,generationThreads);
             Pcm.interrupted();flow=ort.session(new File(models,"flow_lm_flow.onnx"),generationThreads);
             Pcm.interrupted();decoder=new Mimi(ort,new File(models,"mimi_decoder.onnx"),decoderThreads);
             Pcm.interrupted();text=ort.session(new File(models,"text_conditioner.onnx"),1);

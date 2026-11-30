@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import static io.github.initdv.lectura.Refs.*;
 
 /** Native text voices, serialized inference and bounded caches. No voice downloads on launch. */
@@ -55,12 +56,13 @@ final class Hd implements AutoCloseable {
         final Pcm pcm;final List<Script.Segment> segments;
         Synthesis(Pcm pcm,List<Script.Segment> segments){this.pcm=pcm;this.segments=segments;}
     }
-    Hd(Refs refs){
-        Context context=refs.context;models=Library.dir(context.getFilesDir(),"models");phrases=Library.dir(context.getCacheDir(),"phrases");whole=Library.dir(context.getCacheDir(),"synthese");
+    Hd(Refs refs){this(refs.context,refs::json);}
+    Hd(Context context,Function<String,JSONObject> assets){
+        models=Library.dir(context.getFilesDir(),"models");phrases=Library.dir(context.getCacheDir(),"phrases");whole=Library.dir(context.getCacheDir(),"synthese");
         packs=new VoicePacks(models);
-        JSONArray data=array(refs.json("hd-voices.json"),"voices");
-        for(int i=0;i<data.length();i++)voices.add(data.optJSONObject(i));g2p=new G2p(refs.json("g2p.json"));pronunciation=refs.json("prononciation.json");
-        try{catalogue=Library.readJson(new File(models,"index.json"));}catch(Exception ignored){try{catalogue=refs.json("hd-index.json");}catch(Exception ignored2){}}
+        JSONArray data=array(assets.apply("hd-voices.json"),"voices");
+        for(int i=0;i<data.length();i++)voices.add(data.optJSONObject(i));g2p=new G2p(assets.apply("g2p.json"));pronunciation=assets.apply("prononciation.json");
+        try{catalogue=Library.readJson(new File(models,"index.json"));}catch(Exception ignored){try{catalogue=assets.apply("hd-index.json");}catch(Exception ignored2){}}
     }
     static boolean supported(){try{Class.forName("ai.onnxruntime.OrtEnvironment",false,Hd.class.getClassLoader());return true;}catch(ClassNotFoundException|LinkageError e){return false;}}
     JSONObject voice(String id){for(JSONObject v:voices)if(v.optString("id").equals(id))return v;return null;}
@@ -200,11 +202,7 @@ final class Hd implements AutoCloseable {
         ensureLoaded(v);
         if(pocket!=null)out=pocket.generate(text);
         else if(kokoro!=null)out=kokoro.generate(text);
-        else {
-            String ph=g2p.phrase(text,v.optString("id").equals("siwis"));
-            out=ph.isEmpty()?new float[0]:ort.synth(G2p.ids(ph,object(config,"phoneme_id_map")),object(config,"inference"),1,
-                config.optInt("num_speakers",1)>1?v.optInt("speakerId",config.optInt("default_speaker_id",0)):-1);
-        }
+        else out=generatePiper(ort,g2p,v,config,text);
         for(float sample:out)if(!Float.isFinite(sample))throw new IOException("La voix a produit un signal non fini.");
         if(out.length*4L>64*1024*1024)throw new IOException("Phrase trop longue pour la synthèse Lectura HD.");
         remember(id,out);
@@ -284,8 +282,14 @@ final class Hd implements AutoCloseable {
         loaded="";
     }
 
+    static float[] generatePiper(Ort ort,G2p g2p,JSONObject v,JSONObject config,String text)throws Exception {
+        String ph=g2p.phrase(text,v.optString("id").equals("siwis"));
+        return ph.isEmpty()?new float[0]:ort.synth(G2p.ids(ph,object(config,"phoneme_id_map")),object(config,"inference"),1,
+            config.optInt("num_speakers",1)>1?v.optInt("speakerId",config.optInt("default_speaker_id",0)):-1);
+    }
+
     /** Official Java API through a narrow boundary: the SDK-only checkpoint can be built without the AAR. */
-    private static final class Ort implements AutoCloseable {
+    static final class Ort implements AutoCloseable {
         final Object environment,session;final Class<?> envType, tensorType;final Method run;
         Ort(File file)throws Exception {
             try{

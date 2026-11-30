@@ -1,0 +1,100 @@
+À 8 h 30, les enfants traversent la place sous la pluie.
+Le prisme optique sépare les couleurs de la lumière blanche.
+Tu veux venir ce soir ?
+À 8h30, deux amis attendent devant la bibliothèque.
+À 08:30, les élèves ouvrent les yeux et regardent le ciel.
+Le thermomètre affiche 12,5 degrés malgré le soleil.
+Le billet coûte 3,50 euros, et Paul paie avec une pièce.
+Nous avons parcouru 80 % du trajet avant la première pause.
+Est-ce que les anciens élèves ont apporté leurs livres ?
+Dans les Alpes, la neige recouvre déjà le bout du chemin.
+Les oignons et les champignons dorent doucement dans la poêle.
+Le dernier train quitte la gare à 21:15.
+Après la pluie, des gouttes brillent au bord du toit.
+Une petite fille noue ses lacets avant de passer la porte.
+Son grand frère tient la carte dans la poche de sa veste.
+Ils descendent la rue sans courir sur les pavés mouillés.
+Au feu rouge, les conducteurs s’arrêtent devant le passage.
+Une dame ferme son parapluie et leur souhaite une bonne journée.
+Sur le marché, les marchands mettent les pommes dans des paniers.
+Le boulanger pose le pain chaud sur une grille de métal.
+Dans la vitrine, on voit des croissants et des brioches.
+Nous choisissons un pain rond et une petite tarte.
+La caissière compte les pièces avant de rendre la monnaie.
+Un rayon de soleil traverse la fenêtre du magasin.
+Le téléphone annonce vingt minutes de marche jusqu’au parc.
+Pour rejoindre la mare, il faut longer les grands arbres.
+Au bord de l’eau, un canard se met à battre des ailes.
+Plus loin, deux oiseaux se répondent de branche en branche.
+Les joncs se plient, mais ne se cassent pas dans le vent.
+Sais-tu pourquoi cette feuille flotte encore à la surface ?
+Le jardinier a laissé une pelle contre le mur de pierre.
+Sous le banc, une graine commence à pousser dans le sable.
+Avec une loupe, on distingue les nervures d’une feuille.
+Le verre laisse passer la lumière mais arrête une partie des rayons.
+Un thermomètre indique la température de l’eau du bassin.
+Le thermos garde le thé chaud pendant le retour au village.
+Mes amis préfèrent s’asseoir sur les marches à l’entrée.
+Nous partageons les biscuits avec ceux qui viennent d’arriver.
+L’une des tasses porte un dessin de lune et d’étoiles.
+À 10 h 45, la cloche de l’école sonne derrière nous.
+Une enseignante invite les visiteurs à entrer dans la salle.
+Ils posent leurs sacs au pied des chaises en bois.
+Chacun prend un cahier pour noter le nom des plantes.
+Au premier rang, une enfant pose déjà une question.
+Est-ce la même graine qui donne ces deux fleurs ?
+La réponse dépend de la saison et de l’espèce observée.
+Nous comparons les échantillons sans déplacer les étiquettes.
+Sur le tableau, une règle graduée aide à lire les mesures.
+Le groupe trace un triangle, puis reporte son périmètre.
+On voit tout de suite que les côtés n’ont pas la même taille.
+À midi, la cour se vide et nous rangeons les instruments.
+Le bruit de la rue devient plus doux derrière la porte.
+Elle garde un crayon bleu pour annoter le plan du quartier.
+Le dessin comporte un pont neuf et une passerelle ancienne.
+Derrière le pont, le fleuve fait un coude vers la vallée.
+La carte porte aussi les noms des villages voisins.
+Le sentier commence près d’une petite maison aux volets verts.
+Sur la colline, on entend les cloches d’un troupeau.
+Un berger remonte le chemin sans presser les bêtes.
+Voilà le village dont les habitants nous ont parlé hier !
+Nous reprenons la marche en suivant les bornes de pierre.
+Le ciel se couvre, et un vent frais arrive par le nord.
+L’air sent la terre humide et les feuilles d’automne.
+Dans le verger, des branches ploient sous le poids des poires.
+Le propriétaire nous invite à goûter les fruits mûrs.
+Cette poire est plus douce que celle du panier précédent.
+Tout près, une abeille tourne autour d’une fleur blanche.
+Elle se pose un instant, puis repart vers le mur du jardin.
+Une étagère en bois abrite trois pots de confiture.
+Le plus petit pot porte la date du 5 juin.
+Au milieu de la table, le guide ouvre un vieux registre.
+Deux pages contiennent les mesures prises au printemps.
+La première colonne décrit les lieux où l’eau a été prélevée.
+La seconde note la hauteur du niveau de la rivière.
+Pour chercher un nom, la commande grep repère les lignes utiles.
+SQL permet de trier les observations dans une table.
+NumPy calcule ensuite la moyenne des mesures en mémoire.
+Le résultat reste proche de celui inscrit dans le registre.
+Une erreur d’encodage pourrait changer les accents d’un nom.
+Relisons chaque ligne avant d’enregistrer le nouveau fichier.
+Sur le chemin du retour, la lumière baisse derrière les arbres.
+Une première lampe s’allume à côté de l’arrêt de bus.
+Les oiseaux les plus bruyants se taisent peu à peu.
+Deux jeunes gens attendent le bus avec leurs vélos.
+Un enfant reconnaît sa grand-mère de l’autre côté de la rue.
+Elle lui fait signe, puis ouvre la petite grille du jardin.
+La porte d’entrée grince toujours à la fin de sa course.
+Une odeur de soupe chaude arrive depuis la cuisine.
+Nous enlevons nos manteaux et rangeons les chaussures mouillées.
+Qui veut un peu de pain pour accompagner la soupe ?
+Les assiettes sont chaudes et les verres ne sont pas encore remplis.
+Mon voisin raconte la partie la plus drôle de notre visite.
+Les plus petits rient, puis demandent à revoir le dessin.
+Je termine le récit sans oublier le nom du dernier village.
+À 19 h 05, la pluie reprend au-dessus de la terrasse.
+Nous fermons les volets sans faire tomber le pot de fleurs.
+Le silence revient quand le vent cesse de pousser la porte.
+Demain, nous écrirons les chiffres en toutes lettres pour les relire.
+Pour ce soir, il ne reste qu’à ranger la carte dans le cahier.
+La dernière page est prête, et le dernier mot reste audible.

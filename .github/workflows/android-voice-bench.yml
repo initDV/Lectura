@@ -1,0 +1,146 @@
+name: Banc voix Android — hors ligne
+on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths: ['android/voice-bench/**', '.github/workflows/android-voice-bench.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prepare-int8:
+    name: Estelle — produire le graphe INT8
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Quantifier seulement les matrices du graphe principal
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/quantification"
+          mkdir -p "$d"
+          curl -fsSL --retry 2 'https://github.com/ByBrawe/Okuvia-models/releases/download/pocket-multilingual-preset-20261026/fr-pocket-tts-202610-preset.zip' -o "$RUNNER_TEMP/estelle.zip"
+          python -m pip install onnx==1.20.1 onnxruntime==1.24.3
+          python android/voice-bench/pack.py estelle-int8 "$RUNNER_TEMP/estelle.zip" "$d/Estelle-banc-int8.zip" | tee "$d/quantification.txt"
+          (cd "$d" && sha256sum Estelle-banc-int8.zip > sha256.txt)
+          echo "::notice title=Estelle INT8::$(tail -1 "$d/quantification.txt")"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Estelle-banc-int8
+          path: ${{ runner.temp }}/quantification
+          compression-level: 0
+          if-no-files-found: error
+  apk:
+    name: APK de comparaison — ARM64 et x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 26
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: SDK, NDK et Rust
+        run: |
+          set -euo pipefail
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" || sdkmanager 'build-tools;37.0.0'
+          ndk="$ANDROID_HOME/ndk/28.2.13676358"
+          test -d "$ndk" || sdkmanager 'ndk;28.2.13676358'
+          printf 'ANDROID_NDK_HOME=%s\n' "$ndk" >> "$GITHUB_ENV"
+          rustup update stable --no-self-update
+          rustup default stable
+          cargo install cargo-ndk --version 4.1.2 --locked
+      - name: Compiler Phonon CPU sans poids incorporés
+        run: bash android/voice-bench/native/build.sh "$RUNNER_TEMP/phonon"
+      - name: Compiler et signer l’application de test (clé distincte)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/banc-apk" "$RUNNER_TEMP/banc-tests"
+          ort=1.24.3
+          curl -fsSL --retry 2 "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ort/onnxruntime-android-$ort.aar" -o "$RUNNER_TEMP/ort.aar"
+          bash android/fetch-voice-runtimes.sh "$RUNNER_TEMP/voice-runtime"
+          LECTURA_BUILD="${GITHUB_SHA:0:8}" LECTURA_ORT_AAR="$RUNNER_TEMP/ort.aar" LECTURA_VOICE_DEPS="$RUNNER_TEMP/voice-runtime" \
+            BENCH_PHONON_LIBS="$RUNNER_TEMP/phonon" BENCH_TEST_APK="$RUNNER_TEMP/banc-tests/BancTests.apk" \
+            bash android/voice-bench/build.sh "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk"
+          cp android/voice-bench/README.md android/voice-bench/assets/100-phrases.txt "$RUNNER_TEMP/banc-apk/"
+          (cd "$RUNNER_TEMP/banc-apk" && sha256sum Lectura-Banc-Voix.apk > sha256.txt)
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk" | grep -F "name='io.github.initdv.lectura.bancvoix'"
+          echo "::notice title=APK de comparaison::$(cat "$RUNNER_TEMP/banc-apk/sha256.txt") ; $(stat -c %s "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk") octets"
+          python - "$RUNNER_TEMP/banc-apk/Lectura-Banc-Voix.apk" <<'PY'
+          import struct,sys
+          from zipfile import ZipFile
+          with ZipFile(sys.argv[1]) as z:
+              assert not any(n.endswith(('.onnx','.gguf','.preset','.safetensors')) for n in z.namelist())
+              for abi,machine in [('arm64-v8a',183),('x86_64',62)]:
+                  for lib in ('libonnxruntime.so','libonnxruntime4j_jni.so','libsherpa-onnx-jni.so','libptts_ffi.so','libbenchphonon.so'):
+                      with z.open(f'lib/{abi}/{lib}') as f:
+                          h=f.read(20)
+                          assert h[:6]==b'\x7fELF\x02\x01' and struct.unpack_from('<H',h,18)[0]==machine, (abi,lib)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-Banc-Voix-Android
+          path: ${{ runner.temp }}/banc-apk
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Banc-Voix-instrumentation-CI
+          path: ${{ runner.temp }}/banc-tests/BancTests.apk
+          compression-level: 0
+          if-no-files-found: error
+  emulator:
+    name: Vérification Android 12 x86_64 en mode avion
+    needs: [apk, prepare-int8]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Banc-Voix-Android
+          path: ${{ runner.temp }}/banc-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: Banc-Voix-instrumentation-CI
+          path: ${{ runner.temp }}/banc-apk
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-banc-int8
+          path: ${{ runner.temp }}/banc-apk
+      - name: Émulateur et vrais packs
+        env:
+          BANC_REPORT: ${{ runner.temp }}/banc-rapport
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          bash android/voice-bench/tests/emulator.sh "$RUNNER_TEMP/banc-apk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Banc-Voix-preuves-emulateur-x86-64
+          path: ${{ runner.temp }}/banc-rapport
+          if-no-files-found: warn

@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.initdv.lectura.bancvoix.tests" android:versionCode="1">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
+    <application android:label="Banc voix · tests" />
+    <instrumentation android:name="io.github.initdv.lectura.BenchDevice" android:targetPackage="io.github.initdv.lectura.bancvoix" />
+</manifest>

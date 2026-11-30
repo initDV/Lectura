@@ -22,6 +22,8 @@ final class VoiceRender {
     }
     private VoiceRender(){}
     @FunctionalInterface interface Renderer {float[] generate(String text)throws Exception;}
+    /** Bench only: the data prefix is readable, but the RIFF header and final timings are not ready. */
+    @FunctionalInterface interface Prefix {void written(File partial,long frames)throws IOException;}
 
     static Hd.Synthesis cached(File wav,File timings,List<SpeechPlan.Fragment> plan,int rate,Hd.Progress progress) {
         if(wav.length()<=44||!timings.isFile())return null;
@@ -49,6 +51,10 @@ final class VoiceRender {
     }
     static Hd.Synthesis render(File dir,File wav,File timings,List<SpeechPlan.Fragment> plan,int rate,int cps,
                                Profile profile,Renderer renderer,Hd.Progress progress)throws Exception {
+        return render(dir,wav,timings,plan,rate,cps,profile,renderer,progress,null);
+    }
+    static Hd.Synthesis render(File dir,File wav,File timings,List<SpeechPlan.Fragment> plan,int rate,int cps,
+                               Profile profile,Renderer renderer,Hd.Progress progress,Prefix prefix)throws Exception {
         if(plan.isEmpty())throw new IOException("Aucun texte à lire.");
         if(rate<8000||rate>48000)throw new IOException("Fréquence de synthèse invalide.");
         List<Script.Segment> parts=new ArrayList<>();JSONArray times=new JSONArray();
@@ -97,6 +103,7 @@ final class VoiceRender {
                     p.speechEnd=ms(frames,rate);
                     long gap=profile==Profile.SIWIS?Math.round(siwisPause(fragment.pauseMs)*rate/1000.):fragment.pauseFrames(rate);zeros(out,silence,gap);frames+=gap;
                     p.to=ms(frames,rate);parts.add(p);times.put(new JSONArray().put(p.from).put(p.speechEnd).put(p.to));
+                    if(prefix!=null)prefix.written(temp,frames);
                 }
                 if(frames==0)throw new IOException("Aucun son n’a été synthétisé.");
                 Pcm.header(out,1,rate,frames*2);
