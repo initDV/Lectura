@@ -1,0 +1,110 @@
+name: Recette voix — contrôle des WAV et de la diction
+on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths:
+      - '.github/workflows/voice-quality-recette.yml'
+      - 'android/tests/voice-recette/quality*.sh'
+      - 'android/tests/voice-recette/quality.py'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  plan:
+    name: Export du plan de prononciation identique au banc
+    runs-on: ubuntu-24.04
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - run: |
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
+          bash android/tests/voice-recette/quality-input.sh "$RUNNER_TEMP/plan-parle.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recette-plan-parle
+          path: ${{ runner.temp }}/plan-parle.json
+          if-no-files-found: error
+  quality:
+    name: Signal et repères • ${{ matrix.test.id }}
+    runs-on: ubuntu-24.04
+    needs: plan
+    timeout-minutes: 38
+    strategy:
+      fail-fast: false
+      matrix:
+        test:
+          - { id: Estelle, run: 46512829401, profils: 'REFERENCE INT8 PROGRESSIVE', asr: true }
+          - { id: Reglages-ONNX, run: 46512829401, profils: 'PREPACK THREADS TUNED PARALLEL', asr: true }
+          - { id: Piper-Kokoro, run: 46512829401, profils: 'PIPER KOKORO', asr: true }
+          - { id: WAV-Progressif-Repete, run: 46513402370, profils: 'REFERENCE REFERENCE-2C PROGRESSIVE PROGRESSIVE-2C', asr: false }
+          - { id: Rust-PC, run: 46513663022, profils: 'RUST', asr: true, linux: true }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_RUN: ${{ matrix.test.run }}
+      VOICE_PROFILES: ${{ matrix.test.profils }}
+      LINUX_INPUT: ${{ matrix.test.linux == true && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recette-plan-parle
+          path: ${{ runner.temp }}/plan
+      - name: Préparer les reconnaisseurs locaux
+        if: matrix.test.asr
+        run: |
+          set -euo pipefail
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu 'torch==2.7.1'
+          python -m pip install 'numpy==1.26.4' 'scipy==1.13.1' 'faster-whisper==1.2.1' 'allosaurus==1.0.2'
+          d="$RUNNER_TEMP/whisper-small"; mkdir -p "$d"
+          rev=536b0662742c02347bc0e980a01041f333bce120
+          for f in config.json tokenizer.json model.bin vocabulary.txt; do
+            curl -fsSL --retry 2 --connect-timeout 15 --max-time 240 "https://huggingface.co/Systran/faster-whisper-small/resolve/$rev/$f" -o "$d/$f"
+          done
+          d=$(python -c 'import allosaurus; from pathlib import Path; print(Path(allosaurus.__file__).parent / "pretrained")')
+          mkdir -p "$d"
+          curl -fsSL --retry 2 --max-time 180 'https://github.com/xinjli/allosaurus/releases/download/v1.0/uni2005.tar.gz' -o "$RUNNER_TEMP/uni2005.tar.gz"
+          tar -xzf "$RUNNER_TEMP/uni2005.tar.gz" -C "$d"
+          test -d "$d/uni2005"
+      - name: Relire les WAV, comparer les SRT et analyser le signal hors réseau
+        env:
+          ASR: ${{ matrix.test.asr && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          in="$RUNNER_TEMP/wav"; out="$RUNNER_TEMP/controle-audio"; mkdir -p "$out"
+          read -ra profiles <<< "$VOICE_PROFILES"
+          artifacts=("${profiles[@]/#/Recette-Android-}")
+          if [[ $LINUX_INPUT == 1 ]]; then artifacts=(Recette-Linux-x86_64); fi
+          bash android/tests/voice-recette/quality-collect.sh "$SOURCE_RUN" "$in" "${artifacts[@]}"
+          extra=()
+          if [[ $ASR == 1 ]]; then
+            extra=(--whisper "$RUNNER_TEMP/whisper-small" --allosaurus)
+          else
+            python -m pip install 'numpy==1.26.4' 'scipy==1.13.1'
+          fi
+          sudo unshare --net runuser -u "$USER" -- env HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TORCH_FORCE_WEIGHTS_ONLY_LOAD=1 \
+            "$(command -v python)" android/tests/voice-recette/quality.py "$in" "$out" "$RUNNER_TEMP/plan/plan-parle.json" \
+            --profils "${profiles[@]}" "${extra[@]}" 2>&1 | tee "$out/journal.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Diction-${{ matrix.test.id }}
+          path: ${{ runner.temp }}/controle-audio
+          if-no-files-found: warn
