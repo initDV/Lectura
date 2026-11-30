@@ -78,7 +78,9 @@ jobs:
               rss = int((p / f'{name}.rss').read_text().strip()) / 1024
               exact = 'oui' if froid[-1] == chaud[-1] == baseline else 'non'
               fmt = lambda v: f'{float(v)/1000:.2f} s'
-              rows.append(f'| {name} | {chaud[1]} + {chaud[2]} | {fmt(froid[6])} | {fmt(froid[9])} | {fmt(chaud[9])} | {fmt(chaud[7])} | {fmt(chaud[8])} | {rss:.0f} Mio | {exact} |')
+              row = f'| {name} | {chaud[1]} + {chaud[2]} | {fmt(froid[6])} | {fmt(froid[9])} | {fmt(chaud[9])} | {fmt(chaud[7])} | {fmt(chaud[8])} | {rss:.0f} Mio | {exact} |'
+              rows.append(row)
+              print(f'::notice title=Profil Estelle {name}::{row} Audio : {int(chaud[10])/24000:.2f} s ; PCM référence : {baseline[:12]}.')
           text = '\n'.join(rows) + '\n'
           print(text)
           (p / 'perf.md').write_text(text, encoding='utf-8')
