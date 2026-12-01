@@ -52,3 +52,8 @@ node tests/atlas-pratique.browser.mjs rapport.json
 ```
 
 Le contrôle Chromium ouvre les **10 000 SVG** hors ligne à une largeur de 320 px et signale les dessins vides et les fuites de cadre ou collisions de textes. Les tests de build contrôlent la parité éditoriale, Web et assets natifs : ordre, octets, alias, classement et sources. La recette Android embarque les 25 005 phrases de reconnaissance et les 30 147 alias Atelier dans des lots de test bornés ; la vérification sur appareil reste distincte de leur préparation. Pour les imports, [sources et licences](../tools/atlas-data/atelier/REFERENCES.md#série-06--atlas-pratique) et [reproduction](../tools/atlas-data/atelier/serie-06/README.md).
+
+## Candidat Android signé nº 95 et recette Web
+
+- **Android 12 (émulateur)** : [recette du candidat nº 95](https://github.com/initDV/Lectura/actions/runs/46664278606), [ZIP signé](https://github.com/initDV/Lectura/actions/runs/46664278606/artifacts/15498965857). Tous les **25 005 SVG** sont rendus en mode avion ; **16 429 poses**, **30 147 alias Atelier** et **198 segments** sont contrôlés. Mises à jour depuis les versionCodes 67 et 94 testées avec conservation des données. L’essai ne mesure pas les performances sur un téléphone ARM64 physique.
+- **Web** : 443 tests automatisés, validation Chromium des 10 000 nouveaux SVG à 320 px, puis lecture des **25 005 SVG** hors ligne et **6 760 animations** dont les repères de pratique. PNG, vidéo et reprise du cache testés. La migration depuis 15 005 fiches conserve projets, WAV et réglages.

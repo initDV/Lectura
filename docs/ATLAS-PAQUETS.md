@@ -15,6 +15,17 @@ Le shell s’installe sans récupérer les paquets. En réseau, le lecteur ne li
 
 **Paramètres → À propos → Télécharger l’Atlas hors ligne** vérifie et conserve toutes les couches par groupes de six. **Annuler** arrête le téléchargement ; une nouvelle tentative saute ce qui est déjà en cache. Les 574 JSON du jeu à 15 000 fiches représentent 112 Mo décodés (environ 8,83 Mo en gzip, pas une mesure de débit). Une migration depuis l’ancien précache complet réutilise les URL déjà présentes si leur empreinte n’a pas changé. Après une mise à jour qui ajoute des planches, relance **Télécharger l’Atlas hors ligne** : seuls le nouveau manifeste et les lots absents sont téléchargés. Android embarque toujours ses paquets dans l’APK. En développement le lecteur peut lire les JSON éditoriaux ; utiliser `npm run build` pour tester le paquet.
 
+## Catalogue de 25 005 fiches
+
+| Mesure au build | Web | Android |
+| --- | ---: | ---: |
+| Lots | 324 | 196 |
+| Manifeste UTF‑8 | 145 602 o | 63 043 o |
+| Plus gros fichier de lot | 500 000 o | 171 785 o |
+| Manifeste et couches JSON | 192 077 328 o | 35 383 495 o |
+
+Le Web totalise **973 JSON à la demande**, soit **13 287 341 o** si chacun est compressé en gzip (ce n’est pas un débit mesuré). Les SVG Android sont des fichiers à part, **141 035 227 o** avant compression ; ce chiffre n’est pas le poids de l’APK. La migration Web depuis 15 005 fiches réutilise 570 fichiers et en récupère 403. Elle ne modifie ni les projets, ni leurs WAV, ni les réglages et le cache voix. Le stockage disponible et la latence sur un téléphone réel restent à mesurer.
+
 ## Mesures historiques du précache complet
 
 À **1 Mbit/s** avec **120 ms** de délai serveur par requête (Chromium, trois profils neufs par build, sans les voix HD), l’installation hors ligne complète a pris **19,69 s** de médiane pour le pilote et **73,89 s** pour le build Grand Atlas `60e857b5a4`. Les corps HTTP passent de **1,23 à 6,95 Mo**, l’espace CacheStorage estimé de **8,25 à 86,28 Mo**. Une fiche et son dessin ont été rouverts sans réseau après chaque installation. Ces chiffres mesurent le précache complet, pas le délai d’affichage initial ni le comportement d’un téléphone.

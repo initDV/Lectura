@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
 import { join } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
-import { ajoutsAttendus, animationsHistoriquesMin, totalAttendu } from './fixtures/atlas-inventaire.mjs';
+import { ajoutsAttendus, animationsHistoriquesMin, inventaireAtelierAvant, totalAttendu } from './fixtures/atlas-inventaire.mjs';
 import { casAtelier02 } from './fixtures/atlas-atelier-02.mjs';
 import { casAtelier03 } from './fixtures/atlas-atelier-03.mjs';
 import { casAtelier04 } from './fixtures/atlas-atelier-04.mjs';
@@ -15,6 +15,7 @@ import { casLinux, exclusionsLinux } from './fixtures/atlas-linux.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
 import { casRecits } from './fixtures/atlas-recits.mjs';
 import { casPratique } from './fixtures/atlas-pratique.mjs';
+import { reperes } from '../tools/atlas-data/atelier/serie-06/reperes.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
 const amont = new URL(process.env.LECTURA_URL || 'http://127.0.0.1:4314/');
@@ -23,12 +24,13 @@ const captures = process.env.ATLAS_CAPTURES;
 if (captures) await mkdir(captures, { recursive: true });
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
-let coupe = false, requetesBloquees = 0;
+let coupe = false;
+const requetesBloquees = [];
 // Vérifie à la fois le chemin de publication et une vraie coupure, aussi pour fetch() du service worker.
 const relais = createServer((req, res) => {
   const { pathname, search } = new URL(req.url, 'http://localhost/');
   if (!pathname.startsWith(prefixe)) return res.writeHead(404).end();
-  if (coupe) { requetesBloquees++; res.destroy(); return; }
+  if (coupe) { requetesBloquees.push(pathname); res.destroy(); return; }
   const r = request(new URL(`./${pathname.slice(prefixe.length)}${search}`, amont), (rep) => {
     res.writeHead(rep.statusCode, rep.headers); rep.pipe(res);
   });
@@ -149,9 +151,10 @@ const attendreTemps = (p, seuil) => p.evaluate(async (seuil) => {
   });
 }, seuil);
 
-// Passe tout le catalogue par le même canvas que la scène, après redémarrage hors ligne.
+// Analyse tout le catalogue et contrôle les poses sur le canvas de la scène, hors ligne.
 async function verifierCatalogue(p) {
-  const { count, animees, exemples } = await p.evaluate(async ({ capturer, lectures }) => {
+  const toutesPoses = process.env.ATLAS_TOUTES_POSES === '1';
+  const { count, animees, exemples } = await p.evaluate(async ({ capturer, lectures, repereIds, toutesPoses }) => {
     const { creerProjection } = await import('./src/modules/atlas/projection.js');
     const { compilerPlanches } = await import('./src/modules/atlas/calage.js');
     const { calageEmbarque, dessinEmbarque } = await import('./src/modules/atlas/embarque.js');
@@ -159,6 +162,7 @@ async function verifierCatalogue(p) {
     const planifier = compilerPlanches(planches), zone = document.createElement('div');
     const xml = new DOMParser(), exemples = {};
     const serie = new Set(lectures.map(([, id]) => id).filter(Boolean));
+    const figuresPratique = new Set(repereIds);
     let animees = 0;
     zone.style.cssText = 'position:fixed;left:-800px;top:0;width:230px;height:310px;';
     zone.setAttribute('aria-hidden', 'true');
@@ -187,7 +191,11 @@ async function verifierCatalogue(p) {
           if (e?.fiche.id === fiche.id) { timeline = { segs }; evenement = e; break; }
         }
         if (!timeline) throw new Error(`Planche non sélectionnée : ${fiche.id}`);
-        if (i >= 1200 && i % 40 !== 0 && !serie.has(fiche.id) && !fiche.id.startsWith('atelier-')) continue;
+        // Chaque SVG et son déclencheur ont été contrôlés ci-dessus. En plus des
+        // anciens tests de poses, rejouer tous les repères et échantillonner les
+        // nouveaux fonds de référence, ou tester toutes les poses sur demande.
+        const atelier = fiche.id.startsWith('atelier-') && (toutesPoses || !fiche.id.startsWith('atelier-pratique-'));
+        if (i >= 1200 && i % 40 !== 0 && !serie.has(fiche.id) && !atelier && !figuresPratique.has(fiche.id)) continue;
         animees++;
         const phases = evenement.gestes;
         const duree = evenement.fin - evenement.debut;
@@ -231,11 +239,12 @@ async function verifierCatalogue(p) {
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), lectures: [...casPratique, ...casRecits, ...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
+  }, { capturer: Boolean(captures), toutesPoses, repereIds: reperes.map(f => f.id), lectures: [...casPratique, ...casRecits, ...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
       ...exclusionsLinux.map(texte => [texte, null])] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
-  assert.ok(animees >= animationsHistoriquesMin + ajoutsAttendus);
+  const attendu = toutesPoses ? ajoutsAttendus : inventaireAtelierAvant.cibleAtelier + reperes.length;
+  assert.ok(animees >= animationsHistoriquesMin + attendu);
   return { count, animees };
 }
 
@@ -642,6 +651,9 @@ try {
       if (!(await caches.match(asset))) throw new Error(`${asset} absent du cache Lectura`);
     }
   }, { texte, totalAttendu });
+  // L’enregistrement et le redémarrage sont deux coupures distinctes.
+  if (requetesBloquees.length) console.log(`Requêtes bloquées pendant l’enregistrement : ${requetesBloquees.join(', ')}`);
+  const avantRedemarrage = requetesBloquees.length;
   coupe = true;
   await c.setOffline(true);
   const reponse = await p.reload();
@@ -655,7 +667,10 @@ try {
   assert.equal(await options.getByRole('slider', { name: 'Hauteur de l’espace HOLO' }).inputValue(), '82');
   assert.equal(await options.getByRole('slider', { name: 'Taille du personnage' }).inputValue(), '80');
   await btn(options, 'Fermer').last().click();
-  assert.equal(requetesBloquees, 0, 'L’ouverture à chaud n’interroge pas le réseau pour le shell');
+  // Chromium peut vérifier le script du service worker en arrière-plan sur
+  // reload(), même si toute la navigation est servie par le cache.
+  const demandesShell = requetesBloquees.slice(avantRedemarrage).filter(url => url !== `${prefixe}sw.js`);
+  assert.deepEqual(demandesShell, [], 'L’ouverture à chaud n’interroge pas le réseau pour les fichiers du shell');
   await atlas(p, true);
   await atlas(p, false);
   await texteAtlas(p);
@@ -665,6 +680,7 @@ try {
   await texteAtlas(p);
   assert.deepEqual(await cadreCommun(p), cadreHorsLigne);
   assert.ok((await lireZone()).texte.includes(textes[0]));
+  console.log(`Catalogue installé, redémarrage et projection hors ligne vérifiés ; contrôle des SVG et des poses en cours.`);
   const { count: nombre, animees } = await verifierCatalogue(p);
   const lireAtlas = async (chemin) => JSON.parse(await readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
   const catalogueSource = await chargerCatalogue(lireAtlas);
