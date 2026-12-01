@@ -80,8 +80,15 @@ jobs:
       - name: Joindre le WAV, les sous-titres et la fiche de mesure
         run: |
           kit="$RUNNER_TEMP/video-kit"
-          npm install --prefix "$RUNNER_TEMP/video-fixture" --no-save --ignore-scripts espeak-ng@1.0.2
-          node tools/atlas-essai-telephone.mjs "$kit" "$RUNNER_TEMP/video-fixture/node_modules/espeak-ng/dist/espeak-ng.js"
+          d="$RUNNER_TEMP/video-fixture"
+          npm install --prefix "$d" --no-save --ignore-scripts espeak-ng@1.0.2 \
+            @ffprobe-installer/linux-x64@5.2.0 @ffmpeg-installer/linux-x64@4.1.0
+          for outil in ffprobe ffmpeg; do
+            bin="$d/node_modules/@$outil-installer/linux-x64"
+            "$bin/$outil" -version
+            echo "$bin" >> "$GITHUB_PATH"
+          done
+          node tools/atlas-essai-telephone.mjs "$kit" "$d/node_modules/espeak-ng/dist/espeak-ng.js"
           cp docs/VIDEO-RECETTE-TELEPHONE.md "$kit/LIRE.md"
           cp android/tests/video-telephone/mesurer.py "$kit/"
           mkdir -p "$kit/sources"
@@ -102,15 +109,24 @@ jobs:
       - name: Décoder les exports transférés et calculer la cadence réelle
         run: |
           set -Eeuo pipefail
+          trap 'echo "::error title=Vérification des fichiers du kit::Ligne $LINENO : $BASH_COMMAND"' ERR
           out="$RUNNER_TEMP/video-report"
+          command -v ffprobe ffmpeg
           (cd "$out/surfaces" && sha256sum -c sha256-mp4.txt)
           (
             cd android/tests/video-telephone
             python -m unittest test_mesurer
           )
           mesurer() {
-            local qualite=$1 ratio=$2 fichier=$3 rapport=$4
-            python android/tests/video-telephone/mesurer.py --qualite "$qualite" --ratio "$ratio" "$fichier" | tee "$rapport"
+            local qualite=$1 ratio=$2 fichier=$3 rapport=$4 detail
+            if ! python android/tests/video-telephone/mesurer.py --qualite "$qualite" --ratio "$ratio" "$fichier" > "$rapport" 2> "$rapport.stderr"; then
+              detail=$(tail -c 2000 "$rapport.stderr")
+              detail=${detail//%/%25}
+              printf '::error title=Décodage %s::%s\n' "${fichier##*/}" "${detail//$'\n'/%0A}"
+              return 1
+            fi
+            rm -f "$rapport.stderr"
+            cat "$rapport"
             jq -r '"::notice title=Décodage hôte \(.fichier)::\(.video.largeur)×\(.video.hauteur), \(.video.images_decodees) images, \(.video.images_par_seconde_pts) i/s PTS, écart max \(.video.delai_max_ms) ms, cadence 30 : \(.video.objectif_30) ; son \(.audio.codec) \(.audio.secondes_decodees) s, crête \(.audio.crete_dbfs) dBFS ; SHA-256 \(.sha256)"' "$rapport"
           }
           for prise in portrait paysage; do
