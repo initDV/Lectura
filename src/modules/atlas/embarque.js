@@ -21,9 +21,13 @@ function manifeste() {
     return m;
   }).catch(err => { index = null; throw err; });
 }
-async function lireLot(lot, type) {
+function cheminLot(lot, type) {
   const { fichier, sha256 } = lot[type] ?? {};
   if (!/^[a-f0-9]{64}$/u.test(sha256) || fichier !== `${type}-${sha256.slice(0, 16)}.json`) throw Error(`Atlas : référence ${type} invalide.`);
+  return fichier;
+}
+async function lireLot(lot, type) {
+  const fichier = cheminLot(lot, type);
   const { fiches } = await lire(`paquets/${fichier}`);
   if (!Array.isArray(fiches) || fiches.length !== lot.n) throw Error(`Atlas : lot incomplet (${fichier}).`);
   return fiches;
@@ -63,4 +67,29 @@ export async function dessinEmbarque(fiche) {
   const svg = (await suite).get(fiche.id);
   if (!svg?.startsWith('<svg')) throw Error(`Atlas : dessin absent (${fiche.id}).`);
   return svg;
+}
+
+/** Voluntary, resumable download. Seen layers count toward the same pack. */
+export async function installerAtlas(signal, progression) {
+  if (!INDEX_ATLAS || !navigator.serviceWorker?.controller || !globalThis.caches) throw Error('Service worker Atlas indisponible.');
+  const { lots } = await manifeste();
+  const fichiers = [INDEX_ATLAS, ...lots.flatMap(lot => ['calage', 'repertoire', 'dessins'].map(type => cheminLot(lot, type)))];
+  let recus = 0;
+  progression(recus, fichiers.length);
+  for (let i = 0; i < fichiers.length; i += 6) {
+    signal.throwIfAborted();
+    const resultats = await Promise.allSettled(fichiers.slice(i, i + 6).map(async f => {
+      const url = new URL(`paquets/${f}`, import.meta.url).href;
+      if (!await caches.match(url)) {
+        const res = await fetch(url, { signal });
+        if (!res.ok) throw Error(`Atlas : ${res.status} (${f}).`);
+        await res.arrayBuffer();
+        if (!await caches.match(url)) throw Error('Atlas : la copie hors ligne n’a pas pu être conservée.');
+      }
+      signal.throwIfAborted();
+      progression(++recus, fichiers.length);
+    }));
+    const echec = resultats.find(r => r.status === 'rejected');
+    if (echec) throw echec.reason;
+  }
 }

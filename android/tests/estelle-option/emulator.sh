@@ -37,7 +37,12 @@ for file in estelle.zip Estelle-banc-int8.zip long.txt; do adb push "$d/$file" "
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
-for phase in progressive-install progressive-option; do
+for phase in scene-commandes portrait-court progressive-install progressive-option; do
+    case "$phase" in
+        scene-commandes) adb shell wm size 390x780; adb shell wm density 160 ;;
+        portrait-court) adb shell wm size 320x568 ;;
+        progressive-install) adb shell wm size 390x780 ;;
+    esac
     adb shell am force-stop "$pkg"
     log="$out/$phase.txt"; rc=0
     timeout 360 adb shell am instrument -w -r -e mode "$phase" "$pkg.tests/$pkg.DeviceChecks" | tee "$log" || rc=$?

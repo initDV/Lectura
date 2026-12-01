@@ -2,87 +2,60 @@ package io.github.initdv.lectura;
 
 import org.json.JSONObject;
 
-/** Independent terminal and actor bounds in dp. Only the outer stage clips the actor. */
+/** Shared scale and Atlas framing in dp; Classic keeps the native right-hand terminal. */
 final class SceneLayout {
-    static final float SIDE_PADDING=12, TERMINAL_HEADER=54;
+    static final float SIDE_PADDING=12, TERMINAL_HEADER=48;
     static final String PREFERENCE="cadrageScene", ATLAS_PREFERENCE="cadrageAtlas";
     static String preference(boolean atlas){return atlas?ATLAS_PREFERENCE:PREFERENCE;}
-    private static final float LEGACY_SHARE=.38f;
-
     enum Control {
-        WIDTH("largeur",30,78,48,62), HEIGHT("hauteur",28,100,78,100),
-        SIZE("taille",55,150,100,100), X("horizontal",-35,35,0,0), Y("vertical",-35,35,0,0);
-
-        final String key;
-        final int min,max,phoneDefault,wideDefault;
-        Control(String key,int min,int max,int phoneDefault,int wideDefault){
-            this.key=key;this.min=min;this.max=max;this.phoneDefault=phoneDefault;this.wideDefault=wideDefault;
+        WIDTH("largeur",30,78,62,66), HEIGHT("hauteur",28,100,100,100),
+        SIZE("echelle",55,400,240,240), ZOOM("zoom",65,100,100,100), X("horizontal",-35,35,0,0), Y("vertical",-35,35,0,0);
+        final String key;final int min,max,classic,atlas;
+        Control(String key,int min,int max,int classic,int atlas){this.key=key;this.min=min;this.max=max;this.classic=classic;this.atlas=atlas;}
+        String label(boolean projection){
+            if(this==ZOOM)return "scene.zoom";
+            if(this==SIZE)return "atlas.cadrage.taille";
+            return (!projection&&(this==WIDTH||this==HEIGHT)?"scene.cadrage.":"atlas.cadrage.")+key;
         }
-        int value(JSONObject preferences,boolean phone){return value(preferences,phone,false);}
-        int value(JSONObject preferences,boolean phone,boolean atlas){
-            int fallback=atlas?(this==WIDTH?66:wideDefault):phone?phoneDefault:wideDefault;
-            int v=preferences==null?fallback:preferences.optInt(key,fallback);
-            return Math.max(min,Math.min(max,v));
+        int value(JSONObject preferences,boolean portrait,boolean projection){
+            int fallback=projection?atlas:portrait&&this==WIDTH?48:portrait&&this==HEIGHT?78:classic;
+            if(preferences==null)return fallback;
+            if(this==SIZE&&preferences.has("taille"))fallback=(int)Math.round(preferences.optDouble("taille",100)*2.4);
+            return Math.max(min,Math.min(max,preferences.optInt(key,fallback)));
         }
     }
-
     final boolean closePortrait,atlas;
-    final float width,height,termX,termWidth,termHeight;
-    final float backdropWidth,baseX,baseY,baseScale;
+    final float width,height,termX,termY,termWidth,termHeight;
+    final float backdropWidth,backdropHeight;
     final float actorX,actorY,actorScale;
+    // Kept as synonyms for older scene instrumentation: backdrop perspective follows the actor.
 
     static boolean closePortrait(float viewportWidth,float windowHeight,boolean portrait){
-        // Small display scaling can report 600 dp or more on a tall phone.
         return portrait&&(viewportWidth<=480||(viewportWidth<=720&&viewportWidth*5<=windowHeight*3));
     }
-
     static float height(float viewportWidth,float viewportHeight,boolean presenting,boolean closePortrait){
-        if(presenting)return Math.max(80,viewportHeight-20);
-        float regular=Math.max(280,Math.min(.7f*viewportHeight,viewportHeight-306));
-        return closePortrait?Math.max(regular,(viewportWidth-2*SIDE_PADDING)*1.08f):regular;
+        return presenting?Math.max(80,viewportHeight-20):Math.max(245,Math.min(.55f*viewportHeight,720));
     }
-
     SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered){
         this(width,height,closePortrait,options,box,centered,false);
     }
-
-    SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas){
-        this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;
-        float widthRatio=Control.WIDTH.value(options,closePortrait,atlas)/100f;
-        float heightRatio=Control.HEIGHT.value(options,closePortrait,atlas)/100f;
-        termWidth=atlas?width*widthRatio:Math.min(width,Math.max(132,width*widthRatio));
-        termHeight=atlas?height*heightRatio:Math.min(height,Math.max(112,height*heightRatio));
-        termX=width-termWidth;
-        // Reserve a large sprite area on phones, independently of the width of the terminal.
-        float fitWidth=width*(atlas?.34f:closePortrait?.80f:LEGACY_SHARE);
-        backdropWidth=closePortrait?width:fitWidth;
-        baseScale=Math.max(0,Math.min((atlas?fitWidth*.96f:fitWidth-4)/box[2],height*(atlas||closePortrait?.94f:1)/box[3]));
-        float zoom=baseScale*Control.SIZE.value(options,closePortrait,atlas)/100;
-        actorScale=atlas?Math.min(zoom,height/box[3]):zoom;
-        float centerX=fitWidth/2,centerY=atlas||centered||closePortrait?height/2:height-box[3]*baseScale/2;
-        baseX=centerX-box[2]*baseScale/2;
-        baseY=centerY-box[3]*baseScale/2;
-        int x=Control.X.value(options,closePortrait,atlas),y=Control.Y.value(options,closePortrait,atlas);
-        if(atlas){
-            actorX=fit(centerX+width*x/100,width,box[2]*actorScale);
-            actorY=fit(centerY+height*y/100,height,box[3]*actorScale);
-        }else{
-            actorX=position(centerX,width,x)-box[2]*actorScale/2;
-            actorY=position(centerY,height,y)-box[3]*actorScale/2;
-        }
+    SceneLayout(float width,float height,boolean portrait,JSONObject options,float[] box,boolean centered,boolean atlas){
+        this.width=width;this.height=height;closePortrait=portrait;this.atlas=atlas;
+        float tw=Control.WIDTH.value(options,portrait,atlas)/100f,th=Control.HEIGHT.value(options,portrait,atlas)/100f;
+        termWidth=width*tw;termHeight=height*th;termX=width-termWidth;termY=0;
+        // Leave the full figure in frame on a narrow phone, with its original
+        // foreground overlap. Neither terminal slider changes that actor area.
+        backdropWidth=atlas||portrait?width:width*.38f;backdropHeight=height;
+        float w=backdropWidth,h=backdropHeight,mx=w*.04f,my=h*.045f,fit=atlas?w*.5f:portrait?w*.80f:w;
+        float maximum=Math.min(fit*.92f/box[2],(h-2*my)/box[3]);
+        actorScale=maximum*(Control.SIZE.value(options,portrait,atlas)/400f)*(Control.ZOOM.value(options,portrait,atlas)/100f);
+        float aw=box[2]*actorScale,ah=box[3]*actorScale;
+        float x=Control.X.value(options,portrait,atlas)/100f,y=Control.Y.value(options,portrait,atlas)/100f;
+        actorX=Refs.clamp(w*((atlas?.20f:portrait?.40f:.50f)+x)-aw/2,mx,w-mx-aw);
+        actorY=Refs.clamp((atlas||centered||portrait?(h-ah)/2:h-my-ah)+h*y,my,h-my-ah);
     }
-
-    private static float fit(float center,float extent,float size){return Math.max(0,Math.min(extent-size,center-size/2));}
-
-    private static float position(float center,float extent,int offset){
-        if(offset==0)return center;
-        return Math.max(.08f*extent,Math.min(.92f*extent,center+extent*offset/100));
-    }
-
-    float bodyTop(){return atlas?Math.min(34,termHeight*.075f):TERMINAL_HEADER;}
-    float bodyBottom(){return atlas?termHeight-Math.min(54,termHeight*.13f):termHeight;}
-    float bodyRight(){return atlas?width-Math.min(30,width*.038f):width;}
-    boolean terminalBodyAt(float x,float y){
-        return x>=termX&&x<bodyRight()&&y>bodyTop()&&y<bodyBottom();
-    }
+    float bodyTop(){return termY+(atlas?Math.min(34,termHeight*.075f):TERMINAL_HEADER);}
+    float bodyBottom(){return termY+termHeight-(atlas?Math.min(54,termHeight*.13f):0);}
+    float bodyRight(){return termX+termWidth-(atlas?Math.min(30,width*.038f):0);}
+    boolean terminalBodyAt(float x,float y){return x>=termX&&x<bodyRight()&&y>bodyTop()&&y<bodyBottom();}
 }

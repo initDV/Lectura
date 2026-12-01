@@ -82,9 +82,13 @@ export async function demarrer() {
     e.preventDefault();
     e.returnValue = ''; // le navigateur affiche son propre message « modifications non enregistrées »
   });
+  const avantInstallation = new Promise(resolve => {
+    const finir = () => { clearTimeout(secours); off(); resolve(); };
+    const off = bus.on('scene:ready', finir), secours = setTimeout(finir, 2500);
+  });
   await initRouter();
   /** @type {any} */ (window).__lecturaPret = true;
-  initPwa();
+  initPwa(currentRoute() === 'scene' ? avantInstallation : undefined);
   surveillerQuota();
   if (!store.settings.tutorielVu) (await import('./ui/tutoriel.js')).ouvrirTutoriel();
 }

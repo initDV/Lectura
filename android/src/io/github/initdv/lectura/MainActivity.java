@@ -47,8 +47,14 @@ public final class MainActivity extends Activity {
     FrameLayout root,content,modal;
     LinearLayout toasts;
     ScenePage scene;Stage stage;Screens screens;Reading reading;Talk talk;Hd hd;ExportUi exports;
+    String settingsSection="voix";
     String route="scene",forced="",sig="",lastDraft="";
     boolean muted,preparing,stopped=true,isForeground,fullscreen,dimmedScene;
+    boolean firstFrame;
+    long sceneDrawMs;
+    private long createdAt;
+    private final Runnable saveSceneSettings=()->db.saveSettings();
+    private View focusBeforeModal;
     final Handler handler=new Handler(Looper.getMainLooper());
     private final PcmDelivery pcmDelivery=new PcmDelivery(handler::post);
     final ExecutorService queue=Executors.newSingleThreadExecutor();
@@ -65,6 +71,7 @@ public final class MainActivity extends Activity {
         WarmText(String text,String id,int cps){this.text=text;this.id=id;this.cps=cps;}
     }
     android.media.MediaPlayer hdPlayer;
+    ProgressivePlayback hdEstelle;
     String hdChoice="",synthesisVoice="",hdDownloading="";
     int generation,hdDemoGen,downloadGen;
     long hdDownloaded,hdDownloadTotal;
@@ -73,7 +80,7 @@ public final class MainActivity extends Activity {
     Runnable backModal,modalCleanup;
 
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);refs=new Refs(this);db=new Library(refs);hd=new Hd(refs);project=db.draft();ui=new Ui(this,refs);exports=new ExportUi(this);
+        createdAt=android.os.SystemClock.elapsedRealtime();super.onCreate(state);refs=new Refs(this);db=new Library(refs);hd=new Hd(refs);project=db.draft();ui=new Ui(this,refs);exports=new ExportUi(this);
         getWindow().setDecorFitsSystemWindows(false);getWindow().setStatusBarColor(0);getWindow().setNavigationBarColor(0);
         getWindow().setNavigationBarContrastEnforced(false);getWindow().setStatusBarContrastEnforced(false);
         root=new FrameLayout(this);root.setOnApplyWindowInsetsListener((v,i)->{
@@ -86,25 +93,45 @@ public final class MainActivity extends Activity {
         // On API 31, the DecorView does not exist until the activity's content is installed.
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages"))screens.refresh();});
-        render("scene");if(!db.settings.optBoolean("tutorielVu"))tutorial(1);handler.postDelayed(draftTimer,5000);
+        render("scene");handler.postDelayed(draftTimer,5000);
+    }
+    void firstSceneFrame(){
+        if(firstFrame)return;
+        firstFrame=true;sceneDrawMs=android.os.SystemClock.elapsedRealtime()-createdAt;
+        // No TTS binding, tutorial drawing or model warm-up before the selected scene.
+        handler.post(()->{if(isFinishing()||isDestroyed())return;
+            reportFullyDrawn();
+            initTalk();
+            if(scene!=null){scene.voice();stage.loadIdleMotions();}
+            if(scene!=null&&!db.settings.optBoolean("tutorielVu"))tutorial(1);
+            if(scene!=null&&!preparing&&reading==null)preloadVoice();
+        });
+    }
+    private void initTalk(){
+        if(talk==null)talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages")&&settingsSection.equals("voix"))screens.refresh();});
     }
     @Override protected void onResume(){super.onResume();isForeground=true;if(stage!=null)stage.refresh();exports.foreground();
-        if(scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
+        if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
     }
-    @Override protected void onPause(){isForeground=false;exports.background();cancelPrewarm();stopHdExample();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
+    @Override protected void onPause(){isForeground=false;exports.background();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
     @Override protected void onDestroy(){dismiss();disposeScene();exports.close();pcmDelivery.close();handler.removeCallbacksAndMessages(null);
         if(hdDownload!=null)hdDownload.cancel(true);if(int8Task!=null)int8Task.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();super.onDestroy();}
     @Override public void onBackPressed(){
         if(modal!=null){Runnable r=backModal;dismiss();if(r!=null)r.run();}
-        else if(stage!=null&&stage.presenting)presentation(false);else if(fullscreen)fullscreen();else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
+        else if(fullscreen)fullscreen();else if(stage!=null&&stage.presenting)presentation(false);else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
     }
     boolean reduced(){return !android.animation.ValueAnimator.areAnimatorsEnabled();}
     boolean online(){ConnectivityManager cm=getSystemService(ConnectivityManager.class);return cm.getActiveNetwork()!=null;}
     float volume(){float v=(float)db.settings.optDouble("volume",1);return Float.isFinite(v)?Refs.clamp(v,0,1):1;}
+    int estelleVolume(){return Math.max(0,Math.min(200,db.settings.optInt(EstelleGain.SETTING,100)));}
+    boolean estelleSelected(){return !project.fileAudio&&(reading!=null&&!stopped&&!reading.silent?synthesisVoice.equals("estelle"):hdId().equals("estelle"));}
+    void estelleVolume(int pct){sceneSetting(EstelleGain.SETTING,Math.max(0,Math.min(200,pct)));adjustVolume();}
+    void sceneSetting(String key,Object value){Refs.put(db.settings,key,value);handler.removeCallbacks(saveSceneSettings);handler.postDelayed(saveSceneSettings,180);}
+    void flushSceneSettings(){if(handler.hasCallbacks(saveSceneSettings)){handler.removeCallbacks(saveSceneSettings);saveSceneSettings.run();}}
     float viewportHeight(){return content.getHeight()>0?content.getHeight()/ui.density:getResources().getDisplayMetrics().heightPixels/ui.density;}
     String t(String key,Object... data){return refs.label(db.locale(),key,data);}
-    void go(String name){draft();render(name);}
+    void go(String name){if(name.equals("reglages"))settingsSection="voix";draft();render(name);}
+    void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
         dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen();disposeScene();ui.theme(db.settings.optString("themeApp","actuel"));
         root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
@@ -117,9 +144,9 @@ public final class MainActivity extends Activity {
                 note(t("scene.persoIntrouvable","id",project.character),"warn");
                 d=refs.character("robot_lectura");
             }
-            stage=new Stage(this,d);scene=new ScenePage(this,stage);content.addView(scene.scroll,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
+            stage=new Stage(this,d);scene=new ScenePage(this,stage);content.addView(scene.root,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
             if(db.settings.optBoolean("modePresentation"))presentation(true);
-            preloadVoice();
+            if(firstFrame){stage.loadIdleMotions();preloadVoice();}
         }else renderRoute(name);
         content.requestFocus();
     }
@@ -185,9 +212,9 @@ public final class MainActivity extends Activity {
         row.addView(ui.button(t(n<3?"tuto.suivant":"tuto.commencer"),null,true,false,()->{if(n<3)tutorial(n+1);else {dismiss();db.set("tutorielVu",true);example();}}));
         backModal=()->db.set("tutorielVu",true);
     }
-    Svg svg(String path){try(InputStream in=refs.open("characters/"+path)){return new Svg(in);}catch(IOException e){throw new IllegalArgumentException(e);}}
+    Svg svg(String path){return refs.svg(path);}
     FrameLayout showModal(int shade,boolean dismissOutside){
-        dismiss();hideKeyboard();modal=new FrameLayout(this);modal.setBackgroundColor(shade);ui.pad(modal,16,16);modal.setElevation(ui.f(12));
+        dismiss();focusBeforeModal=getCurrentFocus();hideKeyboard();modal=new FrameLayout(this);modal.setBackgroundColor(shade);ui.pad(modal,16,16);modal.setElevation(ui.f(12));
         modal.setOnClickListener(v->{if(dismissOutside)dismiss();});content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         root.addView(modal,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));return modal;
     }
@@ -196,17 +223,42 @@ public final class MainActivity extends Activity {
         h.addView(ui.iconButton("x",t("commun.fermer"),ui.mutedText,20,this::dismiss),ui.lp(44,44));ui.add(parent,h,0);parent.setAccessibilityPaneTitle(title);
     }
     LinearLayout sheet(String title){return sheet(title,16,true);}
-    LinearLayout sheet(String title,int padding,boolean dismissOutside){
+    LinearLayout sheet(String title,int padding,boolean dismissOutside){return sheet(title,padding,dismissOutside,false);}
+    LinearLayout sheet(String title,int padding,boolean dismissOutside,boolean bottom){
         FrameLayout overlay=showModal(0xd106060a,dismissOutside);
         dimmedScene=true; // Unlike the translucent live framing controls.
         LinearLayout r=ui.col();ui.pad(r,padding+1,padding+1);r.setFocusableInTouchMode(true);r.setClickable(true);
         ScrollView s=ui.scroll();s.setBackground(ui.shape(ui.surface,title==null?18:ui.radiusLg,ui.border,1));s.setClipToOutline(true);s.addView(r,new ScrollView.LayoutParams(-1,-2));
+        if(bottom)sheetHandle(r,s);
         if(title!=null)sheetHeader(r,title);
-        FrameLayout.LayoutParams lp=ui.fp(Math.min(460,Math.max(180,root.getWidth()>0?(root.getWidth()-root.getPaddingLeft()-root.getPaddingRight())/ui.density-32:getResources().getDisplayMetrics().widthPixels/ui.density-32)),Ui.WRAP,Gravity.CENTER);
+        FrameLayout.LayoutParams lp=ui.fp(Math.min(460,Math.max(180,root.getWidth()>0?(root.getWidth()-root.getPaddingLeft()-root.getPaddingRight())/ui.density-32:getResources().getDisplayMetrics().widthPixels/ui.density-32)),Ui.WRAP,bottom?Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL:Gravity.CENTER);
         overlay.addView(s,lp);r.requestFocus();return r;
     }
-    void dismiss(){backModal=null;if(modalCleanup!=null){Runnable clean=modalCleanup;modalCleanup=null;clean.run();}if(modal!=null){
+    void sheetHandle(LinearLayout parent,View sheet){
+        FrameLayout area=new FrameLayout(this);View grip=new View(this);grip.setBackground(ui.shape(ui.muted,99,0,0));
+        area.addView(grip,ui.fp(36,4,Gravity.CENTER));parent.addView(area,ui.lp(Ui.MATCH,24));
+        area.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final float[] y={0};area.setOnTouchListener((v,e)->{
+            switch(e.getActionMasked()){
+                case android.view.MotionEvent.ACTION_DOWN:y[0]=e.getRawY();v.getParent().requestDisallowInterceptTouchEvent(true);return true;
+                case android.view.MotionEvent.ACTION_MOVE:sheet.setTranslationY(Math.max(0,e.getRawY()-y[0]));return true;
+                case android.view.MotionEvent.ACTION_UP:if(e.getRawY()-y[0]>=ui.f(60))dismiss();
+                case android.view.MotionEvent.ACTION_CANCEL:sheet.setTranslationY(0);return true;
+                default:return false;
+            }
+        });
+    }
+    void settingsDrawer(){
+        LinearLayout r=sheet(t("scene.parametres"),14,true,true);
+        choice(r,t("nav.personnages"),"smile",false,()->go("personnages"));
+        choice(r,t("scene.voixSection"),"voice",false,()->settings("voix"));
+        choice(r,t("scene.application"),"settings",false,()->settings("application"));
+        choice(r,t("scene.avance"),"sliders",false,()->settings("avance"));
+        choice(r,t("nav.apropos"),"info",false,()->go("apropos"));
+    }
+    void dismiss(){flushSceneSettings();backModal=null;if(modalCleanup!=null){Runnable clean=modalCleanup;modalCleanup=null;clean.run();}if(modal!=null){
         root.removeView(modal);modal=null;dimmedScene=false;content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        if(focusBeforeModal!=null&&focusBeforeModal.isAttachedToWindow())focusBeforeModal.requestFocus();focusBeforeModal=null;
         if(stage!=null)stage.refresh();}
         if(isForeground&&exports!=null)handler.post(exports::foreground);
     }
@@ -230,7 +282,7 @@ public final class MainActivity extends Activity {
     boolean progressiveEnabled(){return db.settings.optBoolean(ProgressivePlayback.SETTING,false);}
     private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps+"|"+progressiveEnabled();}
     void launch(boolean silent){
-        if(scene==null||preparing)return;if(reading!=null&&reading.playing&&!silent){reading.pause();playState();return;}
+        if(scene==null||preparing)return;initTalk();if(reading!=null&&reading.playing&&!silent){reading.pause();playState();return;}
         String text=project.text;if(text.trim().isEmpty()){note(t("scene.err.texteVide"),"warn");scene.edit.requestFocus();return;}
         String signature=signature(silent);
         if(exports.capturing()&&!silent){startPlaying();return;}
@@ -270,7 +322,13 @@ public final class MainActivity extends Activity {
                             stream.expose(prepared.pcm.frames,true);
                         }else{
                             if(stream!=null)stream.close();
-                            reading=new Reading(text,prepared.segments,prepared.terminal,silent,prepared.pcm,talk,v,cfg,1,this::readingFinished,this::readingError);
+                            if(prepared.voiceUsed.equals("estelle")&&prepared.pcm!=null&&!silent&&!cfg.fileAudio){
+                                ProgressivePlayback full=new ProgressivePlayback(
+                                    ()->handler.post(()->{if(ticket==generation&&reading!=null){reading.time();playState();}}),
+                                    error->handler.post(()->{if(ticket==generation)sceneError(error);}));
+                                try{full.openFinal(prepared.pcm);reading=new Reading(text,prepared,full,this::readingFinished);}
+                                catch(Exception error){full.close();throw error;}
+                            }else reading=new Reading(text,prepared.segments,prepared.terminal,silent,prepared.pcm,talk,v,cfg,1,this::readingFinished,this::readingError);
                             attached=true;
                         }
                         preparation=null;preparingStream=null;
@@ -281,7 +339,7 @@ public final class MainActivity extends Activity {
                         reading.performance=prepared.performance;reading.aicha=prepared.aicha;reading.atlas=atlas;
                         if(stage.sprite!=null&&stage.sprite.robotStage!=null&&!stage.sprite.reduced&&cfg.emotions)
                             reading.choreograph(RobotChoreo.plan(prepared.segments,reading.mediaDuration));
-                        preparing=false;sig=signature;clearOverlay();reading.volume(volume(),muted);reading.speed(project.speed);
+                        preparing=false;sig=signature;clearOverlay();applyVolume();reading.speed(project.speed);
                         if(silent)note(t("scene.apercuActif"),"info");
                         if(!continued&&isForeground)startPlaying();else playState();
                     }catch(Exception e){if(!attached)prepared.close();sceneError(e);}
@@ -297,7 +355,7 @@ public final class MainActivity extends Activity {
                         if(first){
                             reading=new Reading(text,part,stream,this::readingFinished);
                             synthesisVoice="estelle";preparing=false;stopped=false;sig=signature;clearOverlay();
-                            reading.volume(volume(),muted);
+                            applyVolume();
                         }else reading.installPrefix(part);
                         reading.atlas=atlas;stream.expose(frames,false);
                         if(first&&isForeground)startPlaying();else playState();
@@ -335,14 +393,15 @@ public final class MainActivity extends Activity {
     private void readingError(String code){sceneError(new IOException(code.equals("bloquee")?t("voix.err.bloquee"):code.equals("non-demarree")?t("voix.err.nonDemarree"):t("voix.err.lecture","code",code)));}
     void startPlaying(){try{stopped=false;reading.play();playState();}catch(Exception e){sceneError(e);}}
     void adjustRate(){try{if(reading!=null){reading.speed(project.speed);exports.mark(true);}}catch(RuntimeException e){sceneError(e);}}
-    void adjustVolume(){if(reading!=null)reading.volume(volume(),muted);if(scene!=null)scene.update();}
+    private void applyVolume(){if(reading.stream!=null)reading.stream.estelleGain(estelleVolume()/100f);reading.volume(volume(),muted);}
+    void adjustVolume(){if(reading!=null)applyVolume();if(hdEstelle!=null){hdEstelle.estelleGain(estelleVolume()/100f);hdEstelle.volume(muted?0:volume());}if(hdPlayer!=null)hdPlayer.setVolume(muted?0:volume(),muted?0:volume());if(scene!=null)scene.update();}
     void stop(){cancelPrewarm();exports.stop();if(preparing||preparingStream!=null){cancelPreparation();clearOverlay();
         if(reading!=null&&reading.rendering()){reading.close();reading=null;sig="";}}
         if(reading!=null)reading.pause();stopped=true;playState();}
     void readingFinished(){stopped=true;playState();exports.naturalEnd();}
     void playState(){exports.mark(false);if(scene!=null){scene.update();stage.refresh();}if(reading!=null&&reading.playing)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
     void seek(int ms){if(reading==null||reading.rendering())return;double now=reading.time();if(reading.ended)stopped=false;reading.seek(now+ms);playState();exports.mark(true);}
-    void nextExpression(){List<String> ids=new ArrayList<>();ids.add("");refs.expressions.keys().forEachRemaining(id->{if(!id.equals("neutre"))ids.add(id);});
+    void nextExpression(){List<String> ids=new ArrayList<>();ids.add("");refs.expressions().keys().forEachRemaining(id->{if(!id.equals("neutre"))ids.add(id);});
         forced=ids.get((ids.indexOf(forced)+1)%ids.size());if(stage!=null)stage.refresh();
         note(t("scene.expression")+" : "+t("expr."+(forced.isEmpty()?"auto":forced)),"info",1800);}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
@@ -365,10 +424,11 @@ public final class MainActivity extends Activity {
         if(!id.isEmpty()||Hd.hdEngine(project.engine)){
             JSONObject v=hd.voice(id);return hd.installed(v)?"Lectura HD · "+v.optString("nom"):t("scene.voix.hdAbsente");
         }
-        Voice v=talk.choose(db.locale(),project.engine.equals("auto")?"":project.voice);
+        Voice v=talk==null?null:talk.choose(db.locale(),project.engine.equals("auto")?"":project.voice);
         if(v!=null)return v.getName();return t("scene.voix.aucune");
     }
     void chooseVoice(){
+        initTalk();
         LinearLayout r=sheet(t("scene.voix.choisir"));ui.group(r,t("android.voice.sources"),true);
         choice(r,t("android.voice.auto"),"sparkle",!project.fileAudio&&project.engine.equals("auto"),()->{dismiss();selectVoice("auto","");});
         ui.add(r,ui.small(t("android.voice.autoHelp")),3);
@@ -419,16 +479,22 @@ public final class MainActivity extends Activity {
         createFile("image/png",name,uri->{try(java.io.OutputStream output=getContentResolver().openOutputStream(uri,"wt")){if(output==null||!b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,output))throw new IOException("Capture impossible.");note(t("scene.captureOk"),"ok");}catch(Exception e){report("capture",e);}finally{b.recycle();}});}
     void record(){exports.toggle();}
     void recordFrame(double now){exports.frame(now);}
-    void renderRoute(String name){screens=new Screens(this,name);}
+    void renderRoute(String name){if(name.equals("reglages")&&settingsSection.equals("voix"))initTalk();screens=new Screens(this,name);}
     List<JSONObject> installedHd(){return hd.installed();}
     void hdPanel(LinearLayout c){LinearLayout rows=ui.col();ui.add(c,rows,0);new HdPanel(this,rows);}
-    void stopHdExample(){hdDemoGen++;if(hdListening!=null)hdListening.cancel(true);hdListening=null;if(hdPlayer!=null){hdPlayer.release();hdPlayer=null;}}
+    void stopHdExample(){hdDemoGen++;if(hdListening!=null)hdListening.cancel(true);hdListening=null;if(hdEstelle!=null){hdEstelle.close();hdEstelle=null;}if(hdPlayer!=null){hdPlayer.release();hdPlayer=null;}}
     void hdExample(String id,String text,float rate){
         boolean loading=hdListening!=null&&!hdListening.isDone();stopHdExample();if(loading)return;
-        talk.cancel();int ticket=hdDemoGen;note(t("voix.hd.ecoute.chargement"),"info",8000);
+        initTalk();talk.cancel();int ticket=hdDemoGen;note(t("voix.hd.ecoute.chargement"),"info",8000);
         hdListening=queue.submit(()->{try(HdResult r=new HdResult(hd.synth(text,id,28,(now,total)->{}))){
             File wav=r.synthesis.pcm.file;handler.post(()->{if(ticket!=hdDemoGen||!isForeground)return;
-                try{hdPlayer=new android.media.MediaPlayer();hdPlayer.setDataSource(wav.getPath());hdPlayer.setVolume(volume(),volume());
+                try{
+                    if(id.equals("estelle")){
+                        hdEstelle=new ProgressivePlayback(()->handler.post(()->{if(ticket==hdDemoGen&&hdEstelle!=null&&hdEstelle.ended())stopHdExample();}),
+                            e->handler.post(()->{if(ticket==hdDemoGen){stopHdExample();report("voix-hd",e);}}));
+                        hdEstelle.openFinal(r.synthesis.pcm);hdEstelle.speed(rate);hdEstelle.estelleGain(estelleVolume()/100f);hdEstelle.volume(muted?0:volume());hdEstelle.play();return;
+                    }
+                    hdPlayer=new android.media.MediaPlayer();hdPlayer.setDataSource(wav.getPath());hdPlayer.setVolume(muted?0:volume(),muted?0:volume());
                     hdPlayer.setOnCompletionListener(player->{player.release();if(hdPlayer==player)hdPlayer=null;});hdPlayer.setOnPreparedListener(player->{player.start();player.setPlaybackParams(new android.media.PlaybackParams().allowDefaults().setSpeed(rate).setPitch(1));});hdPlayer.prepareAsync();
                 }catch(Exception e){stopHdExample();report("voix-hd",e);}
             });
@@ -498,7 +564,6 @@ public final class MainActivity extends Activity {
         });
         ui.menuGroup(r,t("menu.scene"),2);
         choice(r,t("scene.atlas"),"sparkle",stage.atlasMode,()->{dismiss();setAtlas(!stage.atlasMode);});
-        if(stage.atlasMode)choice(r,t("atlas.cadrage.titre"),"settings",false,()->{dismiss();framing();});
         choice(r,t("scene.apercuSansSon"),"eye",false,()->{dismiss();launch(true);});
         choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
         choice(r,t(exports.active()?"scene.arreterEnregistrement":"scene.enregistrer"),exports.active()?"stop":"record",false,()->{dismiss();record();});
@@ -512,8 +577,6 @@ public final class MainActivity extends Activity {
         exports.resolutionMenu(r);
         ui.menuGroup(r,t("menu.avance"),2);
         choice(r,t("menu.mesVideos"),"video",false,()->{dismiss();movies();});
-        String[] ids={"personnages","reglages","apropos"},icons={"smile","settings","info"};
-        for(int i=0;i<ids.length;i++){String id=ids[i];choice(r,t("nav."+id),icons[i],false,()->go(id));}
         ui.add(r,ui.small("● "+t(online()?"net.enLigne":"net.horsLigne")),14);
     }
     void movies(){exports.library();}

@@ -1,4 +1,4 @@
-// Installation, refus atomique d’un lot et réouverture du même projet après mise à jour.
+// Refus atomique d’un shell mélangé, compatibilité des packs et réouverture du projet après mise à jour.
 // PLAYWRIGHT_MODULE=playwright node tests/atlas-migration.browser.mjs <ancien/dist> <nouveau/dist> <total>
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
 
+const ancienSW = await readFile(resolve(process.argv[2] ?? '.', 'sw.js'), 'utf8');
 assert.equal(process.argv.length, 5, 'Indiquer les dossiers des deux builds et le total attendu.');
 const [avant, apres] = process.argv.slice(2, 4).map(p => resolve(p));
 const totalAttendu = Number(process.argv[4]);
@@ -13,17 +14,20 @@ assert.ok(Number.isSafeInteger(totalAttendu) && totalAttendu >= 1000);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json',
   '.css': 'text/css', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const prefixe = '/Lectura/';
-let racine = avant, coupe = false, refuserLot = false, refus = 0;
+let racine = avant, coupe = false, shellMelange = false, intrusions = 0;
 const serveur = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://test');
   if (coupe) { res.destroy(); return; }
   if (!pathname.startsWith(prefixe)) { res.writeHead(404).end(); return; }
   const relatif = pathname.slice(prefixe.length) || 'index.html';
-  if (refuserLot && /\/paquets\/dessins-.*\.json$/u.test(relatif)) { refus++; res.writeHead(503).end(); return; }
   const fichier = resolve(racine, relatif);
   if (!fichier.startsWith(racine + sep)) { res.writeHead(404).end(); return; }
   try {
-    const data = await readFile(fichier);
+    let data = await readFile(fichier);
+    if (shellMelange && relatif === 'src/version.js') {
+      intrusions++;
+      data = Buffer.concat([data, Buffer.from('\n// Octet d’un autre déploiement.\n')]);
+    }
     res.writeHead(200, { 'Content-Type': types[extname(fichier)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }).end(data);
   } catch { res.writeHead(404).end(); }
 });
@@ -75,8 +79,13 @@ try {
       reglage: reglages.titreTerminal, voix: await voix.text(), wavProjet: await sha(await getAudio(id)), wavBrouillon: await sha(await getAudio(brouillon.id)) } };
   }, projetId);
   const depart = await etat();
-  // Une réponse 503 sur les dessins doit empêcher l’activation du cache partiel.
-  refuserLot = true; racine = apres;
+  // 200 OK ne suffit plus : la nouvelle version refuse les octets d'un autre build.
+  // Le témoin est l'ancien précache complet ou un pack explicitement installé.
+  const avaitAtlas = await p.evaluate(async () => Boolean(await caches.match(`./src/modules/atlas/paquets/${(await import('./src/modules/atlas/embarque.js')).INDEX_ATLAS}`)));
+  if (!avaitAtlas) {
+    await p.evaluate(async () => { await (await import('./src/modules/atlas/embarque.js')).installerAtlas(new AbortController().signal, () => {}); });
+  }
+  shellMelange = true; racine = apres;
   await p.evaluate(async () => {
     const r = await navigator.serviceWorker.getRegistration(), actif = r.active;
     const echec = new Promise((ok, ko) => {
@@ -94,19 +103,28 @@ try {
     });
     await Promise.all([r.update(), echec]);
   });
-  assert.ok(refus > 0);
+  assert.ok(intrusions > 0);
   coupe = true; await c.setOffline(true); await p.reload();
   const sansLot = await etat();
   assert.equal(sansLot.build, depart.build); assert.deepEqual(sansLot.donnees, depart.donnees);
   assert.equal(await p.locator('textarea.texte').inputValue(), texte);
-  coupe = false; refuserLot = false; await c.setOffline(false);
+  coupe = false; shellMelange = false; await c.setOffline(false);
   await p.evaluate(async () => { await (await navigator.serviceWorker.getRegistration()).update(); });
   await p.locator('#update-banner').waitFor();
+  if (/^const REV = /mu.test(ancienSW)) {
+    // Existing tabs can still load lazy modules from the old version.
+    const autre = await c.newPage();
+    await autre.goto(url);
+    await autre.locator('textarea.texte').waitFor();
+    await btn('Recharger').click();
+    await p.getByText(/Ferme les autres fenêtres Lectura/u).waitFor();
+    assert.deepEqual((await etat()).donnees, depart.donnees);
+    await autre.close();
+  }
   await Promise.all([p.waitForEvent('load'), btn('Recharger').click()]);
   const fin = await etat();
   assert.notEqual(fin.build, depart.build); assert.deepEqual(fin.donnees, depart.donnees);
-  assert.equal(fin.caches.filter(n => n.startsWith('lectura-v')).length, 1);
-  assert.ok(!fin.caches.some(n => n.startsWith('lectura-v') && depart.caches.includes(n)));
+  assert.ok(fin.caches.some(n => n.startsWith('lectura-v') && !depart.caches.includes(n)));
   const total = await p.evaluate(async () => {
     const racine = './src/modules/atlas/paquets/';
     const { INDEX_ATLAS } = await import('./src/modules/atlas/embarque.js');
@@ -122,7 +140,7 @@ try {
   await p.evaluate(() => { location.hash = '#/projets'; });
   await p.getByRole('button', { name: new RegExp(`^${titre} `) }).click();
   await p.getByText(/• temoin\.wav · /).waitFor();
-  await btn('Menu').click(); await btn('Atlas').click(); await btn('Lancer').click();
+  await btn('Menu').click(); await btn('Atlas').click(); await btn('Lire').click();
   await p.locator('.stage canvas[data-planche="element-o"]').waitFor();
   await p.evaluate(() => { location.hash = '#/apropos'; });
   await p.getByText('Catalogue Atlas', { exact: true }).click();

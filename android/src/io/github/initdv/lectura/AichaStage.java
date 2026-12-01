@@ -15,6 +15,7 @@ final class AichaStage {
     private final AichaRig rig;
     private final Decor colors;
     private final Visages visages;
+    private MotionBank.Track idle;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private LinearGradient fog;
     private float fogTop,fogBottom;
@@ -28,6 +29,7 @@ final class AichaStage {
     AichaStage(Svg svg,Decor colors,double gain,boolean reduced,Visages visages,AichaGeometry.HipAnchor anchor){
         rig=new AichaRig(svg,anchor);this.colors=colors;this.gain=gain;this.reduced=reduced;this.visages=visages;
     }
+    void idle(MotionBank.Track track){idle=track;last=null;}
     void update(AichaTrack track,double ms,double level,double wall,boolean finished,String expression){
         Plan plan=track==null?REST:track.plan;
         double wait=0;
@@ -38,7 +40,9 @@ final class AichaStage {
         }else idleStart=Double.NaN;
         if(last==plan&&lastMs==ms&&lastWait==wait&&lastLevel==level&&lastReduced==reduced&&expression.equals(lastExpression))return;
         double[] mouth=track==null||finished?REST_MOUTH:track.lips.atTime(ms,level);
-        Pose pose=pose(plan,ms,gain,reduced,expression,mouth,wait,rig.glasses,visages);
+        MotionBank.Track motions=track==null||finished?idle:track.motions;
+        Pose pose=pose(plan,ms,gain,reduced,expression,mouth,wait,rig.glasses,visages,motions!=null);
+        if(!reduced&&motions!=null)motions.apply(pose,track==null||finished?wait:ms,gain,!expression.isEmpty(),rig.glasses);
         rig.draw(pose,reduced?0:(ms+wait)/1000);advance=pose.avance;
         last=plan;lastMs=ms;lastWait=wait;lastLevel=level;lastReduced=reduced;lastExpression=expression;
     }

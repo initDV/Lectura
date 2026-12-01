@@ -7,6 +7,7 @@ import { VERSION, BUILD } from '../version.js';
 import { getJournal, clearJournal, buildReport, logError, notify } from '../modules/errors.js';
 import { isIos, isStandalone } from '../modules/pwa.js';
 import { majReglages } from '../app.js';
+import { atlasHorsLigne } from './atlas-hors-ligne.js';
 
 const RACCOURCIS = [['touche.espace', 'scene.lecture'], ['← →', 'aide.pm5'], ['P', 'scene.presentation'], ['S', 'scene.capture'],
   ['R', 'scene.enregistrer'], ['M', 'scene.muet'], ['F', 'scene.pleinEcran'], ['E', 'aide.expression']];
@@ -20,6 +21,7 @@ export async function render(root) {
   dessiner();
   const liste = h('div');
   let atlas;
+  const horsLigne = atlasHorsLigne();
   const repertoire = h('details', { class: 'card', onToggle: () => {
     if (!repertoire.open || atlas) return;
     liste.textContent = t('commun.chargement');
@@ -33,7 +35,8 @@ export async function render(root) {
     h('section', { class: 'card' }, h('h2', { text: `Lectura Web ${VERSION}` }),
       h('p', { text: t('apropos.description') }), h('p', { class: 'muted small', text: `${t('reglages.version')} : ${VERSION} (${BUILD})` }),
       h('button', { type: 'button', class: 'btn', text: t('apropos.revoirTuto'), onClick: async () => { await majReglages({ tutorielVu: false }); (await import('./tutoriel.js')).ouvrirTutoriel(); } })),
-    repertoire,
+    h('a', { class: 'btn', href: 'app/', text: t('nav.telechargements') }),
+    h('section', { class: 'card' }, horsLigne.el), repertoire,
     h('section', { class: 'card' }, h('h2', { text: t('apropos.confidentialite') }), h('p', { text: t('apropos.confidentialite.texte') })),
     isStandalone() ? null : h('section', { class: 'card' }, h('h2', { text: t('apropos.installer') }),
       h('p', { text: t(isIos() ? 'accueil.installer.ios' : 'apropos.installer.texte') })),
@@ -46,5 +49,5 @@ export async function render(root) {
       h('div', { class: 'row' },
         h('button', { type: 'button', class: 'btn', onClick: async () => notify(t((await copyText(buildReport())) ? 'commun.copie' : 'commun.copieEchec'), 'info') }, icon('copy'), t('apropos.journal.copier')),
         h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => { clearJournal(); clear(journal); dessiner(); } }, icon('trash'), t('apropos.journal.vider')))));
-  return null;
+  return horsLigne.stop;
 }

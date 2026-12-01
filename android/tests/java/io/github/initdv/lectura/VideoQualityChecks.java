@@ -145,7 +145,7 @@ final class VideoQualityChecks {
             }
             SceneLayout f=a.stage.screenLayout();float scale=Math.min(w/f.width,h/f.height);
             float x=(w-f.width*scale)/2,y=(h-f.height*scale)/2;
-            int background=a.stage.background|0xff000000;
+            int background=Refs.color(a.stage.project.background)|0xff000000;
             require(b.getPixel((int)(x+(f.width-11)*scale),(int)(y+70*scale))==Refs.color(a.stage.term,"bg"),"Terminal à droite dans le rendu UHD");
             if(x>1)require(b.getPixel(0,h/2)==background&&b.getPixel(w-1,h/2)==background,"Marges UHD latérales");
             if(y>1)require(b.getPixel(w/2,0)==background&&b.getPixel(w/2,h-1)==background,"Marges UHD verticales");

@@ -11,7 +11,7 @@ const borner = (v) => Math.max(VITESSE.min, Math.min(VITESSE.max, Math.round(v /
 /**
  * @param {{ texte: string, vitesse: number, volume: number,
  *   onCapture: (actif:boolean)=>void, onVitesse: (v:number)=>void, onVoix: ()=>void, onFichier: ()=>void,
- *   onTexte: (texte:string)=>void, onLancer: ()=>void, onArreter: ()=>void, onMuet: ()=>void, onVolume: (v:number)=>void }} a
+ *   onTexte: (texte:string)=>void, onPleinEcran: ()=>void, onLancer: ()=>void, onArreter: ()=>void, onMuet: ()=>void, onVolume: (v:number)=>void }} a
  */
 export function createControls(a) {
   let vitesse = borner(a.vitesse);
@@ -43,19 +43,27 @@ export function createControls(a) {
   texte.addEventListener('input', () => a.onTexte(texte.value.replace(/\r\n?/g, '\n')));
 
   // 7. Actions
+  const discret = (nom, ic, action) => h('button', { type: 'button', class: 'btn-discret', 'aria-label': nom, title: nom, onClick: action }, icon(ic));
   const lancer = h('button', { type: 'button', class: 'pilule lancer', onClick: () => a.onLancer() });
-  const arreter = h('button', { type: 'button', class: 'pilule arreter', onClick: () => a.onArreter() }, icon('stop'), t('scene.arreter'));
+  const arreter = discret(t('scene.arreter'), 'stop', a.onArreter);
   const muet = h('button', { type: 'button', class: 'btn-discret', onClick: () => a.onMuet() });
-  const volume = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(a.volume * 100), 'aria-label': t('scene.volume') });
-  volume.addEventListener('input', () => a.onVolume(+volume.value / 100));
-  const actions = h('div', { class: 'actions-bar' }, lancer, arreter, muet, volume);
+  let volume = Math.round(a.volume * 100);
+  const volumeMoins = discret(t('scene.volume.moins'), 'minus', () => changerVolume(-5));
+  const volumePlus = discret(t('scene.volume.plus'), 'plus', () => changerVolume(5));
+  const volumeValeur = h('output', { class: 'volume-valeur', 'aria-label': t('scene.volume') });
+  const majVolume = () => { volumeMoins.disabled = volume <= 0; volumePlus.disabled = volume >= 100; volumeValeur.textContent = `${volume} %`; };
+  function changerVolume(delta) { volume = Math.max(0, Math.min(100, volume + delta)); majVolume(); a.onVolume(volume / 100); }
+  majVolume();
+  const actions = h('div', { class: 'actions-bar' }, lancer, arreter, h('div', { class: 'volume-rapide' }, volumeMoins, muet, volumePlus, volumeValeur),
+    discret(t('scene.pleinEcran'), 'fullscreen', a.onPleinEcran));
 
-  const el = h('div', { class: 'panel' }, ligneCapture, ligneVitesse, ligneVoix, texte, actions);
+  const outils = h('details', { class: 'scene-outils' }, h('summary', { text: t('scene.avance') }), ligneVitesse, ligneCapture);
+  const el = h('div', { class: 'panel' }, ligneVoix, texte, outils);
   let dernier = '';
   majVitesse();
 
   return {
-    el, texte,
+    el, texte, actions,
     setTexte(v) { texte.value = v; },
     setVoix(nom) { nomVoix.textContent = `• ${nom}`; voix.title = nom; },
     setVitesse(v) { vitesse = borner(v); majVitesse(); },
@@ -66,7 +74,8 @@ export function createControls(a) {
       if (cle === dernier) return;
       dernier = cle;
       const [ic, lib] = e.etat === 'lecture' ? ['pause', 'scene.pause'] : e.etat === 'pause' ? ['play', 'scene.reprendre'] : ['play', 'scene.lancer'];
-      clear(lancer).append(icon(ic), t(lib));
+      lancer.setAttribute('aria-label', t(lib)); lancer.title = t(lib);
+      clear(lancer).append(icon(ic), h('span', { text: t(lib) }));
       lancer.disabled = e.etat === 'preparation';
       arreter.disabled = e.etat === 'repos';
       clear(muet).append(icon(e.muet ? 'mute' : 'volume'));

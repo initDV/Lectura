@@ -111,6 +111,10 @@ public final class DeviceChecks extends Instrumentation {
             case "video-uhd":
                 check("video-uhd",()->VideoQualityChecks.run(this,ctx));
                 break;
+            case "scene-commandes":
+                check("surfaces",()->surfaces(ctx));
+                check("mouvements-parite",()->AichaChecks.parity(new Refs(ctx),fixtures().getJSONArray("aicha"))+" poses de référence Web/Java dont la banque partagée, en accès direct");
+                break;
             case "portrait-allonge":
                 check("portrait-allonge",()->FramingChecks.run(this,ctx));
                 break;
@@ -221,7 +225,7 @@ public final class DeviceChecks extends Instrumentation {
         MainActivity a=(MainActivity)startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try{
             File dir=proofDirectory(ctx);
-            waitFor("La fenêtre de test doit être prête",()->a.isForeground&&a.hasWindowFocus(),15000);
+            waitFor("Premier plateau et tutoriel",()->a.isForeground&&a.hasWindowFocus()&&a.firstFrame&&a.modal!=null,15000);
             main(()->{require(a.modal!=null,"Tutoriel au premier démarrage");a.fullscreen();});screen(a,dir,"tuto");
             click(a,"Passer");screen(a,dir,"scene");main(()->{
                 FramingChecks.defaults(a);
@@ -258,16 +262,16 @@ public final class DeviceChecks extends Instrumentation {
             screen(a,dir,"lecture");click(a,"Reprendre");
             main(()->require(a.reading.playing,"L’aperçu n’a pas repris"));
             FramingChecks.duringPlayback(this,a);
-            click(a,"Arrêter");click(a,"Accélérer");
+            click(a,"Arrêter");click(a,"Avancé");click(a,"Accélérer");
             main(()->{require(a.stopped&&a.reading!=null&&!a.reading.playing&&a.reading.terminal.shown>0,"Arrêt de lecture");
                 require(a.project.speed==1.25f,"Vitesse 1.25x");});
             click(a,"Masquer le texte du terminal");main(()->require(a.stage.masked,"Masquage du terminal"));
             click(a,"Afficher le texte du terminal");main(()->require(!a.stage.masked,"Réaffichage du terminal"));
-            for(String[] route:new String[][]{{"Projets","projets"},{"Personnages","personnages"},{"Réglages","reglages"},{"À propos","apropos"}}){
-                click(a,"Menu");click(a,route[0]);main(()->require(a.route.equals(route[1]),route[0]));
+            for(String[] route:new String[][]{{"Projets","projets"},{"Personnages","personnages"},{"Voix","reglages"},{"À propos","apropos"}}){
+                click(a,route[1].equals("projets")?"Menu":"Paramètres");click(a,route[0]);main(()->require(a.route.equals(route[1]),route[0]));
                 click(a,"Retour à la scène");
             }
-            return "API 31 à 390 dp : cadrage en direct sans interrompre la lecture, sept dessins agrandis, terminal à droite, œil et Lancer accessibles ; tutoriel, menu, transport et quatre destinations";
+            return "API 31 à 390 dp : dessin du plateau +"+a.sceneDrawMs+" ms après onCreate ; cadrage sans interrompre la lecture, dock et tiroirs accessibles ; terminal à droite ; menu et destinations séparés";
         }finally{main(a::finish);}
     }
     void waitFor(String message,java.util.function.BooleanSupplier condition,long millis)throws Exception {
@@ -277,13 +281,13 @@ public final class DeviceChecks extends Instrumentation {
     }
     static void require(boolean b,String msg) {if(!b)throw new AssertionError(msg);}
     private String refsAndModels(Refs refs)throws Exception {
-        require(refs.characters.size()==7,"Catalogue personnages");
+        require(refs.characters().size()==7,"Catalogue personnages");
         require(Sprite.fixed2(1.005)==1f&&Sprite.fixed2(1.125)==1.13f&&Sprite.fixed2(2.675)==2.67f
             &&Sprite.fixed2(-2.675)==-2.67f&&Sprite.fixed2(-.005)==-.01f,"Arrondi SVG coté à mi-centième sur Android 12");
         Bitmap frame=Bitmap.createBitmap(200,330,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(frame);
         require(refs.character("hacker")==null&&refs.character("wend")==null&&refs.character("moussa")==null,"Ancien catalogue chargé");
         require(refs.context.getAssets().list("characters").length==16,"Anciens dessins empaquetés");
-        for(JSONObject def:refs.characters){
+        for(JSONObject def:refs.characters()){
             AichaChecks.thumbnail(refs,def);
             if(AichaTrack.matches(def))continue;
             Sprite s=new Sprite(refs,def);s.expression("enthousiaste",1,"triste",.3);
@@ -329,7 +333,7 @@ public final class DeviceChecks extends Instrumentation {
         require(Project.fromJson(p.json()).text.equals(p.text),"Projet version 1");
         JSONArray characters=fixture.getJSONArray("characters"),expressions=fixture.getJSONArray("expressions");
         require(characters.length()==7&&expressions.length()==38,"Catalogue de référence");
-        for(int i=0;i<characters.length();i++)require(refs.characters.get(i).optString("id").equals(characters.getString(i)),"Ordre du catalogue");
+        for(int i=0;i<characters.length();i++)require(refs.characters().get(i).optString("id").equals(characters.getString(i)),"Ordre du catalogue");
         JSONObject personal=Refs.put(new JSONObject(),"ci",Refs.put(new JSONObject(),"mots",new JSONArray().put("lecturaciunique")));
         Script.Keywords words=new Script.Keywords(refs,"fr",personal);
         require(words.find("GDScript lecturaciunique").size()==2,"Dictionnaires étendu et personnalisé");
@@ -407,7 +411,7 @@ public final class DeviceChecks extends Instrumentation {
         for(var ids=contexts.keys();ids.hasNext();){
             String id=ids.next(),sample=contexts.getJSONArray(id).getString(0);
             Script.Segment p=new Script.Segment(sample,0,sample.length(),Script.SPOKEN);p.to=p.speechEnd=1500;
-            Performance track=new Performance(List.of(p),mood,refs.rig);
+            Performance track=new Performance(List.of(p),mood,refs.rig());
             require(track.face(730).expr.equals(id),"Pose contextuelle "+id+" pour "+sample);
             gestures.add(mood.motion(id,0));gestures.add(mood.motion(id,1));poses++;
         }
@@ -415,15 +419,15 @@ public final class DeviceChecks extends Instrumentation {
         String text="Tu viens ce soir ? Bravo ! Regarde ici : c’est tout.\n$ echo jamais";
         var plan=SpeechPlan.plan(text,"fr",new JSONObject());var parts=new ArrayList<Script.Segment>();long at=0;
         for(var f:plan){var p=f.original;p.from=at;p.speechEnd=at+1000;at+=1000+f.pauseMs;p.to=at;parts.add(p);}
-        Performance directions=new Performance(parts,mood,refs.rig);
+        Performance directions=new Performance(parts,mood,refs.rig());
         require(directions.face(200).expr.equals("neutre")&&directions.face(910).expr.equals("pensif")
             &&directions.face(2310).expr.equals("enthousiaste"),"Question finale ou bravo hors de leur repère audio");
         require(directions.gesture(2775)!=null&&directions.gesture(2775).motion.equals("indique"),"Geste vers le terminal");
         var question=directions.gesture(1070);directions.gesture(3500);
         require(question!=null&&question==directions.gesture(1070),"La reprise/recherche doit retrouver exactement le même geste");
         // Question starts at 835 ms. Check the full rig, not merely the selected expression name.
-        glide(refs.rig,directions,835,"neutre → pensif");
-        glide(refs.rig,directions,parts.get(1).from,"changement de phrase");
+        glide(refs.rig(),directions,835,"neutre → pensif");
+        glide(refs.rig(),directions,parts.get(1).from,"changement de phrase");
         for(String rig:List.of("robot_lectura","robot_rouge")){
             var sprite=new Sprite(refs,refs.character(rig));
             Bitmap before=performanceFrame(sprite,directions,835,835);
@@ -436,18 +440,18 @@ public final class DeviceChecks extends Instrumentation {
                 &&!first.sameAs(before)&&!first.sameAs(after),"Images intermédiaires et déterminisme : "+rig);}
             finally{before.recycle();first.recycle();after.recycle();later.recycle();other.recycle();seek.recycle();}
         }
-        interruptedGlide(refs.rig,mood);
+        interruptedGlide(refs.rig(),mood);
         require(directions.gesture(parts.get(parts.size()-1).from+200)==null,"Geste vocal dans la commande silencieuse");
-        parts.get(0).expression="fier";Performance manual=new Performance(parts,new Mood(refs,"fr",words,true),refs.rig);
+        parts.get(0).expression="fier";Performance manual=new Performance(parts,new Mood(refs,"fr",words,true),refs.rig());
         require(manual.face(910).expr.equals("fier")&&manual.gesture(910)==null,"Priorité d'une pose manuelle");
         parts.get(0).expression="auto";parts.get(1).expression="fier";
-        manual=new Performance(parts,new Mood(refs,"fr",words,true),refs.rig);
+        manual=new Performance(parts,new Mood(refs,"fr",words,true),refs.rig());
         long border=parts.get(1).from;
         Performance.Cue release=manual.gesture(border-1);
         require(release!=null&&release.envelope(border-1)<.001&&manual.gesture(border)==null,"Relâchement avant une pose manuelle");
-        glide(refs.rig,manual,border,"transition vers une pose manuelle");
+        glide(refs.rig(),manual,border,"transition vers une pose manuelle");
         parts.get(1).expression="auto";
-        Performance disabled=new Performance(parts,new Mood(refs,"fr",words,false),refs.rig);
+        Performance disabled=new Performance(parts,new Mood(refs,"fr",words,false),refs.rig());
         require(disabled.gesture(2775)==null&&disabled.face(2310).expr.equals("neutre"),"Désactivation de la mise en scène auto");
         return poses+" poses détectées + neutre, "+gestures.size()+" mouvements ; fondu 320 ms pour tous les axes, continuité aux coupures, priorité manuelle, images intermédiaires identiques à repère audio égal après pause/saut (les deux robots)";
     }
@@ -719,8 +723,8 @@ public final class DeviceChecks extends Instrumentation {
                 require(!Talk.local(network)&&!Talk.local(missing),"Voix distante ou non installée proposée");
                 Project p=new Project(a.db.settings);p.text="Bonjour Lectura.";a.open(p);
             });
-            click(a,"Menu");click(a,"Personnages");
-            for(JSONObject def:a.refs.characters){
+            click(a,"Paramètres");click(a,"Personnages");
+            for(JSONObject def:a.refs.characters()){
                 click(a,def.getString("nom"));
                 main(()->require(a.project.character.equals(def.optString("id")),"Sélection : "+def.optString("id")));
             }
@@ -742,13 +746,13 @@ public final class DeviceChecks extends Instrumentation {
                 for(String key:List.of("editeur.importerSrt","menu.exporterSrt","menu.exporterVtt","scene.capture","scene.enregistrer","menu.mesVideos"))
                     available(a.modal,a.t(key));
                 a.go("personnages");noSalesCopy(a.content);
-                a.go("reglages");noSalesCopy(a.content);
+                a.settings("avance");noSalesCopy(a.content);
                 require(named(a.content,a.t("reglages.vitesse")) instanceof android.widget.SeekBar&&named(a.content,a.t("reglages.vitesse")).isEnabled(),"Réglage CPS absent");
-                available(a.content,a.t("reglages.mots.ajouter"));require(named(a.content,a.t("voix.hd.titre"))!=null,"Réglages voix HD");
+                available(a.content,a.t("reglages.mots.ajouter"));a.settings("voix");require(named(a.content,a.t("voix.hd.titre"))!=null,"Réglages voix HD");
                 a.go("apropos");noSalesCopy(a.content);require(named(a.content,"R")!=null,"Raccourci R absent");
                 require(named(a.content,a.t("apropos.licences"))!=null,"Attributions légales absentes");
             });
-            main(()->{a.db.set("langue","fr");a.go("reglages");
+            main(()->{a.db.set("langue","fr");a.settings("avance");
                 available(a.content,"Sombre");available(a.content,"JetBrains Mono");});
             click(a,"Sombre");click(a,"Matrix");click(a,"JetBrains Mono");click(a,"Système");
             main(()->{
@@ -1081,7 +1085,7 @@ public final class DeviceChecks extends Instrumentation {
             AtomicReference<MediaExport.Recording> session=new AtomicReference<>();
             SceneLayout[] layouts=new SceneLayout[2];
             Thread.sleep(650);main(()->{session.set(a.exports.recording);layouts[0]=a.stage.screenLayout();a.project.speed=1.25f;a.adjustRate();});
-            click(a,"Cadrage de la scène");
+            click(a,"Scène");
             main(()->{
                 FramingChecks.set(a,SceneLayout.Control.WIDTH,68);FramingChecks.set(a,SceneLayout.Control.SIZE,133);
                 layouts[1]=a.stage.screenLayout();
@@ -1158,7 +1162,7 @@ public final class DeviceChecks extends Instrumentation {
             a.dismiss();a.project.character="robot_lectura";a.project.text=a.t("voix.exemple");a.render("scene");
             var kw=new Script.Keywords(a.refs,"fr",new JSONObject());List<Script.Segment> p=Script.timing(a.project.text,2000,1);
             a.reading=new Reading(a.project.text,p,new Script.Terminal(a.project.text,kw),true,null,a.talk,null,a.project,1,()->{},code->{});
-            a.reading.performance=new Performance(p,new Mood(a.refs,"fr",kw,true),a.refs.rig);a.muted=true;a.reading.volume(0,true);a.reading.terminal.shown=a.project.text.length();
+            a.reading.performance=new Performance(p,new Mood(a.refs,"fr",kw,true),a.refs.rig());a.muted=true;a.reading.volume(0,true);a.reading.terminal.shown=a.project.text.length();
         }catch(Throwable e){setup.set(e);}});if(setup.get()!=null)throw new AssertionError(setup.get());
         try(Pcm pcm=Pcm.decode(wav,dir)){
             require(pcm.duration()>=1999,"Durée décodée WAV");
@@ -1327,7 +1331,7 @@ public final class DeviceChecks extends Instrumentation {
             int[] peak={0};
             main(()->{
                 Reading r=a.reading;require(r.pcm!=null&&r.pcm.rate==24000&&r.rate==1.25&&r.ended&&r.text.equals(text)&&noNetwork(ctx),"Lecture native incomplète");
-                peak[0]=packWave(r.pcm);
+                peak[0]=packWave(r.pcm,id.equals("estelle")?EstelleGain.CEILING:VoiceRender.PACK_PEAK);
                 List<Script.Segment> parts=r.timeline.parts;
                 require(parts.size()==3&&parts.get(0).text.equals(text.substring(0,text.indexOf('.')+1)),"Virgule coupée dans le vrai PCM");
                 int[] pauses={320,560,400};
@@ -1369,7 +1373,7 @@ public final class DeviceChecks extends Instrumentation {
         return elapsed[0];
     }
     private File estelleWav(Context ctx,String text,int cps)throws Exception {
-        String key=oldKey("SHA-256","rendu-mimi-10|estelle|"+cps+"|"+text);
+        String key=oldKey("SHA-256","rendu-mimi-11-gain|estelle|"+cps+"|"+text);
         return new File(new File(ctx.getCacheDir(),"synthese"),key+".wav");
     }
     private String estelleWarmup(Context ctx,MainActivity a,int cps)throws Exception {
@@ -1429,7 +1433,8 @@ public final class DeviceChecks extends Instrumentation {
         return "Lancer → parole : calcul repris "+partial+" ms, après préchauffage "+warm+" ms, relecture "+replay
             +" ms (préchauffage après édition "+preparation+" ms) ; texte périmé annulé, WAV intact et gestes avec son";
     }
-    private static int packWave(Pcm wav)throws Exception {
+    private static int packWave(Pcm wav)throws Exception {return packWave(wav,VoiceRender.PACK_PEAK);}
+    private static int packWave(Pcm wav,float ceiling)throws Exception {
         require(wav.channels==1&&wav.rate==24000&&Pcm.mono16Frames(wav.file,24000)==wav.frames,"En-tête WAV du pack");
         MediaExtractor decoder=new MediaExtractor();
         try {
@@ -1439,7 +1444,7 @@ public final class DeviceChecks extends Instrumentation {
                 &&Math.abs(format.getLong(MediaFormat.KEY_DURATION)-1000*wav.duration())<1000,"Android ne lit pas le format/durée attendus : "+format);
         }finally{decoder.release();}
         int peak=pcmPeak(wav,0,(long)Math.ceil(wav.duration()));
-        require(peak<=Math.round(32768*VoiceRender.PACK_PEAK),"PCM du pack hors marge : "+peak);
+        require(peak<=Math.round(32768*ceiling),"PCM du pack hors marge : "+peak);
         return peak;
     }
     private static String oldKey(String algorithm,String input)throws Exception {

@@ -12,32 +12,47 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 
 /** Immutable drawings, dictionaries and tokens from the audited web source. */
 final class Refs {
     final Context context;
-    final JSONObject defaults, themes, expressions, neutral, icons, fr, en;
-    final RigPose rig;
-    final AichaMotion.Visages visages;
-    final AichaDirection direction;
-    final Typeface mono;
+    final JSONObject defaults, themes, icons, fr;
+    private JSONObject en, poses, robotAssets;
+    private RigPose rig;
+    private AichaMotion.Visages visages;
+    private AichaDirection direction;
+    private Typeface mono;
+    private MotionBank motionBank;
     private AtlasPlan.Catalogue atlas;
     private final Object directoryLock=new Object();
     private List<AtlasPacks.Entry> atlasDirectory;
-    final ArrayList<JSONObject> characters = new ArrayList<>();
+    private JSONArray actorIds;
+    private final Map<String,JSONObject> actors=new LinkedHashMap<>();
+    private final LinkedHashMap<String,Svg> drawings=new LinkedHashMap<>(8,.75f,true);
     Refs(Context c) {
-        context = c;
-        mono = Typeface.createFromAsset(c.getAssets(), "jetbrains-mono.ttf");
-        defaults = json("defaults.json"); themes = json("themes.json");
-        JSONObject poses = json("expressions.json"); neutral = object(poses, "neutral"); expressions = object(poses, "expressions");
-        rig = new RigPose(neutral, expressions);
-        visages = new AichaMotion.Visages(object(poses, "visages"));
-        direction = new AichaDirection(json("lectrices.json"));
-        icons = json("icons.json"); fr = json("fr.json"); en = json("en.json");
-        JSONArray index = array(json("characters/index.json"), "personnages");
-        for (int i = 0; i < index.length(); i++) characters.add(json("characters/" + index.optString(i) + ".json"));
+        context=c;defaults=json("defaults.json");themes=json("themes.json");icons=json("icons.json");fr=json("fr.json");
+    }
+    private JSONObject poses(){if(poses==null)poses=json("expressions.json");return poses;}
+    synchronized JSONObject expressions(){return object(poses(),"expressions");}
+    synchronized RigPose rig(){if(rig==null)rig=new RigPose(object(poses(),"neutral"),expressions());return rig;}
+    synchronized AichaMotion.Visages visages(){if(visages==null)visages=new AichaMotion.Visages(object(poses(),"visages"));return visages;}
+    synchronized MotionBank motionBank(){if(motionBank==null)motionBank=new MotionBank(json("mouvements.json"));return motionBank;}
+    synchronized AichaDirection direction(){if(direction==null)direction=new AichaDirection(json("lectrices.json"));return direction;}
+    synchronized JSONObject robotAssets(){if(robotAssets==null)robotAssets=json("robot-stage.json");return robotAssets;}
+    synchronized Typeface mono(){if(mono==null)mono=Typeface.createFromAsset(context.getAssets(),"jetbrains-mono.ttf");return mono;}
+    synchronized Svg svg(String path){
+        Svg dessin=drawings.get(path);
+        if(dessin==null){
+            try(InputStream in=open("characters/"+path)){dessin=new Svg(in);}
+            catch(IOException e){throw new IllegalArgumentException(path,e);}
+            drawings.put(path,dessin);
+            if(drawings.size()>5)drawings.remove(drawings.keySet().iterator().next());
+        }
+        return dessin.fresh();
     }
     InputStream open(String file) throws IOException { return context.getAssets().open(file); }
     synchronized AtlasPlan.Catalogue atlas(){
@@ -65,12 +80,20 @@ final class Refs {
         return out.toByteArray();
     }
     JSONObject json(String file) { return parse(text(file)); }
-    JSONObject character(String id) {
-        for (JSONObject def : characters) if (def.optString("id").equals(id)) return def;
+    private JSONArray actorIds(){if(actorIds==null)actorIds=array(json("characters/index.json"),"personnages");return actorIds;}
+    synchronized JSONObject character(String id) {
+        JSONArray ids=actorIds();
+        for(int i=0;i<ids.length();i++)if(ids.optString(i).equals(id))return actors.computeIfAbsent(id,k->json("characters/"+k+".json"));
         return null;
     }
+    synchronized List<JSONObject> characters(){
+        JSONArray ids=actorIds();List<JSONObject> result=new ArrayList<>();
+        for(int i=0;i<ids.length();i++)result.add(character(ids.optString(i)));
+        return result;
+    }
+    private synchronized JSONObject english(){if(en==null)en=json("en.json");return en;}
     String label(String lang, String key, Object... values) {
-        String s = (lang.equals("en") ? en : fr).optString(key, fr.optString(key, key));
+        String s = (lang.equals("en") ? english() : fr).optString(key, fr.optString(key, key));
         for (int i = 0; i + 1 < values.length; i += 2) s = s.replace("{" + values[i] + "}", String.valueOf(values[i+1]));
         return s;
     }

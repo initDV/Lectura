@@ -23,6 +23,9 @@ try {
     });
     return (await import('./src/version.js')).BUILD;
   });
+  await initial.evaluate(() => { location.hash = '#/apropos'; });
+  await initial.getByRole('button', { name: 'Télécharger l’Atlas hors ligne' }).click();
+  await initial.getByText('L’Atlas est disponible hors ligne.', { exact: true }).waitFor({ timeout: 90000 });
   await initial.close();
   await context.setOffline(true);
   for (const cpu of [1, 4]) {

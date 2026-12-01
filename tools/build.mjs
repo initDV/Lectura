@@ -69,15 +69,17 @@ async function construire() {
     if (compact !== original) writeFileSync(f, compact);
   }
 
-  // Fichiers gardés hors ligne dès la première visite : tout sauf models/ (à la demande) et les fichiers de service.
+  // Les modules restent utilisables hors ligne. Les données Atlas et les voix lourdes sont à la demande.
   const fichiers = lister(dist).map((p) => relative(dist, p).split(sep).join('/'))
     .filter((p) => (!p.startsWith('models/') || p === 'models/index.json') && !['sw.js', '.nojekyll', 'LICENSE'].includes(p))
     .filter((p) => !p.startsWith('src/vendor/aac/') && !PAGES_PUBLIQUES.some((f) => p === f || p.startsWith(`${f}/`))).sort();
   // models/index.json (catalogue des voix, quelques Ko) est gardé hors ligne ; les fichiers de voix restent à la demande.
-  const empreinte = createHash('sha256');
+  const estAtlas = f => f.startsWith('src/modules/atlas/paquets/');
+  const noyau = fichiers.filter(f => !estAtlas(f));
+  const date = new Date().toISOString().slice(0, 10);
+  const empreinte = createHash('sha256').update(date).update(readFileSync(join(dist, 'sw.js')));
   for (const f of fichiers) empreinte.update(f).update(readFileSync(join(dist, f)));
   const h = empreinte.digest('hex').slice(0, 10), version = JSON.parse(readFileSync(join(racine, 'package.json'), 'utf8')).version;
-  const date = new Date().toISOString().slice(0, 10);
 
   const remplacer = (fichier, regex, par) => {
     const p = join(dist, fichier), s = readFileSync(p, 'utf8');
@@ -87,16 +89,17 @@ async function construire() {
   remplacer('src/version.js', /export const VERSION = '[^']*';/, `export const VERSION = '${version}';`);
   remplacer('src/version.js', /export const BUILD = '[^']*';/, `export const BUILD = '${date} · ${h}';`);
   remplacer('sw.js', /const VERSION = '[^']*';/, `const VERSION = 'lectura-v${version}-${h}';`);
-  remplacer('sw.js', /const SHELL = \[[^\]]*\];/, `const SHELL = ${JSON.stringify(['./', ...fichiers.map((f) => `./${f}`)])};`);
+  const shell = ['./', ...noyau.map(f => `./${f}`)];
+  const rev = Object.fromEntries(shell.map(f => [f, createHash('sha256').update(readFileSync(join(dist, f === './' ? 'index.html' : f))).digest('hex')]));
+  remplacer('sw.js', /const SHELL = \[[^\]]*\];/, `const SHELL = ${JSON.stringify(shell)};`);
+  remplacer('sw.js', /const REV = \{[^}]*\};/, `const REV = ${JSON.stringify(rev)};`);
 
-  // Poids du shell (objectif : moins de 320 Kio gzip). Le rendu et les planches Atlas
-  // sont précachés pour fonctionner hors ligne, mais importés par la scène seulement en mode Atlas.
-  const estAtlas = (f) => f.startsWith('src/modules/atlas/');
-  const initial = fichiers.filter((f) => !estAtlas(f) && (/\.(js|css|html|webmanifest)$/.test(f) || f.startsWith('fonts/') && f.endsWith('.woff2')));
+  // Budget de code du cœur ; bibliothèques d’export hors du chemin critique.
+  const initial = noyau.filter(f => !f.startsWith('src/vendor/') && (/\.(js|css|html|webmanifest)$/.test(f) || f.startsWith('fonts/') && f.endsWith('.woff2')));
   const atlas = fichiers.filter(estAtlas);
   if (atlas.length) {
     const poids = atlas.reduce((a, f) => a + gzipSync(readFileSync(join(dist, f))).length, 0);
-    console.log(`  (Atlas : ${atlas.length} fichiers, ${poids} o gzip — précachés, importés en mode Atlas)`);
+    console.log(`  (Atlas : ${atlas.length} fichiers, ${poids} o gzip — à la demande, empreintes immuables)`);
   }
   const optionnels = lister(dist).map((p) => relative(dist, p).split(sep).join('/')).filter((p) => p.startsWith('src/vendor/aac/'));
 

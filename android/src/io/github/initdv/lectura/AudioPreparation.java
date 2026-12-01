@@ -131,7 +131,7 @@ final class AudioPreparation {
             Script.reportExpressions(text,segments,cfg.segments);
             G2p.Profile phones=spokenBy.equals("siwis")?G2p.Profile.SIWIS:spokenBy.equals("kokoro-siwis")?G2p.Profile.KOKORO:G2p.Profile.PIPER;
             AichaTrack aicha=lectrice?new AichaTrack(refs,text,segments,duration,mood,cfg.emotions,lang,phones,pcm):null;
-            Performance performance=lectrice?null:new Performance(segments,mood,refs.rig);
+            Performance performance=lectrice?null:new Performance(segments,mood,refs.rig());
             Pcm.interrupted();if(terminal==null)terminal=new Script.Terminal(text,words);Pcm.interrupted();
             return new Result(pcm,segments,terminal,performance,aicha,spokenBy);
         }

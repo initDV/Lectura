@@ -1,7 +1,8 @@
 // @ts-check
-// pwa.js : service worker (réseau d'abord), invite de mise à jour, installation, réseau, stockage, veille écran.
+// pwa.js : service worker (shell local, révisé à chaque build), invite de mise à jour, installation, réseau, stockage, veille écran.
 import { bus, store } from '../state.js';
-import { logError } from './errors.js';
+import { t } from './i18n.js';
+import { logError, notify } from './errors.js';
 
 /** @type {any} */ let invite = null; // événement beforeinstallprompt mis de côté
 let rechargeDemandee = false;
@@ -9,7 +10,7 @@ let rechargeDemandee = false;
 /** @type {any} */ let attente = null; // nouvelle version téléchargée, prête à être activée
 /** @type {any} */ let verrou = null;
 
-export async function initPwa() {
+export async function initPwa(avantInstallation = Promise.resolve()) {
   window.addEventListener('online', () => { store.enLigne = true; bus.emit('net:online'); });
   window.addEventListener('offline', () => { store.enLigne = false; bus.emit('net:offline'); });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invite = e; bus.emit('pwa:installable'); });
@@ -17,12 +18,16 @@ export async function initPwa() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && verrou?.voulu) wakeLock(true); });
   if (!('serviceWorker' in navigator)) return; // http non sécurisé ou vieux navigateur : l'app marche, sans hors-ligne
   try {
+    await avantInstallation;
     reg = await navigator.serviceWorker.register('./sw.js');
     const surveiller = (w) => w?.addEventListener('statechange', () => {
       if (w.state === 'installed' && navigator.serviceWorker.controller) { attente = w; bus.emit('sw:update-available', w); }
     });
     if (reg.waiting && navigator.serviceWorker.controller) { attente = reg.waiting; bus.emit('sw:update-available', reg.waiting); }
     reg.addEventListener('updatefound', () => surveiller(reg.installing));
+    navigator.serviceWorker.addEventListener('message', (e) => {
+      if (rechargeDemandee && e.data === 'UPDATE_BLOCKED') { rechargeDemandee = false; notify(t('maj.autresOnglets'), 'warn'); }
+    });
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (rechargeDemandee) location.reload(); });
     // Un appareil connecté vérifie souvent s'il existe une nouvelle version.
     const verifier = () => { if (navigator.onLine) reg.update().catch(() => {}); };
@@ -39,7 +44,7 @@ export async function initPwa() {
 export function applyUpdate(worker) {
   rechargeDemandee = true;
   worker.postMessage('SKIP_WAITING');
-  setTimeout(() => location.reload(), 4000); // filet de sécurité si controllerchange n'arrive pas
+
 }
 
 export const canInstall = () => !!invite;

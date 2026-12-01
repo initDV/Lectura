@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { totalAttendu } from './fixtures/atlas-inventaire.mjs';
 import { VISAGES } from '../src/modules/aicha/visages.js';
+import { CANAUX, CLIPS } from '../src/modules/aicha/motion-clips.js';
 
 const racine = fileURLToPath(new URL('../', import.meta.url));
 const liste = ['aicha', 'charlotte', 'doriane', 'monique', 'prisca', 'robot_lectura', 'robot_rouge'];
@@ -98,7 +99,17 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     expect(calage.find(p => p.id === atlas.reseau.id)).toBeDefined();
     expect(calage.find(p => p.id === 'web-mobile').expressions).not.toContainEqual(['page','web']);
     const precacheAtlas = precache.filter(url => url.startsWith(`./${webRoot}/`));
-    expect(precacheAtlas.sort()).toEqual(fichiersWeb.sort());
+    expect(precacheAtlas).toEqual([]);
+    expect(readdirSync(join(dossier, `dist/${webRoot}`)).sort()).toEqual(fichiersWeb.map(f => f.split('/').at(-1)).sort());
+    const revisions = JSON.parse(bytes('dist/sw.js').toString().match(/^const REV = (.+);$/mu)[1]);
+    expect(Object.keys(revisions).sort()).toEqual([...precache].sort());
+    for (const [f, sha] of Object.entries(revisions)) {
+      expect(createHash('sha256').update(bytes(`dist/${f === './' ? 'index.html' : f}`)).digest('hex'), f).toBe(sha);
+    }
+    expect(precache.some(f => f.startsWith('./app/') || f.startsWith('./privacy/'))).toBe(false);
+    expect(landing).toContain('../#/scene');
+    expect(lire('assets/mouvements.json')).toEqual({ canaux: CANAUX, clips: CLIPS });
+    expect(precache).toContain('./src/modules/aicha/motion-bank.js');
     expect(readdirSync(join(dossier, 'dist/src/modules/atlas'))).not.toContain('planches.json');
     expect(readdirSync(join(dossier, 'dist/src/modules/atlas'))).not.toContain('collections');
     expect(lire('assets/expressions.json').visages).toEqual(VISAGES);

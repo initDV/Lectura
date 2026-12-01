@@ -56,7 +56,7 @@ function tracer(ctx, box, fiche, dessin, alpha, modele, pose) {
   ctx.restore();
 }
 
-export function creerProjection(zone, reduire) {
+export function creerProjection(zone, reduire, erreur = () => {}) {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Atlas : canvas indisponible');
   canvas.setAttribute('role', 'img');
@@ -69,7 +69,7 @@ export function creerProjection(zone, reduire) {
 
   function charger() {
     if (!chargement) chargement = chargerPlanches().then((fn) => { planifier = fn; }, (err) => {
-      chargement = null; logError('atlas', err);
+      chargement = null; logError('atlas', err); erreur();
     });
   }
   function bitmap(fiche) {
@@ -82,7 +82,7 @@ export function creerProjection(zone, reduire) {
         img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         await img.decode();
         entree.image = img;
-      }).catch(err => logError('atlas', err));
+      }).catch(err => { entree.echec = true; logError('atlas', err); erreur(); });
     }
     images.set(fiche, entree);
     if (images.size > 6) images.delete(images.keys().next().value);
@@ -90,6 +90,7 @@ export function creerProjection(zone, reduire) {
   }
   return {
     charger,
+    reconnecter() { for (const [fiche, entree] of images) if (entree.echec) images.delete(fiche); charger(); },
     get peindre() { return peindre; },
     image(repères, ms = 0) {
       if (repères && planifier && timeline !== repères) {

@@ -13,7 +13,7 @@ import org.json.JSONObject;
 
 /** Device preferences with a live preview: only the bottom of the scene is covered. */
 final class FramingPanel {
-    private final String label,preference;
+    private final String preference;
     private final MainActivity a;
     private final Stage stage;
     private final Ui u;
@@ -21,23 +21,44 @@ final class FramingPanel {
 
     FramingPanel(MainActivity a){
         this.a=a;stage=a.stage;u=a.ui;
-        label=stage.atlasMode?"atlas.cadrage.":"android.cadrage.";preference=SceneLayout.preference(stage.atlasMode);
+        preference=SceneLayout.preference(stage.atlasMode);
         FrameLayout overlay=a.showModal(0x2006060a,true);
         LinearLayout card=u.card();u.pad(card,16,6,16,10);
         card.setFocusableInTouchMode(true);card.setClickable(true);
-        a.sheetHeader(card,a.t(label+"titre"));
+        a.sheetHandle(card,card);a.sheetHeader(card,a.t("nav.scene"));
         ScrollView scroll=u.scroll();scroll.setVerticalScrollBarEnabled(true);
         card.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout body=u.col();scroll.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
+        u.add(body,u.heading(a.t(stage.atlasMode?"atlas.cadrage.titre":"scene.cadrage"),3),2);
         for(SceneLayout.Control control:SceneLayout.Control.values()){
             if(control==SceneLayout.Control.SIZE)u.gap(body,6);
             rows.add(new Row(body,control));
         }
-        u.add(body,u.button(a.t(label+"reset"),null,()->{
+        u.add(body,u.button(a.t("atlas.cadrage.reset"),null,()->{
             a.db.set(preference,new JSONObject());
             stage.updateFraming();sync();scroll.smoothScrollTo(0,0);
         }),8);
-        u.add(body,u.small(a.t(label+"exports")),8);
+        u.add(body,u.small(a.t("scene.echelleAide")),8);
+        u.add(body,u.heading(a.t("reglages.decor"),3),10);
+        android.widget.Switch atlas=toggle(body,"scene.atlas",stage.atlasMode);
+        atlas.setOnCheckedChangeListener((v,value)->{a.dismiss();a.setAtlas(value);});
+        android.widget.Switch uni=toggle(body,"scene.fondUni",a.db.settings.optBoolean("fondUni"));
+        TextView caption=u.small(a.t("reglages.fond"));u.add(body,caption,8);
+        android.widget.EditText fond=u.field(a.project.background,"#0b0f14",false,7,text->{
+            if(text.matches("#[0-9a-fA-F]{6}")){a.project.background=text;stage.refresh();}
+        });fond.setContentDescription(a.t("reglages.fond"));u.add(body,fond,2);fond.setEnabled(uni.isChecked());
+        uni.setOnCheckedChangeListener((v,value)->{a.db.set("fondUni",value);fond.setEnabled(value);stage.refresh();});
+        String nom=a.t("scene.eclairage");int niveau=Math.max(70,Math.min(130,a.db.settings.optInt("lumiereScene",100)));
+        TextView eclairage=u.small(nom+" · "+niveau+" %");u.add(body,eclairage,8);
+        SeekBar lumiere=u.range(70,130,niveau,u.accent,value->{});
+        lumiere.setContentDescription(nom);lumiere.setStateDescription(niveau+" %");
+        lumiere.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onStartTrackingTouch(SeekBar bar){}
+            @Override public void onStopTrackingTouch(SeekBar bar){}
+            @Override public void onProgressChanged(SeekBar bar,int value,boolean fromUser){if(fromUser){
+                a.sceneSetting("lumiereScene",value);eclairage.setText(nom+" · "+value+" %");bar.setStateDescription(value+" %");stage.refresh();
+            }}
+        });body.addView(lumiere,u.lp(Ui.MATCH,44));
 
         overlay.addView(card,u.fp(460,Ui.WRAP,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
         size(overlay,card,a.content.getWidth(),a.content.getHeight());
@@ -52,16 +73,20 @@ final class FramingPanel {
         if(width<=0||height<=0)return;
         int w=Math.max(1,Math.min(u.d(460),width-overlay.getPaddingLeft()-overlay.getPaddingRight()));
         int available=height-overlay.getPaddingTop()-overlay.getPaddingBottom();
-        int desired=Math.max(u.d(140),Math.min(u.d(414),Math.round(height*.45f)));
+        int desired=Math.max(u.d(140),Math.min(u.d(530),Math.round(height*.60f)));
         int h=Math.max(1,Math.min(available,desired));
         FrameLayout.LayoutParams layout=(FrameLayout.LayoutParams)card.getLayoutParams();
         if(layout.width!=w||layout.height!=h){layout.width=w;layout.height=h;card.setLayoutParams(layout);}
     }
 
+    private android.widget.Switch toggle(LinearLayout body,String label,boolean checked){
+        android.widget.Switch control=new android.widget.Switch(a);u.style(control,15,u.text,500);
+        control.setText(a.t(label));control.setChecked(checked);body.addView(control,u.lp(Ui.MATCH,44));return control;
+    }
     private int value(SceneLayout.Control control){
         return control.value(a.db.settings.optJSONObject(preference),stage.screenLayout().closePortrait,stage.atlasMode);
     }
-    private void sync(){for(Row row:rows)row.show(value(row.control));}
+    private void sync(){for(Row row:rows)row.show(value(row.control));a.scene.syncSize();}
 
     private final class Row {
         final SceneLayout.Control control;
@@ -69,7 +94,7 @@ final class FramingPanel {
         final SeekBar slider;
         Row(LinearLayout panel,SceneLayout.Control control){
             this.control=control;
-            LinearLayout line=u.row(),caption=u.col();String nameText=a.t(label+control.key);
+            LinearLayout line=u.row(),caption=u.col();String nameText=a.t(control.label(stage.atlasMode));
             panel.addView(line,u.lp(Ui.MATCH,Ui.WRAP));
             line.addView(caption,new LinearLayout.LayoutParams(0,Ui.WRAP,1));
             TextView name=u.text(nameText,13.6f,u.text,550);u.add(caption,name,0);
@@ -81,8 +106,8 @@ final class FramingPanel {
         }
         private void adjust(int n){
             JSONObject settings=Refs.object(a.db.settings,preference);
-            a.db.set(preference,Refs.put(settings,control.key,n));
-            stage.updateFraming();show(n);
+            a.sceneSetting(preference,Refs.put(settings,control.key,n));
+            stage.updateFraming();show(n);a.scene.syncSize();
         }
         void show(int n){
             slider.setProgress(n);

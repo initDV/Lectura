@@ -1,4 +1,6 @@
 // Installation Web en contexte vierge, téléchargement gzip à débit partagé (y compris le SW).
+// Protocole historique : uniquement les versions qui précachaient tout l’Atlas.
+// Pour les builds à packs volontaires, voir scene-demarrage et atlas-pwa.
 // PLAYWRIGHT_MODULE=playwright node tests/atlas-installation.browser.mjs rapport.json [ancien/dist] dist
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';

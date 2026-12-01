@@ -4,14 +4,13 @@
 import { store } from '../state.js';
 import { buildMatcher, mergeDicts } from './keywords.js';
 import { compilerLexique } from './sentiment.js';
-import { getCharacter, loadCharacterSvg } from './character-loader.js';
+import { loadProjectCharacter } from './character-loader.js';
 import { autoTiming, segmentsValides, reportExpressions, estimateDurationMs, Timeline, CPS_VOIX } from './timeline.js';
 import { FileSource, SpeechSource, SilentSource } from './player.js';
 import { SpeechQueue } from './voice/queue.js';
 import { getEngine, voiceKey } from './voice/engine.js';
 import { PIPER_RENDER_VERSION } from './voice/audio-cache.js';
 import { getAudio } from './storage.js';
-import { PERSO_DEFAUT } from './project.js';
 import { encodeWav } from './audio.js';
 import { notify } from './errors.js';
 import { t, getLang } from './i18n.js';
@@ -41,17 +40,6 @@ export async function loadLexique() {
   const langue = getLang() === 'en' ? 'en' : 'fr';
   if (!lexiques.has(langue)) lexiques.set(langue, compilerLexique(await json(`data/sentiments_${langue}.json`, 'le lexique des sentiments')));
   return lexiques.get(langue);
-}
-
-/** Personnage du projet ; repli uniquement si le dessin demandé est indisponible. */
-export async function loadProjectCharacter(projet) {
-  let def = await getCharacter(projet.personnageId);
-  if (!def || def.erreur) {
-    notify(t('scene.persoIntrouvable', { id: projet.personnageId }), 'warn');
-    def = await getCharacter(PERSO_DEFAUT);
-  }
-  if (!def) throw new Error('Aucun personnage disponible : le fichier characters/robot_lectura.json est introuvable.');
-  return { def, svg: await loadCharacterSvg(def) };
 }
 
 async function sourceVoixSysteme(projet) {

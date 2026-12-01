@@ -94,7 +94,9 @@ final class VoiceRender {
                         pcm.clear();
                         for(int j=begin;j<end;j++) {
                             float edge=Math.min(1,Math.min(j-begin+1,end-j)/(float)fade);
-                            pcm.putShort(Pcm.sample(samples[j]*gain*edge));
+                            float level=samples[j]*gain;
+                            if(profile==Profile.ESTELLE)level=EstelleGain.limited(level*EstelleGain.DEFAULT_GAIN);
+                            pcm.putShort(Pcm.sample(level*edge));
                             if(!pcm.hasRemaining()){out.write(pcm.array());pcm.clear();}
                         }
                         if(pcm.position()>0)out.write(pcm.array(),0,pcm.position());

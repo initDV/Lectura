@@ -10,6 +10,7 @@ import static io.github.initdv.lectura.AichaMotion.*;
 /** Prepared on the audio worker, independent of the Canvas and playback frame rate. */
 final class AichaTrack {
     final Plan plan;
+    final MotionBank.Track motions;
     final AichaMouth lips;
     final Envelope envelope;
 
@@ -21,10 +22,11 @@ final class AichaTrack {
         for(Script.Segment s:segments){
             Pcm.interrupted();boolean spoken=s.type==Script.SPOKEN;
             double end=s.speechEnd<0?s.to:min(s.to,s.speechEnd);
-            parts.add(AichaFaces.part(s,before,source,mood.summary(s),emotions,refs.direction));before=s;
+            parts.add(AichaFaces.part(s,before,source,mood.summary(s),emotions,refs.direction()));before=s;
             if(spoken&&end>s.from){String phones=french==null?AichaMouth.english(s.text):french.phrase(s.text,phonesProfile);lips.add(phones,s.from,end);}
         }
         plan=AichaMotion.plan(parts,duration,emotions);
+        motions=refs.motionBank().track(plan,source);
         Envelope e=null;
         if(pcm!=null&&duration<=60_000&&pcm.file.length()<=10L*1024*1024){
             try{e=new Envelope(pcm);}catch(IOException ignored){/* A long/unreadable envelope can use the live level. */}

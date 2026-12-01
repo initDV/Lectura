@@ -38,13 +38,14 @@ final class Hd implements AutoCloseable {
     private static final String BASE="https://initdv.github.io/Lectura/models/";
     private static final long LIMIT=150L*1024*1024,PHRASE_LIMIT=80L*1024*1024;
     private static final int WARM_CHARS=320, PIPER_WARM_PHRASES=3;
-    private static final String ESTELLE_WAV="rendu-mimi-10|";
+    private static final String ESTELLE_WAV="rendu-mimi-11-gain|";
     final List<JSONObject> voices=new ArrayList<>();
     private final File models,phrases,whole;
-    private final G2p g2p;
+    private G2p g2p;
     private final VoicePacks packs;
     private final EstelleVariant variant;
-    private final JSONObject pronunciation;
+    private JSONObject pronunciation;
+    private final Function<String,JSONObject> assets;
     private final Map<String,float[]> l1=new LinkedHashMap<>(16,.75f,true);
     private long l1Bytes;
     private Ort ort;
@@ -59,12 +60,14 @@ final class Hd implements AutoCloseable {
     }
     Hd(Refs refs){this(refs.context,refs::json);}
     Hd(Context context,Function<String,JSONObject> assets){
+        this.assets=assets;
         models=Library.dir(context.getFilesDir(),"models");phrases=Library.dir(context.getCacheDir(),"phrases");whole=Library.dir(context.getCacheDir(),"synthese");
         packs=new VoicePacks(models);variant=new EstelleVariant(models);
         JSONArray data=array(assets.apply("hd-voices.json"),"voices");
-        for(int i=0;i<data.length();i++)voices.add(data.optJSONObject(i));g2p=new G2p(assets.apply("g2p.json"));pronunciation=assets.apply("prononciation.json");
+        for(int i=0;i<data.length();i++)voices.add(data.optJSONObject(i));
         try{catalogue=Library.readJson(new File(models,"index.json"));}catch(Exception ignored){try{catalogue=assets.apply("hd-index.json");}catch(Exception ignored2){}}
     }
+    private G2p g2p(){if(g2p==null)g2p=new G2p(assets.apply("g2p.json"));return g2p;}
     static boolean supported(){try{Class.forName("ai.onnxruntime.OrtEnvironment",false,Hd.class.getClassLoader());return true;}catch(ClassNotFoundException|LinkageError e){return false;}}
     JSONObject voice(String id){for(JSONObject v:voices)if(v.optString("id").equals(id))return v;return null;}
     static String engine(JSONObject voice){return voice==null?"piper":voice.optString("moteur","piper");}
@@ -213,7 +216,7 @@ final class Hd implements AutoCloseable {
         ensureLoaded(v);
         if(pocket!=null)out=pocket.generate(text);
         else if(kokoro!=null)out=kokoro.generate(text);
-        else out=generatePiper(ort,g2p,v,config,text);
+        else out=generatePiper(ort,g2p(),v,config,text);
         for(float sample:out)if(!Float.isFinite(sample))throw new IOException("La voix a produit un signal non fini.");
         if(out.length*4L>64*1024*1024)throw new IOException("Phrase trop longue pour la synthèse Lectura HD.");
         remember(id,out);
@@ -241,13 +244,14 @@ final class Hd implements AutoCloseable {
                 if(int8(voice)){int n=Math.min(2,Pocket.defaultThreads());pocket=new Pocket(packs.path(spec),n,n,true,false,new java.util.Random(),variant.graph);}
                 else pocket=new Pocket(packs.path(spec));
             }
-            else if(spec==VoicePacks.KOKORO)kokoro=new Kokoro(packs.path(spec),g2p);
+            else if(spec==VoicePacks.KOKORO)kokoro=new Kokoro(packs.path(spec),g2p());
             else ort=new Ort(onnx(voice));
             loaded=key;
         }catch(LinkageError e){close();throw new IOException("Runtime vocal indisponible sur ce processeur.",e);}
     }
     void preload(String id)throws Exception {JSONObject v=voice(id);if(installed(v))ensureLoaded(v);}
     private List<SpeechPlan.Fragment> spokenPlan(String text,VoicePacks.Spec spec){
+        if(pronunciation==null)pronunciation=assets.apply("prononciation.json");
         return SpeechPlan.plan(text,"fr",object(pronunciation,"fr"),spec!=null);
     }
     void prewarm(String text,String id,int cps,BooleanSupplier requested)throws Exception {

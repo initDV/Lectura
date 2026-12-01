@@ -20,48 +20,52 @@ import static io.github.initdv.lectura.DeviceChecks.require;
 import static io.github.initdv.lectura.SceneLayout.Control;
 
 final class FramingChecks {
-    private static final String LABEL="android.cadrage.";
-
     static void defaults(MainActivity a){
         SceneLayout frame=a.stage.screenLayout();
         require(frame.closePortrait&&near(frame.termWidth,frame.width*.48f)&&near(frame.termHeight,frame.height*.78f),"Cadre portrait : terminal à droite");
         require(frame.terminalBodyAt(frame.termX+8,80)&&!frame.terminalBodyAt(frame.termX-8,80)
             &&!frame.terminalBodyAt(frame.termX+8,frame.termHeight+1),"Défilement limité à la fenêtre du terminal");
-        View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.stage,a.t(LABEL+"titre"));
+        View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"));
         require(eye!=null&&eye.getX()>=a.ui.f(frame.termX)&&eye.getBottom()<a.ui.f(SceneLayout.TERMINAL_HEADER),"Œil dans la barre du terminal");
-        require(button!=null&&button.getRight()<=a.ui.f(frame.termX),"Bouton de cadrage hors du terminal");
+        require(onScreen(button),"Accès Scène en dehors du terminal");
         require(SceneLayout.closePortrait(480,720,true)&&SceneLayout.closePortrait(600,1000,true)&&SceneLayout.closePortrait(720,1200,true),"Portrait étroit ou allongé");
         require(!SceneLayout.closePortrait(600,1243,false)&&!SceneLayout.closePortrait(600,999,true)&&!SceneLayout.closePortrait(721,1500,true),"Paysage, tablette et limites du cadrage");
         JSONObject invalid=Library.PrefsJson("{\"largeur\":-1000,\"hauteur\":1000,\"taille\":-1000,\"horizontal\":9999,\"vertical\":\"invalide\"}");
-        require(Control.WIDTH.value(invalid,true)==Control.WIDTH.min&&Control.HEIGHT.value(invalid,true)==Control.HEIGHT.max
-            &&Control.SIZE.value(invalid,true)==Control.SIZE.min&&Control.X.value(invalid,true)==Control.X.max&&Control.Y.value(invalid,true)==0,"Bornage des préférences");
-        require(a.refs.characters.size()==7,"Sept dessins à vérifier");
-        for(JSONObject def:a.refs.characters){
+        require(Control.WIDTH.value(invalid,true,false)==Control.WIDTH.min&&Control.HEIGHT.value(invalid,true,false)==Control.HEIGHT.max
+            &&Control.SIZE.value(invalid,true,false)==Control.SIZE.min&&Control.X.value(invalid,true,false)==Control.X.max&&Control.Y.value(invalid,true,false)==0,"Bornage des préférences");
+        require(a.refs.characters().size()==7,"Sept dessins à vérifier");
+        for(JSONObject def:a.refs.characters()){
             float[] box=a.svg(def.optString("svgScene",def.optString("svg"))).box;
             boolean centered=AichaTrack.matches(def);
             for(int[] viewport:new int[][]{{320,568},{390,780},{430,932},{600,1243},{720,1200}}){
                 float w=viewport[0]-2*SceneLayout.SIDE_PADDING;
-                float before=SceneLayout.height(viewport[0],viewport[1],false,false);
-                SceneLayout portrait=new SceneLayout(w,SceneLayout.height(viewport[0],viewport[1],false,true),true,null,box,centered);
-                float oldScale=Math.min((w*.38f-4)/box[2],before/box[3]);
-                require(portrait.actorScale>oldScale,def.optString("id")+" trop loin à "+viewport[0]+" dp");
-                require(portrait.actorX>=0&&portrait.actorY>=0&&portrait.actorX+box[2]*portrait.actorScale<=portrait.width+.01f
-                    &&portrait.actorY+box[3]*portrait.actorScale<=portrait.height+.01f,"Personnage hors cadre par défaut");
+                float h=SceneLayout.height(viewport[0],viewport[1],false,true);
+                SceneLayout portrait=new SceneLayout(w,h,true,null,box,centered);
+                require(portrait.actorScale>0&&portrait.actorY>0,"Personnage visible en portrait");
+                for(boolean atlas:new boolean[]{false,true})for(int sign:new int[]{-1,1}){
+                    JSONObject values=new JSONObject();Refs.put(values,"echelle",400);Refs.put(values,"horizontal",35*sign);Refs.put(values,"vertical",35*sign);
+                    SceneLayout ext=new SceneLayout(w,h,true,values,box,centered,atlas);
+                    require(ext.actorX>=0&&ext.actorY>=0&&ext.actorX+box[2]*ext.actorScale<=w+.01f
+                        &&ext.actorY+box[3]*ext.actorScale<=h+.01f,"Personnage hors cadre à taille maximale : "+def.optString("id"));
+                    Refs.put(values,"zoom",65);SceneLayout zoom=new SceneLayout(w,h,true,values,box,centered,atlas);
+                    require(near(zoom.actorScale,ext.actorScale*.65f),"Zoom du personnage");
+                    Refs.put(values,"echelle",55);SceneLayout mini=new SceneLayout(w,h,true,values,box,centered,atlas);
+                    require(mini.actorScale<zoom.actorScale,"Échelle sans plateau à taille maximale");
+                }
             }
             SceneLayout landscape=new SceneLayout(820,330,false,null,box,centered);
-            float legacy=Math.min((820*.38f-4)/box[2],330/box[3]);
-            require(near(landscape.termX,820*.38f)&&near(landscape.termHeight,330)&&near(landscape.actorScale,legacy),"Cadrage par défaut en paysage");
+            require(near(landscape.termX,820*.38f)&&near(landscape.termHeight,330),"Cadrage par défaut en paysage");
         }
     }
 
     static boolean onScreen(View v){Rect bounds=new Rect();return v!=null&&v.getGlobalVisibleRect(bounds)&&bounds.height()==v.getHeight();}
     static void presentation(MainActivity a){
         a.scene.capture.performClick();
-        require(a.stage.presenting&&a.scene.panel.getVisibility()==View.GONE,"Commandes masquées en présentation");
+        require(a.stage.presenting&&a.scene.panel.getVisibility()==View.GONE&&a.scene.dock.getVisibility()==View.GONE,"Commandes masquées en présentation");
         View face=DeviceChecks.named(a.stage,a.t("scene.terminal"));
         require(face!=null,"Zone tactile de la scène");
         face.performClick();face.performClick();
-        require(!a.stage.presenting&&a.scene.panel.getVisibility()==View.VISIBLE&&DeviceChecks.named(a.stage,a.t(LABEL+"titre"))!=null,
+        require(!a.stage.presenting&&a.scene.panel.getVisibility()==View.VISIBLE&&DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"))!=null,
             "Double appui : commandes et cadrage rétablis");
     }
 
@@ -70,15 +74,13 @@ final class FramingChecks {
         try{
             d.waitFor("Fenêtre du petit portrait",()->a.hasWindowFocus()&&a.stage.screenLayout().width>0,10000);
             d.main(()->require(Math.abs(a.scene.scroll.getWidth()/a.ui.density-320)<2,"Portrait court de 320 dp"));
-            d.click(a,"Cadrage de la scène");
+            d.click(a,"Scène");
             d.waitFor("Fermeture du panneau accessible sur petit écran",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer"))),5000);
             d.click(a,"Fermer");
-            d.main(()->a.scene.scroll.fullScroll(View.FOCUS_DOWN));
             d.waitFor("Commandes accessibles en défilant",()->onScreen(a.scene.launch)&&onScreen(a.scene.mute),5000);
             d.main(()->presentation(a));
-            d.main(()->a.scene.scroll.fullScroll(View.FOCUS_DOWN));
             d.waitFor("Commandes à nouveau accessibles après présentation",()->onScreen(a.scene.launch),5000);
-            return "320×568 : panneau et fermeture accessibles, commandes de lecture atteintes en défilant, sortie de présentation en deux appuis";
+            return "320×568 : panneau et fermeture accessibles, commandes toujours visibles dans le dock, sortie de présentation en deux appuis";
         }finally{d.main(a::finish);}
     }
 
@@ -86,7 +88,7 @@ final class FramingChecks {
         Reading reading=a.reading;Stage stage=a.stage;
         double[] before=new double[1];
         d.main(()->before[0]=reading.time());
-        d.click(a,"Cadrage de la scène");
+        d.click(a,"Scène");
         d.main(()->set(a,Control.WIDTH,61));
         d.waitFor("Lecture et terminal actifs pendant le cadrage",()->a.reading==reading&&a.stage==stage&&reading.playing
             &&reading.time()>before[0]+200&&near(stage.screenLayout().termWidth,stage.screenLayout().width*.61f),5000);
@@ -131,7 +133,7 @@ final class FramingChecks {
             });
             d.screen(a,dir,"portrait-main-premier-plan",1080,2400,false);
             int[] palmPixels=new int[1];d.main(()->palmPixels[0]=front(a.stage));
-            d.main(()->a.go("reglages"));d.click(a,"Ajuster sur la scène");
+            d.main(()->{a.go("reglages");a.go("scene");});d.click(a,"Scène");
             d.waitFor("Retour à la scène avec les curseurs",()->a.modal!=null&&a.stage!=null&&a.stage.screenLayout().width>0,6000);
             d.main(()->require(near(a.stage.screenLayout().termWidth,a.stage.screenLayout().width*.63f),"Cadrage retrouvé après navigation"));
             d.click(a,"Réinitialiser le cadrage");d.click(a,"Fermer");
@@ -147,15 +149,14 @@ final class FramingChecks {
                 a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             });
             d.waitFor("Retour en portrait",()->a.root.getWidth()<a.root.getHeight()&&a.stage.screenLayout().closePortrait,10000);
-            return "1080×2400 à 288 dpi : terminal à droite, œil et défilement, cinq curseurs, "+palmPixels[0]
-                +" pixels de la main animée devant le terminal, persistance, réinitialisation, PNG inchangé et vidéo fidèle en 9:16 et 16:9";
+            return "1080×2400 à 288 dpi : terminal à droite, œil et défilement, six curseurs, "+palmPixels[0]
+                +" pixels de la main animée devant le terminal, persistance, réinitialisation, PNG et vidéo suivent le cadrage en 9:16 et 16:9";
         }finally{d.main(a::finish);}
     }
 
     private static boolean near(float a,float b){return Math.abs(a-b)<.025f;}
     static void set(MainActivity a,Control control,int value){
-        String label=a.stage.atlasMode?"atlas.cadrage.":LABEL;
-        SeekBar slider=DeviceChecks.named(a.modal,a.t(label+control.key),SeekBar.class);
+        SeekBar slider=DeviceChecks.named(a.modal,a.t(control.label(a.stage.atlasMode)),SeekBar.class);
         require(slider!=null,"Curseur absent : "+control.key);
         Bundle args=new Bundle();args.putFloat(AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,value);
         require(slider.performAccessibilityAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),args),"Curseur inactif : "+control.key);
@@ -163,7 +164,7 @@ final class FramingChecks {
     }
 
     private static void change(DeviceChecks d,MainActivity a)throws Exception{
-        d.click(a,"Cadrage de la scène");
+        d.click(a,"Scène");
         d.main(()->{
             Stage stage=a.stage;Reading r=a.reading;SceneLayout old=stage.screenLayout();
             // Freeze an actual right-arm presentation gesture, not a separate hand prop.
@@ -177,16 +178,17 @@ final class FramingChecks {
                 set(a,Control.HEIGHT,88);
                 SceneLayout tall=stage.screenLayout();
                 require(near(tall.termWidth,wide.termWidth)&&near(tall.termHeight,old.height*.88f)&&sameActor(tall,old),"Hauteur indépendante du terminal");
-                set(a,Control.SIZE,118);set(a,Control.X,12);set(a,Control.Y,-7);
+                set(a,Control.SIZE,320);set(a,Control.X,12);set(a,Control.Y,-7);
                 SceneLayout f=stage.screenLayout();
-                require(near(f.actorScale,1.18f*old.actorScale)&&near(f.termHeight,tall.termHeight)&&near(f.termWidth,tall.termWidth),"Taille indépendante du personnage");
+                require(near(f.actorScale,320f/240*old.actorScale)&&near(f.termHeight,tall.termHeight)&&near(f.termWidth,tall.termWidth),"Taille indépendante du personnage");
                 float[] box=stage.artwork.box;
                 require(near(f.actorX+(box[2]*f.actorScale-old.width*.24f)/2,old.actorX+box[2]*old.actorScale/2)
                     &&near(f.actorY+(box[3]*f.actorScale+old.height*.14f)/2,old.actorY+box[3]*old.actorScale/2),"Déplacements horizontal et vertical");
-                samePng(stage,portrait);samePng(stage,landscape);
+                changedPng(stage,portrait);changedPng(stage,landscape);
                 videoMatchesPreview(stage,360,640);videoMatchesPreview(stage,640,360);
+                a.flushSceneSettings();
                 JSONObject saved=new Library(a.refs).settings.optJSONObject(SceneLayout.PREFERENCE);
-                require(saved!=null&&saved.optInt(Control.WIDTH.key)==63&&saved.optInt(Control.HEIGHT.key)==88&&saved.optInt(Control.SIZE.key)==118
+                require(saved!=null&&saved.optInt(Control.WIDTH.key)==63&&saved.optInt(Control.HEIGHT.key)==88&&saved.optInt(Control.SIZE.key)==320
                     &&saved.optInt(Control.X.key)==12&&saved.optInt(Control.Y.key)==-7,"Cadrage conservé dans le stockage local");
             }finally{portrait.recycle();landscape.recycle();}
         });
@@ -199,16 +201,16 @@ final class FramingChecks {
         Bitmap b=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
         stage.drawPng(new Canvas(b),width,height);return b;
     }
-    private static void samePng(Stage stage,Bitmap before){
+    private static void changedPng(Stage stage,Bitmap before){
         Bitmap after=png(stage,before.getWidth(),before.getHeight());
-        try{require(before.sameAs(after),"Le cadrage propre au PNG reste inchangé");}
+        try{require(!before.sameAs(after),"Le PNG doit suivre le cadrage affiché");}
         finally{after.recycle();}
     }
     private static void videoMatchesPreview(Stage stage,int w,int h){
         Bitmap expected=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888),actual=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         try{
             SceneLayout scene=stage.screenLayout();float scale=Math.min(w/scene.width,h/scene.height);
-            Canvas preview=new Canvas(expected);preview.drawColor(stage.background|0xff000000);
+            Canvas preview=new Canvas(expected);preview.drawColor(Refs.color(stage.project.background)|0xff000000);
             preview.translate((w-scene.width*scale)/2,(h-scene.height*scale)/2);preview.scale(scale,scale);
             stage.drawScreen(preview,0);
             Picture picture=new Picture();stage.recordVideoFrame(picture,w,h,0);new Canvas(actual).drawPicture(picture);

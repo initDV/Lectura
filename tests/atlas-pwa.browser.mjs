@@ -82,9 +82,9 @@ async function colonnes(p) {
   assert.ok(gauche.width > 0 && droite.width > stage.width * .61);
   assert.ok(gauche.x + gauche.width <= droite.x + 1 && Math.abs(droite.x - stage.x - stage.width * .34) < 1);
 }
-async function reglerAtlas(p, { reset = false, entreeMenu = false } = {}) {
-  const nom = 'Cadrage de l’Atlas', scene = p.locator('.scene');
-  if (entreeMenu) await (await menu(p, nom)).click(); else await btn(scene, nom).click();
+async function reglerAtlas(p, { reset = false } = {}) {
+  const nom = 'Scène', scene = p.locator('.scene');
+  await btn(scene, nom).click();
   const dlg = p.getByRole('dialog', { name: nom });
   const initial = await cadreCommun(p), personnage = await acteur(p).boundingBox();
   const changer = async (name, n) => {
@@ -330,7 +330,7 @@ try {
   const wav = encodeWav(Float32Array.from({ length: 16000 * 30 }, (_, i) => .15 * Math.sin(i * 2 * Math.PI * 192 / 16000)), 16000);
   await importer(p, btn(p, 'Importer un fichier audio'), { name: 'temoin.wav', mimeType: wav.type, buffer: Buffer.from(await wav.arrayBuffer()) });
   await p.getByText(/• temoin\.wav · /).waitFor();
-  await btn(p, 'Lancer').click();
+  await btn(p, 'Lire').click();
   await btn(p, 'Pause').waitFor();
   const avant = await observation(p), url = p.url();
 
@@ -444,6 +444,7 @@ try {
   assert.equal(await image(), fixe);
   assert.deepEqual((await observation(p)).medias, ['audio:ready', 'audio:play', 'audio:pause']);
   if (captures) await p.screenshot({ path: join(captures, 'planche-320.png'), fullPage: true });
+  await p.locator('.scene-outils > summary').click();
   await p.getByRole('switch', { name: 'Capturer l’écran' }).click();
   assert.equal(await p.locator('.panel').isVisible(), false);
   assert.equal(await p.locator('.term-pane').isVisible(), true);
@@ -512,7 +513,7 @@ try {
   await colonnes(p);
   assert.ok((await p.locator('.stage').boundingBox()).width > 1200);
   await projeter(p, 'reseau-local');
-  await reglerAtlas(p, { entreeMenu: true });
+  await reglerAtlas(p);
   const cadreBureau = await cadreCommun(p);
   // Une nouvelle planche suit deux sous-titres contigus, sans modifier le cadre.
   await poserA(p, 19650);
@@ -596,6 +597,11 @@ try {
     if (captures) await video.saveAs(join(captures, 'video-atlas.mp4'));
   }
   await p.setViewportSize({ width: 320, height: 568 });
+  await p.evaluate(() => { location.hash = '#/apropos'; });
+  await btn(p, 'Télécharger l’Atlas hors ligne').click();
+  await p.getByText('L’Atlas est disponible hors ligne.', { exact: true }).waitFor({ timeout: 60000 });
+  await p.evaluate(() => { location.hash = '#/scene'; });
+  await p.locator('textarea.texte').waitFor();
 
   await p.evaluate(async ({ texte, totalAttendu }) => {
     const { getDraft } = await import('./src/modules/storage.js');
@@ -623,13 +629,13 @@ try {
   await p.locator('.stage.stage-atlas').waitFor();
   await p.locator('.char-pane > svg:not(.decor)').waitFor();
   assert.equal(await p.locator('textarea.texte').inputValue(), texte);
-  await btn(p, 'Cadrage de l’Atlas').click();
-  const options = p.getByRole('dialog', { name: 'Cadrage de l’Atlas' });
+  await btn(p, 'Scène').click();
+  const options = p.getByRole('dialog', { name: 'Scène' });
   assert.equal(await options.getByRole('slider', { name: 'Largeur de l’espace HOLO' }).inputValue(), '60');
   assert.equal(await options.getByRole('slider', { name: 'Hauteur de l’espace HOLO' }).inputValue(), '82');
   assert.equal(await options.getByRole('slider', { name: 'Taille du personnage' }).inputValue(), '80');
   await btn(options, 'Fermer').last().click();
-  assert.ok(requetesBloquees > 0);
+  assert.equal(requetesBloquees, 0, 'L’ouverture à chaud n’interroge pas le réseau pour le shell');
   await atlas(p, true);
   await atlas(p, false);
   await texteAtlas(p);

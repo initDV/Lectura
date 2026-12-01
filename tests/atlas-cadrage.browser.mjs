@@ -10,7 +10,7 @@ const captures = process.env.ATLAS_CAPTURES;
 const btn = (root, name) => root.getByRole('button', { name, exact: true });
 const image = () => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
 const zone = p.locator('.stage'), acteur = zone.locator('.char-pane > svg:not(.decor)');
-const cadreMenu = 'Cadrage de l’Atlas';
+const cadreMenu = 'Scène';
 async function modeAtlas() {
   await btn(p, 'Menu').click();
   await btn(p.getByRole('dialog', { name: 'Menu' }), 'Atlas').click();
@@ -30,7 +30,7 @@ const mesure = (options = null, classique = null) => zone.evaluate(async (z, { o
       return { x: r.x - x, y: r.y - y, width: r.width, height: r.height };
     };
     const acteur = box(svg), holo = box(terminal), stage = { x: 0, y: 0, width, height };
-    if (!options && getComputedStyle(z).display === 'grid' && getComputedStyle(svg).position === 'relative') {
+    if (!options && !z.classList.contains('stage-atlas')) {
       // La grille mobile doit aussi reprendre toute la largeur, pas le dernier cadre Atlas.
       const concorde = (r, a) => proche(r, { x: a.x, y: a.y, w: a.width, h: a.height });
       if (!classique || (concorde(acteur, classique.acteur) && concorde(holo, classique.holo))) return { acteur, holo, stage };
@@ -62,7 +62,7 @@ try {
     const classique = await mesure();
     await modeAtlas();
     const naturel = await mesure({}); poseDansScene(naturel);
-    await btn(zone, cadreMenu).click();
+    await btn(p, cadreMenu).click();
     const dlg = p.getByRole('dialog', { name: cadreMenu });
     const slide = (name, v) => dlg.getByRole('slider', { name }).fill(String(v));
     await slide('Largeur de l’espace HOLO', 54); await slide('Hauteur de l’espace HOLO', 70);
@@ -71,14 +71,15 @@ try {
     const holo = await mesure(cadre);
     egaux(naturel.acteur, holo.acteur);
     assert.ok(holo.holo.width < naturel.holo.width && holo.holo.height < naturel.holo.height);
-    await slide('Taille du personnage', 122); await slide('Position horizontale', 21); await slide('Position verticale', -18);
+    await slide('Taille du personnage', 295); await slide('Position horizontale', 21); await slide('Position verticale', -18);
     await image();
-    const cadrePerso = { ...cadre, taille: 122, horizontal: 21, vertical: -18 };
+    const cadrePerso = { ...cadre, echelle: 295, horizontal: 21, vertical: -18 };
     const custom = await mesure(cadrePerso); poseDansScene(custom); egaux(holo.holo, custom.holo);
     assert.ok(custom.acteur.x > naturel.acteur.x && custom.acteur.y < naturel.acteur.y && custom.acteur.height > naturel.acteur.height);
     await btn(dlg, 'Fermer').last().click();
     if (nom === 'Aïcha') {
       if (captures) await zone.screenshot({ path: join(captures, 'cadrage-aicha-390.png') });
+      await p.locator('.scene-outils > summary').click();
       await p.getByRole('switch', { name: 'Capturer l’écran' }).click();
       await image();
       const presentation = await mesure(cadrePerso); poseDansScene(presentation);
@@ -86,7 +87,7 @@ try {
       await p.keyboard.press('Escape'); await image();
       egaux((await mesure(cadrePerso)).holo, custom.holo);
     }
-    await btn(zone, cadreMenu).click();
+    await btn(p, cadreMenu).click();
     await btn(dlg, 'Réinitialiser le cadrage').click(); await image();
     const reset = await mesure({});
     egaux(reset.holo, naturel.holo); egaux(reset.acteur, naturel.acteur);

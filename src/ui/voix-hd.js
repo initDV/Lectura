@@ -131,13 +131,6 @@ export function voixHdPanel({ onChange } = {}) {
   dessiner();
   return {
     el,
-    async toutSupprimer() {
-      annuler?.abort();
-      await travail?.catch(() => {});
-      arreterEcoute();
-      await (moteur || (await getEngine('piper'))).removeAll();
-      onChange?.();
-      await dessiner();
-    },
+    stop() { annuler?.abort(); arreterEcoute(); },
   };
 }

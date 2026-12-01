@@ -115,6 +115,11 @@ export function planAicha(segments, dureeMs, { emotions = true, humeur = null, t
         const groupe = texte.slice(i === 1 && premiere ? 0 : avant, Math.ceil(texte.length * (y - start) / span));
         const kind = emotions && CONTRASTE.test(groupe) ? 'nuance' : emotions && ACCORD.test(groupe) ? 'hoche' : TOURS[tour % TOURS.length];
         add(kind, x, y, tour % 2 ? -1 : 1);
+        if (cues.at(-1)?.start === x) {
+          const ponc = /([,;:…—–.])[\s»”"')\]]*$/u.exec(groupe)?.[1];
+          cues.at(-1).ponctuation = ponc === ':' ? 'enumere' : ponc === '…' ? 'suspens' : ponc === '—' || ponc === '–' ? 'reprise'
+            : ponc === '.' ? 'point' : ponc ? 'virgule' : '';
+        }
       }
     };
     for (const fig of figures) {
@@ -291,7 +296,7 @@ function blink(t) {
   return Math.max(...[1.19, 4.02, 7.15, 10.76].map(a => pulse(q, a - .061, a, a + .019, a + .132)));
 }
 
-export function poseAicha(plan, ms, { gain = 1, reduit = false, expression = '', bouche = [1, 0, 0, 0, 0, 0], attente = 0, monture = true } = {}) {
+export function poseAicha(plan, ms, { gain = 1, reduit = false, expression = '', bouche = [1, 0, 0, 0, 0, 0], attente = 0, monture = true, variantes = false } = {}) {
   const t = bound(ms / 1000, 0, plan.duration), k = reduit ? 0 : bound(gain, 0, 1.3);
   const a = acting(plan, t, k), pas = supports(plan.marches, t, k);
   const vie = t + (reduit ? 0 : attente / 1000), activite = k * smooth(0, .32, vie);
@@ -316,11 +321,11 @@ export function poseAicha(plan, ms, { gain = 1, reduit = false, expression = '',
     phrase.end - Math.min(.065, .38 * (phrase.end - phrase.start)), phrase.end) : 1;
   const [l, r] = jeuMains(a.cue, t, k);
   const q = vie % 17.4, cycle = vie - q;
-  const coup = activite * (1 - mix) ** 2 * (1 - bound(redresse)) * pulse(q, .74, 1, 1.58, 2.07);
+  const coup = (variantes ? 0 : activite) * (1 - mix) ** 2 * (1 - bound(redresse)) * pulse(q, .74, 1, 1.58, 2.07);
   const tete = coup * coup;
   // Réserver le geste entier.
   const libre = fen => {
-    const u = k && pulse(q, ...fen);
+    const u = !variantes && k && pulse(q, ...fen);
     return u && ![plan.paroles, plan.marches, plan.reprises].some(p => windowAt(p, cycle + fen[3] + .08, cycle + fen[0] - .08)) ? u : 0;
   };
   const ajusteTenue = libre(LUNETTES);

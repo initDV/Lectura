@@ -63,7 +63,7 @@ final class Ui {
     ScrollView scroll(){ScrollView s=new ScrollView(context);s.setVerticalScrollBarEnabled(false);s.setOverScrollMode(View.OVER_SCROLL_NEVER);return s;}
     GradientDrawable shape(int color,float r,int stroke,float width){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(f(r));if(width>0)g.setStroke(d(width),stroke);return g;}
     Drawable touch(int color,float r,int stroke,float width){return new RippleDrawable(ColorStateList.valueOf(Decor.alpha(accent,.15)),shape(color,r,stroke,width),shape(0xffffffff,r,0,0));}
-    Typeface mono(int weight){return weights.computeIfAbsent(weight,w->Typeface.create(refs.mono,w,false));}
+    Typeface mono(int weight){return weights.computeIfAbsent(weight,w->Typeface.create(refs.mono(),w,false));}
     Typeface font(int weight){return uiFamily.equals("jetbrains")?mono(weight):Typeface.create(Typeface.create(uiFamily,Typeface.NORMAL),weight,false);}
     void style(TextView t,float s,int ink,int w){
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX,f(s));t.setTextColor(ink);t.setTypeface(font(w));t.setIncludeFontPadding(false);

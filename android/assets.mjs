@@ -10,6 +10,7 @@ import { DEFAUTS } from '../src/modules/storage.js';
 import { EXPRESSIONS, NEUTRE } from '../src/modules/expressions.js';
 import { intentions } from '../src/modules/aicha/intentions.js';
 import { VISAGES } from '../src/modules/aicha/visages.js';
+import { CANAUX, CLIPS } from '../src/modules/aicha/motion-clips.js';
 import { DIGITS, SEGMENTS, DIGIT_X, DIGIT_Y } from '../src/modules/robot-motion.js';
 import { THEMES } from '../src/modules/themes.js';
 import * as phonemes from '../src/modules/voice/g2p_lexique.js';
@@ -68,7 +69,9 @@ await Promise.all([
     'android.cadrage.titre': 'Cadrage de la scène',
     'android.cadrage.aide': 'Règle la fenêtre du terminal et le personnage indépendamment, avec un aperçu en direct.',
     'android.cadrage.ajuster': 'Ajuster sur la scène',
-    'android.cadrage.exports': 'La vidéo reprend les réglages en direct. La capture PNG garde son propre cadrage.',
+    'android.cadrage.exports': 'La vidéo et le PNG reprennent le cadrage de la scène.',
+    'android.voice.estelleVolume': 'Volume Estelle',
+    'android.voice.estelleVolume.help': 'Réglage d’écoute 0–200 % réservé à Estelle. Les crêtes sont adoucies. Le volume système et les exports ne suivent pas ce curseur.',
     'android.cadrage.largeur': 'Largeur du terminal',
     'android.cadrage.hauteur': 'Hauteur du terminal',
     'android.cadrage.taille': 'Taille du personnage',
@@ -115,7 +118,9 @@ await Promise.all([
     'android.cadrage.titre': 'Scene layout',
     'android.cadrage.aide': 'Adjust the terminal window and character independently, with a live preview.',
     'android.cadrage.ajuster': 'Adjust on stage',
-    'android.cadrage.exports': 'The video follows these adjustments live. PNG snapshots keep their own layout.',
+    'android.cadrage.exports': 'Video and PNG use the scene framing.',
+    'android.voice.estelleVolume': 'Estelle volume',
+    'android.voice.estelleVolume.help': '0–200% listening gain for Estelle only, with soft peak limiting. This does not change system volume or exports.',
     'android.cadrage.largeur': 'Terminal width',
     'android.cadrage.hauteur': 'Terminal height',
     'android.cadrage.taille': 'Character size',
@@ -150,6 +155,7 @@ await Promise.all([
   writeFile(resolve(output, 'lectrices.json'), JSON.stringify(intentions, (_, value) => value instanceof RegExp ? value.source : value)),
   put('robot-stage.json', { digits: DIGITS, segments: SEGMENTS, digitX: DIGIT_X, digitY: DIGIT_Y }),
   put('defaults.json', defaults),
+  put('mouvements.json', { canaux: CANAUX, clips: CLIPS }),
   put('themes.json', { app: themes, terminal: THEMES }), put('expressions.json', { neutral: NEUTRE, expressions: EXPRESSIONS, visages: VISAGES }),
   put('g2p.json', { ...phonemes, CLITIQUES: [...phonemes.CLITIQUES], TIRET: [...phonemes.TIRET] }),
   put('hd-voices.json', { voices }), put('icons.json', await table('src/ui/icons.js', 'TRACES')),

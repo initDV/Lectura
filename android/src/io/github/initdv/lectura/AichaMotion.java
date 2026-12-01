@@ -63,6 +63,7 @@ final class AichaMotion {
 
     static final class Cue extends Interval {
         final String kind,face;final int side;final double force;
+        String punctuation="";
         int hand; // 0: eyes/head only; -1/+1: leading hand
         Cue(double a,double b,String k,int side,String face,double force){super(a,b);kind=k;this.side=side;this.face=face;this.force=force;}
     }
@@ -139,6 +140,16 @@ final class AichaMotion {
             String group=text.substring(min(lo,hi),hi);
             String k=emotions&&CONTRAST.matcher(group).find()?"nuance":emotions&&YES.matcher(group).find()?"hoche":TURNS.get(tour%TURNS.size());
             cue(p,seg,k,a,b,tour%2==0?1:-1);
+            if(!p.cues.isEmpty()&&p.cues.get(p.cues.size()-1).start==a){
+                String ending=group.replaceFirst("["+SPACE+"»”\"')\\]]+\\z","");
+                if(!ending.isEmpty())switch(ending.charAt(ending.length()-1)){
+                    case ',':case ';':p.cues.get(p.cues.size()-1).punctuation="virgule";break;
+                    case ':':p.cues.get(p.cues.size()-1).punctuation="enumere";break;
+                    case '…':p.cues.get(p.cues.size()-1).punctuation="suspens";break;
+                    case '—':case '–':p.cues.get(p.cues.size()-1).punctuation="reprise";break;
+                    case '.':p.cues.get(p.cues.size()-1).punctuation="point";break;
+                }
+            }
         }
         return tour;
     }
@@ -310,7 +321,8 @@ final class AichaMotion {
         double armL,armR,flexL,flexR,wristL,wristR,openL,openR,foldL,foldR,indexL,indexR,hancheL,hancheR,reposHanche,ourlet,lunettes,ajuste,blinkL,blinkR,smile,inner,outer,asym,focus,lids,levres;
         Foot stepL,stepR;double[] mouth;
     }
-    static Pose pose(Plan p,double ms,double gain,boolean reduced,String expression,double[] mouth,double wait,boolean glasses,Visages visages){
+    static Pose pose(Plan p,double ms,double gain,boolean reduced,String expression,double[] mouth,double wait,boolean glasses,Visages visages){return pose(p,ms,gain,reduced,expression,mouth,wait,glasses,visages,false);}
+    static Pose pose(Plan p,double ms,double gain,boolean reduced,String expression,double[] mouth,double wait,boolean glasses,Visages visages,boolean variants){
         double t=bound(ms/1000,0,p.duration),k=reduced?0:bound(gain,0,1.3);
         Acting a=acting(p,t,k);Support s=supports(p,t,k);
         double vie=t+(reduced?0:wait/1000),activity=k*smooth(0,.32,vie),foyer=sin(vie*.91-.32)+.27*sin(vie*1.63);
@@ -326,10 +338,10 @@ final class AichaMotion {
             silence-=pulse(t,phrase.start,phrase.start+min(.045,.30*span),phrase.end-min(.065,.38*span),phrase.end);
         }
         double[][] hands=hands(a.cue,t,k);double[] l=hands[0],r=hands[1];
-        double q=vie%17.4,cycle=vie-q,coup=activity*square(1-s.mix)*(1-bound(redresse))*pulse(q,.74,1,1.58,2.07),tete=square(coup);
-        double attire=free(p,k,q,cycle,GLASSES),lunettes=glasses?attire:0,ourlet=glasses?0:bound(.88*k)*attire;
-        double hanche=bound(1.34*k)*free(p,k,q,cycle,HIP_REST),appui=free(p,k,q,cycle,FATIGUE),fatigue=k*appui,talon=k*smooth(.28,1,appui);
-        double relache=q>FATIGUE[2]?bound(fatigue-talon):0,regard=k*free(p,k,q,cycle,TERMINAL),tourne=regard*smooth(9.85,10.42,q),bassin=s.hip+1.95*fatigue;
+        double q=vie%17.4,cycle=vie-q,coup=(variants?0:activity)*square(1-s.mix)*(1-bound(redresse))*pulse(q,.74,1,1.58,2.07),tete=square(coup);
+        double idle=variants?0:k,attire=free(p,idle,q,cycle,GLASSES),lunettes=glasses?attire:0,ourlet=glasses?0:bound(.88*k)*attire;
+        double hanche=bound(1.34*k)*free(p,idle,q,cycle,HIP_REST),appui=free(p,idle,q,cycle,FATIGUE),fatigue=k*appui,talon=k*smooth(.28,1,appui);
+        double relache=q>FATIGUE[2]?bound(fatigue-talon):0,regard=k*free(p,idle,q,cycle,TERMINAL),tourne=regard*smooth(9.85,10.42,q),bassin=s.hip+1.95*fatigue;
         double repos=activity*(.64+.36*cos(.51*vie-.23))*(1-.84*bound(a.appui)),dehanche=2.35*repos*(1-appui)+4.4*hanche;
         double torse=bound((a.torse+13*repos-27*hanche)*(1-s.mix)*(1-lunettes)*(1-.64*bound(redresse)),-33,33);
         double lids=max(.58*talon,.62*relache);Pose v=new Pose();

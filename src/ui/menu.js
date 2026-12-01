@@ -1,6 +1,5 @@
 // @ts-check
-// menu.js : menu discret de l'écran principal. Tout ce qui n'est pas sur la capture de référence vit ici :
-// projet, aperçu, capture PNG, export vidéo, personnages, réglages, à propos.
+// Actions occasionnelles de projet et d’export, distinctes des réglages.
 import { store } from '../state.js';
 import { h } from './dom.js';
 import { icon } from './icons.js';
@@ -15,7 +14,7 @@ import { ouvrirModale } from './modale.js';
  *   exporterVtt, apercu, capture, video, pleinEcran
  */
 export function ouvrirMenu(a) {
-  ouvrirModale(t('scene.menu'), (fermer) => {
+  return ouvrirModale(t('scene.menu'), (fermer) => {
     const bouton = (ic, texte, cle, presse = null) => h('li', null, h('button', { type: 'button', 'aria-pressed': presse, onClick: () => { fermer(); a.actions[cle](); } },
       icon(ic), h('span', { class: 'grow', text: texte })));
     const lien = (ic, route) => h('li', null, h('a', { href: `#/${route}`, onClick: fermer }, icon(ic), h('span', { class: 'grow', text: t(`nav.${route}`) })));
@@ -41,14 +40,13 @@ export function ouvrirMenu(a) {
         bouton('download', t('menu.exporterVtt'), 'exporterVtt')),
       h('h3', { text: t('menu.scene') }),
       h('ul', { class: 'choix' },
-        a.atlas ? bouton('settings', t('atlas.cadrage.titre'), 'cadrage') : null,
         bouton('eye', t('scene.apercuSansSon'), 'apercu'),
         bouton('camera', t('scene.capture'), 'capture'),
         bouton(a.enregistrement ? 'stop' : 'record', t(a.enregistrement ? 'scene.arreterEnregistrement' : 'scene.enregistrer'), 'video'),
         bouton('fullscreen', t('scene.pleinEcran'), 'pleinEcran')),
       h('div', { class: 'field' }, h('label', { text: t('scene.format') }), format),
       h('h3', { text: t('menu.avance') }),
-      h('ul', { class: 'choix' }, bouton('video', t('menu.mesVideos'), 'mesVideos'), lien('smile', 'personnages'), lien('settings', 'reglages'), lien('info', 'apropos')),
+      h('ul', { class: 'choix' }, bouton('video', t('menu.mesVideos'), 'mesVideos')),
       installer,
       h('p', { class: 'muted small' }, h('span', { class: `pill ${store.enLigne ? 'pill-on' : 'pill-off'}`, text: t(store.enLigne ? 'net.enLigne' : 'net.horsLigne') })),
     ];

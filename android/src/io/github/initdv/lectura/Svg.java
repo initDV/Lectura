@@ -49,6 +49,20 @@ final class Svg {
             box = vb.length == 4 ? vb : new float[]{0,0,240,600};
         } catch (Exception e) { throw new IllegalArgumentException("Dessin SVG invalide",e); }
     }
+    /** A loaded template is never rigged. Share immutable geometry, not transforms or styles. */
+    Svg fresh(){return new Svg(this);}
+    private Svg(Svg template){
+        diagram=template.diagram;box=template.box.clone();root=copy(template.root);
+        connect(root);
+    }
+    private Node copy(Node source){
+        Node n=new Node(source.kind);n.a.putAll(source.a);n.label=source.label;
+        n.staticTransform=source.staticTransform;n.original=source.original;
+        n.opacity=source.opacity;n.inlineHidden=source.inlineHidden;
+        if(!n.attr("id").isEmpty())ids.put(n.attr("id"),n);
+        for(Node child:source.children)n.add(copy(child));
+        return n;
+    }
     private Node read(XmlPullParser x) throws Exception {
         String kind = x.getName();
         if (!SHAPES.contains(kind)&&!(diagram&&ATLAS_SHAPES.contains(kind))) {

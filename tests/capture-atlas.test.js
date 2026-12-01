@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drawScene } from '../src/modules/capture.js';
 import { MARGE } from '../src/modules/svgframe.js';
-import { cadreAtlas, ajusterCapture, valeurCadrage } from '../src/modules/scene-framing.js';
+import { cadreAtlas, cadreClassique, ajusterCapture, valeurCadrage } from '../src/modules/scene-framing.js';
 
 const vue = { viewBox: { baseVal: { x: 0, y: 0, width: 240, height: 600 } }, getAttribute: () => 'xMidYMid meet' };
 const fondAtlasImage = { width: 720, height: 480 };
@@ -34,6 +34,7 @@ describe('Composition Atlas dans les captures de la scène', () => {
     expect(peindreDecor).not.toHaveBeenCalled();
     expect(peindreAtlas.mock.calls).toEqual([[ctx, { ...holo, x: holo.x + 1, w: holo.w - 1 }]]);
     expect(lineAt).not.toHaveBeenCalled();
+    expect(peindreAtlas.mock.invocationCallOrder[0]).toBeGreaterThan(ctx.drawImage.mock.invocationCallOrder.at(-1));
 
     const ctxTexte = fauxCanvas();
     drawScene(ctxTexte, W, H, { ...scene, terminal: { shown: 0, lineAt: () => -1 } }, 750);
@@ -84,8 +85,28 @@ describe('Composition Atlas dans les captures de la scène', () => {
     const lineAt = vi.fn(() => -1);
     drawScene(ctx, 1280, 720, { projet, modeAtlas: false, svg: vue, fondAtlasImage, persoImage, peindreDecor,
       terminal: { shown: 0, lineAt } });
-    expect(peindreDecor.mock.calls[0][1].w).toBe(1280 * .38);
+    expect(peindreDecor.mock.calls[0][1].w).toBeCloseTo(1280 * .38);
     expect(lineAt).toHaveBeenCalledWith(0);
+    expect(ctx.drawImage.mock.calls.map(([image]) => image)).toEqual([persoImage]);
+  });
+  it.each([[296,315,true],[366,430,true],[750,415,false]])('garde l’acteur entier et une marge de taille et de zoom (%i × %i)', (w,h,portrait) => {
+    for (const atlas of [false, true]) {
+      const cadre = options => atlas ? cadreAtlas(w,h,options,vue.viewBox.baseVal) : cadreClassique(w,h,options,vue.viewBox.baseVal,portrait);
+      const taille = echelle => cadre({ echelle, zoom: 87 }).acteur.h;
+      expect(taille(55)).toBeLessThan(taille(240)); expect(taille(240)).toBeLessThan(taille(400));
+      expect(cadre({echelle: 400, zoom: 65}).acteur.h).toBeLessThan(cadre({echelle: 400}).acteur.h);
+      for (const horizontal of [-35,35]) for (const vertical of [-35,35]) {
+        const {acteur} = cadre({echelle: 400, horizontal, vertical, largeur: 78, hauteur: 100});
+        expect(acteur.x).toBeGreaterThan(0); expect(acteur.y).toBeGreaterThan(0);
+        expect(acteur.x+acteur.w).toBeLessThan(w); expect(acteur.y+acteur.h).toBeLessThan(h);
+      }
+    }
+  });
+
+  it('respecte le fond uni et l’éclairage derrière l’acteur', () => {
+    const ctx = fauxCanvas();
+    drawScene(ctx, 720, 1280, { projet, fondUni: true, lumiere: 70, modeAtlas: true, svg: vue, fondAtlasImage, persoImage });
+    expect(ctx.fillRect.mock.calls).toEqual([[0, 0, 720, 1280], [0,0,720,1280]]);
     expect(ctx.drawImage.mock.calls.map(([image]) => image)).toEqual([persoImage]);
   });
 });

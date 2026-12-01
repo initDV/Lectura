@@ -65,6 +65,10 @@ final class ProgressiveOptionChecks {
                 Reading r=a.reading;active[0]=r;
                 require(r.timeline.parts.size()<36&&r.chars(r.time())<source.length()&&r.atlas!=null,"Scène ou repères anticipés non calés");
                 require(!a.scene.next5.isEnabled()&&!a.scene.plus.isEnabled(),"Recherche ou vitesse permise sur un préfixe incomplet");
+                gain(a,150);require(r.stream.estelleGain()==1.5f&&r.playing,"Gain Estelle lors du préfixe");
+                a.muted=true;a.adjustVolume();require(r.mute&&r.playing,"Couper le son du préfixe sans pauser");
+                a.muted=false;a.adjustVolume();require(!r.mute,"Rétablir le son du préfixe");
+                a.flushSceneSettings();require(new Library(a.refs).settings.optInt(EstelleGain.SETTING)==150,"Gain non mémorisé");
                 a.record();require(!a.exports.busy(),"Export vidéo accepté avec un préfixe");
                 a.scene.launch.performClick();require(!r.playing,"Commande Pause inopérante pendant le rendu");
             });
@@ -93,10 +97,16 @@ final class ProgressiveOptionChecks {
             long full=SystemClock.elapsedRealtime()-launched;
             checks.main(()->{
                 Reading r=a.reading;
-                require(!r.rendering()&&r.stream==null&&r.pcm!=null&&a.hd.int8Installed(),"Désactiver le bouton n'a pas restauré la lecture complète avec le même moteur");
+                require(!r.rendering()&&r.stream!=null&&r.stream.complete()&&r.pcm!=null&&a.hd.int8Installed(),"Désactiver le bouton n'a pas restauré la lecture complète avec le même moteur");
+                require(r.stream.estelleGain()==1.5f,"Gain Estelle non restauré en lecture complète");
+                gain(a,200);require(r.stream.estelleGain()==2&&r.playing,"Volume maximal en mode complet");
                 require(srt.equals(Script.subtitles(Script.spokenSubtitleTimings(r.timeline.parts,1),false)),"Les sous-titres des deux modes diffèrent");
             });
             require(digest.equals(VoicePacks.sha256(a.reading.pcm.file))&&offline(ctx),"WAV différent ou réseau réactivé");
+            String levels=levels(active[0].pcm.file, a.reading.pcm.frames);
+            checks.main(()->{a.go("reglages");a.hdExample("estelle","Je suis Estelle, une voix de Lectura.",1);});
+            checks.waitFor("Exemple Estelle non lu",()->a.hdEstelle!=null&&a.hdEstelle.time()>80,40000);
+            checks.main(()->{require(a.hdEstelle.estelleGain()==2,"Exemple Estelle sans le gain réglé");a.stopHdExample();require(a.hdEstelle==null,"Exemple non libéré");});
             // An actual cancellation must clear the pending producer and its stage, not turn it into a hidden read.
             checks.main(()->{a.go("reglages");toggle(a).performClick();require(a.progressiveEnabled(),"Réactivation");openProject(a,source+"\nVoici la phrase de relance.");a.scene.launch.performClick();a.stop();
                 require(!a.preparing&&a.reading==null&&a.stopped,"La lecture continue après Arrêter");});
@@ -105,7 +115,7 @@ final class ProgressiveOptionChecks {
             require(pending!=null&&pending.length==0,"Préfixe abandonné dans le stockage");
             checks.main(()->{a.go("reglages");toggle(a).performClick();require(!a.progressiveEnabled(),"Retour au réglage désactivé");});
             return "bouton désactivé initialement, OUI/NON mémorisés ; INT8 importé explicitement ; 36 phrases hors réseau ; premier son avant le WAV ("+early+
-                " ms incluant 160 ms de lecture), pause et reprise jusqu’à la fin ; même WAV/SRT en mode complet (cache phrases chaud, "+full+" ms, non comparable) ; export protégé, arrêt nettoyé";
+                " ms incluant 160 ms de lecture), pause et reprise jusqu’à la fin ; même WAV/SRT en mode complet (cache phrases chaud, "+full+" ms, non comparable) ; gain à chaud et exemple, "+levels+" ; export protégé, arrêt nettoyé";
         }finally{checks.main(a::finish);}
     }
     static String feeder(Context ctx)throws Exception {
@@ -125,6 +135,29 @@ final class ProgressiveOptionChecks {
             require(error.get()==null&&player.time()==15000,"Sortie de l'épreuve interrompue");
         }finally{file.delete();}
         return "AudioTrack natif : pause au bord du préfixe, horloge arrêtée, reprise à la dernière trame après finalisation";
+    }
+    private static void gain(MainActivity a,int percent){
+        android.os.Bundle args=new android.os.Bundle();args.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,percent);
+        require(a.scene.estelleRow.getVisibility()==android.view.View.VISIBLE&&a.scene.estelle.performAccessibilityAction(
+            android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),args),"Curseur Estelle absent");
+        require(a.estelleVolume()==percent,"Pourcentage Estelle non appliqué");
+    }
+    private static String levels(File wav,long frames)throws Exception {
+        long n=0;double rms=0,amp=0;int peak=0,boost=0,ceiling=(int)Math.ceil(EstelleGain.CEILING*32768);
+        try(Pcm pcm=new Pcm(wav,1,ProgressivePlayback.RATE,frames,false)){
+            short[] block=new short[4096];
+            for(long at=0;at<frames;){
+                int count=pcm.read(at,block,(int)Math.min(block.length,frames-at));require(count>0,"Échantillons manquants");at+=count;
+                for(int i=0;i<count;i++){
+                    int value=Math.abs((int)block[i]),high=Math.abs((int)EstelleGain.playback(block[i],2));
+                    require(EstelleGain.playback(block[i],1)==block[i]&&high>=value&&high<=ceiling,"Écrêtage ou inversion de gain");
+                    if(value>16){rms+=(double)value*value;amp+=(double)high*high;n++;}
+                    peak=Math.max(peak,value);boost=Math.max(boost,high);
+                }
+            }
+        }
+        require(n>10000&&amp>rms&&boost>=peak,"Augmentation d’écoute non mesurable");
+        return String.format(java.util.Locale.ROOT,"PCM 100→200 %% : RMS hors silence +%.2f dB, crêtes %d→%d / 32768",10*Math.log10(amp/rms),peak,boost);
     }
     private static void until(long ms,java.util.function.BooleanSupplier ready,String reason)throws InterruptedException {
         long end=SystemClock.elapsedRealtime()+ms;while(!ready.getAsBoolean()&&SystemClock.elapsedRealtime()<end)Thread.sleep(30);

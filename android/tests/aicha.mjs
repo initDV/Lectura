@@ -1,6 +1,7 @@
 // Sample the Web rig at fixed source times. The native recipe compares both motion and geometry.
 import { readFileSync } from 'node:fs';
 import { NOMS } from '../../src/modules/expressions.js';
+import { pisteMouvements } from '../../src/modules/aicha/motion-bank.js';
 import { planAicha, poseAicha } from '../../src/modules/aicha/motion.js';
 import { brasAicha, cageAicha, doigtAicha, jambesAicha } from '../../src/modules/aicha/rig.js';
 import { boucheA, planBouche } from '../../src/modules/aicha/mouth.js';
@@ -91,8 +92,17 @@ const fix = ({ segs, langue, analyse = false, separateur = ' ', siwis = false, d
   frames.push([ms[Math.floor(ms.length / 2)], attentes[Math.floor(attentes.length / 2)], 1.3, true, 'surpris', true]);
   frames.push([ms[0], attentes[Math.floor(attentes.length / 2)], .6, false, 'colere', false]);
   frames.push(...expressions.map(expression => [0, 0, 1, false, expression, true]));
+  const seed = duration ? texte : `repos:${id}`, gestes = pisteMouvements(plan, seed), horizon = duration ? duration/1000 : 90;
+  const sauver = e => [e.clip.id, e.start, e.end, e.side, e.puissance];
+  const micros = gestes.micros(horizon), tempsMouvements = [...gestes.parole, ...micros].map(e => 500*(e.start+e.end));
+  const mouvements = { seed, horizon, parole: gestes.parole.map(sauver), micros: micros.map(sauver), frames: tempsMouvements.map(ms => {
+    const wait = duration ? 0 : ms, t = duration ? ms : 0;
+    const p = poseAicha(plan, t, { variantes: true, attente: wait });
+    gestes.appliquer(p, ms, { monture: true });
+    return [t, wait, p];
+  }) };
   return { id, duration, emotions, langue, siwis, ancre, analyse, texte, segs: pieces.map(s => ({ ...s, spoken: typeLigne(s.texte) === 'parle' })),
-    cues: plan.cues, walks: plan.marches, speech: plan.paroles, returns: plan.reprises, moods: plan.visages,
+    mouvements, cues: plan.cues, walks: plan.marches, speech: plan.paroles, returns: plan.reprises, moods: plan.visages,
     frames: frames.map(([t, wait, gain, reduced, expression, glasses]) => {
       const level = reduced ? .42 : 1;
       const p = poseAicha(plan, t, { gain, attente: wait, reduit: reduced, expression, monture: glasses, bouche: boucheA(t, track, level) });

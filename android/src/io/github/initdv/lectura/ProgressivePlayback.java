@@ -20,7 +20,7 @@ final class ProgressivePlayback implements AutoCloseable {
     private final Consumer<Exception> failure;
     private long ready,position,seekFrame,request;
     private boolean sealed,playing,closed,ended,waiting;
-    private float volume=1,speed=1;
+    private float volume=1,speed=1,estelleGain=1;
     private Pcm input;
     private Thread thread;
 
@@ -40,6 +40,13 @@ final class ProgressivePlayback implements AutoCloseable {
         else if(!input.file.equals(partial))throw new IOException("Préfixe Estelle incohérent.");
         return true;
     }
+    synchronized void openFinal(Pcm pcm)throws IOException {
+        if(pcm.channels!=1||pcm.rate!=RATE||pcm.frames<=0||input!=null||closed)throw new IOException("Format PCM Estelle inattendu.");
+        input=new Pcm(pcm.file,1,RATE,pcm.frames,false);
+        expose(pcm.frames,true);
+    }
+    synchronized void estelleGain(float gain){estelleGain=Float.isFinite(gain)?Math.max(0,Math.min(2,gain)):1;notifyAll();}
+    synchronized float estelleGain(){return estelleGain;}
     synchronized Pcm samples(){return input;}
     /** Called after attaching the same prefix's scene timings; publication cannot overtake the visual clock. */
     synchronized void expose(long frames,boolean complete){
@@ -89,10 +96,10 @@ final class ProgressivePlayback implements AutoCloseable {
         boolean active=false,hold=false;
         float gain=-1,rate=1;
         while(true){
-            boolean run,done;long limit,version,target;float nextGain,nextRate;
+            boolean run,done;long limit,version,target;float nextGain,nextRate,boost;
             synchronized(this){
                 if(closed)return;
-                run=playing;done=sealed;limit=ready;version=request;target=seekFrame;nextGain=volume;nextRate=speed;
+                run=playing;done=sealed;limit=ready;version=request;target=seekFrame;nextGain=volume;nextRate=speed;boost=estelleGain;
             }
             if(version!=epoch){
                 track.pause();track.flush();active=false;hold=false;epoch=version;base=sent=target;pad=0;lastHead=0;
@@ -106,6 +113,9 @@ final class ProgressivePlayback implements AutoCloseable {
             if(!done&&active&&sent==limit&&limit-heard<=LOW)hold=true;
             if(hold&&(done||limit-heard>=RESERVE))hold=false;
             if(active&&(!run||over||hold)){track.pause();active=false;}
+            // Signal current mixer volume without exceeding the platform's 0..1 API.
+            float master=boost==0?0:nextGain;
+            if(gain!=master){track.setVolume(master);gain=master;}
             synchronized(this){
                 if(epoch==request){
                     position=heard;
@@ -114,11 +124,11 @@ final class ProgressivePlayback implements AutoCloseable {
                 if(closed)return;
                 if(!playing||over||hold){wait(80);continue;}
             }
-            if(gain!=nextGain){track.setVolume(nextGain);gain=nextGain;}
             if(rate!=nextRate){track.setPlaybackParams(new PlaybackParams().allowDefaults().setSpeed(nextRate).setPitch(1));rate=nextRate;}
             int n=(int)Math.min(block.length,limit-sent),wrote=0;
             if(n>0){
                 if(input.read(sent,block,n)!=n)throw new IOException("Préfixe PCM trop court.");
+                if(boost!=1)for(int i=0;i<n;i++)block[i]=EstelleGain.playback(block[i],boost);
                 wrote=write(track,block,n);sent+=wrote;
             }else if(done&&pad<TAIL){
                 wrote=write(track,silence,(int)Math.min(silence.length,TAIL-pad));pad+=wrote;
