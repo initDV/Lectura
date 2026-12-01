@@ -37,6 +37,7 @@ for file in estelle.zip Estelle-banc-int8.zip long.txt; do adb push "$d/$file" "
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
+failed=0
 for phase in scene-commandes portrait-court progressive-install progressive-option; do
     case "$phase" in
         scene-commandes) adb shell wm size 390x780; adb shell wm density 160 ;;
@@ -46,10 +47,12 @@ for phase in scene-commandes portrait-court progressive-install progressive-opti
     adb shell am force-stop "$pkg"
     log="$out/$phase.txt"; rc=0
     timeout 360 adb shell am instrument -w -r -e mode "$phase" "$pkg.tests/$pkg.DeviceChecks" | tee "$log" || rc=$?
-    if ((rc)) || grep -q '^LECTURA_ERROR' "$log" || ! grep -q '^LECTURA_COMPLETE' "$log"; then
-        msg=$(grep -A3 '^LECTURA_ERROR' "$log" | head -c 1800 || true)
-        echo "::error title=Lecture progressive · $phase::$rc ${msg//$'\n'/%0A}"
-        exit 1
-    fi
     while IFS= read -r line; do printf '::notice title=%s::%s\n' "$phase" "${line%$'\r'}"; done < <(grep '^LECTURA_OK' "$log")
+    while IFS= read -r line; do printf '::error title=%s::%s\n' "$phase" "${line%$'\r'}"; done < <(grep '^LECTURA_ERROR' "$log")
+    if ((rc)) || grep -q '^LECTURA_ERROR' "$log" || ! grep -q '^LECTURA_COMPLETE' "$log"; then
+        echo "::error title=Recette Android · $phase::code $rc ; $(adb shell dumpsys window | grep -m1 mCurrentFocus || true)"
+        failed=1
+        [[ "$phase" != progressive-install ]] || break
+    fi
 done
+exit "$failed"

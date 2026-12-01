@@ -63,7 +63,7 @@ final class ProgressiveOptionChecks {
             final Reading[] active=new Reading[1];
             checks.main(()->{
                 Reading r=a.reading;active[0]=r;
-                require(r.timeline.parts.size()<36&&r.chars(r.time())<source.length()&&r.atlas!=null,"Scène ou repères anticipés non calés");
+                require(r.timeline.parts.size()<36&&r.chars(r.time())<source.length()&&r.atlas!=null&&r.aicha!=null&&r.aicha.motions!=null,"Scène ou repères anticipés non calés");
                 require(!a.scene.next5.isEnabled()&&!a.scene.plus.isEnabled(),"Recherche ou vitesse permise sur un préfixe incomplet");
                 gain(a,150);require(r.stream.estelleGain()==1.5f&&r.playing,"Gain Estelle lors du préfixe");
                 a.muted=true;a.adjustVolume();require(r.mute&&r.playing,"Couper le son du préfixe sans pauser");
@@ -92,13 +92,13 @@ final class ProgressiveOptionChecks {
             File marks=new File(wav.getParentFile(),wav.getName().replace(".wav",".json"));
             Files.delete(wav.toPath());Files.delete(marks.toPath());
             long launched=SystemClock.elapsedRealtime();
-            checks.main(()->{openProject(a,source);a.scene.launch.performClick();});
+            checks.main(()->{openProject(a,source);a.project.engine="auto";a.project.voice="";a.scene.launch.performClick();});
             checks.waitFor("Le témoin sans progressif ne démarre pas",()->a.reading!=null&&a.reading.playing&&a.reading.time()>100,90000);
             long full=SystemClock.elapsedRealtime()-launched;
             checks.main(()->{
                 Reading r=a.reading;
-                require(!r.rendering()&&r.stream!=null&&r.stream.complete()&&r.pcm!=null&&a.hd.int8Installed(),"Désactiver le bouton n'a pas restauré la lecture complète avec le même moteur");
-                require(r.stream.estelleGain()==1.5f,"Gain Estelle non restauré en lecture complète");
+                require(!r.rendering()&&r.stream!=null&&r.stream.complete()&&r.pcm!=null&&a.hd.int8Installed()&&a.synthesisVoice.equals("estelle"),"Désactiver le bouton n'a pas restauré la lecture complète avec le même moteur");
+                require(r.stream.estelleGain()==1.5f&&r.aicha!=null&&!r.aicha.motions.speech.isEmpty(),"Gain Estelle non restauré en lecture complète");
                 gain(a,200);require(r.stream.estelleGain()==2&&r.playing,"Volume maximal en mode complet");
                 require(srt.equals(Script.subtitles(Script.spokenSubtitleTimings(r.timeline.parts,1),false)),"Les sous-titres des deux modes diffèrent");
             });
@@ -115,7 +115,7 @@ final class ProgressiveOptionChecks {
             require(pending!=null&&pending.length==0,"Préfixe abandonné dans le stockage");
             checks.main(()->{a.go("reglages");toggle(a).performClick();require(!a.progressiveEnabled(),"Retour au réglage désactivé");});
             return "bouton désactivé initialement, OUI/NON mémorisés ; INT8 importé explicitement ; 36 phrases hors réseau ; premier son avant le WAV ("+early+
-                " ms incluant 160 ms de lecture), pause et reprise jusqu’à la fin ; même WAV/SRT en mode complet (cache phrases chaud, "+full+" ms, non comparable) ; gain à chaud et exemple, "+levels+" ; export protégé, arrêt nettoyé";
+                " ms incluant 160 ms de lecture), pause et reprise jusqu’à la fin ; même WAV/SRT en mode complet Auto → Estelle (cache phrases chaud, "+full+" ms, non comparable) ; gain à chaud et exemple, "+levels+" ; export protégé, arrêt nettoyé";
         }finally{checks.main(a::finish);}
     }
     static String feeder(Context ctx)throws Exception {
@@ -169,7 +169,7 @@ final class ProgressiveOptionChecks {
     private static boolean offline(Context ctx){return ctx.getSystemService(ConnectivityManager.class).getActiveNetwork()==null;}
     private static void openProject(MainActivity a,String text){
         Project p=new Project(a.db.settings);p.text=text;p.engine="pocket";p.voice="estelle";p.fileAudio=false;p.speed=1;
-        p.cps=28;p.character="robot_lectura";a.open(p);
+        p.cps=28;p.character="aicha";a.open(p);
     }
     private static void importThroughPicker(DeviceChecks checks,MainActivity a,File zip)throws Exception {
         IntentFilter filter=new IntentFilter(Intent.ACTION_OPEN_DOCUMENT);filter.addCategory(Intent.CATEGORY_OPENABLE);filter.addDataType("application/zip");

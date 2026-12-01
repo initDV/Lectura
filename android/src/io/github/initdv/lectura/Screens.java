@@ -247,6 +247,9 @@ final class Screens {
         slider(c,t("reglages.taille"),12,40,setting("tailleTexte",18),true,n->n+" px",n->{p.fontSize=n;a.db.set("tailleTexte",n);},null);
         slider(c,t("reglages.vitesse"),5,120,p.cps,true,n->n+" "+t("reglages.cps"),n->{p.cps=n;a.db.set("vitesseDefilement",n);},t("reglages.vitesse.aide"));
         check(c,t("reglages.presentation"),settings.optBoolean("modePresentation"),b->a.db.set("modePresentation",b));
+        c=card(t("reglages.decor"),14);JSONObject decor=object(settings,"decor"),defaults=object(a.refs.defaults,"decor");
+        for(String key:new String[]{"mur","sol","horizon","neon"})colorField(c,t("reglages.decor."+key),decor.optString(key,defaults.optString(key)),s->a.db.set("decor",put(decor,key,s)));
+        small(c,t("reglages.decor.aide"),0);addButton(c,t("reglages.decor.reset"),null,false,()->{a.db.set("decor",merge(new JSONObject(),defaults));refresh();},12);
         c=card(t("reglages.mots"),14);custom(c);
         c=card(t("reglages.stockage"),14);storage(c);
         c=card(t("reglages.version"),14);para(c,"Lectura "+version()+" ("+build()+")",0);addButton(c,t("nav.apropos"),null,false,()->a.go("apropos"),12);

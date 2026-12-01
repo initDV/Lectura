@@ -12,7 +12,6 @@ import { getEngine, voiceKey } from './voice/engine.js';
 import { PIPER_RENDER_VERSION } from './voice/audio-cache.js';
 import { getAudio } from './storage.js';
 import { encodeWav } from './audio.js';
-import { notify } from './errors.js';
 import { t, getLang } from './i18n.js';
 
 async function json(url, quoi) {

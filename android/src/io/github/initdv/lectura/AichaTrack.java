@@ -17,7 +17,7 @@ final class AichaTrack {
     static boolean matches(JSONObject def){return def!=null&&def.optString("rig").equals("aicha");}
     AichaTrack(Refs refs,String source,List<Script.Segment> segments,double duration,Mood mood,boolean emotions,String lang,G2p.Profile phonesProfile,Pcm pcm){
         var parts=new ArrayList<Part>(segments.size());lips=new AichaMouth();
-        G2p french=lang.equals("en")?null:new G2p(refs.json("g2p.json"));
+        G2p french=lang.equals("en")?null:refs.phonetics();
         Script.Segment before=null;
         for(Script.Segment s:segments){
             Pcm.interrupted();boolean spoken=s.type==Script.SPOKEN;

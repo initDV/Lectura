@@ -12,7 +12,7 @@ body.route-scene main#app:has(> .scene > .stage-atlas) { max-width: 1320px; }
 .char-pane::after { content: ''; background: var(--lumiere-decor); }
 .char-pane > svg:not(.decor) { position: absolute; z-index: 1; left: var(--cadre-acteur-x); top: var(--cadre-acteur-y); width: var(--cadre-acteur-w); height: var(--cadre-acteur-h); overflow: visible; }
 .term-pane { position: absolute; display: flex; left: var(--cadre-holo-x, 38%); top: var(--cadre-holo-y, 0); width: var(--cadre-holo-w, 62%); height: var(--cadre-holo-h, 100%); }
-.stage.stage-atlas { background: #0d151f url('../../../data/fond-atlas.svg') center bottom / cover; }
+.stage.stage-atlas { height: clamp(320px, 55dvh, 720px); background: #0d151f url('../../../data/fond-atlas.svg') center bottom / cover; }
 .stage-atlas .term-bar, .stage-atlas .char-pane > .decor, .fond-uni .char-pane > .decor { display: none; }
 .stage-atlas.fond-uni { background: var(--stage-bg); }
 .stage-atlas > .char-pane { width: 100%; height: 100%; pointer-events: none; z-index: 2; }

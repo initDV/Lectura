@@ -102,7 +102,10 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     expect(precacheAtlas).toEqual([]);
     expect(readdirSync(join(dossier, `dist/${webRoot}`)).sort()).toEqual(fichiersWeb.map(f => f.split('/').at(-1)).sort());
     const revisions = JSON.parse(bytes('dist/sw.js').toString().match(/^const REV = (.+);$/mu)[1]);
-    expect(Object.keys(revisions).sort()).toEqual([...precache].sort());
+    const codec = Object.keys(revisions).filter(f => f.startsWith('./src/vendor/aac/'));
+    expect(codec).toContain('./src/vendor/aac/aac-encode.js');
+    expect(precache.filter(f => codec.includes(f))).toEqual([]);
+    expect(Object.keys(revisions).sort()).toEqual([...precache, ...codec].sort());
     for (const [f, sha] of Object.entries(revisions)) {
       expect(createHash('sha256').update(bytes(`dist/${f === './' ? 'index.html' : f}`)).digest('hex'), f).toBe(sha);
     }

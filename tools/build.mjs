@@ -72,10 +72,11 @@ async function construire() {
   // Les modules restent utilisables hors ligne. Les données Atlas et les voix lourdes sont à la demande.
   const fichiers = lister(dist).map((p) => relative(dist, p).split(sep).join('/'))
     .filter((p) => (!p.startsWith('models/') || p === 'models/index.json') && !['sw.js', '.nojekyll', 'LICENSE'].includes(p))
-    .filter((p) => !p.startsWith('src/vendor/aac/') && !PAGES_PUBLIQUES.some((f) => p === f || p.startsWith(`${f}/`))).sort();
+    .filter((p) => !PAGES_PUBLIQUES.some((f) => p === f || p.startsWith(`${f}/`))).sort();
   // models/index.json (catalogue des voix, quelques Ko) est gardé hors ligne ; les fichiers de voix restent à la demande.
   const estAtlas = f => f.startsWith('src/modules/atlas/paquets/');
-  const noyau = fichiers.filter(f => !estAtlas(f));
+  const optionnels = fichiers.filter(f => f.startsWith('src/vendor/aac/'));
+  const noyau = fichiers.filter(f => !estAtlas(f) && !f.startsWith('src/vendor/aac/'));
   const date = new Date().toISOString().slice(0, 10);
   const empreinte = createHash('sha256').update(date).update(readFileSync(join(dist, 'sw.js')));
   for (const f of fichiers) empreinte.update(f).update(readFileSync(join(dist, f)));
@@ -90,7 +91,7 @@ async function construire() {
   remplacer('src/version.js', /export const BUILD = '[^']*';/, `export const BUILD = '${date} · ${h}';`);
   remplacer('sw.js', /const VERSION = '[^']*';/, `const VERSION = 'lectura-v${version}-${h}';`);
   const shell = ['./', ...noyau.map(f => `./${f}`)];
-  const rev = Object.fromEntries(shell.map(f => [f, createHash('sha256').update(readFileSync(join(dist, f === './' ? 'index.html' : f))).digest('hex')]));
+  const rev = Object.fromEntries([...shell, ...optionnels.map(f => `./${f}`)].map(f => [f, createHash('sha256').update(readFileSync(join(dist, f === './' ? 'index.html' : f))).digest('hex')]));
   remplacer('sw.js', /const SHELL = \[[^\]]*\];/, `const SHELL = ${JSON.stringify(shell)};`);
   remplacer('sw.js', /const REV = \{[^}]*\};/, `const REV = ${JSON.stringify(rev)};`);
 
@@ -101,7 +102,6 @@ async function construire() {
     const poids = atlas.reduce((a, f) => a + gzipSync(readFileSync(join(dist, f))).length, 0);
     console.log(`  (Atlas : ${atlas.length} fichiers, ${poids} o gzip — à la demande, empreintes immuables)`);
   }
-  const optionnels = lister(dist).map((p) => relative(dist, p).split(sep).join('/')).filter((p) => p.startsWith('src/vendor/aac/'));
 
   if (optionnels.length) {
     const total = optionnels.reduce((a, f) => a + statSync(join(dist, f)).size, 0);

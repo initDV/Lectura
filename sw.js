@@ -7,7 +7,7 @@ const MODELS = 'lectura-models';
 const ATLAS = 'lectura-atlas-packs';
 const PACK = /^src\/modules\/atlas\/paquets\/(?:index|calage|repertoire|dessins)-([a-f0-9]{16})\.json$/u;
 const scope = self.registration.scope;
-const shellUrls = new Set(SHELL.map(f => new URL(f, scope).href));
+const versionUrls = new Map(Object.entries(REV).map(([f, sha]) => [new URL(f, scope).href, sha]));
 const scopePath = new URL(scope).pathname;
 
 self.addEventListener('install', e => {
@@ -19,7 +19,7 @@ self.addEventListener('install', e => {
         const results = await Promise.allSettled(SHELL.slice(i, i + 12).map(async f => {
           const url = new URL(f, scope).href;
           const res = await fetch(url, { cache: 'no-cache' });
-          if (!await correspond(res, REV[f])) throw Error(`Lectura : fichier d’une autre version (${f}).`);
+          if (!REV[f] || !await correspond(res, REV[f])) throw Error(`Lectura : fichier d’une autre version (${f}).`);
           await c.put(url, res);
         }));
         const erreur = results.find(x => x.status === 'rejected');
@@ -69,8 +69,8 @@ self.addEventListener('fetch', e => {
   if (f.startsWith('models/') && f !== 'models/index.json') return e.respondWith(immutable(r, MODELS, null));
   // No fallback from /app/ (downloads) or /privacy/ to the interactive app.
   const key = r.mode === 'navigate' ? `${u.origin}${u.pathname}` : u.href;
-  if (!shellUrls.has(key)) return;
-  e.respondWith(shellResponse(r, key, REV['./' + f]));
+  const sha = versionUrls.get(key);
+  if (sha) e.respondWith(shellResponse(r, key, sha));
 });
 
 async function shellResponse(r, key, stamp) {
@@ -79,7 +79,7 @@ async function shellResponse(r, key, stamp) {
   if (saved) return saved;
   // An evicted entry can be restored, but only from the very same build.
   try {
-    const res = await fetch(r, { cache: 'no-cache', signal: AbortSignal.timeout(8000) });
+    const res = await fetch(r, { cache: 'no-cache', signal: globalThis.AbortSignal?.timeout?.(8000) });
     if (await correspond(res, stamp)) {
       await cache.put(key, res.clone()).catch(() => {});
       return res;

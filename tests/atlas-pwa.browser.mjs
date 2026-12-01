@@ -595,6 +595,8 @@ try {
     assert.ok(bytes.length > 20000);
     assert.match(video.suggestedFilename(), /\.mp4$/i);
     if (captures) await video.saveAs(join(captures, 'video-atlas.mp4'));
+    coupe = false;
+    await c.setOffline(false);
   }
   await p.setViewportSize({ width: 320, height: 568 });
   await p.evaluate(() => { location.hash = '#/apropos'; });

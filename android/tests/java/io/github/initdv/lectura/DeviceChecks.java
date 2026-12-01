@@ -222,10 +222,16 @@ public final class DeviceChecks extends Instrumentation {
     }
     private String surfaces(Context ctx)throws Exception {
         require(Build.VERSION.SDK_INT==31,"API Android "+Build.VERSION.SDK_INT);
-        MainActivity a=(MainActivity)startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        MainActivity a=openResumed(ctx);
         try{
             File dir=proofDirectory(ctx);
-            waitFor("Premier plateau et tutoriel",()->a.isForeground&&a.hasWindowFocus()&&a.firstFrame&&a.modal!=null,15000);
+            try{waitFor("Premier plateau et tutoriel",()->a.isForeground&&a.hasWindowFocus()&&a.firstFrame&&a.modal!=null,15000);}
+            catch(AssertionError e){
+                AtomicReference<String> detail=new AtomicReference<>();
+                main(()->detail.set("dessiné="+a.firstFrame+"/"+a.sceneDrawMs+" ms, focus="+a.hasWindowFocus()+", actif="+a.isForeground
+                    +", vue="+a.stage.getWidth()+"×"+a.stage.getHeight()+", modal="+(a.modal!=null)+", tutorielVu="+a.db.settings.optBoolean("tutorielVu")));
+                throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
+            }
             main(()->{require(a.modal!=null,"Tutoriel au premier démarrage");a.fullscreen();});screen(a,dir,"tuto");
             click(a,"Passer");screen(a,dir,"scene");main(()->{
                 FramingChecks.defaults(a);
@@ -237,7 +243,8 @@ public final class DeviceChecks extends Instrumentation {
                 ViewGroup body=(ViewGroup)sheet.getChildAt(0);
                 boxes.put("dialog",bounds(sheet));boxes.put("title",bounds(body.getChildAt(0)));
                 boxes.put("name",bounds(named(sheet,a.t("editeur.titreProjet"))));
-                for(String label:new String[]{"Enregistrer","Projets","Importer .txt / .md","Aperçu sans son","Plein écran"})boxes.put(label,bounds(named(sheet,label)));
+                boxes.put("Plein écran",bounds(named(a.scene.dock,a.t("scene.pleinEcran"))));
+                for(String label:new String[]{"Enregistrer","Projets","Importer .txt / .md","Aperçu sans son"})boxes.put(label,bounds(named(sheet,label)));
                 Library.writeJson(new File(dir,"android-menu-boxes.json"),boxes);
             });
             main(()->{a.dismiss();a.scene.edit.setText("Bonjour Lectura. Ceci est un essai natif. ".repeat(18));});
@@ -399,9 +406,9 @@ public final class DeviceChecks extends Instrumentation {
         try(Pcm wave=VoiceRender.render(refs.context.getCacheDir(),null,null,SpeechPlan.plan("Tu viens ?","fr",lex),rate,28,VoiceRender.Profile.ESTELLE,
                 ignored->hot,(n,total)->{}).pcm){
             require(wave.frames>=end-onset,"L’atténuation ne doit pas enlever d’échantillons");
-            int peak=packWave(wave);require(peak>21500,"Atténuation excessive : "+peak);
+            int peak=packWave(wave,EstelleGain.CEILING);require(peak>21500,"Atténuation excessive : "+peak);
         }
-        return "8 durées exactes, 320 → 256 ms à 1,25×, montée faible corrigée et +70 ms sans silence en plus ; montée naturelle et source intactes ; WAV Estelle mono 24 kHz reconnu par Android, signal de test > 0 dBFS écrit avec 3 dB de marge";
+        return "8 durées exactes, 320 → 256 ms à 1,25×, montée faible corrigée et +70 ms sans silence en plus ; montée naturelle et source intactes ; WAV Estelle mono 24 kHz reconnu par Android, signal de test > 0 dBFS limité sans écrêtage";
     }
     private static int crossings(float[] w,int a,int b){int n=0;for(int i=a+1;i<b;i++)if(w[i-1]<0&&w[i]>=0)n++;return n;}
     private String performance(Refs refs)throws Exception {

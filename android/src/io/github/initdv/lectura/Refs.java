@@ -23,6 +23,7 @@ final class Refs {
     final JSONObject defaults, themes, icons, fr;
     private JSONObject en, poses, robotAssets;
     private RigPose rig;
+    private G2p phonetics;
     private AichaMotion.Visages visages;
     private AichaDirection direction;
     private Typeface mono;
@@ -38,6 +39,7 @@ final class Refs {
     }
     private JSONObject poses(){if(poses==null)poses=json("expressions.json");return poses;}
     synchronized JSONObject expressions(){return object(poses(),"expressions");}
+    synchronized G2p phonetics(){if(phonetics==null)phonetics=new G2p(json("g2p.json"));return phonetics;}
     synchronized RigPose rig(){if(rig==null)rig=new RigPose(object(poses(),"neutral"),expressions());return rig;}
     synchronized AichaMotion.Visages visages(){if(visages==null)visages=new AichaMotion.Visages(object(poses(),"visages"));return visages;}
     synchronized MotionBank motionBank(){if(motionBank==null)motionBank=new MotionBank(json("mouvements.json"));return motionBank;}

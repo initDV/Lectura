@@ -58,10 +58,19 @@ export async function render(root) {
       catch (err) { report('stockage', err); }
       majStockage();
     } });
+    const couleurs = { mur: '#1a2340', sol: '#1c1429', horizon: '#00d4ff', neon: '#ff3ea5' };
+    const champs = Object.entries(couleurs).map(([cle, valeur]) => {
+      const couleur = h('input', { type: 'color', value: s.decor?.[cle] || valeur,
+        onChange: e => sauver({ decor: { ...s.decor, [cle]: e.target.value } }) });
+      return [cle, couleur];
+    });
+    const resetDecor = () => { for (const [cle, input] of champs) input.value = couleurs[cle]; sauver({ decor: { ...couleurs } }); };
     add(root, h('h1', { text: t('scene.avance') }), card('reglages.terminal', field(t('reglages.titreTerminal'), titreTerm),
       h('div', { class: 'grid-2' }, field(t('reglages.theme'), theme), field(t('reglages.police'), police),
         curseur('tailleTexte', 'taille', 'reglages.taille', 12, 40), curseur('vitesseDefilement', 'vitesseCps', 'reglages.vitesse', 5, 120)),
       coche('modePresentation', 'reglages.presentation')),
+      card('reglages.decor', h('div', { class: 'grid-2' }, ...champs.map(([cle, input]) => field(t(`reglages.decor.${cle}`), input))),
+        h('p', { class: 'muted small', text: t('reglages.decor.aide') }), h('button', { class: 'btn', type: 'button', onClick: resetDecor, text: t('reglages.decor.reset') })),
       card('reglages.mots', motsPersoPanel({ sauver }).el), card('reglages.stockage', jauge, stock, h('div', { class: 'row' }, proteger, liberer)),
       card('reglages.version', h('p', { text: `Lectura ${VERSION} (${BUILD})` })));
     majStockage();

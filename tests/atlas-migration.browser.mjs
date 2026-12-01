@@ -6,9 +6,9 @@ import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
 
-const ancienSW = await readFile(resolve(process.argv[2] ?? '.', 'sw.js'), 'utf8');
 assert.equal(process.argv.length, 5, 'Indiquer les dossiers des deux builds et le total attendu.');
 const [avant, apres] = process.argv.slice(2, 4).map(p => resolve(p));
+const ancienSW = await readFile(resolve(avant, 'sw.js'), 'utf8');
 const totalAttendu = Number(process.argv[4]);
 assert.ok(Number.isSafeInteger(totalAttendu) && totalAttendu >= 1000);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json',

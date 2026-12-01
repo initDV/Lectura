@@ -24,6 +24,7 @@ export async function initPwa(avantInstallation = Promise.resolve()) {
       if (w.state === 'installed' && navigator.serviceWorker.controller) { attente = w; bus.emit('sw:update-available', w); }
     });
     if (reg.waiting && navigator.serviceWorker.controller) { attente = reg.waiting; bus.emit('sw:update-available', reg.waiting); }
+    surveiller(reg.installing);
     reg.addEventListener('updatefound', () => surveiller(reg.installing));
     navigator.serviceWorker.addEventListener('message', (e) => {
       if (rechargeDemandee && e.data === 'UPDATE_BLOCKED') { rechargeDemandee = false; notify(t('maj.autresOnglets'), 'warn'); }
@@ -44,7 +45,6 @@ export async function initPwa(avantInstallation = Promise.resolve()) {
 export function applyUpdate(worker) {
   rechargeDemandee = true;
   worker.postMessage('SKIP_WAITING');
-
 }
 
 export const canInstall = () => !!invite;

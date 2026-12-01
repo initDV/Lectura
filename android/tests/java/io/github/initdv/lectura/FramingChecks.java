@@ -70,9 +70,10 @@ final class FramingChecks {
     }
 
     static String shortPortrait(DeviceChecks d,Context ctx)throws Exception{
-        MainActivity a=d.open(ctx);
+        MainActivity a=d.openResumed(ctx);
         try{
-            d.waitFor("Fenêtre du petit portrait",()->a.hasWindowFocus()&&a.stage.screenLayout().width>0,10000);
+            d.waitFor("Fenêtre du petit portrait",()->a.hasWindowFocus()&&a.firstFrame&&a.stage.screenLayout().width>0,10000);
+            d.main(a::dismiss);
             d.main(()->require(Math.abs(a.scene.scroll.getWidth()/a.ui.density-320)<2,"Portrait court de 320 dp"));
             d.click(a,"Scène");
             d.waitFor("Fermeture du panneau accessible sur petit écran",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer"))),5000);
