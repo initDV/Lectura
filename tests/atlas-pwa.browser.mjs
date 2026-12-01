@@ -14,6 +14,7 @@ import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casLinux, exclusionsLinux } from './fixtures/atlas-linux.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
 import { casRecits } from './fixtures/atlas-recits.mjs';
+import { casPratique } from './fixtures/atlas-pratique.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
 const amont = new URL(process.env.LECTURA_URL || 'http://127.0.0.1:4314/');
@@ -230,7 +231,7 @@ async function verifierCatalogue(p) {
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), lectures: [...casRecits, ...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
+  }, { capturer: Boolean(captures), lectures: [...casPratique, ...casRecits, ...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
       ...exclusionsLinux.map(texte => [texte, null])] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
@@ -279,6 +280,13 @@ async function verifierRepertoire(p, brouillon) {
   const attribution = media.getByRole('link', { name: /^Source : MDN CC BY-SA/u });
   assert.match((await attribution.getAttribute('href')) ?? '', /^https:\/\/github\.com\/mdn\/translated-content\/blob\/[0-9a-f]{40}\//u);
   if (captures) await media.screenshot({ path: join(captures, 'catalogue-source-mdn.png') });
+  await sous.selectOption('Distributions — Kali Linux');
+  await recherche.fill('kali purple');
+  const purple = catalogue.locator('[data-fiche="atelier-pratique-kali-purple"]');
+  await purple.locator('summary').click();
+  await purple.getByRole('img', { name: 'Kali Purple : chaîne défensive' }).evaluate(img => img.decode());
+  await purple.getByText('À observer : Kali Purple.', { exact: true }).waitFor();
+  if (captures) await purple.screenshot({ path: join(captures, 'catalogue-kali-purple.png') });
   await domaine.selectOption('Géographie'); await sous.selectOption('Villes');
   await recherche.fill('ouagadougou');
   const ville = catalogue.locator('[data-fiche="geo-ville-1159151173"]');

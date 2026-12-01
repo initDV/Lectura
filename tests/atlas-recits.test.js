@@ -14,7 +14,7 @@ const segment = texte => ({ texte, debutMs: 1000, speechEndMs: 6300, finMs: 6700
 const ids = plan => plan.map(p => p.fiche.id);
 
 it('le récit n’avait aucune planche pertinente dans les 15 000 historiques et Atelier', async () => {
-  const ancien = catalogue.filter(f => !f.id.startsWith('recit-'));
+  const ancien = catalogue.slice(0, 15_000);
   const traces = [], segments = segmentsLecture(await lireRecit());
   expect(ancien).toHaveLength(15000);
   expect(ids(compilerPlanches(ancien, t => traces.push(t))(segments))).toEqual([]);

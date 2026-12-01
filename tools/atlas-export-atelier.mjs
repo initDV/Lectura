@@ -78,6 +78,6 @@ await writeFile(join(out,'planches.html'),document(`Atlas Atelier · ${format(fi
 <div class="outils"><a class="bouton" href="inventaire.tsv">Inventaire TSV</a><a class="bouton" href="REFERENCES.md">Sources et licences</a></div></header>
 <main><nav aria-label="Familles">${groupes.map(([titre,l],i)=>`<a href="#famille-${i+1}">${xml(titre)} · ${format(l.length)}</a>`).join('')}</nav><div class="planches">${fichesFamille.join('\n')}</div></main>`));
 await writeFile(join(out,'inventaire.tsv'),colonnes.join('\t')+'\n'+fiches.map(f=>lig(f).map(tsv).join('\t')).join('\n')+'\n');
-await Promise.all([['LICENSE','../LICENSE'],['THIRD_PARTY_LICENSES.md','../THIRD_PARTY_LICENSES.md'],['REFERENCES.md','./atlas-data/atelier/REFERENCES.md'],['ATLAS-ATELIER.md','../docs/ATLAS-ATELIER.md'],['ATLAS-ATELIER-LINUX.md','../docs/ATLAS-ATELIER-LINUX.md']].map(([nom, source]) =>
+await Promise.all([['LICENSE','../LICENSE'],['THIRD_PARTY_LICENSES.md','../THIRD_PARTY_LICENSES.md'],['REFERENCES.md','./atlas-data/atelier/REFERENCES.md'],['ATLAS-ATELIER.md','../docs/ATLAS-ATELIER.md'],['ATLAS-ATELIER-LINUX.md','../docs/ATLAS-ATELIER-LINUX.md'],['ATLAS-PRATIQUE.md','../docs/ATLAS-PRATIQUE.md']].map(([nom, source]) =>
   copyFile(new URL(source, import.meta.url), join(out, nom))));
 console.log(`${fiches.length} SVG, inventaire et galerie paginée : ${out}`);

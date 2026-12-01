@@ -16,7 +16,7 @@ it('fige 4 097 sujets autorisés, leurs notions canoniques et leurs crédits, sa
   const avant = catalogue.slice(0, 10_903);
   const ids = new Set(avant.map(f => f.id)), notions = new Set();
   const { notion, autoriser } = cre(avant);
-  const grandEtAtelier = catalogue.filter(f => !f.id.startsWith('recit-'));
+  const grandEtAtelier = catalogue.slice(0, 15_000);
   expect(grandEtAtelier).toHaveLength(15_000);
   for (const [famille, sujets] of Object.entries(lireFondsAtelier())) for (const d of sujets) {
     const id = `atelier-${famille}-${d.cle}`;

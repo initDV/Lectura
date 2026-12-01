@@ -45,6 +45,7 @@ import programmes04 from './serie-04/programmes.mjs';
 import composants04 from './serie-04/composants.mjs';
 import ia04 from './serie-04/ia.mjs';
 import { lotsFondsAtelier } from './serie-05/index.mjs';
+import { lotsPratique } from './serie-06/index.mjs';
 
 // L'ordre fait partie du contrat : les lots s’ajoutent après le Grand Atlas.
 export const lotsAtelier = Object.freeze({
@@ -85,6 +86,7 @@ export const lotsAtelier = Object.freeze({
   'atelier-elec-04.json': composants04,
   'atelier-ia-04.json': ia04,
   ...lotsFondsAtelier(),
+  ...lotsPratique(),
 });
 
 export const serialiserLot = fiches => '[\n' + fiches.map(f => '  ' + JSON.stringify(f)).join(',\n') + '\n]\n';

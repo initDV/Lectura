@@ -1,6 +1,6 @@
-# Atlas Atelier — 5 000 planches dans le candidat
+# Atlas Atelier — les cinq premières séries
 
-**5 000 planches Atelier, 15 000 fiches avec le Grand Atlas.** Les quatre premières séries apportent 903 planches ; la série 05 en ajoute 4 097, en 55 lots. Les 10 000 fiches historiques gardent leurs sources, leur ordre, leur classement et leurs gestes. Le candidat reste en brouillon : aucune publication.
+**5 000 planches Atelier, 15 000 fiches avec le Grand Atlas.** Les quatre premières séries apportent 903 planches ; la série 05 en ajoute 4 097, en 55 lots. Les 10 000 fiches historiques gardent leurs sources, leur ordre, leur classement et leurs gestes. La [série 06 — Atlas pratique](ATLAS-PRATIQUE.md) ajoute 10 000 planches après les cinq fiches de récits, soit **25 005 au total**. Cette page documente le premier fonds de 5 000.
 
 | Famille | S01 | S02 | S03 | S04 | S05 | Total Atelier |
 |---|---:|---:|---:|---:|---:|---:|
@@ -48,7 +48,7 @@ npm test
 npm run build
 # Avec Playwright et Chromium disponibles (variables PLAYWRIGHT_MODULE et CHROMIUM possibles).
 node tests/atlas-atelier.browser.mjs
-node tests/atlas-migration.browser.mjs <ancien-dist> dist 15000
+node tests/atlas-migration.browser.mjs <ancien-dist> dist 25005
 bash android/build.sh --check
 ```
 

@@ -9,7 +9,7 @@ import { cles, compilerPlanches } from '../src/modules/atlas/calage.js';
 import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { compilerScenario } from '../src/modules/atlas/gestes.js';
 
-import { inventaireAtelier, totalAttendu } from './fixtures/atlas-inventaire.mjs';
+import { inventaireAtelierAvant, inventairePratique, totalAttendu } from './fixtures/atlas-inventaire.mjs';
 import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
 import { recitsAttendus } from './fixtures/atlas-recits.mjs';
@@ -26,7 +26,7 @@ beforeAll(async () => {
 it('livre le Grand Atlas, les lots Atelier et les cinq planches de récits', async () => {
   const compte = { territoires: 200, 'cours-eau': 180, lacs: 164, constellations: 88, messier: 110, elements: 118, mathematiques: 40, animalier: 100, tech: 100,
     'villes-1': 1500, 'villes-2': 1500, 'villes-3': 1500, regions: 700, etoiles: 1700, exoplanetes: 1000,  'mesures-animales': 900 };
-  const lots = { ...Object.fromEntries(Object.entries(compte).map(([id, n]) => [`${id}.json`, n])), ...inventaireAtelier.lots, 'recits.json': recitsAttendus.length };
+  const lots = { ...Object.fromEntries(Object.entries(compte).map(([id, n]) => [`${id}.json`, n])), ...inventaireAtelierAvant.lots, 'recits.json': recitsAttendus.length, ...inventairePratique.lots };
   expect(JSON.parse(await lire('collections/index.json')).collections).toEqual(Object.keys(lots));
   expect(JSON.parse(await lire('planches.json'))).toHaveLength(100);
   for (const [nom, total] of Object.entries(lots)) expect(JSON.parse(await lire(`collections/${nom}`))).toHaveLength(total);

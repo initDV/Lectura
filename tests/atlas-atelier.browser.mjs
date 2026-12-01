@@ -2,15 +2,15 @@
 // PLAYWRIGHT_MODULE=playwright node tests/atlas-atelier.browser.mjs [rapport.json]
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
-import { ajoutsAttendus, inventaireAtelier } from './fixtures/atlas-inventaire.mjs';
+import { avantPratique, inventaireAtelierAvant } from './fixtures/atlas-inventaire.mjs';
 import { comparerFormes, evaluerCorpus } from './support/atlas-visuel.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
 const catalogue = await chargerCatalogue(chemin => readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
 const bandes = new Set(['Tech', 'Mathématiques']);
-const serie01 = Object.entries(inventaireAtelier.lots).filter(([n])=>n.endsWith('-01.json')).reduce((s,[,n])=>s+n,0);
-const corpus = catalogue.flatMap(({ id, svg, classement },i) => bandes.has(classement[0])
-  ? [{ id, svg, testerCadre: i >= inventaireAtelier.historique + serie01 }] : []);
+const serie01 = Object.entries(inventaireAtelierAvant.lots).filter(([n])=>n.endsWith('-01.json')).reduce((s,[,n])=>s+n,0);
+const corpus = catalogue.slice(0, avantPratique).flatMap(({ id, svg, classement },i) => bandes.has(classement[0])
+  ? [{ id, svg, testerCadre: i >= inventaireAtelierAvant.historique + serie01 }] : []);
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 try {
@@ -37,7 +37,7 @@ try {
   const res = { nouveau: silhouettes.filter(s=>s.nouveau).length, corpus: corpus.length, paires, comparees, defauts, proches };
   console.log(JSON.stringify(res, null, 2));
   if (process.argv[2]) await writeFile(process.argv[2], JSON.stringify(res, null, 2) + '\n');
-  assert.equal(res.nouveau, ajoutsAttendus);
+  assert.equal(res.nouveau, inventaireAtelierAvant.cibleAtelier);
   assert.deepEqual(requetes, []);
   assert.deepEqual(res.defauts, []);
   assert.ok(res.proches[0].similarite < .96, 'Deux silhouettes sont quasi identiques : vérifier les dessins, pas leurs titres.');

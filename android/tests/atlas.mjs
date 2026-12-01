@@ -13,6 +13,7 @@ import { casWebMobile } from '../../tests/fixtures/atlas-web-mobile.mjs';
 import { lireCorpusAtlas, segmentsLecture } from '../../tests/fixtures/atlas-lectures.mjs';
 import { compilerPlanches } from '../../src/modules/atlas/calage.js';
 import { casRecits, lireRecit } from '../../tests/fixtures/atlas-recits.mjs';
+import { casPratique, textePratique } from '../../tests/fixtures/atlas-pratique.mjs';
 
 export async function atlasFixture() {
   const lire = async (chemin) => JSON.parse(await readFile(new URL(`../../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
@@ -20,10 +21,10 @@ export async function atlasFixture() {
   if (planches.length !== totalAttendu) throw Error(`Atlas : ${totalAttendu} planches attendues`);
   const compiler = compilerPlanches(planches);
   const segment = (texte, debutMs = 0, finMs = 7000, speechEndMs) => ({ texte, debutMs, finMs, speechEndMs });
-  const recognition = planches.map(({ expressions, id }) => {
+  const reconnaissance = planches.map(({ expressions, id, classement }) => {
     for (const phrase of expressions) {
       const cue = segment(`Voici ${phrase}.`);
-      if (compiler([cue])[0]?.fiche.id === id) return [cue.texte, id];
+      if (compiler([cue])[0]?.fiche.id === id) return [cue.texte, id, classement];
     }
     throw Error(`Atlas : aucun déclencheur reconnu pour ${id}`);
   });
@@ -56,7 +57,7 @@ export async function atlasFixture() {
       'Voici un triangle rectangle.', 'Calculons un pourcentage.', 'Voici le théorème de Pythagore.',
       'Voici un triangle de Pascal.', 'Voici la planète Mercure.', 'Or, on lit la suite.', 'Voici l’élément mercure.',
       'Voici le numéro atomique 118.', 'Voici l’élément numéro 119.'].map(text => [segment(text)]),
-    ...[...casRecits, ...casPilote, ...casWebMobile, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
+    ...[...casRecits, ...casPilote, ...casWebMobile, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casPratique, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
     [segment('Le python royal mue.', 0, 3000), segment('J’écris un script en Python.', 3000, 6000), segment('Python.', 6000, 9000)],
   ].map(segments => cas(segments));
   // Parity on untouched prose uses Web timings, not the Web result as a relevance label.
@@ -68,8 +69,8 @@ export async function atlasFixture() {
     return { id: f.id, ...temoin };
   }));
   const atelier = cas(segmentsLecture(texteLinux));
-  return { aliasAtelier, base: { totalAttendu, animationsMin: animationsHistoriquesMin + ajoutsAttendus,
-    recognition, cases, lectures, recits, atelier: [{ id: ID_RECETTE_LINUX, ...atelier }], classement: planches.map(({ classement }) => classement) } };
+  return { aliasAtelier, reconnaissance, base: { totalAttendu, animationsMin: animationsHistoriquesMin + ajoutsAttendus,
+    cases, lectures, recits, atelier: [{ id: ID_RECETTE_LINUX, ...atelier }, { id: 'atlas-pratique', ...cas(segmentsLecture(textePratique)) }] } };
 
   function cas(segments) {
     return { segments, windows: compiler(segments).map(({ fiche, debut, fin, gestes, reseau }) => ({
