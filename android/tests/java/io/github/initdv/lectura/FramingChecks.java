@@ -67,30 +67,32 @@ final class FramingChecks {
     static void presentation(MainActivity a){
         a.scene.capture.performClick();
         require(a.stage.presenting&&a.scene.panel.getVisibility()==View.GONE&&a.scene.dock.getVisibility()==View.GONE,"Commandes masquées en présentation");
-        View face=DeviceChecks.named(a.stage,a.t("scene.terminal"));
-        require(face!=null,"Zone tactile de la scène");
+        View face=DeviceChecks.named(a.stage,a.t(a.stage.atlasMode?"scene.texte.label":"scene.terminal"));
+        require(face!=null,"Zone tactile de la scène (Atlas : "+a.stage.atlasMode+")");
         face.performClick();face.performClick();
         require(!a.stage.presenting&&a.scene.panel.getVisibility()==View.VISIBLE&&DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"))!=null,
             "Double appui : commandes et cadrage rétablis");
     }
 
     static String shortPortrait(DeviceChecks d,Context ctx)throws Exception{
-        MainActivity a=d.openResumed(ctx);
+        MainActivity a=d.openResumed(ctx);boolean saved=a.stage.atlasMode;
         try{
             d.waitFor("Fenêtre du petit portrait",()->a.hasWindowFocus()&&a.firstFrame&&a.stage.screenLayout().width>0,10000);
             d.main(a::dismiss);
             d.main(()->require(Math.abs(a.scene.scroll.getWidth()/a.ui.density-320)<2,"Portrait court de 320 dp"));
-            d.click(a,"Scène");
-            d.waitFor("Commandes Scène accessibles sur petit écran",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer")))
-                &&onScreen(DeviceChecks.named(a.modal,a.t("scene.enregistrer")))
-                &&onScreen(DeviceChecks.named(a.modal,a.t("atlas.cadrage.taille"),SeekBar.class)),5000);
-            d.main(()->require(DeviceChecks.named(a.scene.dock,a.t("atlas.cadrage.taille"),SeekBar.class)==null,"Taille uniquement dans Scène"));
-            d.click(a,"Fermer");
-            d.waitFor("Commandes accessibles en défilant",()->onScreen(a.scene.launch)&&onScreen(a.scene.mute),5000);
-            d.main(()->presentation(a));
-            d.waitFor("Commandes à nouveau accessibles après présentation",()->onScreen(a.scene.launch),5000);
-            return "320×568 : Enregistrer la vidéo et Taille du personnage visibles ensemble dans Scène ; lecture et volume dans le dock, sortie de présentation en deux appuis";
-        }finally{d.main(a::finish);}
+            for(boolean atlas:new boolean[]{false,true}){
+                d.main(()->a.setAtlas(atlas));d.click(a,"Scène");
+                d.waitFor("Commandes Scène accessibles sur petit écran (Atlas : "+atlas+")",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer")))
+                    &&onScreen(DeviceChecks.named(a.modal,a.t("scene.enregistrer")))
+                    &&onScreen(DeviceChecks.named(a.modal,a.t("atlas.cadrage.taille"),SeekBar.class)),5000);
+                d.main(()->require(DeviceChecks.named(a.scene.dock,a.t("atlas.cadrage.taille"),SeekBar.class)==null,"Taille uniquement dans Scène"));
+                d.click(a,"Fermer");
+                d.waitFor("Commandes accessibles en défilant",()->onScreen(a.scene.launch)&&onScreen(a.scene.mute),5000);
+                d.main(()->presentation(a));
+                d.waitFor("Commandes à nouveau accessibles après présentation",()->onScreen(a.scene.launch),5000);
+            }
+            return "320×568, Classic et Atlas : Enregistrer la vidéo et Taille du personnage visibles ensemble dans Scène ; lecture et volume dans le dock, sortie de présentation en deux appuis";
+        }finally{d.main(()->{a.setAtlas(saved);a.finish();});}
     }
 
     static void duringPlayback(DeviceChecks d,MainActivity a)throws Exception{

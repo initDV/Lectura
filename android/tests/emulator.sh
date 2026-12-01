@@ -47,9 +47,9 @@ instrument() {
             summary+="${summary:+%0A}$result"
         fi
     done < <(grep -E '^LECTURA_(OK|ERROR|SKIP)' "$check_log" || true)
-    # Réserver les annotations de succès aux preuves de l’Atlas et des mises à jour.
+    # Relever les mesures de cadrage, les preuves Atlas et les mises à jour.
     # Les autres succès sont déjà écrits par tee dans le journal et le rapport.
-    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* ) ]]; then
+    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
     if ((rc)) || grep -q 'LECTURA_ERROR' "$check_log" || ! grep -q '^LECTURA_COMPLETE' "$check_log"; then

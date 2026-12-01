@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Locale;
+import org.json.JSONObject;
 import static io.github.initdv.lectura.DeviceChecks.require;
 
 /** Both UHD ratios use the real UI, including explicit refusal on codec-limited devices. */
@@ -37,9 +38,13 @@ final class VideoQualityChecks {
             d.click(setup,HD);d.click(setup,PORTRAIT);
         }finally{d.main(setup::finish);}
         MainActivity a=d.openResumed(ctx);File wav=d.tone(ctx,8),dir=wav.getParentFile();
+        boolean atlas=a.db.settings.optBoolean("modeAtlas");JSONObject framing=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);
         try{
             d.main(()->{
                 require(a.db.settings.optString(KEY).equals("4k")&&a.db.settings.optString("formatVideo").equals("9:16"),"Choix 4K non conservé après réouverture");
+                // The UHD drawing assertion is for Classic's terminal background.
+                // Do not depend on which mode the previous instrumentation left on disk.
+                a.db.set("modeAtlas",false);a.db.set(SceneLayout.PREFERENCE,new JSONObject());
                 Project p=new Project(a.db.settings);p.character="aicha";p.emotions=true;p.speed=1;a.open(p);a.stage.aicha.reduced=false;
                 a.scene.edit.setText("Les mains accompagnent le récit, puis elles se reposent. Je t’explique la suite.");
                 a.importAudio(Uri.fromFile(wav),"tonalité.wav");
@@ -59,7 +64,9 @@ final class VideoQualityChecks {
             return "4K persistante, rendu UHD natif et test de codec dans les deux ratios : "+portrait+" ; "+check(d,a,dir,false);
         }finally{
             wav.delete();d.main(()->{
-                a.db.set(KEY,"720p");a.db.set("formatVideo","9:16");a.db.audio(a.project).delete();a.finish();
+                a.db.set(KEY,"720p");a.db.set("formatVideo","9:16");
+                a.db.set("modeAtlas",atlas);a.db.set(SceneLayout.PREFERENCE,framing);
+                a.db.audio(a.project).delete();a.finish();
             });
         }
     }
@@ -159,7 +166,8 @@ final class VideoQualityChecks {
             SceneLayout f=a.stage.screenLayout();float scale=Math.min(w/f.width,h/f.height);
             float x=(w-f.width*scale)/2,y=(h-f.height*scale)/2;
             int background=Refs.color(a.stage.project.background)|0xff000000;
-            require(b.getPixel((int)(x+(f.width-11)*scale),(int)(y+70*scale))==Refs.color(a.stage.term,"bg"),"Terminal à droite dans le rendu UHD");
+            require(!f.atlas&&b.getPixel((int)(x+(f.width-11)*scale),(int)(y+70*scale))==Refs.color(a.stage.term,"bg"),
+                "Terminal Classic à droite dans le rendu UHD (Atlas : "+f.atlas+", scène : "+f.width+" × "+f.height+")");
             if(x>1)require(b.getPixel(0,h/2)==background&&b.getPixel(w-1,h/2)==background,"Marges UHD latérales");
             if(y>1)require(b.getPixel(w/2,0)==background&&b.getPixel(w/2,h-1)==background,"Marges UHD verticales");
             try(FileOutputStream out=new FileOutputStream(file)){require(b.compress(Bitmap.CompressFormat.PNG,100,out),"Capture du rendu UHD");}
