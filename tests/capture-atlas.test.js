@@ -103,18 +103,6 @@ describe('Composition Atlas dans les captures de la scène', () => {
     }
   });
 
-  it('utilise la hauteur disponible pour Aïcha à 400 % sur un écran Atlas étroit', () => {
-    const w = 366, h = 430, box = { width: 202, height: 288 };
-    const plein = cadreAtlas(w, h, { echelle: 400 }, box);
-    const ancienneHauteur = w * .50 * .92 * box.height / box.width;
-    expect(plein.acteur.h).toBeGreaterThan(ancienneHauteur * 1.5);
-    expect(plein.acteur.h).toBeGreaterThan(.88 * h);
-    expect(plein.acteur.h).toBeLessThanOrEqual(.91 * h);
-    expect(plein.acteur.x).toBeGreaterThan(0);
-    expect(plein.acteur.x + plein.acteur.w).toBeLessThan(w);
-    expect(plein.holo).toEqual(cadreAtlas(w, h, {}, box).holo);
-  });
-
   it('respecte le fond uni et l’éclairage derrière l’acteur', () => {
     const ctx = fauxCanvas();
     drawScene(ctx, 720, 1280, { projet, fondUni: true, lumiere: 70, modeAtlas: true, svg: vue, fondAtlasImage, persoImage });

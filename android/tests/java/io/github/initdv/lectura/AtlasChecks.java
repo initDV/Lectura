@@ -260,7 +260,7 @@ final class AtlasChecks {
                 r.seek(2300);a.stage.updatePose(100);
             });
             d.click(a,a.t("nav.scene"));
-            int size=192; // 80% of the new default of 240%.
+            int size=400; // Exercise the larger silhouette in the decoded video, too.
             d.main(()->{
                 SceneLayout base=bounds[0];
                 FramingChecks.set(a,SceneLayout.Control.WIDTH,60);
@@ -350,7 +350,7 @@ final class AtlasChecks {
                     require(grep[1]+grep[2]>=18&&grep[1]>=2*fond[1]+4&&grep[2]>=2*fond[2]+4,
                         "Deux lignes dans la sortie grep du MP4 : fond "+fond[1]+"/"+fond[2]+" ; planche "+grep[1]+"/"+grep[2]);
                 }
-                return "prisme → texte : "+projected+" → "+text+" pixels rouges ; grep : "+grep[1]+"/"+grep[2]+" pixels menthe (deux lignes), crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
+                return "Aïcha à 400 % ; prisme → texte : "+projected+" → "+text+" pixels rouges ; grep : "+grep[1]+"/"+grep[2]+" pixels menthe (deux lignes), crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
             }finally{library.delete(movie);}
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }
