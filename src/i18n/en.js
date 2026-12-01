@@ -55,7 +55,7 @@ export default {
   'tuto.2.titre': '2. Choose the voice',
   'tuto.2.texte': 'Your device voice reads the text, with no audio file. You can also import your own recording. The robot moves its mouth in time with the sound.',
   'tuto.3.titre': '3. Start the scene',
-  'tuto.3.texte': 'Press “Start”, then turn on “Capture the screen” to film. Let’s start with a sample text.',
+  'tuto.3.texte': 'Press “Play”. To hide the controls while filming, open “Advanced”, then turn on “Capture the screen”. Let’s start with a sample text.',
   'tuto.suivant': 'Next',
   'tuto.passer': 'Skip',
   'tuto.commencer': 'Open the sample',

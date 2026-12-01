@@ -19,16 +19,16 @@ Le SW vérifie les fichiers du shell avant de proposer une mise à jour et refus
 
 Chromium, profil neuf à chaque passage, 390 × 780, CPU ralenti ×4. Le serveur impose un débit **partagé** de 125 000 o/s (1 Mbit/s), 120 ms de délai par requête, gzip quand utile. Les valeurs de temps suivantes sont des médianes de trois essais par build.
 
-| Mesure | Référence `fa3307b6aa` | Candidat `b8be7d6bac` |
+| Mesure | Référence `fa3307b6aa` | Candidat `70c36ed5d8` |
 | --- | ---: | ---: |
-| Première scène, SVG visible + 2 images | 4,65 s | 3,13 s |
-| Navigation → contrôle du SW | 93,38 s | 12,91 s |
-| Corps HTTP reçus jusqu’au contrôle (sans en-têtes) | 9 434 518 o | 577 783 o |
+| Première scène, SVG visible + 2 images | 4,65 s | 2,74 s |
+| Navigation → contrôle du SW | 93,38 s | 12,61 s |
+| Corps HTTP reçus jusqu’au contrôle (sans en-têtes) | 9 434 518 o | 577 833 o |
 | Dont JSON Atlas | 8 827 749 o | 0 o |
-| Réouverture à chaud | 4,64 s | 1,58 s |
-| Réouverture une fois le réseau coupé | 0,27 s (3/3) | 0,33 s (3/3) |
+| Réouverture à chaud | 4,64 s | 0,79 s |
+| Réouverture une fois le réseau coupé | 0,27 s (3/3) | 0,23 s (3/3) |
 
-Le contrôle du SW arrive **après** l’affichage initial. La baisse d’environ 94 % correspond au transfert jusqu’à ce contrôle, pas à un téléchargement d’Atlas complet ni au premier son. Ce serveur de mesure ne sert que le shell et son SW ; il ne mesure ni le débit Pages ni un téléphone. Le build candidat compte **295 682 o gzip** de code maison, styles et polices (seuil **320 Kio**, JS Atlas inclus). Les dimensions, codecs et animations restent vérifiés séparément.
+Le contrôle du SW arrive **après** l’affichage initial. La baisse d’environ 94 % correspond au transfert jusqu’à ce contrôle, pas à un téléchargement d’Atlas complet ni au premier son. Ce serveur de mesure ne sert que le shell et son SW ; il ne mesure ni le débit Pages ni un téléphone. Le build candidat compte **295 718 o gzip** de code maison, styles et polices (seuil **320 Kio**, JS Atlas inclus). Les dimensions, codecs et animations restent vérifiés séparément.
 
 ## Rejouer
 

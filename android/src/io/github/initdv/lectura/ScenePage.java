@@ -27,9 +27,12 @@ final class ScenePage {
     final TextView back5,next5,progressiveStatus;
     ScenePage(MainActivity a,Stage stage){
         this.a=a;u=a.ui;this.stage=stage;root=u.col();scroll=u.scroll();scroll.setFillViewport(true);
-        toolbar=u.row();u.pad(toolbar,12,2);root.addView(u.centered(toolbar,1100),u.lp(Ui.MATCH,Ui.WRAP));
+        toolbar=u.row();u.pad(toolbar,12,2);root.addView(u.centered(toolbar,1100),u.lp(Ui.MATCH,48));
         toolbar.addView(u.button(a.t("nav.scene"),"present",a::framing),u.lp(Ui.WRAP,44));u.gap(toolbar,6);
-        toolbar.addView(u.button(a.t("scene.parametres"),"settings",a::settingsDrawer),u.lp(Ui.WRAP,44));u.grow(toolbar,new View(a));
+        toolbar.addView(u.button(a.t("scene.parametres"),"settings",a::settingsDrawer),u.lp(Ui.WRAP,44));
+        // A plain View at WRAP_CONTENT takes the whole height under AT_MOST.
+        // Only this spacer's width is weighted; it must not collapse the scene viewport.
+        toolbar.addView(new android.widget.Space(a),new LinearLayout.LayoutParams(0,0,1));
         toolbar.addView(u.iconButton("menu",a.t("scene.menu"),u.mutedText,20,a::menu),u.lp(44,44));
         root.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout box=u.col();box.setFocusableInTouchMode(true);box.setDescendantFocusability(LinearLayout.FOCUS_BEFORE_DESCENDANTS);

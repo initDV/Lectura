@@ -22,6 +22,7 @@ import static io.github.initdv.lectura.SceneLayout.Control;
 final class FramingChecks {
     static void defaults(MainActivity a){
         SceneLayout frame=a.stage.screenLayout();
+        require(a.scene.scroll.getHeight()>0&&a.stage.getGlobalVisibleRect(new Rect()),"Le plateau doit occuper une zone visible entre les deux barres");
         require(frame.closePortrait&&near(frame.termWidth,frame.width*.48f)&&near(frame.termHeight,frame.height*.78f),"Cadre portrait : terminal à droite");
         require(frame.terminalBodyAt(frame.termX+8,80)&&!frame.terminalBodyAt(frame.termX-8,80)
             &&!frame.terminalBodyAt(frame.termX+8,frame.termHeight+1),"Défilement limité à la fenêtre du terminal");

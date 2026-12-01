@@ -29,7 +29,7 @@ npm run build
 npm run preview -- 4202
 ```
 
-Dans la scène : **Paramètres → Personnages**, choisir l’une des cinq lectrices ci-dessous, **Robot Lectura** ou **Robot rouge**, puis **Retour à la scène**. Saisir son propre texte et choisir **Menu → Aperçu sans son**, ou sélectionner une voix puis appuyer sur **Lancer**. La voix **Lectura HD · Siwis** peut être installée dans **Réglages → Voix Lectura HD hors ligne** si le modèle est proposé (`npm run voice` avant la construction si nécessaire).
+Dans la scène : **Paramètres → Personnages**, choisir l’une des cinq lectrices ci-dessous, **Robot Lectura** ou **Robot rouge**, puis **Retour à la scène**. Saisir son propre texte et choisir **Menu → Aperçu sans son**, ou sélectionner une voix puis appuyer sur **Lire**. La voix **Lectura HD · Siwis** peut être installée dans **Paramètres → Voix** si le modèle est proposé (`npm run voice` avant la construction si nécessaire).
 
 | Personnage | Style |
 | --- | --- |
@@ -102,7 +102,7 @@ Sur la PWA, en portrait jusqu’à 480 px, la scène donne toute la largeur aux 
 1. `npm run lint` et `npm test` ; les tests vérifient les appuis, les longueurs des membres, la coordination des nouvelles figures, l’avance monotone, la projection des dalles, les visèmes et la réduction des animations. Sans lancer de lecture, attendre plusieurs fenêtres de 5–15 s et observer regards, appuis et petits gestes. Les clips et leurs instants varient par personnage. Pour voir le redressement sans marche, faire précéder la toute première phrase d’un commentaire `#` d’environ deux secondes. Les pieds et le décor ne bougent pas pendant le regard ni le redressement.
 2. Essayer l’aperçu silencieux et Siwis avec le texte ci-dessus, puis avec une seule longue phrase sans ponctuation. Mettre en pause en pleine marche : le personnage et le décor doivent se figer ensemble. Hors des champs de saisie, faire **→** puis **←** (±5 s) et retrouver la même pose au même endroit. Essayer aussi un WAV importé et des sous-titres datés.
 3. Tester le portrait en 320–430 puis à 600 × 1243 (px sur le Web, dp sur Android). Vérifier le terminal dessous sur le Web, à droite sur Android, puis tourner en paysage. Tester aussi sur ordinateur et avec **Réduire les animations** dans Lectura et dans le système : pas de locomotion ni de défilement, mais les lèvres restent animées.
-4. Capturer un PNG et une vidéo depuis le menu. Le PNG doit garder la position du décor à la capture ; la vidéo reprend au temps de la prise, sans filmer les commandes. Sur Android, modifier la taille du personnage et la largeur du terminal pendant la prise, puis vérifier ces changements dans la vidéo. Contrôler aussi le mouvement du sol, le son avec Siwis ou un fichier, et la lecture depuis **Mes vidéos**.
+4. Capturer un PNG et une vidéo depuis le menu. Le PNG doit garder la position du décor à la capture ; la vidéo repart du début, sans filmer les commandes. Sur Android, modifier la taille du personnage et la largeur du terminal pendant la prise, puis vérifier ces changements dans la vidéo. Contrôler aussi le mouvement du sol, le son avec Siwis ou un fichier, et la lecture depuis **Mes vidéos**.
 5. Après une première visite complète, recharger hors ligne, retrouver Aïcha et relancer l’aperçu. Avec Siwis installé à l’avance, synthétiser un texte inédit hors ligne. Vérifier aussi le pas et le cadran du Robot Lectura, et le choix d’un autre personnage.
 
 Pour contrôler le cadrage des sept personnages dans Chromium, lancer `npm run build && npm run preview -- 4202`, puis dans un second terminal :

@@ -4,7 +4,7 @@ Dans Lectura Web, **Menu → Atlas** affiche le fond bleu nuit, avec le personna
 
 ## Essayer les planches animées
 
-Activer **Menu → Atlas**, coller un des textes ci-dessous dans l’éditeur, puis cliquer sur **Lancer** (ou sur **Menu → Aperçu sans son**) :
+Activer **Menu → Atlas**, coller un des textes ci-dessous dans l’éditeur, puis cliquer sur **Lire** (ou sur **Menu → Aperçu sans son**) :
 
 - **Condensation** — « La vapeur redevient liquide sur la paroi froide du verre. De petites gouttes se forment. Les gouttes se rejoignent puis glissent le long du verre. La lecture continue. » La paroi s’éclaire, les gouttes se forment à l’extérieur, puis se rejoignent et descendent.
 - **Dossier parent** — « Pour remonter au dossier parent, on part du dossier atelier. Deux points consécutifs font remonter d’un niveau vers le dossier qui le contient. » Le tracé remonte d’un seul niveau dans l’arborescence.

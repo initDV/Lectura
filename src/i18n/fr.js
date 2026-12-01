@@ -55,7 +55,7 @@ export default {
   'tuto.2.titre': '2. Choisis la voix',
   'tuto.2.texte': 'La voix de ton appareil lit le texte, sans fichier audio. Tu peux aussi importer ton propre enregistrement. Le robot bouge la bouche au rythme du son.',
   'tuto.3.titre': '3. Lance la scène',
-  'tuto.3.texte': 'Appuie sur « Lancer », puis active « Capturer l’écran » pour filmer. On commence avec un texte d’exemple.',
+  'tuto.3.texte': 'Appuie sur « Lire ». Pour masquer les commandes pendant une prise, choisis « Avancé », puis « Capturer l’écran ». On commence avec un texte d’exemple.',
   'tuto.suivant': 'Suivant',
   'tuto.passer': 'Passer',
   'tuto.commencer': 'Ouvrir l’exemple',

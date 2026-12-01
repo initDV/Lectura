@@ -70,6 +70,7 @@ try {
   d = await ouvre('Settings'); await d.getByRole('link', { name: 'Voice', exact: true }).click();
   await p.getByRole('heading', { name: 'Voice', level: 1 }).waitFor();
   d = await ouvre('Settings'); await d.getByRole('link', { name: 'Application', exact: true }).click();
+  await p.getByRole('heading', { name: 'Application', exact: true }).waitFor();
   await p.getByRole('combobox').first().selectOption('fr');
   await p.getByRole('link', { name: 'Retour à la scène' }).click(); await vue();
   assert.ok(Math.abs((await cadre()).height - classique400) < 1, 'Cadrage classique conservé');
