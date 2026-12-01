@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
 
 export const recitsAttendus = ['honte', 'tendresse', 'peur', 'nostalgie', 'soulagement'].map(id => `recit-${id}`);
-// Reconstruction de recette : l’ouverture et le passage de la capture sont conservés.
+export const projectionsTrainMinuit = ['recit-honte', 'recit-tendresse', 'recit-peur', 'recit-nostalgie'];
+// Texte intégral du retour Android, avec ses dialogues et marques de gras.
 export const lireRecit = () => readFile(new URL('./train-minuit.txt', import.meta.url), 'utf8');
 export const casRecits = [
   ['Puis vint la **honte**.', 'recit-honte'],

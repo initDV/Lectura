@@ -83,24 +83,48 @@ final class FramingChecks {
 
     static String shortPortrait(DeviceChecks d,Context ctx)throws Exception{
         MainActivity a=d.openResumed(ctx);boolean saved=a.stage.atlasMode;
+        JSONObject preferences=a.db.settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
         try{
             d.waitFor("Fenêtre du petit portrait",()->a.hasWindowFocus()&&a.firstFrame&&a.stage.screenLayout().width>0,10000);
-            d.main(a::dismiss);
-            d.main(()->require(Math.abs(a.scene.scroll.getWidth()/a.ui.density-320)<2,"Portrait court de 320 dp"));
+            d.main(()->{a.dismiss();a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
+                require(Math.abs(a.scene.scroll.getWidth()/a.ui.density-320)<2,"Portrait court de 320 dp");});
             for(boolean atlas:new boolean[]{false,true}){
                 d.main(()->a.setAtlas(atlas));d.click(a,"Scène");
-                d.waitFor("Commandes Scène accessibles sur petit écran (Atlas : "+atlas+")",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer")))
-                    &&onScreen(DeviceChecks.named(a.modal,a.t("scene.enregistrer")))
-                    &&onScreen(DeviceChecks.named(a.modal,a.t("atlas.cadrage.taille"),SeekBar.class))
-                    &&(!atlas||onScreen(DeviceChecks.named(a.modal,a.t("android.atlas.actorRight"),RadioButton.class))),5000);
-                d.main(()->require(DeviceChecks.named(a.scene.dock,a.t("atlas.cadrage.taille"),SeekBar.class)==null,"Taille uniquement dans Scène"));
+                try{
+                    d.waitFor("Commandes Scène accessibles sur petit écran (Atlas : "+atlas+")",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer")))
+                        &&onScreen(DeviceChecks.named(a.modal,a.t("scene.enregistrer")))
+                        &&onScreen(DeviceChecks.named(a.modal,a.t("atlas.cadrage.taille"),SeekBar.class))
+                        &&(!atlas||onScreen(side(a,false))&&onScreen(side(a,true))),5000);
+                }catch(AssertionError e){
+                    d.main(()->{throw new AssertionError(e.getMessage()+" ; fermer "+visible(DeviceChecks.named(a.modal,a.t("commun.fermer")))
+                        +" ; vidéo "+visible(DeviceChecks.named(a.modal,a.t("scene.enregistrer")))
+                        +" ; taille "+visible(DeviceChecks.named(a.modal,a.t("atlas.cadrage.taille"),SeekBar.class))
+                        +" ; gauche "+visible(side(a,false))+" ; droite "+visible(side(a,true)),e);});
+                }
+                d.main(()->{
+                    require(DeviceChecks.named(a.scene.dock,a.t("atlas.cadrage.taille"),SeekBar.class)==null,"Taille uniquement dans Scène");
+                    if(atlas){
+                        float before=a.stage.screenLayout().actorX;
+                        chooseSide(a,true);SceneLayout after=a.stage.screenLayout();
+                        require(after.actorOnRight&&after.actorX>before+after.width*.60f,"Le choix déplace et sépare réellement l’acteur");
+                        separated(after,a.stage.artwork.box);
+                        chooseSide(a,false);require(!a.stage.screenLayout().actorOnRight,"Retour à gauche sans défilement");
+                    }
+                });
+                if(atlas)d.screen(a,DeviceChecks.proofDirectory(ctx),"atlas-commandes-320",320,568,false);
                 d.click(a,"Fermer");
                 d.waitFor("Commandes accessibles en défilant",()->onScreen(a.scene.launch)&&onScreen(a.scene.mute),5000);
                 d.main(()->presentation(a));
                 d.waitFor("Commandes à nouveau accessibles après présentation",()->onScreen(a.scene.launch),5000);
             }
-            return "320×568, Classic et Atlas : Enregistrer la vidéo et Taille du personnage visibles ensemble dans Scène ; lecture et volume dans le dock, sortie de présentation en deux appuis";
-        }finally{d.main(()->{a.setAtlas(saved);a.finish();});}
+            return "320×568, Classic et Atlas : vidéo, taille et côtés Atlas accessibles sans défilement ; permutation réelle dans les deux sens ; lecture et volume dans le dock, sortie de présentation en deux appuis";
+        }finally{d.main(()->{a.db.set(SceneLayout.ATLAS_PREFERENCE,preferences);a.setAtlas(saved);a.finish();});}
+    }
+
+    private static String visible(View v){
+        if(v==null)return "absent";
+        Rect rect=new Rect();boolean shown=v.getGlobalVisibleRect(rect);
+        return v.getWidth()+"×"+v.getHeight()+" "+(shown?rect.toShortString():"masqué");
     }
 
     static void duringPlayback(DeviceChecks d,MainActivity a)throws Exception{

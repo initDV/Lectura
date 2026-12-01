@@ -23,7 +23,9 @@ final class StoryChecks {
         try(InputStream in=d.getContext().getAssets().open("train-minuit.txt")){
             source=new String(Refs.read(in,16_000),StandardCharsets.UTF_8);
         }
-        List<String> expected=List.of("recit-honte","recit-tendresse","recit-peur","recit-nostalgie","recit-soulagement");
+        List<String> expected=List.of("recit-honte","recit-tendresse","recit-peur","recit-nostalgie");
+        List<String> excerpts=List.of("Voici une histoire", "contre cette question trop juste", "vint la **honte**", "avec une **tendresse**",
+            "J’avais **peur**", "je ressens surtout", "Ce son lui arracha une **compassion**", "un **soulagement** immense", "Quand le train s’arrêta enfin", "Un vrai sourire");
         MainActivity a=d.openResumed(ctx);File dir=DeviceChecks.proofDirectory(ctx);
         JSONObject settings=a.db.settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
         boolean atlas=a.db.settings.optBoolean("modeAtlas"),progressive=a.progressiveEnabled();int gain=a.estelleVolume();
@@ -35,24 +37,26 @@ final class StoryChecks {
                 Project p=new Project(a.db.settings);p.character="aicha";p.engine="pocket";p.voice="estelle";p.speed=1;p.emotions=true;p.text=source;
                 a.open(p);a.estelleVolume(38);a.scene.launch.performClick();
             });
-            d.waitFor("Estelle n’a pas lancé le récit complet",()->a.reading!=null&&a.reading.pcm!=null&&a.reading.playing&&a.reading.time()>200,220_000);
+            d.waitFor("Estelle n’a pas lancé le récit complet",()->a.reading!=null&&a.reading.pcm!=null&&a.reading.playing&&a.reading.time()>200,245_000);
             Reading r=a.reading;
             d.main(()->{
-                require(a.synthesisVoice.equals("estelle")&&r.mediaDuration>60_000&&r.stream.complete()&&r.stream.estelleGain()==.38f,"Voix, durée ou gain différents de la recette");
+                require(a.synthesisVoice.equals("estelle")&&r.mediaDuration>120_000&&r.stream.complete()&&r.stream.estelleGain()==.38f,"Voix, durée ou gain différents de la recette");
+                require(r.text.equals(source),"Texte préparé différent du récit original");
                 a.scene.launch.performClick();require(!r.playing,"Pause réelle du récit");
-                require(r.atlas!=null&&r.atlas.windows.size()==expected.size()&&a.stage.screenLayout().actorOnRight,"Côté et plan Atlas du récit");
+                require(r.atlas!=null&&a.stage.screenLayout().actorOnRight,"Côté et plan Atlas du récit");
+                require(r.atlas.windows.stream().map(w->w.card.id).collect(java.util.stream.Collectors.toList()).equals(expected),
+                    "Plan du récit : "+r.atlas.windows.stream().map(w->w.card.id).collect(java.util.stream.Collectors.joining(", ")));
             });
             JSONObject report=new JSONObject().put("voice","estelle (standard)").put("gain",38).put("durationMs",r.mediaDuration)
-                .put("wavSha256",VoicePacks.sha256(r.pcm.file)).put("story", "Témoin reconstruit d’après la capture, hors réseau");
-            JSONArray measurements=new JSONArray();double[] openAt={0},pauseAt={0};StringBuilder trace=new StringBuilder();
+                .put("wavSha256",VoicePacks.sha256(r.pcm.file)).put("story", "Le dernier train de minuit — texte intégral, mode avion");
+            JSONArray measurements=new JSONArray(),projections=new JSONArray();double[] openAt={0},pauseAt={0},lateFrom={0};StringBuilder trace=new StringBuilder();
+            for(AtlasPlan.Window w:r.atlas.windows)projections.put(new JSONObject().put("id",w.card.id).put("fromMs",w.from).put("toMs",w.to));
             try(Pcm samples=new Pcm(r.pcm.file,r.pcm.channels,r.pcm.rate,r.pcm.frames,false)){
                 Lip before=new Lip(samples);
-                var lines=List.of("Voici une histoire", "contre cette question trop juste", "vint la **honte**", "avec une **tendresse**",
-                    "J’avais **peur**", "je ressens surtout", "soupira de **soulagement**");
                 int tested=0;int win=samples.rate*20/1000;short[] data=new short[win];
                 for(Script.Segment s:r.timeline.parts){
                     if(s.type!=Script.SPOKEN||s.speechEnd<=s.from){before.reset();continue;}
-                    boolean record=lines.stream().anyMatch(s.text::contains);
+                    boolean record=excerpts.stream().anyMatch(s.text::contains);
                     int audible=0,visible=0,oldVisible=0,closed=0,maxClosed=0,oldClosed=0,maxOldClosed=0;
                     double peak=0,chosen=0;
                     for(long t=s.from+28;t<s.speechEnd-28;t+=28){
@@ -76,11 +80,14 @@ final class StoryChecks {
                     trace.append(String.format(Locale.ROOT,"%.1f s : %d/%d fenêtres ouvertes (avant %d), fermeture max. %d ms (avant %d)",
                         s.from/1000.,visible,audible,oldVisible,maxClosed,maxOldClosed));
                     tested++;
-                    if(openAt[0]==0&&s.from>60_000&&s.to-s.speechEnd>80){openAt[0]=chosen;pauseAt[0]=s.speechEnd+50;}
+                    if(s.text.contains("Quand le train s’arrêta enfin")&&s.from>60_000&&s.to-s.speechEnd>80){
+                        openAt[0]=chosen;pauseAt[0]=s.speechEnd+50;lateFrom[0]=s.from;
+                    }
                 }
-                require(tested==lines.size()&&openAt[0]>60_000,"Les passages cibles n’ont pas tous été mesurés");
+                require(tested==excerpts.size()&&openAt[0]>60_000,"Les passages cibles n’ont pas tous été mesurés : "+tested+" / "+excerpts.size());
             }
-            Files.write(new File(dir,"train-minuit-synchro.json").toPath(),report.put("pcm20ms_rmsMin",.01).put("measures",measurements).toString(2).getBytes(StandardCharsets.UTF_8));
+            Files.write(new File(dir,"train-minuit-synchro.json").toPath(),report.put("pcm20ms_rmsMin",.01).put("measures",measurements)
+                .put("projections",projections).toString(2).getBytes(StandardCharsets.UTF_8));
             d.progress("LECTURA_OK recit-pcm : "+trace);
             d.main(()->{
                 for(int i=0;i<expected.size();i++){
@@ -93,17 +100,25 @@ final class StoryChecks {
                     png(a.stage,dir,w.card.id);
                     seek(a,w.to+1);require(a.stage.atlasCard()==null&&r.terminal.shown>=r.chars(moment),"Retour au texte après "+w.card.id);
                 }
-                a.stage.aicha.reduced=true;a.forced="neutre"; // Isolate the articulation from emotion for the pixel proof.
+                a.stage.aicha.reduced=true;a.forced="neutre"; // Isolate the articulation from emotion for the proof.
                 seek(a,openAt[0]);double height=aperture(a.stage),opening=opening(r,openAt[0]);
-                require(opening>.3&&height>.3,"Bouche non rendue dans la pose tardive");
+                require(opening>.3&&height>.3,"Bouche non rendue dans la pose tardive : ouverture="+opening+", hauteur="+height);
                 png(a.stage,dir,"train-minuit-bouche-ouverte");
                 seek(a,pauseAt[0]);require(opening(r,pauseAt[0])==0&&aperture(a.stage)<height-.18,"Ouverture pendant un vrai silence");
                 png(a.stage,dir,"train-minuit-silence");
                 seek(a,openAt[0]);require(aperture(a.stage)==height,"Même prononciation après saut arrière");
+                seek(a,lateFrom[0]);a.scene.launch.performClick();
             });
-            d.main(()->{seek(a,r.duration-2200);a.scene.launch.performClick();});
+            d.waitFor("Le plateau ne suit pas la lecture réelle après le saut tardif",()->{
+                double t=r.time();
+                // Require visible articulation and advancing text on an actual AudioTrack frame.
+                a.stage.updatePose(800);
+                return r.playing&&t>lateFrom[0]+300&&t<pauseAt[0]-120
+                    &&r.terminal.shown>r.chars(lateFrom[0])+4&&opening(r,t)>.35&&aperture(a.stage)>.3;
+            },8000);
+            d.main(()->seek(a,r.duration-2200));
             d.waitFor("Le récit et son texte n’ont pas atteint la fin après reprise",()->r.ended&&r.terminal.shown==source.length()&&a.stage.atlasCard()==null,15000);
-            return String.format(Locale.ROOT,"Estelle standard %.1f s à 38 %% en mode avion ; 7 passages PCM/lèvres (avant et après 60 s), silence, pause, saut, reprise, 5 HOLO ancrés, PNG/vidéo ; preuves train-minuit-synchro.json et PNG",r.mediaDuration/1000);
+            return String.format(Locale.ROOT,"Estelle standard %.1f s à 38 %% en mode avion ; %d passages PCM/lèvres, articulation et texte en lecture tardive, silence, pause, saut et reprise ; %d HOLO ancrés et parité PNG/vidéo",r.mediaDuration/1000,excerpts.size(),expected.size());
         }finally{d.main(()->{
             a.db.set("modeAtlas",atlas);a.db.set(SceneLayout.ATLAS_PREFERENCE,settings);a.db.set(ProgressivePlayback.SETTING,progressive);
             a.estelleVolume(gain);a.flushSceneSettings();a.finish();
@@ -112,7 +127,10 @@ final class StoryChecks {
 
     static double opening(Reading r,double ms){return r.aicha.lips.atTime(ms,r.aichaMouthLevel(ms,r.chars(ms)))[1];}
     private static void seek(MainActivity a,double ms){a.reading.seek(ms);a.stage.updatePose(800);}
-    private static double aperture(Stage stage){RectF b=new RectF();stage.artwork.get("bord-bouche").path().computeBounds(b,true);return b.height();}
+    private static double aperture(Stage stage){
+        // Read the actual mouth clip without clearing the path built by AichaRig.
+        RectF b=new RectF();stage.artwork.get("bord-bouche").outline().computeBounds(b,true);return b.height();
+    }
     private static void png(Stage stage,File dir,String name)throws Exception{
         Bitmap b=Bitmap.createBitmap(900,1000,Bitmap.Config.ARGB_8888);
         try(FileOutputStream out=new FileOutputStream(new File(dir,name+".png"))){

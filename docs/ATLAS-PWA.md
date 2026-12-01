@@ -46,6 +46,8 @@ Le catalogue **Récits → Émotions** contient cinq illustrations : honte, tend
 
 Une locution reconnue dans un passage affirmatif déclenche la planche vers le début de cette locution, pas au début du paragraphe. La projection rend la place au texte à la fin du segment. Les mots seuls, listes d’émotions, citations de la locution, questions, négations et sujets concurrents ne suffisent pas. Il ne s’agit pas d’une déduction générale des émotions du récit ni d’un alignement audio mot à mot. Les planches d’origine conservent leurs repères.
 
+Dans [*Le dernier train de minuit*](../tests/fixtures/train-minuit.txt), le catalogue d’origine ne trouvait aucune planche. Le nouveau lot en montre quatre sur les locutions de honte, de tendresse, de peur et de nostalgie. L’inventaire final reste du texte. La planche Soulagement, par exemple, apparaît sur « Elle souffla de soulagement », mais pas sur « un soulagement immense la traversa, si fort que… » : cette formulation ne fait pas partie de ses locutions de déclenchement.
+
 ## Ajuster l’espace HOLO et le personnage
 
 Avec **Atlas** actif, ouvre **Scène**. Les curseurs règlent les dimensions de l’espace HOLO, le zoom, la taille et la position du personnage sans arrêter la lecture. Le dock donne aussi accès à la taille. Le cadrage Atlas reste distinct de celui du terminal classique. **Réinitialiser le cadrage** revient à 66 % de largeur, 100 % de hauteur, 240 % de taille et 100 % de zoom. Le PNG et la vidéo reprennent le cadrage de la scène ; à proportions différentes, des marges conservent la composition sans l’étirer. Ni l’éditeur ni les tiroirs ne sont capturés.

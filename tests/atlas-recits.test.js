@@ -3,7 +3,7 @@ import { beforeAll, expect, it } from 'vitest';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { cles, compilerPlanches, indexPlanche, opacitePlanche } from '../src/modules/atlas/calage.js';
 import { segmentsLecture } from './fixtures/atlas-lectures.mjs';
-import { casRecits, lireRecit, recitsAttendus } from './fixtures/atlas-recits.mjs';
+import { casRecits, lireRecit, projectionsTrainMinuit } from './fixtures/atlas-recits.mjs';
 
 let catalogue, planifier;
 beforeAll(async () => {
@@ -19,14 +19,18 @@ it('le récit n’avait aucune planche pertinente dans les 15 000 historiques et
   expect(ancien).toHaveLength(15000);
   expect(ids(compilerPlanches(ancien, t => traces.push(t))(segments))).toEqual([]);
   expect(traces.find(t => t.segment.texte.includes('vint la **honte**'))?.raison).toBe('aucun déclencheur certain');
-  expect(traces.find(t => t.segment.texte.includes('jamais trouvé le courage'))?.raison).toMatch(/négation/u);
+  expect(traces.find(t => t.segment.texte.includes('**culpabilité**'))?.raison).toMatch(/négation/u);
+  expect(traces.find(t => t.segment.texte.includes('**amour**'))?.raison).toBe('aucun déclencheur certain');
+  // « Si fort que » is an intensifier here. Atlas is conservative: it doesn't
+  // override the existing guard on « si » just to produce an extra projection.
+  expect(traces.find(t => t.segment.texte.includes('**soulagement**'))?.raison).toMatch(/mention incertaine/u);
   const affects = new Set(cles('inquiétude méfiance curiosité colère honte tendresse peur envie de vomir nostalgie regret tristesse panique compassion amour espoir soulagement gratitude paix joie'));
   const homonymes = ancien.filter(f => [...f.expressions, ...(f.contextuelles ?? []).map(c => c.expression)]
     .some(e => cles(e).some(m => affects.has(m) && !['envie', 'de'].includes(m))));
   expect(homonymes.map(f => f.id).sort()).toEqual([
     'geo-cours-amur', 'geo-ville-1159146759', 'geo-ville-1159146763', 'geo-ville-1159150235',
   ]);
-  expect(ids(planifier(segments))).toEqual(recitsAttendus);
+  expect(ids(planifier(segments))).toEqual(projectionsTrainMinuit);
 });
 
 it('n’accepte que les expressions affirmées et ne traite pas les étoiles comme des mots', () => {

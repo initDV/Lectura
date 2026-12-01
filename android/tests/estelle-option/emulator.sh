@@ -139,7 +139,13 @@ if pull_proofs; then
     if [[ $pkg == "$app_class" ]]; then
         verify_video atlas atlas-natif lectura-atlas.mp4 \
             atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png || failed=1
-        images+=(android-rotation-paysage.png android-rotation-retour-portrait.png)
+        images+=(android-rotation-paysage.png android-rotation-retour-portrait.png android-atlas-commandes-320.png
+            recit-honte.png recit-tendresse.png recit-peur.png recit-nostalgie.png
+            train-minuit-bouche-ouverte.png train-minuit-silence.png)
+        if [[ ! -s "$out/surfaces/train-minuit-synchro.json" ]]; then
+            echo '::error title=Récit Estelle::Le relevé PCM/lèvres et les repères des HOLO manquent.'
+            failed=1
+        fi
     else
         # The ordinary package must still be installed at the same path after the test.
         adb shell pm list packages -U "$app_class" | tr -d '\r' | tee "$out/paquets.txt"

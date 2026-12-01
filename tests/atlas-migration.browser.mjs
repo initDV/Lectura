@@ -14,12 +14,16 @@ assert.ok(Number.isSafeInteger(totalAttendu) && totalAttendu >= 1000);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.json': 'application/json',
   '.css': 'text/css', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const prefixe = '/Lectura/';
+const cheminPacks = 'src/modules/atlas/paquets/';
+const requetesPacks = new Set();
+let compterPacks = false;
 let racine = avant, coupe = false, shellMelange = false, intrusions = 0;
 const serveur = createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://test');
   if (coupe) { res.destroy(); return; }
   if (!pathname.startsWith(prefixe)) { res.writeHead(404).end(); return; }
   const relatif = pathname.slice(prefixe.length) || 'index.html';
+  if (compterPacks && relatif.startsWith(cheminPacks)) requetesPacks.add(relatif.slice(cheminPacks.length));
   const fichier = resolve(racine, relatif);
   if (!fichier.startsWith(racine + sep)) { res.writeHead(404).end(); return; }
   try {
@@ -85,6 +89,13 @@ try {
   if (!avaitAtlas) {
     await p.evaluate(async () => { await (await import('./src/modules/atlas/embarque.js')).installerAtlas(new AbortController().signal, () => {}); });
   }
+  const packsEnCache = () => p.evaluate(async ({ cheminPacks }) => {
+    const racine = new URL(cheminPacks, location.href).href;
+    const lots = (await Promise.all((await caches.keys()).map(async k => (await caches.open(k)).keys()))).flat();
+    return Array.from(new Set(lots.filter(r => r.url.startsWith(racine)).map(r => r.url.slice(racine.length))));
+  }, { cheminPacks });
+  const lotsAnciens = await packsEnCache();
+  assert.ok(lotsAnciens.length > 0);
   shellMelange = true; racine = apres;
   await p.evaluate(async () => {
     const r = await navigator.serviceWorker.getRegistration(), actif = r.active;
@@ -139,16 +150,25 @@ try {
   const fin = await etat();
   assert.notEqual(fin.build, depart.build); assert.deepEqual(fin.donnees, depart.donnees);
   assert.ok(fin.caches.some(n => n.startsWith('lectura-v') && !depart.caches.includes(n)));
-  const total = await p.evaluate(async () => {
-    const racine = './src/modules/atlas/paquets/';
-    const { INDEX_ATLAS } = await import('./src/modules/atlas/embarque.js');
-    const manifest = await (await caches.match(racine + INDEX_ATLAS)).json();
-    for (const l of manifest.lots) for (const k of ['calage', 'repertoire', 'dessins']) {
-      if (!(await caches.match(racine + l[k].fichier))) throw Error(`Lot hors ligne absent : ${l[k].fichier}`);
+  // Updating the shell never downloads a new Atlas implicitly. Refresh the
+  // optional pack explicitly and ensure unchanged hashed resources are reused.
+  const lotsAvant = new Set(await packsEnCache());
+  assert.ok(lotsAnciens.every(lot => lotsAvant.has(lot)), 'Les anciens lots doivent rester en cache.');
+  compterPacks = true;
+  const { total, fichiers } = await p.evaluate(async ({ cheminPacks }) => {
+    const { INDEX_ATLAS, installerAtlas } = await import('./src/modules/atlas/embarque.js');
+    await installerAtlas(new AbortController().signal, () => {});
+    const manifest = await (await caches.match(cheminPacks + INDEX_ATLAS)).json();
+    const fichiers = [INDEX_ATLAS, ...manifest.lots.flatMap(l => ['calage', 'repertoire', 'dessins'].map(k => l[k].fichier))];
+    for (const fichier of fichiers) {
+      if (!(await caches.match(cheminPacks + fichier))) throw Error(`Lot hors ligne absent : ${fichier}`);
     }
-    return manifest.total;
-  });
+    return { total: manifest.total, fichiers };
+  }, { cheminPacks });
+  compterPacks = false;
   assert.equal(total, totalAttendu);
+  assert.deepEqual([...requetesPacks].sort(), fichiers.filter(f => !lotsAvant.has(f)).sort());
+  console.log(`Atlas : ${fichiers.length - requetesPacks.size} fichiers réutilisés, ${requetesPacks.size} demandés pour le nouveau manifeste.`);
   coupe = true; await c.setOffline(true); await p.reload();
   assert.equal(await p.locator('textarea.texte').inputValue(), texte);
   await p.evaluate(() => { location.hash = '#/projets'; });

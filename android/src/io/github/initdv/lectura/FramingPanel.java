@@ -34,15 +34,13 @@ final class FramingPanel {
         recordButton=u.button("",null,()->{a.dismiss();a.record();});
         recordButton.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         u.add(card,recordButton,0);syncRecording();
+        // Keep the quick controls out of the scroller (especially on short phones).
+        // Leave the live preview visible above the sheet, and let finer controls scroll.
+        if(stage.atlasMode)actorSide(card);
+        rows.add(new Row(card,SceneLayout.Control.SIZE));
         ScrollView scroll=u.scroll();scroll.setVerticalScrollBarEnabled(true);
         card.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout body=u.col();scroll.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
-        // The sheet already has a title; keep both Atlas orientation choices next to Size
-        // above the fold on a short portrait viewport.
-        if(!stage.atlasMode)u.add(body,u.heading(a.t("scene.cadrage"),3),10);
-        else u.gap(body,4);
-        rows.add(new Row(body,SceneLayout.Control.SIZE));
-        if(stage.atlasMode)actorSide(body);
         movements(body);
         for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE)rows.add(new Row(body,control));
         u.add(body,u.button(a.t("atlas.cadrage.reset"),null,()->{
@@ -86,7 +84,7 @@ final class FramingPanel {
         if(width<=0||height<=0)return;
         int w=Math.max(1,Math.min(u.d(460),width-overlay.getPaddingLeft()-overlay.getPaddingRight()));
         int available=height-overlay.getPaddingTop()-overlay.getPaddingBottom();
-        int desired=Math.max(u.d(140),Math.min(u.d(530),Math.round(height*.60f)));
+        int desired=Math.max(u.d(sides==null?214:260),Math.min(u.d(530),Math.round(height*.60f)));
         int h=Math.max(1,Math.min(available,desired));
         FrameLayout.LayoutParams layout=(FrameLayout.LayoutParams)card.getLayoutParams();
         if(layout.width!=w||layout.height!=h){layout.width=w;layout.height=h;card.setLayoutParams(layout);}
