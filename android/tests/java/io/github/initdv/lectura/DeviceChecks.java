@@ -228,8 +228,13 @@ public final class DeviceChecks extends Instrumentation {
             try{waitFor("Premier plateau et tutoriel",()->a.isForeground&&a.hasWindowFocus()&&a.firstFrame&&a.modal!=null,15000);}
             catch(AssertionError e){
                 AtomicReference<String> detail=new AtomicReference<>();
-                main(()->detail.set("dessiné="+a.firstFrame+"/"+a.sceneDrawMs+" ms, focus="+a.hasWindowFocus()+", actif="+a.isForeground
-                    +", vue="+a.stage.getWidth()+"×"+a.stage.getHeight()+", modal="+(a.modal!=null)+", tutorielVu="+a.db.settings.optBoolean("tutorielVu")));
+                main(()->{
+                    android.graphics.Rect visible=new android.graphics.Rect();boolean ok=a.stage.getGlobalVisibleRect(visible);
+                    detail.set("dessiné="+a.firstFrame+"/"+a.sceneDrawMs+" ms, focus="+a.hasWindowFocus()+", actif="+a.isForeground
+                        +", stage="+a.stage.getWidth()+"×"+a.stage.getHeight()+", visible="+ok+":"+visible.toShortString()
+                        +", fenêtre="+a.root.getWidth()+"×"+a.root.getHeight()+", viewport="+a.scene.scroll.getHeight()+"/"+a.scene.scroll.getScrollY()
+                        +", modal="+(a.modal!=null)+", tutorielVu="+a.db.settings.optBoolean("tutorielVu"));
+                });
                 throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
             }
             main(()->{require(a.modal!=null,"Tutoriel au premier démarrage");a.fullscreen();});screen(a,dir,"tuto");

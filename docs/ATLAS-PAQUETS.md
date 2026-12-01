@@ -5,19 +5,21 @@ Les **10 000 fiches historiques** et les **5 000 fiches de l’[Atelier](ATL
 | | Web | Android |
 | --- | --- | --- |
 | Manifeste | `src/modules/atlas/paquets/index-<empreinte>.json`, fixé dans `embarque.js` au build | `assets/atlas/index.json` |
-| Calage | JSON par lots, lu à l’activation de l’Atlas | Lots pré-tokenisés, lus un à un par le worker |
+| Calage | JSON par lots, lu quand une lecture Atlas en a besoin | Lots pré-tokenisés, lus un à un par le worker |
 | Répertoire | Lots de métadonnées et recherche pré-normalisée | Métadonnées chargées sur le worker ; les commandes restent visibles pendant le chargement |
 | Dessins | Lots JSON sur demande, deux en mémoire, six images décodées dans la projection | Un SVG par fiche, lu sur demande comme avant |
 
 Les lots suivent l’ordre éditorial, **128 fiches et 500 000 octets UTF‑8 maximum par fichier**. Un enregistrement qui ne tient pas seul dans ce plafond fait échouer le build. Le manifeste décrit le nombre de fiches, la taille et le SHA-256 de chaque lot ; les noms incluent une partie de l’empreinte. Les contrôles au build vérifient l’ordre et les octets. À la lecture, un lot incomplet ou un nombre de fiches incohérent n’est pas accepté. Le moteur conserve sa recherche sur **tous** les sujets, indépendamment du domaine sélectionné dans le répertoire.
 
-Le service worker précache l’ensemble à l’installation, avant activation, et sert les URL Atlas à empreinte depuis le cache en priorité. Ainsi l’ouverture du répertoire ne lit pas les SVG et la lecture n’a pas besoin d’aller sur le réseau. Les noms propres au contenu évitent de confondre deux versions de lots. Si une ressource est absente, le texte reste visible plutôt que de bloquer la lecture. En développement le lecteur peut encore utiliser les JSON éditoriaux directement ; `npm run build` est nécessaire pour tester le paquet et l’installation hors connexion.
+Le shell s’installe sans récupérer les paquets. En réseau, le lecteur ne lit que les couches nécessaires : le calage au lancement d’une lecture Atlas, les métadonnées quand on ouvre le répertoire, et les dessins au besoin. Le service worker vérifie l’empreinte dans l’URL et met les réponses en cache. Si un lot manque, le texte reste visible ; le chargement peut reprendre au retour du réseau.
 
-## Coût du Grand Atlas sur le Web
+**Paramètres → À propos → Télécharger l’Atlas hors ligne** vérifie et conserve toutes les couches par groupes de six. **Annuler** arrête le téléchargement ; une nouvelle tentative saute ce qui est déjà en cache. Les 574 JSON du jeu à 15 000 fiches représentent 112 Mo décodés (environ 8,83 Mo en gzip, pas une mesure de débit). Une migration depuis l’ancien précache complet réutilise les URL déjà présentes si leur empreinte n’a pas changé. Android embarque toujours ses paquets dans l’APK. En développement le lecteur peut lire les JSON éditoriaux ; utiliser `npm run build` pour tester le paquet.
+
+## Mesures historiques du précache complet
 
 À **1 Mbit/s** avec **120 ms** de délai serveur par requête (Chromium, trois profils neufs par build, sans les voix HD), l’installation hors ligne complète a pris **19,69 s** de médiane pour le pilote et **73,89 s** pour le build Grand Atlas `60e857b5a4`. Les corps HTTP passent de **1,23 à 6,95 Mo**, l’espace CacheStorage estimé de **8,25 à 86,28 Mo**. Une fiche et son dessin ont été rouverts sans réseau après chaque installation. Ces chiffres mesurent le précache complet, pas le délai d’affichage initial ni le comportement d’un téléphone.
 
-Le répertoire à 10 000 fiches lit **5 353 773 octets** de JSON (manifeste et métadonnées), sans charger le calage ni les dessins. L’APK distribue 79 lots de calage et 79 de répertoire ; son plus gros lot de calage reste à **171 785 octets**. Rejouer `tests/atlas-installation.browser.mjs` et `tests/atlas-ouverture.browser.mjs` pour séparer le coût d’installation du coût d’ouverture après installation.
+Le répertoire à 10 000 fiches lit **5 353 773 octets** de JSON (manifeste et métadonnées), sans charger le calage ni les dessins. L’APK distribue 79 lots de calage et 79 de répertoire ; son plus gros lot de calage reste à **171 785 octets**. Le protocole `tests/atlas-installation.browser.mjs` reste réservé aux anciens builds tout-en-un. Pour un build actuel, utiliser `tests/scene-demarrage.browser.mjs` (shell) et `tests/atlas-ouverture.browser.mjs` (reprise des packs et répertoire).
 
 ## Mesures historiques du pilote à 1 200 fiches
 

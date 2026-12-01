@@ -42,6 +42,7 @@ final class Stage extends FrameLayout {
     final Runnable singleClick=()->{clickAt=0;onSingle();};
     private final View eye;
     private final Face face;
+    private final Runnable redraw=this::invalidate;
     final Typeface termFont;
     private final Typeface terminalBold;
     final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
@@ -99,7 +100,7 @@ final class Stage extends FrameLayout {
     void updateFraming(){
         screen=new SceneLayout(getWidth()/ui.density,getHeight()/ui.density,closePortrait,
             a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode);
-        face.invalidate();
+        invalidate();
         if(eye.getVisibility()==VISIBLE&&getWidth()>0){
             int r=ui.d(screen.termX+screen.termWidth)-ui.d(7),t=ui.d(screen.termY+2),hit=ui.d(44);
             eye.layout(r-hit,t,r,t+hit);
@@ -111,7 +112,7 @@ final class Stage extends FrameLayout {
         updateFraming();
     }
     void mask(boolean yes){masked=yes;eye.setSelected(yes);eye.setContentDescription(a.t(yes?"scene.oeil.afficher":"scene.oeil.masquer"));
-        ((android.widget.ImageView)eye).setImageDrawable(ui.iconDrawable(yes?"eye-off":"eye",20,ui.violet));face.invalidate();}
+        ((android.widget.ImageView)eye).setImageDrawable(ui.iconDrawable(yes?"eye-off":"eye",20,ui.violet));invalidate();}
     void setAtlas(boolean yes){
         if(yes==atlasMode)return;
         atlasMode=yes;
@@ -123,7 +124,7 @@ final class Stage extends FrameLayout {
     private void updateChrome(){
         eye.setVisibility(atlasMode?GONE:VISIBLE);
     }
-    void present(boolean yes){presenting=yes;removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}
+    void present(boolean yes){presenting=yes;face.removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}
     private void onSingle(){if(presenting)a.launch(false);}
     @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();removeCallbacks(singleClick);cancelAtlasPlan();}
     private void cancelAtlasPlan(){
@@ -175,40 +176,12 @@ final class Stage extends FrameLayout {
         sprite.tick(now);
     }
     private final class Face extends View {
-        private final Runnable redraw=this::invalidate;
         private float startY,origin;private boolean dragged,terminalTouch;
         Face(){super(a);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription(a.t("scene.terminal"));}
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(info);
             AtlasPlan.Card card=atlasCard();
             if(card!=null){info.setClassName("android.widget.ImageView");info.setContentDescription(card.name+". "+card.description);return;}
             Reading r=a.reading;if(r!=null&&(atlasMode||!masked))info.setText(r.text.substring(Math.max(0,r.terminal.shown-700),r.terminal.shown));}
-        @Override protected void onWindowVisibilityChanged(int visibility){
-            super.onWindowVisibilityChanged(visibility);
-            if(visibility==VISIBLE)invalidate();else removeCallbacks(redraw);
-        }
-        @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);super.onDetachedFromWindow();}
-        @Override protected void onDraw(Canvas c){
-            removeCallbacks(redraw);
-            long start=SystemClock.uptimeMillis(),now=start-initial;Stage.this.updatePose(now);
-            c.save();c.scale(ui.density,ui.density);
-            drawScreen(c,now);
-            if(recording){round(c,50,10,111,36,99,0xcc0d0d12);paint.setColor(ui.danger);c.drawCircle(65,23,5,paint);
-                style(ui.font(700),12.8f,0xffff8a8a);c.drawText("REC",76,baseline(paint,23),paint);}
-            c.restore();
-            a.firstSceneFrame();
-            if(getWindowVisibility()!=VISIBLE||!a.isForeground)return;
-            a.recordFrame(now);
-            Reading r=a.reading;boolean playing=r!=null&&r.playing;
-            boolean animated=aicha!=null?!aicha.reduced:!sprite.reduced;
-            boolean idle=animated&&!a.preparing&&(r==null||aicha!=null&&(a.stopped||r.ended));
-            boolean settling=sprite!=null&&sprite.gliding(now);
-            // Leave room for vsync rounding on 60–120 Hz screens. The pose
-            // always comes from the playback clock, never from a frame counter.
-            long delay=recording||playing?26:idle||settling?60:0;
-            if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,125);
-            if(delay==0&&r!=null&&(atlasMode?!atlasReduced&&atlasCard()==null:!masked&&!reduced))delay=500-now%500;
-            if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
-        }
         @Override public boolean performClick(){super.performClick();if(presenting){long now=SystemClock.uptimeMillis();boolean twice=clickAt>0&&now-clickAt<280;removeCallbacks(singleClick);
             if(twice){clickAt=0;a.presentation(false);}else{clickAt=now;postDelayed(singleClick,280);}}return true;}
         @Override public boolean onTouchEvent(MotionEvent e){
@@ -217,14 +190,44 @@ final class Stage extends FrameLayout {
                     terminalTouch=(atlasMode?atlasCard()==null:!masked)&&screenText.maxScroll>0&&screen.terminalBodyAt(e.getX()/ui.density,startY/ui.density);
                     if(terminalTouch)getParent().requestDisallowInterceptTouchEvent(true);return terminalTouch||presenting;
                 case MotionEvent.ACTION_MOVE: if(Math.abs(e.getY()-startY)>ui.f(5))dragged=true;
-                    if(terminalTouch){screenText.scroll=Refs.clamp(origin+(startY-e.getY())/ui.density,0,screenText.maxScroll);invalidate();}return true;
+                    if(terminalTouch){screenText.scroll=Refs.clamp(origin+(startY-e.getY())/ui.density,0,screenText.maxScroll);Stage.this.invalidate();}return true;
                 case MotionEvent.ACTION_UP: if(!dragged&&presenting)performClick();return true;
                 case MotionEvent.ACTION_CANCEL:return true;
                 default:return super.onTouchEvent(e);
             }
         }
     }
-    void refresh(){face.invalidate();}
+    @Override protected void onWindowVisibilityChanged(int visibility){
+        super.onWindowVisibilityChanged(visibility);
+        if(visibility==VISIBLE)invalidate();else removeCallbacks(redraw);
+    }
+    @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);face.removeCallbacks(singleClick);super.onDetachedFromWindow();}
+    // Paint in the stage's own display list, below the eye and touch overlay.
+    // A transparent accessibility view is not responsible for the first scene draw.
+    @Override protected void dispatchDraw(Canvas c){
+        removeCallbacks(redraw);
+        long start=SystemClock.uptimeMillis(),now=start-initial;updatePose(now);
+        c.save();c.scale(ui.density,ui.density);
+        drawScreen(c,now);
+        if(recording){round(c,50,10,111,36,99,0xcc0d0d12);paint.setColor(ui.danger);c.drawCircle(65,23,5,paint);
+            style(ui.font(700),12.8f,0xffff8a8a);c.drawText("REC",76,baseline(paint,23),paint);}
+        c.restore();
+        super.dispatchDraw(c);
+        if(screen.width>0&&screen.height>0&&getWindowVisibility()==VISIBLE)a.firstSceneFrame();
+        if(getWindowVisibility()!=VISIBLE||!a.isForeground)return;
+        a.recordFrame(now);
+        Reading r=a.reading;boolean playing=r!=null&&r.playing;
+        boolean animated=aicha!=null?!aicha.reduced:!sprite.reduced;
+        boolean idle=animated&&!a.preparing&&(r==null||aicha!=null&&(a.stopped||r.ended));
+        boolean settling=sprite!=null&&sprite.gliding(now);
+        // Leave room for vsync rounding on 60–120 Hz screens. The pose
+        // always comes from the playback clock, never from a frame counter.
+        long delay=recording||playing?26:idle||settling?60:0;
+        if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,125);
+        if(delay==0&&r!=null&&(atlasMode?!atlasReduced&&atlasCard()==null:!masked&&!reduced))delay=500-now%500;
+        if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
+    }
+    void refresh(){invalidate();}
     void drawScreen(Canvas c,double now){
         SceneLayout frame=screen;
         if(frame.width<=0||frame.height<=0)return;

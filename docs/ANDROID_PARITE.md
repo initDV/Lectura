@@ -6,13 +6,13 @@ Référence de départ : le déploiement de `initDV/Lectura` à [`39e4295`](http
 
 | Référence web | Équivalent Android |
 |---|---|
-| Scène 38/62 sur écran large ou paysage ; dessin au-dessus du terminal en portrait étroit ou allongé dans le candidat Web | Terminal en haut à droite, même en portrait. Personnage agrandi en portrait et dessiné au premier plan, sans découpe à la limite du terminal. Cinq réglages d’écran indépendants avec aperçu direct. |
+| Scène 38/62 sur écran large ou paysage ; dessin au-dessus du terminal en portrait étroit ou allongé dans le candidat Web | Terminal en haut à droite, même en portrait. Personnage agrandi en portrait et dessiné au premier plan, sans découpe à la limite du terminal. Six curseurs de cadrage, fond et éclairage avec aperçu direct. |
 | Cinq lectrices et deux robots ; poses, gestes, lèvres et clignements | Le même catalogue de SVG ; rendu et animations Canvas natifs, sans WebView |
 | 38 expressions, détection FR/EN et réglage par phrase | Tables de poses et lexiques partagés ; sélections, mélanges et réactions en lecture |
 | Terminal `rhak_override@sentinel: ~/cours`, œil, 40 lignes, curseur, mots-clés, Markdown, `$ ` et `# ` silencieux | Dessin natif, coloration et horloges de lecture |
-| Présentation simple/double toucher, vitesse par paliers, lecture, muet, volume et raccourcis | Commandes natives ; clavier, plein écran et insets gérés par Android |
+| Dock, tiroirs Scène et Paramètres, vitesse et présentation dans Avancé | Commandes natives ; boutons et raccourcis, plein écran et insets gérés par Android |
 | Synthèse système Web Speech | `TextToSpeech` Android ; les voix dépendent de l’appareil. Ce flux n’est pas capturé dans la vidéo. |
-| Fichier audio ou 10 voix Lectura HD (5 modèles) | Sélecteur et décodage Android, lip-sync sur PCM ; Piper par ONNX Android et modèles Pages à la demande |
+| Fichier audio, voix système ou Piper | Sélecteur et décodage Android, visèmes sur PCM ; packs à la demande dont Estelle/Pocket TTS propre à Android |
 | PNG, vidéo 16:9/9:16, MP3 et Mes vidéos | PNG de la scène ; MP4 H.264/AAC ou WebM VPx/Opus selon les encodeurs, MP3 LAME ; MediaStore, bibliothèque privée et partage par URI |
 | Projets, Personnages, Réglages, À propos et tutoriel | Vues natives FR/EN ; stockage privé, import/export via le sélecteur système |
 | JSON `.lectura`, `.txt`/`.md`, `.srt`/`.vtt`, brouillon, exemple | Format de projet v1 repris ; fichiers importés par Android. Pas de reprise automatique des données du navigateur. |
@@ -22,13 +22,13 @@ Référence de départ : le déploiement de `initDV/Lectura` à [`39e4295`](http
 
 L’inventaire des ressources et les dimensions de référence se trouvent dans [ANDROID_INVENTAIRE.md](ANDROID_INVENTAIRE.md). Le [rapport bouche et Pro](ANDROID_BOUCHE_PRO.md) est historique. Depuis la 1.1, le Web n’a plus de niveau d’accès ; Android conserve l’accès complet. Les [quatre gestes du Robot Lectura](MISE-EN-SCENE.md) sont intégrés aux deux moteurs.
 
-## Mesures sur l’émulateur Android 12
+## Protocole et vérifications sur l’émulateur Android 12
 
 Les tests installent un APK de test signé et un APK d’instrumentation séparé. Le rapport `Lectura-comparaison` rassemble les captures non retouchées, les écarts RVB et le journal des contrôles. Les trois surfaces de départ sont comparées à 390 × 780, DPR 1, FR. La présence des paires est contrôlée, pas l’égalité des pixels. Si Pages et le candidat ne partagent pas encore le même cadrage, l’écart de composition est attendu. Les polices rasterisées, les animations et les surfaces système peuvent différer.
 
-Le cadrage rapproché Android s’applique en portrait jusqu’à 480 dp de large, ou jusqu’à 720 dp si la largeur ne dépasse pas 3/5 de la hauteur. Le terminal reste à droite dans les deux cadres. À 390 × 780 dp, `surfaces` vérifie entre autres que le cadrage ne relance pas la lecture. À 1080 × 2400 px et 288 dpi (600 dp), `portrait-allonge` vérifie les cinq curseurs, le geste de défilement, l’œil, la persistance, le retour aux valeurs par défaut et la rotation. Il compare les pixels de la main animée d’Aïcha là où elle recouvre le terminal. À 320 × 568 dp, `portrait-court` vérifie l’accès aux commandes par défilement et le retour depuis la présentation.
+Le cadrage rapproché Android s’applique en portrait jusqu’à 480 dp de large, ou jusqu’à 720 dp si la largeur ne dépasse pas 3/5 de la hauteur. Le terminal reste à droite dans les deux cadres. À 390 × 780 dp, `surfaces` vérifie entre autres que le cadrage ne relance pas la lecture. À 1080 × 2400 px et 288 dpi (600 dp), `portrait-allonge` vérifie le cadrage, le geste de défilement, l’œil, la persistance, le retour aux valeurs par défaut et la rotation. Il compare les pixels de la main animée d’Aïcha là où elle recouvre le terminal. À 320 × 568 dp, `portrait-court` vérifie la visibilité du dock et le retour depuis la présentation.
 
-Le PNG conserve sa composition 38/62. La vidéo dessine la scène Android telle qu’elle est cadrée à l’écran, et reprend les ajustements apportés pendant la prise. Le terminal est composé avant le personnage, et le dessin n’est pas rogné à la frontière du terminal. Si les proportions de la scène et de la vidéo diffèrent, la scène est centrée avec des marges de la couleur du fond, sans étirement. Les commandes et les panneaux ne sont pas filmés.
+Le PNG et la vidéo dessinent la scène Android telle qu’elle est cadrée à l’écran. La vidéo reprend les ajustements apportés pendant la prise. En Classic, le terminal est composé avant le personnage, qui n’est pas rogné à la frontière du terminal ; en Atlas, la surface HOLO est dessinée en dernier. Si les proportions de la scène et de la vidéo diffèrent, la scène est centrée avec des marges de la couleur du fond, sans étirement. Les commandes et les panneaux ne sont pas filmés.
 
 Android propose un [choix de résolution HD ou 4K UHD](../android/README.md#enregistrer-en-hd-ou-en-4k-android) distinct du ratio. La recette UHD exerce les deux ratios à leur taille native : sur un appareil compatible, elle contrôle les dimensions encodées et le son du fichier téléchargé ; sinon, elle contrôle le refus explicite sans changement automatique de résolution. Un refus sur l’émulateur ne valide pas l’encodage 4K sur un téléphone.
 

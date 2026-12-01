@@ -1,7 +1,7 @@
 # Lectura
 
 Un robot animé parle à côté d'un faux terminal où ton texte s'affiche au fil de la lecture. Tu colles ton texte,
-tu appuies sur « Lancer », tu filmes l'écran ou tu exportes la vidéo. Application web gratuite, installable, qui
+tu appuies sur « Lire », tu filmes l'écran ou tu exportes la vidéo. Application web gratuite, installable, qui
 fonctionne hors ligne. Aucun compte, aucun serveur, aucune statistique.
 
 ## Logiciel natif pour ordinateur
@@ -55,14 +55,14 @@ Commande de build : `npm ci && npm run voice && npm run build` — dossier de so
 
 ## Utilisation
 
-Tout se passe sur un seul écran : la scène en haut (robot à gauche, terminal à droite), les commandes en dessous.
+Tout se passe sur un seul écran : la scène en haut et les commandes de lecture en bas. En portrait étroit sur le Web, le personnage est au-dessus du terminal ; sur Android, il reste devant le terminal à droite.
 
 1. **Colle ton texte** dans la zone du bas.
 2. **Choisis la voix** dans la ligne voix (la voix de l'appareil est utilisée par défaut, sans fichier audio).
-3. **Lancer** : le robot parle et le terminal affiche les lignes dans l'ordre. **Arrêter** coupe la voix.
-4. **Capturer l'écran** masque les commandes pour filmer. Un appui = lecture/pause, deux appuis = retour.
+3. **Lire** : le robot parle et le terminal affiche les lignes dans l'ordre. **Arrêter** coupe la voix.
+4. **Avancé → Capturer l’écran** masque les commandes pour filmer. Un appui = lecture/pause, deux appuis = retour.
 
-**Atlas (Web) :** dans la scène, **Menu → Atlas** agrandit la zone de texte à droite du personnage. L’hologramme remplace le texte **dans le même cadre**. Sans hologramme, le texte défile à la position de lecture, sans la barre du terminal. La voix continue sans interruption. Choisis **Atlas** de nouveau pour retrouver le terminal classique. Les 100 planches montrent leurs éléments au fil de la lecture. [Essayer les animations Atlas](docs/ATLAS-PWA.md).
+**Atlas (Web) :** dans la scène, **Menu → Atlas** agrandit la zone de texte à droite du personnage. L’hologramme remplace le texte **dans le même cadre**. Sans hologramme, le texte défile à la position de lecture, sans la barre du terminal. La voix continue sans interruption. Choisis **Atlas** de nouveau pour retrouver le terminal classique. Les planches montrent leurs éléments au fil de la lecture. Pour les emporter sans réseau, utilise **Paramètres → À propos → Télécharger l’Atlas hors ligne**. La scène et les brouillons sont disponibles hors ligne sans ce téléchargement. [Essayer les animations Atlas](docs/ATLAS-PWA.md).
 
 ### Écrire le texte
 
@@ -105,7 +105,7 @@ les sourcils, la bouche, la tête et les bras.
 - La négation est comprise : « pas content » rend triste, « pas grave » rassure.
 - « très », « trop », les MAJUSCULES et « ! » renforcent ; « un peu » atténue.
 - Deux émotions dans la même phrase se mélangent (« J'en ai marre de ce bug » : colère puis gêne).
-- Menu « ⋮ » → **Personnages** : coupe les émotions automatiques, ou impose une expression phrase par phrase. La
+- **Paramètres → Personnages** : coupe les émotions automatiques, ou impose une expression phrase par phrase. La
   liste indique ce que « Auto » a détecté.
 - Pour ajouter tes mots : ouvre `data/sentiments_fr.json` et ajoute-les dans la liste de l'émotion voulue
   (`"réuss*"` accepte toutes les terminaisons). Aucun code à modifier.
@@ -113,10 +113,10 @@ les sourcils, la bouche, la tête et les bras.
 
 ### Les autres commandes
 
-- **Vitesse** (0.5x à 2.0x) : agit sur la voix et sur le défilement du terminal.
-- **Œil** dans la barre du terminal : masque ou affiche le texte, pour ne montrer que le robot.
-- **Menu « ⋮ »** en haut à gauche de la scène : projets, import/export, aperçu sans son, capture PNG, export vidéo,
-  personnages, réglages, à propos.
+- Le **dock** garde la taille du personnage, Lire/Pause, Arrêter, le volume, le muet et le plein écran à portée de main.
+- **Scène** ouvre le cadrage : zoom, position du personnage, dimensions du terminal ou de l’espace HOLO, fond et lumière. Tu peux l’ajuster pendant la lecture.
+- **Avancé** sous le texte contient notamment la vitesse (0,5× à 2×) et le mode présentation. L’**œil** du terminal masque ou affiche le texte.
+- **Paramètres** mène à Personnages, Voix, Application, Avancé et À propos. Le **menu « ⋮ »** regroupe projets, imports/exports, aperçu sans son et captures.
 
 Raccourcis clavier (hors zone de texte) : `Espace` lancer/pause · `←` `→` ±5 s · `P` mode capture · `S` capture PNG ·
 `R` enregistrer la vidéo · `M` couper le son · `F` plein écran · `E` expression suivante.
@@ -126,9 +126,11 @@ Raccourcis clavier (hors zone de texte) : `Espace` lancer/pause · `←` `→` �
 - **Fichier audio** en option (bouton à droite de la ligne voix ; mp3, wav, ogg, m4a, webm) : le texte suit exactement ton enregistrement.
 - **Voix du système** : rien à télécharger. Sur Android, il faut une voix française installée dans les réglages
   du téléphone.
-- **Voix Lectura HD** : voix naturelle hors ligne, à télécharger une fois depuis Réglages (≈ 71 Mo, Wi-Fi conseillé).
+- **Voix Lectura HD** : voix naturelle hors ligne, à télécharger une fois depuis **Paramètres → Voix** (taille affichée par pack, Wi-Fi conseillé).
   Elle peut être enregistrée dans la vidéo.
 - Si rien ne marche, l'**aperçu sans son** fait quand même défiler le texte.
+
+[Démarrage, réglages, exports et protocole de vérification](docs/DEMARRAGE-SCENE.md).
 
 ## Tout est gratuit, sur le Web et sur Android
 

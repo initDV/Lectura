@@ -110,6 +110,30 @@ try {
   await attendre(() => window.__piste.paused);
   const preferences = await p.evaluate(async () => (await import('./src/modules/storage.js')).loadSettings());
   assert.equal(preferences.volume, .95); assert.equal(preferences.lumiereScene, 78); assert.equal(preferences.fondUni, true);
+  await p.emulateMedia({ reducedMotion: 'no-preference' });
+  await p.setViewportSize({ width: 390, height: 780 });
+  d = await ouvre('Paramètres'); await d.getByRole('link', { name: 'Personnages', exact: true }).click();
+  await p.locator('.char-grid').getByRole('button', { name: 'Aïcha', exact: true }).click();
+  await p.locator('#app').getByRole('link', { name: 'Retour à la scène' }).click();
+  const aicha = p.locator('.char-pane > svg[aria-label="Aïcha"]'); await aicha.waitFor();
+  const question = 'Voici le principe. Je vais vous expliquer en deux temps. Veux-tu voir la suite ? Mais oui, bien sûr !';
+  await p.locator('textarea.texte').fill(question);
+  await p.locator('.taille-rapide input').fill('400');
+  await bouton('Lire').click(); await bouton('Pause').click();
+  await attendre(() => window.__piste?.paused);
+  assert.ok(await p.evaluate(() => performance.getEntriesByType('resource').some(r => r.name.endsWith('/aicha/motion-bank.js'))));
+  const pose = () => aicha.evaluate(svg => svg.innerHTML);
+  const poser = async t => {
+    await p.evaluate(t => { window.__piste.currentTime = t; }, t);
+    await attendre(t => !window.__piste.seeking && Math.abs(window.__piste.currentTime-t) < .03, t);
+    await dessiner();
+    return pose();
+  };
+  const avant = await poser(2.8); await photo('aicha-lecture-390');
+  await dessiner(); assert.equal(await pose(), avant, 'La pose reste figée en pause');
+  const autre = await poser(10.8); assert.notEqual(autre, avant, 'Gestes et visèmes au temps source');
+  assert.equal(await poser(2.8), avant, 'Un retour au même temps restitue le même dessin');
+  await bouton('Arrêter').click();
   assert.deepEqual(erreurs, []);
-  console.log('Landing /app/, dock 320×568, clavier et glissement des tiroirs, routes FR/EN, cadrage max, lecture WAV continue, pause/reprise, vitesse, volume, plein écran et réglages persistants OK.');
+  console.log('Landing /app/, dock 320×568, clavier et glissement des tiroirs, routes FR/EN, cadrage max, lecture WAV continue, pause/reprise, vitesse, volume, plein écran et réglages persistants ; Aïcha en pause et en accès inverse OK.');
 } finally { await b.close(); }

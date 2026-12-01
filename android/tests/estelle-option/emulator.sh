@@ -6,6 +6,7 @@ out="$RUNNER_TEMP/option-report"; d="$1"; mkdir -p "$out" "$ANDROID_AVD_HOME"
 pkg=io.github.initdv.lectura
 remote="/sdcard/Android/media/$pkg/lecture-option"
 cleanup(){
+    adb pull "/sdcard/Android/media/$pkg/verification" "$out/surfaces" > /dev/null 2>&1 || true
     adb logcat -d -s AndroidRuntime:E Lectura:E AudioTrack:W > "$out/erreurs-android.txt" 2>&1 || true
     adb emu kill > /dev/null 2>&1 || true
 }

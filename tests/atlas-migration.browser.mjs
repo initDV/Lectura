@@ -104,6 +104,20 @@ try {
     await Promise.all([r.update(), echec]);
   });
   assert.ok(intrusions > 0);
+  if (/^const REV = /mu.test(ancienSW)) {
+    const evince = await p.evaluate(async () => {
+      const key = './src/version.js';
+      const saved = await caches.match(key);
+      const keys = await caches.keys();
+      const shells = await Promise.all(keys.filter(k => k.startsWith('lectura-v')).map(k => caches.open(k)));
+      const touched = [];
+      for (const c of shells) if (await c.delete(key)) touched.push(c);
+      try { await fetch(key, { cache: 'reload' }); return false; }
+      catch { return touched.length === 1; }
+      finally { for (const c of touched) await c.put(key, saved.clone()); }
+    });
+    assert.equal(evince, true, 'Après éviction, le SW actif ne sert pas les octets du nouveau déploiement');
+  }
   coupe = true; await c.setOffline(true); await p.reload();
   const sansLot = await etat();
   assert.equal(sansLot.build, depart.build); assert.deepEqual(sansLot.donnees, depart.donnees);
@@ -114,7 +128,7 @@ try {
   if (/^const REV = /mu.test(ancienSW)) {
     // Existing tabs can still load lazy modules from the old version.
     const autre = await c.newPage();
-    await autre.goto(url);
+    await autre.goto(new URL('index.html#/scene', url).href);
     await autre.locator('textarea.texte').waitFor();
     await btn('Recharger').click();
     await p.getByText(/Ferme les autres fenêtres Lectura/u).waitFor();

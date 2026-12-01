@@ -22,6 +22,8 @@ final class ScenePage {
     final android.widget.ImageView mute;
     final View capture;
     final LinearLayout actions,atlasSeeks;
+    private int labelMode=-1;
+    private String playerKey="";
     final TextView back5,next5,progressiveStatus;
     ScenePage(MainActivity a,Stage stage){
         this.a=a;u=a.ui;this.stage=stage;root=u.col();scroll=u.scroll();scroll.setFillViewport(true);
@@ -119,7 +121,10 @@ final class ScenePage {
     private void playerLabel(float width){
         boolean playing=a.reading!=null&&a.reading.playing,paused=a.reading!=null&&!playing&&!a.stopped&&!a.reading.ended;
         String label=a.t(playing?"scene.pause":paused?"scene.reprendre":"scene.lancer");
-        launch.setText(width>380?label:"");launch.setContentDescription(label);u.pad(launch,width>425?16:10,0);
+        int mode=width>425?2:width>380?1:0;
+        if(mode==labelMode&&label.equals(playerKey))return;
+        labelMode=mode;playerKey=label;
+        launch.setText(mode>0?label:"");launch.setContentDescription(label);u.pad(launch,mode==2?16:10,0);
         u.setIcon(launch,playing?"pause":"play",20,0xffffffff,width>380?6:0);
     }
     void update(){

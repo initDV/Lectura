@@ -110,21 +110,11 @@ Voir [les notices Android](licenses/COMPOSANTS.md) et [l’audit](../docs/ANDROI
 
 ## Cadrer la scène
 
-En portrait, Aïcha et les autres personnages restent grands. La fenêtre du
-terminal est ancrée en haut à droite, derrière le personnage, y compris lors des
-gestes qui passent devant le texte.
+En Classic, le terminal reste à droite, derrière le personnage, même en portrait. Atlas garde sa disposition propre. Le dock reste visible avec les commandes Lire/Pause, Arrêter, volume, muet et plein écran. Quand Estelle est utilisée, son gain d’écoute est aussi réglable ici et dans **Paramètres → Voix**.
 
-Ouvre le bouton **Cadrage de la scène** (icône de curseurs en bas à gauche de la
-scène), ou **Réglages → Cadrage de la scène → Ajuster sur la scène**. Tu peux
-régler la largeur et la hauteur du terminal, puis la taille et les positions
-horizontale et verticale du personnage, sans interrompre la lecture. Le cadrage
-est conservé sur l’appareil, indépendamment du projet. **Réinitialiser le cadrage**
-rétablit les valeurs adaptées à l’écran courant. En mode capture, un double
-appui sur la scène réaffiche les commandes.
+Ouvre **Scène** pour régler la taille du personnage (55 à 400 %), le zoom du cadre, ses positions X/Y, les dimensions du terminal ou de l’espace HOLO, le fond et la lumière. Le cadrage est conservé sur l’appareil, indépendamment du projet. **Réinitialiser le cadrage** revient aux valeurs adaptées à l’écran et au mode. **Avancé → Capturer l’écran** masque les commandes ; un double appui sur le plateau les réaffiche. Le plein écran est indépendant de cette présentation.
 
-La vidéo reprend ces réglages, y compris si tu ajustes la scène pendant
-l’enregistrement. Seule la scène est filmée : ni les curseurs, ni les menus, ni
-le voyant REC n’apparaissent. La capture PNG garde son propre cadrage.
+Le PNG et la vidéo reprennent le plateau, sans menus ni voyant REC. Si le format est différent, la scène est centrée sans étirement. La vidéo suit les ajustements en cours de prise.
 
 ## Vérifier
 
