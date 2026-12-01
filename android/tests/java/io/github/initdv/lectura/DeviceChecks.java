@@ -130,6 +130,19 @@ public final class DeviceChecks extends Instrumentation {
             case "portrait-court":
                 check("portrait-court",()->FramingChecks.shortPortrait(this,ctx));
                 break;
+            case "parcours-hors-ligne":
+                check("avion-parcours",()->airplane(ctx));
+                check("catalogue-et-reglages",()->fullAccess(ctx));
+                check("lectrices-en-scene",()->{
+                    AichaChecks.stage(this,ctx);
+                    return "Cinq lectrices en aperçu : mains, ombre, expressions et humeurs, pause et retour à la même pose";
+                });
+                check("audio-importe",()->imported(ctx));
+                check("preparation-et-reprise",()->preparationLifecycle(ctx));
+                check("bibliotheque-projets",()->new ProjectLibraryChecks().run(this,ctx));
+                for(String format:new String[]{"mp4","webm"})check(format,()->media(ctx,format));
+                check("mediatheque",()->new MediaLibraryChecks().run(this,ctx));
+                break;
             default:
                 check("avion",()->airplane(ctx));
                 check("surfaces",()->surfaces(ctx));
@@ -742,9 +755,11 @@ public final class DeviceChecks extends Instrumentation {
         View v=action(root,label);require(v!=null&&v.isEnabled(),"Fonction indisponible : "+label);
     }
     private String fullAccess(Context ctx)throws Exception{
-        MainActivity a=open(ctx);
+        MainActivity a=openResumed(ctx);String initialLanguage=a.db.locale();
         try {
+            waitFor("Scène prête pour le tour des réglages",()->a.firstFrame&&FramingChecks.onScreen(a.stage),10000);
             main(()->{
+                a.dismiss();a.db.set("langue","fr");
                 require(!a.db.settings.has("idInstallation")&&!a.db.settings.has("licence"),"Identifiant ou clé générée");
                 require(!Arrays.asList(a.getAssets().list("")).contains("license-key.json"),"Clé produit dans l’APK");
                 Voice network=new Voice("network",java.util.Locale.FRENCH,300,300,true,java.util.Set.of());
@@ -770,6 +785,10 @@ public final class DeviceChecks extends Instrumentation {
                 for(int i=0;i<poses.size()-2;i++)a.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_E));
                 require(a.forced.equals(poses.get(poses.size()-1)),"Raccourci E incomplet");
             });
+            click(a,"Paramètres");click(a,"Application");click(a,"Français");click(a,"English");
+            main(()->require(new Library(a.refs).locale().equals("en")&&named(a.content,"Back to the scene")!=null,"Le choix English ne met pas à jour les réglages"));
+            click(a,"English");click(a,"Français");
+            main(()->require(new Library(a.refs).locale().equals("fr")&&named(a.content,"Retour à la scène")!=null,"Retour au français indisponible"));
             for(String lang:new String[]{"fr","en"})main(()->{
                 a.db.set("langue",lang);a.go("scene");noSalesCopy(a.content);a.menu();noSalesCopy(a.modal);
                 for(String key:List.of("editeur.importerSrt","menu.exporterSrt","menu.exporterVtt","scene.capture","scene.enregistrer","menu.mesVideos"))
@@ -793,8 +812,8 @@ public final class DeviceChecks extends Instrumentation {
                 a.db.set("personnageId","robot_lectura");a.db.set("themeTerminal","sombre");
                 a.db.set("policeTerminal","JetBrains Mono");a.db.set("vitesseDefilement",28);a.project.character="robot_lectura";
             });
-            return "Sept personnages sélectionnés, 38 poses + Auto, FR/EN sans offre ni clé ; terminal, mots personnalisés, vidéo, sous-titres et galerie accessibles";
-        }finally{main(a::finish);}
+            return "Sept personnages sélectionnés, 38 poses + Auto, FR/EN via Application sans offre ni clé ; terminal, mots personnalisés, vidéo, sous-titres et galerie accessibles";
+        }finally{main(()->{a.db.set("langue",initialLanguage);a.finish();});}
     }
     // Use the real menu actions and the platform activity-result contract. No DocumentsUI is
     // needed on the test device: the monitor returns a local document owned by the test app.
@@ -904,7 +923,7 @@ public final class DeviceChecks extends Instrumentation {
         app.registerActivityLifecycleCallbacks(observer);
         try{
             ctx.startActivity(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            require(resumed.await(18,TimeUnit.SECONDS),"Activité du portrait allongé non reprise sous 18 s");
+            require(resumed.await(18,TimeUnit.SECONDS),"Activité Lectura non reprise sous 18 s");
             return result.get();
         }finally{app.unregisterActivityLifecycleCallbacks(observer);}
     }

@@ -79,11 +79,14 @@ adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
 failed=0
-for phase in scene-commandes portrait-court scene-video scene-video-paysage video-uhd atlas progressive-install progressive-option; do
+installation_summary=
+# After the 600 dp pass, restore the reference viewport before opening the libraries.
+for phase in scene-commandes portrait-court scene-video scene-video-paysage video-uhd atlas cadence portrait-allonge parcours-hors-ligne progressive-install progressive-option; do
     case "$phase" in
-        scene-commandes) adb shell wm size 390x780; adb shell wm density 160 ;;
+        scene-commandes|parcours-hors-ligne) adb shell wm size 390x780; adb shell wm density 160 ;;
         portrait-court) adb shell wm size 320x568 ;;
         scene-video) adb shell wm size 390x780 ;;
+        portrait-allonge) adb shell wm size 1080x2400; adb shell wm density 288 ;;
     esac
     adb shell am force-stop "$pkg"
     log="$out/$phase.txt"; rc=0
@@ -94,6 +97,10 @@ for phase in scene-commandes portrait-court scene-video scene-video-paysage vide
         line=${line%$'\r'}
         summary+="${summary:+%0A}${line//%/%25}"
     done < <(grep '^LECTURA_OK' "$log")
+    case "$phase" in
+        progressive-install) installation_summary=$summary; summary= ;;
+        progressive-option) summary="${installation_summary}${installation_summary:+${summary:+%0A}}$summary" ;;
+    esac
     if [[ -n $summary ]]; then printf '::notice title=%s::%s\n' "$phase" "$summary"; fi
     while IFS= read -r line; do printf '::error title=%s::%s\n' "$phase" "${line%$'\r'}"; done < <(grep '^LECTURA_ERROR' "$log")
     if ((rc)) || grep -q '^LECTURA_ERROR' "$log" || ! grep -q '^LECTURA_COMPLETE' "$log"; then
