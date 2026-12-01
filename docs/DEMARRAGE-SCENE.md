@@ -3,9 +3,9 @@
 ## Essayer la scène
 
 - `/app/` reste la page de téléchargement. **Utiliser dans le navigateur** ouvre la scène `#/scene` ; le lien APK reste celui de la release publique.
-- Le **dock** réunit Taille, Lire/Pause/Reprendre, Arrêter, volume, muet et plein écran. La vitesse et la présentation sont dans **Avancé**, sous le texte. Passer en plein écran ne change pas la lecture ni le mode présentation.
+- Le **dock** réunit Lire/Pause/Reprendre, Arrêter, volume, muet et plein écran. Sur le Web, il propose aussi un raccourci Taille. Sur Android, **Taille du personnage**, **Mouvements du personnage** et **Enregistrer la vidéo** sont réunis dans **Scène**. La vitesse et la présentation sont dans **Avancé**, sous le texte. Passer en plein écran ne change pas la lecture ni le mode présentation.
 - **Scène** ouvre le cadrage avec aperçu direct : taille 55–400 % (240 % par défaut), zoom 65–100 %, positions X/Y ±35 %, largeur et hauteur du terminal ou de l’espace HOLO, fond uni et éclairage. Les cadres Classic et Atlas sont mémorisés séparément. Sur un écran étroit, le Classic Web empile le personnage et le terminal ; Android garde le personnage devant le terminal à droite. Dans Atlas, l’espace HOLO remplace le texte dans le même cadre, au-dessus du personnage en cas de recouvrement.
-- **Paramètres** mène à Personnages, Voix, Application, Avancé et À propos. Le menu **⋮** regroupe les actions du projet, l’aperçu silencieux et les captures. Les tiroirs se ferment avec le bouton de fermeture, le fond, la poignée ou Échap/Retour. Les captures PNG et vidéo reprennent le cadrage du plateau, avec des marges si le ratio diffère, sans filmer les commandes.
+- **Paramètres** mène à Personnages, Voix, Application, Avancé et À propos. Le menu **⋮** regroupe les actions du projet, l’aperçu silencieux et la capture PNG (et la vidéo sur le Web). Les tiroirs se ferment avec le bouton de fermeture, le fond, la poignée ou Échap/Retour. Les captures PNG et vidéo reprennent le cadrage du plateau, avec des marges si le ratio diffère, sans filmer les commandes.
 
 ## Ce qui n’est plus requis au démarrage
 

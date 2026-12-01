@@ -44,21 +44,38 @@ final class ExportUi implements AutoCloseable {
     boolean busy(){return recording!=null;}
     private boolean portrait(){return !a.db.settings.optString("formatVideo").equals("16:9");}
     private MediaExport.Quality quality(){return MediaExport.Quality.from(a.db.settings.optString(MediaExport.Quality.KEY));}
-    void resolutionMenu(LinearLayout menu){
+    void videoSettings(LinearLayout panel){
         boolean portrait=portrait();MediaExport.Quality selected=quality();
+        var formats=a.db.locale().equals("en")?java.util.List.of("Landscape 16:9 (YouTube)","Portrait 9:16 (TikTok)"):
+            java.util.List.of("Paysage 16:9 (YouTube)","Vertical 9:16 (TikTok)");
         var qualities=MediaExport.Quality.values();var labels=new java.util.ArrayList<String>();
         for(var q:qualities)labels.add(q.label(portrait));
-        String title=t("android.video.resolution");
-        u.add(menu,u.p(title),8);
-        u.add(menu,u.button(selected.label(portrait),"chevron",()->a.choose(title,labels,selected.ordinal(),i->{
-            a.db.set(MediaExport.Quality.KEY,qualities[i].id);a.menu();
-        })),6);
+        videoChoice(panel,"scene.format",formats,portrait?1:0,i->a.db.set("formatVideo",i==0?"16:9":"9:16"));
+        videoChoice(panel,"android.video.resolution",labels,selected.ordinal(),i->a.db.set(MediaExport.Quality.KEY,qualities[i].id));
+        u.add(panel,u.small(t("android.video.scene")),4);
     }
-    void recordingMenu(LinearLayout menu){
-        if(finishing){u.add(menu,u.p(t("android.video.finishing")),4);return;}
-        MediaExport.Recording expected=recording;
-        String action=expected==null?"scene.enregistrer":origin==0?"android.video.cancelPreparation":"scene.arreterEnregistrement";
-        a.choice(menu,t(action),expected==null?"record":"stop",false,()->{a.dismiss();if(recording==expected)toggle();});
+    private void videoChoice(LinearLayout panel,String key,java.util.List<String> choices,int selected,java.util.function.Consumer<Integer> changed){
+        String title=t(key);
+        u.add(panel,u.small(title),8);
+        u.add(panel,u.button(choices.get(selected),"chevron",()->{
+            a.choose(title,choices,selected,i->{changed.accept(i);a.framing();});
+            a.backModal=a::framing;
+        }),4);
+    }
+    boolean offerPending(){return mediaToOffer!=null;}
+    void syncControls(){if(a.framingPanel!=null)a.framingPanel.syncRecording();}
+    void updateRecordButton(TextView button){
+        boolean waiting=a.preparing&&!a.preparingVideo||a.reading!=null&&a.reading.rendering();
+        String label=finishing?"android.video.finishing":offerPending()?"android.video.downloadReady":
+            capturing()?"scene.arreterEnregistrement":busy()||a.preparingVideo?"android.video.cancelPreparation":
+            waiting?"android.video.waitAudio":"scene.enregistrer";
+        String text=t(label);
+        if(!text.contentEquals(button.getText())){
+            button.setText(text);
+            u.setIcon(button,offerPending()?"download":busy()||a.preparingVideo?"stop":"record",20,
+                finishing||waiting||offerPending()?u.mutedText:u.danger,8);
+        }
+        u.enable(button,!finishing&&(!waiting||offerPending()),.66f);
     }
     void toggle(){
         if(finishing){a.note(t("android.video.finishing"),"info");return;}
@@ -69,7 +86,7 @@ final class ExportUi implements AutoCloseable {
         String title=a.project.base();
         try{
             MediaExport.Recording session=new MediaExport.Recording(quality.width(portrait),quality.height(portrait),temp,reading.pcm);
-            recording=session;origin=0;lastFrame=-1;markedRate=0;markedPlaying=false;
+            recording=session;origin=0;lastFrame=-1;markedRate=0;markedPlaying=false;syncControls();
             task=executor.submit(()->{try{
                 File file=session.run(null,()->a.handler.post(()->{
                     if(closed||recording!=session||a.stage!=stage)return;
@@ -85,7 +102,7 @@ final class ExportUi implements AutoCloseable {
                     recording=null;finishing=false;stage.recording=false;
                     if(mediaToOffer!=null)mediaToOffer.delete();mediaToOffer=file;offerName=title;offerInfo=session.info();
                     a.note(t("scene.video.verifOk","detail",MediaExport.dimensions(offerInfo.width,offerInfo.height)+" · "+SharedMedia.extension(file.getName()).toUpperCase(Locale.ROOT)),"ok",8000);
-                    foreground();
+                    syncControls();foreground();
                 });
             }catch(Exception|OutOfMemoryError e){a.handler.post(()->failed(session,e));}});
         }catch(Exception e){a.report("video",e);}
@@ -131,7 +148,7 @@ final class ExportUi implements AutoCloseable {
     }
     void abandon(){
         if(recording!=null){recording.cancel();recording=null;if(task!=null)task.cancel(true);}
-        finishing=false;origin=0;if(a.stage!=null&&a.stage.recording){a.stage.recording=false;a.stage.refresh();}
+        finishing=false;origin=0;if(a.stage!=null&&a.stage.recording){a.stage.recording=false;a.stage.refresh();}syncControls();
     }
     void foreground(){if(a.isForeground&&!closed&&mediaToOffer!=null&&a.modal==null&&a.stage!=null)offer();}
     private static String codec(String mime){

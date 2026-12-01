@@ -15,9 +15,9 @@ import java.util.Locale;
 /** scene-controls.js, with real edit, button, switch and seek controls. */
 final class ScenePage {
     final MainActivity a;final Ui u;final Stage stage;final ScrollView scroll;final LinearLayout root,panel,dock,toolbar;final EditText edit;
-    final TextView minus,plus,speed,voice,launch,sizeValue,estelleValue,volumeValue;
+    final TextView minus,plus,speed,voice,launch,estelleValue,volumeValue;
     final View stop,volMinus,volPlus;
-    final SeekBar size,estelle;
+    final SeekBar estelle;
     final LinearLayout estelleRow;
     final android.widget.ImageView mute;
     final View capture;
@@ -68,14 +68,6 @@ final class ScenePage {
         panel.addView(avance,u.lp(Ui.WRAP,40));u.add(panel,tools,0);
         dock=u.col();u.pad(dock,12,3,12,4);dock.setBackgroundColor(u.bg);
         root.addView(u.centered(dock,1100),u.lp(Ui.MATCH,Ui.WRAP));
-        LinearLayout tailles=u.row();dock.addView(tailles,u.lp(Ui.MATCH,44));
-        tailles.addView(u.small(a.t("scene.tailleCourte")),u.lp(Ui.WRAP,Ui.WRAP));u.gap(tailles,6);
-        SceneLayout.Control range=SceneLayout.Control.SIZE;
-        size=u.range(range.min,range.max,scale(),u.accent,n->{
-            String key=SceneLayout.preference(stage.atlasMode);a.sceneSetting(key,Refs.put(Refs.object(a.db.settings,key),range.key,n));stage.updateFraming();syncSize();
-        });size.setContentDescription(a.t("atlas.cadrage.taille"));
-        tailles.addView(size,new LinearLayout.LayoutParams(0,u.d(44),1));
-        sizeValue=u.small("");sizeValue.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);tailles.addView(sizeValue,u.lp(54,44));syncSize();
         estelleRow=u.row();dock.addView(estelleRow,u.lp(Ui.MATCH,44));
         estelleRow.addView(u.small(a.t("android.voice.estelleVolume")),u.lp(Ui.WRAP,Ui.WRAP));
         estelle=u.range(0,200,a.estelleVolume(),u.accent,a::estelleVolume);estelle.setContentDescription(a.t("android.voice.estelleVolume"));
@@ -83,7 +75,7 @@ final class ScenePage {
         estelleValue=u.small("");estelleValue.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);estelleRow.addView(estelleValue,u.lp(54,44));
         actions=u.row();dock.addView(actions,u.lp(Ui.MATCH,48));
         launch=u.button("","play",true,false,()->a.launch(false));launch.setMinimumWidth(u.d(44));
-        launch.setBackground(u.touch(u.fill,99,0,0));actions.addView(launch,u.lp(Ui.WRAP,48));
+        u.one(launch);launch.setBackground(u.touch(u.fill,99,0,0));actions.addView(launch,u.lp(Ui.WRAP,48));
         stop=u.iconButton("stop",a.t("scene.arreter"),u.mutedText,20,a::stop);actions.addView(stop,u.lp(44,44));
         u.grow(actions,new View(a));
         volMinus=u.iconButton("minus",a.t("scene.volume.moins"),u.mutedText,20,()->volumeBy(-.05f));actions.addView(volMinus,u.lp(44,44));
@@ -113,8 +105,6 @@ final class ScenePage {
         playerLabel(width);
         volumeValue.setVisibility(width>425?View.VISIBLE:View.GONE);
     }
-    private int scale(){return SceneLayout.Control.SIZE.value(a.db.settings.optJSONObject(SceneLayout.preference(stage.atlasMode)),false,stage.atlasMode);}
-    void syncSize(){int n=scale();size.setProgress(n);sizeValue.setText(n+" %");size.setStateDescription(n+" %");}
     private void volumeBy(float delta){a.sceneSetting("volume",Math.round(Refs.clamp(a.volume()+delta,0,1)*100)/100.);a.adjustVolume();}
     void present(boolean b){stage.present(b);for(View v:new View[]{panel,dock,toolbar})v.setVisibility(b?View.GONE:View.VISIBLE);capture.invalidate();layout();if(b)scroll.scrollTo(0,0);}
     void voice(){String name=a.voiceName();voice.setText("• "+name);syncVolume();}
@@ -140,7 +130,7 @@ final class ScenePage {
             if(!label.contentEquals(progressiveStatus.getText()))progressiveStatus.setText(label);}
         progressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);
         boolean playing=a.reading!=null&&a.reading.playing,paused=a.reading!=null&&!playing&&!a.stopped&&!a.reading.ended;
-        syncSize();syncVolume();
+        syncVolume();
         u.enable(launch,!a.preparing,.5f);u.enable(stop,playing||paused||a.preparing,.5f);mute.setImageDrawable(u.iconDrawable(a.muted?"mute":"volume",20,u.mutedText));
         mute.setSelected(a.muted);mute.setContentDescription(a.t(a.muted?"scene.sonActif":"scene.muet"));
         atlasSeeks.setVisibility(stage.atlasMode?View.VISIBLE:View.GONE);

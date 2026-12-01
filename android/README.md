@@ -115,7 +115,9 @@ locale de test, pas celle de distribution. Voir [le workflow du kit](../.github/
 
 En Classic, le terminal reste à droite, derrière le personnage, même en portrait. Atlas garde sa disposition propre. Le dock reste visible avec les commandes Lire/Pause, Arrêter, volume, muet et plein écran. Quand Estelle est utilisée, son gain d’écoute est aussi réglable ici et dans **Paramètres → Voix**.
 
-Ouvre **Scène** pour régler la taille du personnage (55 à 400 %), le zoom du cadre, ses positions X/Y, les dimensions du terminal ou de l’espace HOLO, le fond et la lumière. Le cadrage est conservé sur l’appareil, indépendamment du projet. **Réinitialiser le cadrage** revient aux valeurs adaptées à l’écran et au mode. **Avancé → Capturer l’écran** masque les commandes ; un double appui sur le plateau les réaffiche. Le plein écran est indépendant de cette présentation.
+Ouvre **Scène** pour régler la **Taille du personnage** (55 à 400 %), le zoom du cadre, ses positions X/Y, les dimensions du terminal ou de l’espace HOLO, le fond et la lumière. Le cadrage est conservé sur l’appareil, indépendamment du projet. **Réinitialiser le cadrage** revient aux valeurs adaptées à l’écran et au mode. **Avancé → Capturer l’écran** masque les commandes ; un double appui sur le plateau les réaffiche. Le plein écran est indépendant de cette présentation.
+
+Dans Atlas, la taille maximale utilise davantage la hauteur au lieu de limiter la figure à la moitié de la largeur. Dans **Scène → Mouvements du personnage**, choisis **Calmes**, **Normaux** ou **Vifs**. Le choix est conservé dans le projet et s’applique sans redémarrer la lecture. Avec Aïcha, essaie « Voici le chemin. D’abord, regarde devant toi. Deux options s’offrent à nous. Bravo, on a trouvé ! ». Les gestes s’appuient sur les phrases et les émotions automatiques ; l’app respecte les animations réduites de Lectura et du téléphone.
 
 Le PNG et la vidéo reprennent le plateau, sans menus ni voyant REC. Si le format est différent, la scène est centrée sans étirement. La vidéo suit les ajustements en cours de prise.
 
@@ -158,12 +160,13 @@ locale et un fichier audio.
 
 ### Enregistrer en HD ou en 4K (Android)
 
-Dans **Menu**, choisis le format **16:9** ou **9:16**, puis la **Résolution de la
+Dans **Scène → Vidéo**, choisis le format **16:9** ou **9:16**, puis la **Résolution de la
 vidéo**. La **HD** (720p) reste le réglage initial ; la **4K UHD** donne
 **3840 × 2160** en paysage ou **2160 × 3840** en portrait. Le choix est mémorisé
-et ne change ni l’aperçu ni le PNG. Lance la scène, puis utilise **Enregistrer
-la vidéo**. La vidéo repart du début de la lecture et dessine la scène à sa
-résolution de sortie. Si les proportions du format choisi et de la scène
+et ne change ni l’aperçu ni le PNG. Appuie sur **Enregistrer la vidéo** en haut du
+panneau **Scène**. Si nécessaire, Lectura prépare l’audio complet (annulable)
+avant de démarrer. Si tu as lancé explicitement l’aperçu sans son, la prise peut
+rester muette. La vidéo repart du début et dessine la scène à sa résolution de sortie. Si les proportions du format choisi et de la scène
 à l’écran diffèrent, des marges de la couleur du fond préservent le cadrage
 sans étirer l’image. L’enregistrement vise 30 i/s selon les performances de
 l’appareil.
@@ -172,7 +175,7 @@ La 4K nécessite un encodeur qui accepte la résolution dans l’orientation
 choisie. Lectura essaie les codecs du téléphone à la même résolution, en
 privilégiant les encodeurs matériels en 4K (AVC ou HEVC pour MP4, VPx pour WebM).
 Si aucun ne démarre, un message indique la résolution refusée et permet de
-sélectionner la HD. Il n’y a pas de retour automatique en HD. Après l’arrêt, le menu indique la
+sélectionner la HD. Il n’y a pas de retour automatique en HD. Après **Scène → Arrêter l’enregistrement**, le panneau indique la
 finalisation au lieu de proposer une nouvelle prise. Au téléchargement et dans
 **Mes vidéos**, les nouvelles prises affichent dimensions, durée et codecs
 vérifiés, ainsi qu’une cadence moyenne calculée sur les horodatages du fichier

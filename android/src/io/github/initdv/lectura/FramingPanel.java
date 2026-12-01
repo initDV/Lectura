@@ -4,6 +4,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -11,12 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 import org.json.JSONObject;
 
-/** Device preferences with a live preview: only the bottom of the scene is covered. */
+/** Scene controls with a live preview: only the bottom of the stage is covered. */
 final class FramingPanel {
     private final String preference;
     private final MainActivity a;
     private final Stage stage;
     private final Ui u;
+    private final TextView recordButton;
     private final List<Row> rows=new ArrayList<>();
 
     FramingPanel(MainActivity a){
@@ -26,20 +29,24 @@ final class FramingPanel {
         LinearLayout card=u.card();u.pad(card,16,6,16,10);
         card.setFocusableInTouchMode(true);card.setClickable(true);
         a.sheetHandle(card,card);a.sheetHeader(card,a.t("nav.scene"));
+        recordButton=u.button("",null,()->{a.dismiss();a.record();});
+        recordButton.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        u.add(card,recordButton,0);syncRecording();
         ScrollView scroll=u.scroll();scroll.setVerticalScrollBarEnabled(true);
         card.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout body=u.col();scroll.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
-        u.add(body,u.heading(a.t(stage.atlasMode?"atlas.cadrage.titre":"scene.cadrage"),3),2);
-        for(SceneLayout.Control control:SceneLayout.Control.values()){
-            if(control==SceneLayout.Control.SIZE)u.gap(body,6);
-            rows.add(new Row(body,control));
-        }
+        u.add(body,u.heading(a.t(stage.atlasMode?"atlas.cadrage.titre":"scene.cadrage"),3),10);
+        rows.add(new Row(body,SceneLayout.Control.SIZE));
+        movements(body);
+        for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE)rows.add(new Row(body,control));
         u.add(body,u.button(a.t("atlas.cadrage.reset"),null,()->{
             a.db.set(preference,new JSONObject());
             stage.updateFraming();sync();scroll.smoothScrollTo(0,0);
         }),8);
         u.add(body,u.small(a.t("scene.echelleAide")),8);
-        u.add(body,u.heading(a.t("reglages.decor"),3),10);
+        u.add(body,u.heading(a.t("android.video.settings"),3),12);
+        a.exports.videoSettings(body);
+        u.add(body,u.heading(a.t("reglages.decor"),3),12);
         android.widget.Switch atlas=toggle(body,"scene.atlas",stage.atlasMode);
         atlas.setOnCheckedChangeListener((v,value)->{a.dismiss();a.setAtlas(value);});
         android.widget.Switch uni=toggle(body,"scene.fondUni",a.db.settings.optBoolean("fondUni"));
@@ -65,7 +72,7 @@ final class FramingPanel {
         overlay.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->size(v,card,r-l,b-t));
         View.OnLayoutChangeListener changed=(v,l,t,r,b,ol,ot,or,ob)->sync();
         stage.addOnLayoutChangeListener(changed);
-        a.modalCleanup=()->stage.removeOnLayoutChangeListener(changed);
+        a.modalCleanup=()->{stage.removeOnLayoutChangeListener(changed);a.framingPanel=null;};
         card.requestFocus();sync();
     }
 
@@ -86,7 +93,26 @@ final class FramingPanel {
     private int value(SceneLayout.Control control){
         return control.value(a.db.settings.optJSONObject(preference),stage.screenLayout().closePortrait,stage.atlasMode);
     }
-    private void sync(){for(Row row:rows)row.show(value(row.control));a.scene.syncSize();}
+    private void sync(){for(Row row:rows)row.show(value(row.control));}
+    void syncRecording(){a.exports.updateRecordButton(recordButton);}
+
+    private void movements(LinearLayout body){
+        TextView title=u.small(a.t("reglages.mouvements"));u.add(body,title,4);
+        RadioGroup group=new RadioGroup(a);group.setOrientation(RadioGroup.HORIZONTAL);u.add(body,group,0);
+        group.setId(View.generateViewId());title.setLabelFor(group.getId());
+        for(String id:List.of("calme","normal","vif")){
+            RadioButton option=new RadioButton(a);option.setId(View.generateViewId());option.setTag(id);
+            u.style(option,13.6f,u.text,550);option.setText(a.t("reglages.mouvements."+id));u.one(option);
+            group.addView(option,new RadioGroup.LayoutParams(0,u.d(44),1));
+            if(id.equals(a.project.motion))group.check(option.getId());
+        }
+        group.setOnCheckedChangeListener((view,id)->{
+            View option=view.findViewById(id);if(option==null)return;
+            a.project.motion=(String)option.getTag();stage.updateMotion();a.draft();
+        });
+        if(stage.motionReduced())u.add(body,u.small(a.t("android.scene.reducedMotion")),0);
+        u.gap(body,8);
+    }
 
     private final class Row {
         final SceneLayout.Control control;
@@ -107,7 +133,7 @@ final class FramingPanel {
         private void adjust(int n){
             JSONObject settings=Refs.object(a.db.settings,preference);
             a.sceneSetting(preference,Refs.put(settings,control.key,n));
-            stage.updateFraming();show(n);a.scene.syncSize();
+            stage.updateFraming();show(n);
         }
         void show(int n){
             slider.setProgress(n);

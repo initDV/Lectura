@@ -13,6 +13,7 @@ import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.RadioButton;
 import android.widget.SeekBar;
 import java.io.File;
 import org.json.JSONObject;
@@ -80,12 +81,15 @@ final class FramingChecks {
             d.main(a::dismiss);
             d.main(()->require(Math.abs(a.scene.scroll.getWidth()/a.ui.density-320)<2,"Portrait court de 320 dp"));
             d.click(a,"Scène");
-            d.waitFor("Fermeture du panneau accessible sur petit écran",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer"))),5000);
+            d.waitFor("Commandes Scène accessibles sur petit écran",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer")))
+                &&onScreen(DeviceChecks.named(a.modal,a.t("scene.enregistrer")))
+                &&onScreen(DeviceChecks.named(a.modal,a.t("atlas.cadrage.taille"),SeekBar.class)),5000);
+            d.main(()->require(DeviceChecks.named(a.scene.dock,a.t("atlas.cadrage.taille"),SeekBar.class)==null,"Taille uniquement dans Scène"));
             d.click(a,"Fermer");
             d.waitFor("Commandes accessibles en défilant",()->onScreen(a.scene.launch)&&onScreen(a.scene.mute),5000);
             d.main(()->presentation(a));
             d.waitFor("Commandes à nouveau accessibles après présentation",()->onScreen(a.scene.launch),5000);
-            return "320×568 : panneau et fermeture accessibles, commandes toujours visibles dans le dock, sortie de présentation en deux appuis";
+            return "320×568 : Enregistrer la vidéo et Taille du personnage visibles ensemble dans Scène ; lecture et volume dans le dock, sortie de présentation en deux appuis";
         }finally{d.main(a::finish);}
     }
 
@@ -104,7 +108,7 @@ final class FramingChecks {
     static String run(DeviceChecks d,Context ctx)throws Exception{
         d.progress("Portrait allongé : ouverture");MainActivity a=d.openResumed(ctx);
         Project previous=a.project;
-        JSONObject saved=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);
+        JSONObject saved=a.db.settings.optJSONObject(SceneLayout.PREFERENCE),savedAtlas=a.db.settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
         boolean atlas=a.db.settings.optBoolean("modeAtlas");
         try{
             d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
@@ -153,11 +157,82 @@ final class FramingChecks {
             d.main(()->require(near(a.stage.screenLayout().termWidth,a.stage.screenLayout().width*.63f),"Cadrage retrouvé après navigation"));
             d.click(a,"Réinitialiser le cadrage");d.click(a,"Fermer");
             d.main(()->defaults(a));
+            d.progress("LECTURA_OK atlas-personnage : "+atlasActor(d,a,dir));
             return "1080×2400 à 288 dpi : terminal à droite, œil et défilement, "+palmPixels[0]
                 +" pixels de la main animée devant le terminal ; cadrage réglable, persistant et réinitialisé, PNG et rendu vidéo 9:16/16:9";
         }finally{d.main(()->{
-            a.db.set(SceneLayout.PREFERENCE,saved);a.db.set("modeAtlas",atlas);a.open(previous);a.draft();a.finish();
+            a.db.set(SceneLayout.PREFERENCE,saved);a.db.set(SceneLayout.ATLAS_PREFERENCE,savedAtlas);a.db.set("modeAtlas",atlas);
+            a.open(previous);a.draft();a.finish();
         });}
+    }
+
+    private static String atlasActor(DeviceChecks d,MainActivity a,File dir)throws Exception{
+        d.main(()->{
+            a.db.set("modeAtlas",true);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject().put("largeur",60));
+            Project p=new Project(a.db.settings);p.character="aicha";p.speed=1;p.cps=28;
+            p.text="Voici une histoire originale qui traverse le plus grand éventail possible de sentiments humains.";
+            a.open(p);a.stage.aicha.reduced=false;a.launch(true);
+        });
+        d.waitFor("Aperçu Atlas et cadrage prêts",()->a.reading!=null&&a.reading.playing&&a.stage.screenLayout().atlas
+            &&onScreen(a.stage),10000);
+        Reading[] before={null};String[] hand={null};double[] pos={0},measured=new double[3];float[][] calm={null};
+        d.main(()->{
+            Reading r=before[0]=a.reading;r.pause();
+            var cue=r.aicha.plan.cues.stream().filter(c->c.kind.equals("illustre")&&c.hand!=0).findFirst().orElseThrow();
+            r.seek(1000*(cue.start+.66*(cue.end-cue.start)));pos[0]=r.time();hand[0]=cue.hand>0?"r":"l";a.playState();
+        });
+        d.click(a,a.t("nav.scene"));
+        d.main(()->{
+            SceneLayout first=a.stage.screenLayout();set(a,Control.SIZE,400);SceneLayout max=a.stage.screenLayout();
+            float[] box=a.stage.artwork.box;
+            float old=Math.min(.50f*max.width*.92f/box[2],.91f*max.height/box[3]);
+            a.stage.updatePose(1000);
+            // Compare the actual drawing at the same source time to the former 400% fit.
+            int oldHeight=silhouette(a.stage.artwork,old),newHeight=silhouette(a.stage.artwork,max.actorScale);
+            measured[0]=(double)newHeight/oldHeight;measured[1]=newHeight/max.height;
+            require(measured[0]>1.45&&measured[1]>.72,"Silhouette Atlas trop petite : "+oldHeight+" → "+newHeight+" dp sur "+max.height);
+            require(max.actorX>0&&max.actorY>0&&max.actorY+box[3]*max.actorScale<max.height
+                &&max.actorX+box[2]*max.actorScale<max.width&&near(first.termWidth,max.termWidth),"Figure entière, projection inchangée");
+        });
+        d.main(()->{chooseMotion(a,"calme");a.stage.updatePose(1000);calm[0]=handPoint(a.stage.artwork,hand[0]);});
+        d.main(()->{
+            chooseMotion(a,"vif");a.stage.updatePose(1000);
+            float[] lively=handPoint(a.stage.artwork,hand[0]);
+            measured[2]=Math.hypot(lively[0]-calm[0][0],lively[1]-calm[0][1])*a.stage.screenLayout().actorScale;
+            require(measured[2]>20,"La main doit se déplacer visiblement à temps source constant : "+measured[2]+" dp");
+            require(a.db.draft().motion.equals("vif"),"Mouvements Vifs retrouvés dans le brouillon");
+            videoMatchesPreview(a.stage,360,640);
+        });
+        d.screen(a,dir,"atlas-commandes-et-taille",1080,2400,false);
+        d.click(a,a.t("commun.fermer"));
+        d.screen(a,dir,"atlas-aicha-max-vifs",1080,2400,false);
+        d.main(()->{
+            samePause(a,before[0],pos[0]);
+            require(a.scene.launch.getLineCount()==1&&a.scene.launch.getLayout().getEllipsisCount(0)==0,"Reprendre sur une seule ligne sans rognage");
+            JSONObject preferences=new Library(a.refs).settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
+            require(preferences!=null&&preferences.optInt("echelle")==400,"Agrandissement Atlas conservé après fermeture");
+        });
+        return String.format(java.util.Locale.ROOT,"Aïcha à 400 %% dans Atlas : silhouette ×%.2f, %.0f %% de la hauteur du plateau ; déplacement main Calmes → Vifs %.1f dp à la même position audio, réglage conservé et rendu vidéo identique au plateau",measured[0],100*measured[1],measured[2]);
+    }
+
+    private static int silhouette(Svg art,float scale){
+        Bitmap b=Bitmap.createBitmap((int)Math.ceil(art.box[2]*scale),(int)Math.ceil(art.box[3]*scale),Bitmap.Config.ARGB_8888);
+        try{
+            art.draw(new Canvas(b),0,0,scale);
+            int w=b.getWidth(),first=b.getHeight(),last=-1;int[] row=new int[w];
+            for(int y=0;y<b.getHeight();y++){
+                b.getPixels(row,0,w,0,y,w,1);int solid=0;
+                for(int argb:row)if((argb>>>24)>224)solid++;
+                if(solid>=5){first=Math.min(first,y);last=y;}
+            }
+            require(last>first,"Silhouette de la lectrice absente");return last-first+1;
+        }finally{b.recycle();}
+    }
+
+    private static void chooseMotion(MainActivity a,String id){
+        RadioButton button=DeviceChecks.named(a.modal,a.t("reglages.mouvements."+id),RadioButton.class);
+        require(onScreen(button)&&button.isEnabled(),"Réglage de mouvement visible dans Scène : "+id);
+        button.performClick();require(button.isChecked()&&a.project.motion.equals(id),"Réglage de mouvement actif : "+id);
     }
 
     private static void rotate(DeviceChecks d,MainActivity a,File dir)throws Exception{
@@ -251,7 +326,8 @@ final class FramingChecks {
         Bitmap expected=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888),actual=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         try{
             SceneLayout scene=stage.screenLayout();float scale=Math.min(w/scene.width,h/scene.height);
-            Canvas preview=new Canvas(expected);preview.drawColor(Refs.color(stage.project.background)|0xff000000);
+            Canvas preview=new Canvas(expected);preview.drawColor(scene.atlas&&!stage.a.db.settings.optBoolean("fondUni")
+                ?AtlasProjection.BACKGROUND:Refs.color(stage.project.background)|0xff000000);
             preview.translate((w-scene.width*scale)/2,(h-scene.height*scale)/2);preview.scale(scale,scale);
             stage.drawScreen(preview,0);
             Picture picture=new Picture();stage.recordVideoFrame(picture,w,h,0);new Canvas(actual).drawPicture(picture);
@@ -293,11 +369,15 @@ final class FramingChecks {
         return down;
     }
 
+    private static float[] handPoint(Svg svg,String side){
+        float[] point={0,5}; // Interior of the palm, before the animated wrist and arm transforms.
+        Svg.Node hand=svg.get("main-"+side);require(hand!=null,"Main d’Aïcha absente");
+        for(Svg.Node n=hand;n!=null;n=n.parent){Matrix m=n.transform==null?n.staticTransform:n.transform;if(m!=null)m.mapPoints(point);}
+        return point;
+    }
     private static int front(Stage stage){
         SceneLayout f=stage.screenLayout();Svg svg=stage.artwork;
-        float[] point={0,5}; // Interior of the right palm, before the animated wrist and arm transforms.
-        Svg.Node hand=svg.get("main-r");require(hand!=null,"Main droite d’Aïcha absente");
-        for(Svg.Node n=hand;n!=null;n=n.parent){Matrix m=n.transform==null?n.staticTransform:n.transform;if(m!=null)m.mapPoints(point);}
+        float[] point=handPoint(svg,"r");
         int x=Math.round(f.actorX+(point[0]-svg.box[0])*f.actorScale);
         int y=Math.round(f.actorY+(point[1]-svg.box[1])*f.actorScale);
         require(f.terminalBodyAt(x-4,y-4)&&f.terminalBodyAt(x+4,y+4),"La main doit traverser le terminal pour ce contrôle : "+x+", "+y);

@@ -22,6 +22,9 @@ const scenarios = [
     segment('Deux options : le temps ou le détail.', 2550, 5060, 4760),
     segment('Et voilà, nous avons trouvé !', 5240, 6670, 6420),
   ], ms: [365, 574, 644, 1055, 2060, 3060, 3278, 3424, 4820, 5744, 5940, 6420, 6670] },
+  { id: 'presentation-vive', duration: 4200, langue: 'fr', analyse: true, gains: [.6, 1, 1.3], segs: [
+    segment('Voici une histoire originale qui traverse le plus grand éventail possible de sentiments humains.', 0, 4200),
+  ], ms: [540, 790, 1080, 1570] },
   { id: 'figures-sans-emotion', duration: 3000, langue: 'fr', emotions: false, segs: [
     segment('Voici !', 0, 840), segment('Deux options !', 1040, 1880), segment('Bravo !', 2080, 2920),
   ], ms: [390, 1430, 2470] },
@@ -82,13 +85,13 @@ const scenarios = [
   }),
 ];
 const vec = ({ x, y, z }) => [x, y, z];
-const fix = ({ segs, langue, analyse = false, separateur = ' ', siwis = false, duration, id, ms, attentes = [0], emotions = true, montures = [true], ancre, expressions = [] }) => {
+const fix = ({ segs, langue, analyse = false, separateur = ' ', siwis = false, duration, id, ms, attentes = [0], emotions = true, montures = [true], ancre, expressions = [], gains = [1] }) => {
   const texte = segs.map(s => s.texte).join(separateur);
   const lexique = analyse && compilerLexique(JSON.parse(readFileSync(new URL(`../../data/sentiments_${langue}.json`, import.meta.url))));
   const humeur = lexique ? creerHumeur({ lexique, matcher: () => [], actif: emotions }) : null;
   const pieces = new Timeline(texte, segs).segs;
   const plan = planAicha(pieces, duration, { emotions, humeur, texte }), track = planBouche(segs, langue, siwis);
-  const frames = ms.flatMap(t => attentes.flatMap(wait => montures.map(glasses => [t, wait, 1, false, '', glasses])));
+  const frames = ms.flatMap(t => attentes.flatMap(wait => montures.flatMap(glasses => gains.map(gain => [t, wait, gain, false, '', glasses]))));
   frames.push([ms[Math.floor(ms.length / 2)], attentes[Math.floor(attentes.length / 2)], 1.3, true, 'surpris', true]);
   frames.push([ms[0], attentes[Math.floor(attentes.length / 2)], .6, false, 'colere', false]);
   frames.push(...expressions.map(expression => [0, 0, 1, false, expression, true]));

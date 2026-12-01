@@ -11,7 +11,7 @@
 ## Faire les quatre prises (environ 10 minutes)
 
 - Dans un projet d’essai neuf : **⋮ → Importer .srt / .vtt** (`essai-atlas.srt`), puis **Importer un fichier audio** (`essai-atlas.wav`). Choisir **Aïcha**, laisser **Atlas désactivé** (Classic), le cadrage par défaut et la vitesse à **1×**. **Lancer** la scène et confirmer qu’on entend le témoin et que le texte avance. Mettre la lecture en pause dans la scène, sans passer à l’aperçu silencieux.
-- Pour chaque ligne, orienter d’abord le téléphone, puis choisir le **format** et la **Résolution de la vidéo** dans **⋮**. Lancer **Enregistrer la vidéo** : la prise repart au début. La laisser se terminer naturellement, sans pause, rotation, réglage ni passage en arrière-plan. Attendre l’offre de téléchargement. Choisir **Télécharger** sur la ligne MP4 ou, si le téléphone utilise VPx/Opus, WebM. Les originaux sont dans `Movies/Lectura`. Donner à chaque prise un nom distinct en gardant son extension ; ne pas la réencoder dans la galerie ou une messagerie.
+- Pour chaque ligne, orienter d’abord le téléphone, puis choisir le **format** et la **Résolution de la vidéo** dans **Scène → Vidéo**. Appuyer sur **Enregistrer la vidéo** en haut de **Scène** : la prise repart au début. La laisser se terminer naturellement, sans pause, rotation, réglage ni passage en arrière-plan. Attendre l’offre de téléchargement. Choisir **Télécharger** sur la ligne MP4 ou, si le téléphone utilise VPx/Opus, WebM. Les originaux sont dans `Movies/Lectura`. Donner à chaque prise un nom distinct en gardant son extension ; ne pas la réencoder dans la galerie ou une messagerie.
 
 | Prise | Orientation / format | Résolution attendue | Nom de copie |
 | --- | --- | --- | --- |

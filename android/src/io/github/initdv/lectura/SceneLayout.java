@@ -28,7 +28,6 @@ final class SceneLayout {
     final float width,height,termX,termY,termWidth,termHeight;
     final float backdropWidth,backdropHeight;
     final float actorX,actorY,actorScale;
-    // Kept as synonyms for older scene instrumentation: backdrop perspective follows the actor.
 
     static boolean closePortrait(float viewportWidth,float windowHeight,boolean portrait){
         return portrait&&(viewportWidth<=480||(viewportWidth<=720&&viewportWidth*5<=windowHeight*3));
@@ -43,10 +42,11 @@ final class SceneLayout {
         this.width=width;this.height=height;closePortrait=portrait;this.atlas=atlas;
         float tw=Control.WIDTH.value(options,portrait,atlas)/100f,th=Control.HEIGHT.value(options,portrait,atlas)/100f;
         termWidth=width*tw;termHeight=height*th;termX=width-termWidth;termY=0;
-        // Leave the full figure in frame on a narrow phone, with its original
-        // foreground overlap. Neither terminal slider changes that actor area.
+        // Allow the rig's full viewBox (including arm travel) to overlap the
+        // divider, rather than fitting it into half the width of a narrow Atlas.
+        // The height bound still keeps the head and feet in frame at 400%.
         backdropWidth=atlas||portrait?width:width*.38f;backdropHeight=height;
-        float w=backdropWidth,h=backdropHeight,mx=w*.04f,my=h*.045f,fit=atlas?w*.5f:portrait?w*.80f:w;
+        float w=backdropWidth,h=backdropHeight,mx=w*.04f,my=h*.045f,fit=atlas||portrait?w*.80f:w;
         float maximum=Math.min(fit*.92f/box[2],(h-2*my)/box[3]);
         actorScale=maximum*(Control.SIZE.value(options,portrait,atlas)/400f)*(Control.ZOOM.value(options,portrait,atlas)/100f);
         float aw=box[2]*actorScale,ah=box[3]*actorScale;

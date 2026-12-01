@@ -178,7 +178,7 @@ export function planAicha(segments, dureeMs, { emotions = true, humeur = null, t
 
 // Bras, tête et (pour les figures) rotation de la cage / déplacement de l’appui.
 const gestes = {
-  salut:   [[16, 78, .94, 6], [7.2, 3.1, -2.1, .17]],
+  salut:   [[22, 82, .94, 6], [7.2, 3.1, -2.1, .17]],
   presente:[[7, 43, .90, 8], [11.3, 4.1, 3.2, .55]],
   confie:  [[0, 41, .66, -3, .77], [3.3, 5.1, 5.5, .11]],
   marque:  [[5, 34, .82, 3, 0, 0, .9], [6.5, 2.7, 3.6, .18]],
@@ -187,11 +187,11 @@ const gestes = {
   nuance:  [[0, 34, .67, -3, .66, .12], [12, 4.2, -2.7, -.32]],
   question:[[4, 28, .68, 3, 0, .15], [9.9, 7.1, -6.7, -.36]],
   accent:  [[5, 36, .80, 3, 0, .22], [7.2, -3.9, 7.1, .18]],
-  illustre:[[8, 52, .98, 17, .10], [13, 3.6, 3, .53], [27, -4.4]],
-  explique:[[9, 54, .98, 14, .08, .55], [9, 3.1, 3.8, .37], [15, -3.1]],
-  enumere: [[7, 50, .76, 9, .18, 0, .98], [6, 3.2, 6.1, .18], [11, -2.1]],
-  compare: [[8, 60, .96, 17, .09, .98], [15, 4.2, 4.4, .46], [23, 5.0]],
-  rejouit: [[17, 77, .98, 11, .05, 1], [9, -6.4, -8.3, -.48], [19, 3.5]],
+  illustre:[[16, 59, .98, 17, .10], [13, 3.6, 3, .53], [27, -4.4]],
+  explique:[[16, 61, .98, 14, .08, .55], [9, 3.1, 3.8, .37], [15, -3.1]],
+  enumere: [[13, 56, .76, 9, .18, 0, .98], [6, 3.2, 6.1, .18], [11, -2.1]],
+  compare: [[14, 65, .96, 17, .09, .98], [15, 4.2, 4.4, .46], [23, 5.0]],
+  rejouit: [[22, 80, .98, 11, .05, 1], [9, -6.4, -8.3, -.48], [19, 3.5]],
   ecoute:  [[], [15.2, 5.8, 6.6, .78]],
 };
 
@@ -229,12 +229,14 @@ function jeuMains(cue, t, gain) {
   const { start, end, kind } = cue;
   const [arm, elbow, palm, wrist, fold = 0, contra = 0, index = 0] = gestes[kind][0];
   const span = end - start, u = (t - start) / span, joue = kind === 'rejouit', compare = kind === 'compare';
-  const force = Math.min(gain, 1.12) * (joue ? smooth(.34, .80, span) : smooth(.34, .91, span)), paume = bound(force);
-  const hand = paume * pulse(u, .16, .46, .65, 1);
+  const figure = kind === 'salut' || POSES.includes(kind);
+  // Hold the expressive figures a little longer without changing source timing.
+  const force = Math.min(gain, figure ? 1.28 : 1.12) * smooth(.34, joue ? .80 : .91, span), paume = bound(force);
+  const hand = paume * pulse(u, .16, .46, figure ? .73 : .65, 1);
   const retard = force * contra * pulse(u, joue ? .13 : .29, joue ? .49 : .64, .72, 1);
   const [m, o] = cue.hand < 0 ? [l, r] : [r, l];
-  m[0] = arm * force * pulse(u, .025, .33, .55, 1);
-  m[1] = elbow * force * pulse(u, .07, .42 + .05 * fold, compare ? .51 : .63, 1) * (compare ? 1 - .30 * smooth(.49, .73, u) : 1);
+  m[0] = arm * force * pulse(u, .025, .33, figure ? .68 : .55, 1);
+  m[1] = elbow * force * pulse(u, .07, .42 + .05 * fold, compare ? .51 : figure ? .71 : .63, 1) * (compare ? 1 - .30 * smooth(.49, .73, u) : 1);
   m[2] = palm * hand * (compare ? 1 - .30 * smooth(.48, .72, u) : 1);
   m[3] = wrist * hand * (kind === 'salut' ? Math.sin((u - .4) * Math.PI * 6) : 1);
   m[4] = fold * smooth(0, .6, force) * pulse(u, 0, .26, .72, 1);

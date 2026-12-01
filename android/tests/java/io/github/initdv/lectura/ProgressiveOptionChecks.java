@@ -8,6 +8,7 @@ import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.SystemClock;
+import android.view.View;
 import android.widget.Switch;
 import java.io.File;
 import java.io.InputStream;
@@ -69,7 +70,9 @@ final class ProgressiveOptionChecks {
                 a.muted=true;a.adjustVolume();require(r.mute&&r.playing,"Couper le son du préfixe sans pauser");
                 a.muted=false;a.adjustVolume();require(!r.mute,"Rétablir le son du préfixe");
                 a.flushSceneSettings();require(new Library(a.refs).settings.optInt(EstelleGain.SETTING)==150,"Gain non mémorisé");
-                a.record();require(!a.exports.busy(),"Export vidéo accepté avec un préfixe");
+                a.framing();View blocked=DeviceChecks.named(a.modal,a.t("android.video.waitAudio"));
+                require(blocked!=null&&!blocked.isEnabled(),"Scène doit attendre le WAV complet avant la vidéo");
+                a.dismiss();a.record();require(!a.exports.busy(),"Le raccourci vidéo doit aussi attendre le WAV complet");
                 a.scene.launch.performClick();require(!r.playing,"Commande Pause inopérante pendant le rendu");
             });
             checks.progress("LECTURA_ETAPE pause gardée pendant le rendu");

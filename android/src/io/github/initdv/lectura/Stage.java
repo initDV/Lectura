@@ -71,7 +71,7 @@ final class Stage extends FrameLayout {
         title=a.db.settings.optString("titreTerminal");radius=Math.round(ui.radiusLg);
         titlePaint.setTypeface(ui.mono(500));titlePaint.setColor(termComment);
         boolean reduce=reduced||a.db.settings.optBoolean("reduireAnimations");atlasReduced=reduce;
-        double gain=project.motion.equals("calme")?.6:project.motion.equals("vif")?1.3:1;
+        double gain=motionGain();
         if(AichaTrack.matches(def)){
             sprite=null;artwork=a.svg(def.optString("svg"));artwork.box[1]-=8;artwork.box[3]+=8;
             aicha=new AichaStage(artwork,decor,gain,reduce,a.refs.visages(),AichaGeometry.HipAnchor.read(def.optJSONArray("appuiHanche")));
@@ -96,6 +96,9 @@ final class Stage extends FrameLayout {
         if(closePortrait==yes)return;
         closePortrait=yes;updateFraming();
     }
+    private double motionGain(){return project.motion.equals("calme")?.6:project.motion.equals("vif")?1.3:1;}
+    void updateMotion(){if(aicha!=null)aicha.gain(motionGain());else sprite.gain=motionGain();refresh();}
+    boolean motionReduced(){return aicha!=null?aicha.reduced:sprite.reduced;}
     void updateFraming(){
         screen=new SceneLayout(getWidth()/ui.density,getHeight()/ui.density,closePortrait,
             a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode);

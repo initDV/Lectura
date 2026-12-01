@@ -223,7 +223,7 @@ final class AichaMotion {
         double[] get(String nom){return profils.getOrDefault(nom,NEUTRE);}
     }
     private static final Map<String,double[][]> GESTURES=Map.ofEntries(
-        Map.entry("salut",new double[][]{{16,78,.94,6,0,0,0},{7.2,3.1,-2.1,.17}}),
+        Map.entry("salut",new double[][]{{22,82,.94,6,0,0,0},{7.2,3.1,-2.1,.17}}),
         Map.entry("presente",new double[][]{{7,43,.90,8,0,0,0},{11.3,4.1,3.2,.55}}),
         Map.entry("confie",new double[][]{{0,41,.66,-3,.77,0,0},{3.3,5.1,5.5,.11}}),
         Map.entry("marque",new double[][]{{5,34,.82,3,0,0,.9},{6.5,2.7,3.6,.18}}),
@@ -232,11 +232,11 @@ final class AichaMotion {
         Map.entry("nuance",new double[][]{{0,34,.67,-3,.66,.12,0},{12,4.2,-2.7,-.32}}),
         Map.entry("question",new double[][]{{4,28,.68,3,0,.15,0},{9.9,7.1,-6.7,-.36}}),
         Map.entry("accent",new double[][]{{5,36,.80,3,0,.22,0},{7.2,-3.9,7.1,.18}}),
-        Map.entry("illustre",new double[][]{{8,52,.98,17,.10,0,0},{13,3.6,3,.53},{27,-4.4}}),
-        Map.entry("explique",new double[][]{{9,54,.98,14,.08,.55,0},{9,3.1,3.8,.37},{15,-3.1}}),
-        Map.entry("enumere",new double[][]{{7,50,.76,9,.18,0,.98},{6,3.2,6.1,.18},{11,-2.1}}),
-        Map.entry("compare",new double[][]{{8,60,.96,17,.09,.98,0},{15,4.2,4.4,.46},{23,5.0}}),
-        Map.entry("rejouit",new double[][]{{17,77,.98,11,.05,1,0},{9,-6.4,-8.3,-.48},{19,3.5}}),
+        Map.entry("illustre",new double[][]{{16,59,.98,17,.10,0,0},{13,3.6,3,.53},{27,-4.4}}),
+        Map.entry("explique",new double[][]{{16,61,.98,14,.08,.55,0},{9,3.1,3.8,.37},{15,-3.1}}),
+        Map.entry("enumere",new double[][]{{13,56,.76,9,.18,0,.98},{6,3.2,6.1,.18},{11,-2.1}}),
+        Map.entry("compare",new double[][]{{14,65,.96,17,.09,.98,0},{15,4.2,4.4,.46},{23,5.0}}),
+        Map.entry("rejouit",new double[][]{{22,80,.98,11,.05,1,0},{9,-6.4,-8.3,-.48},{19,3.5}}),
         Map.entry("ecoute",new double[][]{{},{15.2,5.8,6.6,.78}}));
     private static final class Acting {
         Cue cue;double face,gazeX,gazeY,neck,tilt,yaw,pitch,weight,hip,chest,torse,appui,ressort;
@@ -266,13 +266,17 @@ final class AichaMotion {
         double[][] hands=new double[2][7];
         if(c==null||c.hand==0||gain==0)return hands;
         double[] v=GESTURES.get(c.kind)[0];double span=c.end-c.start,u=(t-c.start)/span;
-        boolean play=c.kind.equals("rejouit"),compare=c.kind.equals("compare");
-        double force=min(gain,1.12)*smooth(.34,play?.80:.91,span),open=bound(force),h=open*pulse(u,.16,.46,.65,1);
+        boolean play=c.kind.equals("rejouit"),compare=c.kind.equals("compare"),wave=c.kind.equals("salut");
+        boolean figure=wave||FIGURES.contains(c.kind);
+        // Keep small conversational beats subtle; give the intended gesture a
+        // readable silhouette and a longer hold within the very same audio cue.
+        double force=min(gain,figure?1.28:1.12)*smooth(.34,play?.80:.91,span),open=bound(force);
+        double h=open*pulse(u,.16,.46,figure?.73:.65,1);
         double late=force*v[5]*pulse(u,play?.13:.29,play?.49:.64,.72,1);int side=c.hand<0?0:1;
         double[] m=hands[side],o=hands[1-side];
-        m[0]=v[0]*force*pulse(u,.025,.33,.55,1);m[1]=v[1]*force*pulse(u,.07,.42+.05*v[4],compare?.51:.63,1)*(compare?1-.30*smooth(.49,.73,u):1);
+        m[0]=v[0]*force*pulse(u,.025,.33,figure?.68:.55,1);m[1]=v[1]*force*pulse(u,.07,.42+.05*v[4],compare?.51:figure?.71:.63,1)*(compare?1-.30*smooth(.49,.73,u):1);
         m[2]=v[2]*h*(compare?1-.30*smooth(.48,.72,u):1);
-        m[3]=v[3]*h*(c.kind.equals("salut")?sin((u-.4)*PI*6):1);m[4]=v[4]*smooth(0,.6,force)*pulse(u,0,.26,.72,1);
+        m[3]=v[3]*h*(wave?sin((u-.4)*PI*6):1);m[4]=v[4]*smooth(0,.6,force)*pulse(u,0,.26,.72,1);
         m[5]=v[6]*open*pulse(u,.32,.48,.58,.78);o[0]=(play?8:compare?5:3)*late;o[1]=(play?40:compare?33+20*smooth(.52,.76,u):27)*late;
         o[2]=(play||compare?.88:.67)*late;o[3]=(play?10:compare?17:-3)*late;o[4]=(play?.12:compare?.16:0)*late;
         if(c.kind.equals("illustre"))o[6]=bound(force*1.25)*pulse(u,.015,.33,.69,.96);

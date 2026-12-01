@@ -812,8 +812,13 @@ public final class DeviceChecks extends Instrumentation {
             main(()->require(new Library(a.refs).locale().equals("fr")&&named(a.content,"Retour à la scène")!=null,"Retour au français indisponible"));
             for(String lang:new String[]{"fr","en"})main(()->{
                 a.db.set("langue",lang);a.go("scene");noSalesCopy(a.content);a.menu();noSalesCopy(a.modal);
-                for(String key:List.of("editeur.importerSrt","menu.exporterSrt","menu.exporterVtt","scene.capture","scene.enregistrer","menu.mesVideos"))
+                for(String key:List.of("editeur.importerSrt","menu.exporterSrt","menu.exporterVtt","scene.capture","menu.mesVideos"))
                     available(a.modal,a.t(key));
+                require(named(a.modal,a.t("scene.enregistrer"))==null,"Enregistrement déplacé hors de ⋮");
+                a.framing();noSalesCopy(a.modal);available(a.modal,a.t("scene.enregistrer"));
+                require(named(a.modal,a.t("atlas.cadrage.taille"),android.widget.SeekBar.class)!=null
+                    &&named(a.modal,a.t("reglages.mouvements.vif"),android.widget.RadioButton.class)!=null
+                    &&named(a.modal,a.t("android.video.resolution"))!=null,"Taille, mouvements et vidéo réunis dans Scène : "+lang);
                 a.go("personnages");noSalesCopy(a.content);
                 a.settings("avance");noSalesCopy(a.content);
                 require(named(a.content,a.t("reglages.vitesse")) instanceof android.widget.SeekBar&&named(a.content,a.t("reglages.vitesse")).isEnabled(),"Réglage CPS absent");
@@ -1151,17 +1156,17 @@ public final class DeviceChecks extends Instrumentation {
                 a.scene.edit.setText("Bonjour, ceci est une leçon. Deuxième phrase. Dernière phrase.");a.importAudio(Uri.fromFile(wave),"tonalité.wav");
             });
             waitFor("Import pour enregistrement",()->a.project.fileAudio,10000);
-            main(()->{a.muted=true;a.launch(false);});
-            waitFor("Lecture initiale",()->a.reading!=null&&a.reading.pcm!=null&&a.reading.aicha!=null&&a.reading.time()>300,10000);
-            click(a,"Menu");click(a,"Vertical 9:16 (TikTok)");click(a,"Paysage 16:9 (YouTube)");
+            main(()->a.muted=true);
+            click(a,"Scène");click(a,"Vertical 9:16 (TikTok)");click(a,"Paysage 16:9 (YouTube)");
             main(()->require(a.db.settings.optString("formatVideo").equals("16:9"),"Format 16:9 indisponible"));
             if(portrait){click(a,"Paysage 16:9 (YouTube)");click(a,"Vertical 9:16 (TikTok)");}
             main(()->{
                 require(a.db.settings.optString("formatVideo").equals(ratio)&&a.db.settings.optString(MediaExport.Quality.KEY).equals("720p"),"Le ratio et la résolution HD doivent être indépendants");
-                require(a.root.getHeight()>a.root.getWidth(),"La scène reste en portrait même pour le fichier paysage");
+                require(a.root.getHeight()>a.root.getWidth()&&a.reading==null,"Prise directe, sans lecture préparée ni rotation de la scène");
             });
+            if(portrait)cancelVideoPreparation(a);
             click(a,"Enregistrer la vidéo");
-            waitFor("Démarrage enregistrement de la scène",()->a.exports.capturing()&&a.reading.playing,15000);
+            waitFor("Démarrage direct de la vidéo dans Scène",()->a.exports.capturing()&&a.reading.playing&&a.reading.pcm!=null,15000);
             AtomicReference<MediaExport.Recording> session=new AtomicReference<>();
             SceneLayout[] layouts=new SceneLayout[2];
             Thread.sleep(650);main(()->{session.set(a.exports.recording);layouts[0]=a.stage.screenLayout();a.project.speed=1.25f;a.adjustRate();});
@@ -1172,14 +1177,15 @@ public final class DeviceChecks extends Instrumentation {
                 require(a.exports.recording==session.get()&&a.exports.capturing()&&a.reading.playing,"Les changements doivent être pris sans arrêter la vidéo");
             });
             int draws=ScenePacingChecks.countDraws(this,a,1200);
-            click(a,"Fermer");click(a,"Menu");
+            click(a,"Fermer");click(a,"Scène");
             main(()->{
                 View stop=action(a.modal,a.t("scene.arreterEnregistrement"));
                 require(stop!=null&&stop.performClick(),"Commande d’arrêt de la vidéo absente");
                 // Keep this in the same UI turn: the encoding worker can finish immediately after it.
-                a.menu();
-                require(a.exports.busy()&&named(a.modal,a.t("android.video.finishing"))!=null
-                    &&named(a.modal,a.t("scene.enregistrer"))==null,"La finalisation doit être visible sans proposer une nouvelle prise");
+                a.framing();
+                View finishing=named(a.modal,a.t("android.video.finishing"));
+                require(a.exports.busy()&&finishing!=null&&!finishing.isEnabled()
+                    &&named(a.modal,a.t("scene.enregistrer"))==null,"La finalisation doit être visible dans Scène sans proposer une nouvelle prise");
                 a.dismiss();
             });
             waitFor("Dialogue Télécharger",()->a.modal!=null&&action(a.modal,"Télécharger")!=null,15000);
@@ -1221,7 +1227,7 @@ public final class DeviceChecks extends Instrumentation {
                 main(a::dismiss);
             }finally{lib.delete(movie);}
             require(draws>3&&!session.get().timings().isEmpty(),"Pas de progression pendant l’enregistrement HD");
-            return "Aïcha en MP4 H.264/AAC "+width+"×"+height+", "+duration+" ms, crête PCM "+peak+" : cadrage et marges vérifiés dans deux images décodées, largeur modifiée pendant la prise, sans voyant REC ; finalisation visible, détails du fichier conservés et relecture depuis Mes vidéos ; "
+            return "Aïcha en MP4 H.264/AAC "+width+"×"+height+", "+duration+" ms, crête PCM "+peak+" : prise lancée directement via Scène ; cadrage et marges vérifiés dans deux images décodées, largeur modifiée pendant la prise, sans voyant REC ; finalisation visible, détails du fichier conservés et relecture depuis Mes vidéos ; "
                 +timestamps+" ; "+draws+" dessins fenêtre en 1,2 s ; "+session.get().timings()+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
         }finally{
             wave.delete();main(()->{
@@ -1231,6 +1237,27 @@ public final class DeviceChecks extends Instrumentation {
             var catalog=android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
             ctx.getContentResolver().delete(catalog,android.provider.MediaStore.MediaColumns.DISPLAY_NAME+" = ?",new String[]{title+".mp4"});
         }
+    }
+    private void cancelVideoPreparation(MainActivity a)throws Exception {
+        // Keep the preparation queued so cancellation is observed even on a fast runner.
+        CountDownLatch release=new CountDownLatch(1);
+        try{
+            a.queue.submit(()->{try{release.await(10,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}});
+            click(a,a.t("scene.enregistrer"));
+            main(()->require(a.preparing&&a.preparingVideo&&!a.exports.busy(),"Préparation vidéo annulable avant l’encodeur"));
+            click(a,a.t("nav.scene"));click(a,a.t("android.video.cancelPreparation"));
+            main(()->require(!a.preparing&&!a.preparingVideo&&!a.exports.busy()&&a.reading==null,"Pas de prise ni de lecture après annulation"));
+            click(a,a.t("nav.scene"));click(a,a.t("scene.enregistrer"));
+            main(()->{
+                require(a.preparingVideo,"Deuxième préparation en attente");
+                callActivityOnPause(a);
+                try{
+                    require(!a.isForeground&&!a.preparingVideo&&!a.preparing&&a.reading==null&&!a.exports.busy(),
+                        "La préparation vidéo doit être annulée quand Lectura passe en arrière-plan");
+                }finally{callActivityOnResume(a);}
+            });
+        }finally{release.countDown();}
+        click(a,a.t("nav.scene"));
     }
     private static String inspectTimestamps(File movie,MediaExport.VideoInfo saved)throws IOException{
         MediaExtractor extractor=new MediaExtractor();StringBuilder report=new StringBuilder();

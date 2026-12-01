@@ -304,7 +304,7 @@ final class AtlasChecks {
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");
         try{
             d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");});
-            d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.enregistrer"));
+            d.click(a,a.t("nav.scene"));d.click(a,a.t("scene.enregistrer"));
             d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
             // Let the real WAV reach EOF and the recorder finish naturally. Polling for
             // a particular drawing concurrently with a narrow playback window can

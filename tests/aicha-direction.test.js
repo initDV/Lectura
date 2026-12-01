@@ -34,6 +34,21 @@ describe('Gestes réellement joués dans la lecture', () => {
     }
   });
 
+  it('maintient la présentation visible et renforce le geste Vifs sans changer les visèmes', () => {
+    const plan = bloc('Voici une histoire originale qui traverse le plus grand éventail possible de sentiments humains.', 4200);
+    const c = plan.cues.find(c => c.kind === 'illustre' && c.hand);
+    const ms = 1000 * (c.start + .66 * (c.end - c.start)), bouche = [.1, .5, .2, .1, .1, 0];
+    const [calme, normal, vif] = [.6, 1, 1.3].map(gain => poseAicha(plan, ms, { gain, bouche }));
+    expect(normal.armR).toBeGreaterThan(14);
+    expect(normal.flexR).toBeGreaterThan(54);
+    expect(vif.armR).toBeGreaterThan(normal.armR + 3);
+    expect(vif.flexR).toBeGreaterThan(calme.flexR + 25);
+    expect(vif.mouth).toBe(bouche);
+    const reduit = poseAicha(plan, ms, { gain: 1.3, bouche, reduit: true });
+    expect(reduit.openR).toBe(0);
+    expect(reduit.mouth).toBe(bouche);
+  });
+
   it('garde le sens même à la fin d’une question, et ne mime pas un mot cité', () => {
     const plan = bloc('Alors, si on prend deux options ?', 1600);
     expect(plan.cues.some(c => c.kind === 'compare' && c.hand)).toBe(true);

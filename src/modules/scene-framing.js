@@ -29,7 +29,7 @@ export function cadreAtlas(w, h, options, box) {
   const largeur = w * v('largeur'), hauteur = h * v('hauteur');
   const inset = Math.min(34, hauteur * .075);
   const holo = { x: w - largeur, y: inset, w: largeur - Math.min(30, w * .038), h: hauteur - inset - Math.min(54, hauteur * .13) };
-  return { holo, acteur: cadrerActeur({ x: 0, y: 0, w, h }, .50 * w, .20, options, box, true, true) };
+  return { holo, acteur: cadrerActeur({ x: 0, y: 0, w, h }, .80 * w, .20, options, box, true, true) };
 }
 
 export function cadreClassique(w, h, options, box, portrait, centre = false) {

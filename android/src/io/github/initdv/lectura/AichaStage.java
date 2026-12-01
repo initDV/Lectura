@@ -24,11 +24,12 @@ final class AichaStage {
     private String lastExpression;
     private boolean lastReduced;
     boolean reduced;
-    final double gain;
+    private double gain;
 
     AichaStage(Svg svg,Decor colors,double gain,boolean reduced,Visages visages,AichaGeometry.HipAnchor anchor){
         rig=new AichaRig(svg,anchor);this.colors=colors;this.gain=gain;this.reduced=reduced;this.visages=visages;
     }
+    void gain(double value){if(gain!=value){gain=value;last=null;}}
     void idle(MotionBank.Track track){idle=track;last=null;}
     void update(AichaTrack track,double ms,double level,double wall,boolean finished,String expression){
         Plan plan=track==null?REST:track.plan;
