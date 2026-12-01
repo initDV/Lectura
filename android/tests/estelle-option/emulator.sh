@@ -13,7 +13,8 @@ if [[ ${LECTURA_VIDEO_QA:-0} == 1 ]]; then
     pkg+=.videoqa
     apk=Lectura-Essai-video.apk
     tests_apk=Lectura-Essai-video-Tests.apk
-    phases=(scene-video scene-video-paysage video-uhd parcours-hors-ligne)
+    # Exercise and dismiss the fresh-install tutorial before opening the recording UI.
+    phases=(scene-commandes scene-video scene-video-paysage video-uhd parcours-hors-ligne)
 fi
 mkdir -p "$out" "$ANDROID_AVD_HOME"
 shared="/sdcard/Android/media/$pkg"
@@ -103,9 +104,8 @@ installation_summary=
 for phase in "${phases[@]}"; do
     adb shell am force-stop "$pkg"
     case "$phase" in
-        scene-commandes|parcours-hors-ligne) adb shell wm density 160; adb shell wm size 390x780 ;;
+        scene-commandes|scene-video|parcours-hors-ligne) adb shell wm density 160; adb shell wm size 390x780 ;;
         portrait-court) adb shell wm size 320x568 ;;
-        scene-video) adb shell wm size 390x780 ;;
         portrait-allonge) adb shell wm density 288; adb shell wm size 1080x2400 ;;
     esac
     log="$out/$phase.txt"; rc=0

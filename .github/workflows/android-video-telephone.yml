@@ -84,7 +84,11 @@ jobs:
           node tools/atlas-essai-telephone.mjs "$kit" "$RUNNER_TEMP/video-fixture/node_modules/espeak-ng/dist/espeak-ng.js"
           cp docs/VIDEO-RECETTE-TELEPHONE.md "$kit/LIRE.md"
           cp android/tests/video-telephone/mesurer.py "$kit/"
-          (cd "$kit" && sha256sum Lectura-Essai-video.apk essai-atlas.wav essai-atlas.srt etapes.json mesurer.py > SHA256SUMS)
+          mkdir -p "$kit/sources"
+          git archive --format=tar.gz --prefix=Lectura/ HEAD > "$kit/sources/lectura.tar.gz"
+          rev=582bbba6a12f981b984d8fb9e1874499fed85675
+          curl -fsSL --retry 2 "https://codeload.github.com/zhuker/lamejs/tar.gz/$rev" -o "$kit/sources/lamejs.tar.gz"
+          (cd "$kit" && sha256sum Lectura-Essai-video.apk CANDIDAT.txt LIRE.md essai-atlas.wav essai-atlas.srt etapes.json mesurer.py sources/*.tar.gz > SHA256SUMS)
       - name: Vérifier cohabitation et exports hors ligne sur API 31 x86_64
         run: |
           set -Eeuo pipefail
@@ -104,17 +108,24 @@ jobs:
             cd android/tests/video-telephone
             python -m unittest test_mesurer
           )
+          mesurer() {
+            local qualite=$1 ratio=$2 fichier=$3 rapport=$4
+            python android/tests/video-telephone/mesurer.py --qualite "$qualite" --ratio "$ratio" "$fichier" | tee "$rapport"
+            jq -r '"::notice title=Décodage hôte \(.fichier)::\(.video.largeur)×\(.video.hauteur), \(.video.images_decodees) images, \(.video.images_par_seconde_pts) i/s PTS, écart max \(.video.delai_max_ms) ms, cadence 30 : \(.video.objectif_30) ; son \(.audio.codec) \(.audio.secondes_decodees) s, crête \(.audio.crete_dbfs) dBFS ; SHA-256 \(.sha256)"' "$rapport"
+          }
           for prise in portrait paysage; do
             ratio=9:16; [[ $prise != paysage ]] || ratio=16:9
-            python android/tests/video-telephone/mesurer.py --qualite hd --ratio "$ratio" \
-              "$out/surfaces/lectura-scene-$prise.mp4" | tee "$out/hd-$prise.json"
+            mesurer hd "$ratio" "$out/surfaces/lectura-scene-$prise.mp4" "$out/hd-$prise.json"
             for ext in mp4 webm; do
               fichier="$out/surfaces/lectura-4k-$prise.$ext"
               if [[ -s "$fichier" ]]; then
-                python android/tests/video-telephone/mesurer.py --qualite 4k --ratio "$ratio" "$fichier" | tee "$out/4k-$prise.json"
+                mesurer 4k "$ratio" "$fichier" "$out/4k-$prise.json"
               fi
             done
           done
+          (cd "$RUNNER_TEMP/video-kit" && sha256sum -c SHA256SUMS)
+          read -r sha _ < "$RUNNER_TEMP/video-kit/SHA256SUMS"
+          echo "::notice title=APK d’essai::Lectura-Essai-video.apk ; SHA-256 $sha ; commit $GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: Lectura-Kit-Telephone-Test-Uniquement

@@ -106,7 +106,10 @@ Décompresser `Lectura-Android-sources`, puis les archives `lectura.tar.gz` et
 et `mpg/`), conserver les notices de licence et lancer le build ci-dessus. Sans
 cette variable, le script télécharge la révision LAME épinglée. Le build est à partir
 des sources, sans dépendance à une clé privée de l’auteur pour relier le cœur.
-Voir [les notices Android](licenses/COMPOSANTS.md) et [l’audit](../docs/ANDROID_PARITE.md).
+Pour reconstruire uniquement **Essai vidéo**, les deux archives sont dans
+`sources/` du kit. Utiliser `bash android/build.sh --video-qa` avec une clé
+locale de test, pas celle de distribution. Voir [le workflow du kit](../.github/workflows/android-video-telephone.yml),
+[les notices Android](licenses/COMPOSANTS.md) et [l’audit](../docs/ANDROID_PARITE.md).
 
 ## Cadrer la scène
 
