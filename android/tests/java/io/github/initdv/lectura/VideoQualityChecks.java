@@ -28,7 +28,13 @@ final class VideoQualityChecks {
         try{
             d.waitFor("Plateau visible avant le choix UHD",()->setup.firstFrame&&FramingChecks.onScreen(setup.stage),10000);
             d.main(()->require(setup.db.settings.optString(KEY).equals("720p"),"720p doit rester la qualité par défaut"));
-            d.click(setup,"Menu");d.click(setup,HD);d.click(setup,PORTRAIT);
+            // The previous test may have left the persisted 16:9 choice. Set the
+            // starting ratio through the menu instead of assuming a fresh install.
+            d.click(setup,"Menu");
+            if("16:9".equals(setup.db.settings.optString("formatVideo"))){
+                d.click(setup,HORIZONTAL);d.click(setup,VERTICAL);
+            }
+            d.click(setup,HD);d.click(setup,PORTRAIT);
         }finally{d.main(setup::finish);}
         MainActivity a=d.openResumed(ctx);File wav=d.tone(ctx,8),dir=wav.getParentFile();
         try{
