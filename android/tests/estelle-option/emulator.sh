@@ -4,13 +4,40 @@ set -euo pipefail
 export PATH="$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$RUNNER_TEMP/option-avd" ANDROID_SERIAL=emulator-5554
 out="$RUNNER_TEMP/option-report"; d="$1"; mkdir -p "$out" "$ANDROID_AVD_HOME"
 pkg=io.github.initdv.lectura
-remote="/sdcard/Android/media/$pkg/lecture-option"
+shared="/sdcard/Android/media/$pkg"
+remote="$shared/lecture-option"
+pulled=0
+pull_proofs(){
+    timeout 90 adb pull "$shared/verification" "$out/surfaces" > "$out/transfert.txt" 2>&1
+}
 cleanup(){
-    adb pull "/sdcard/Android/media/$pkg/verification" "$out/surfaces" > /dev/null 2>&1 || true
+    if (( !pulled )); then pull_proofs || true; fi
     adb logcat -d -s AndroidRuntime:E Lectura:E AudioTrack:W > "$out/erreurs-android.txt" 2>&1 || true
     adb emu kill > /dev/null 2>&1 || true
 }
 trap cleanup EXIT
+
+verify_video(){
+    local log=$1 check=$2 video=$3 sha image
+    shift 3
+    sha=$(sed -nE "/^LECTURA_OK $check : /s/.* SHA-256 MP4 : ([a-f0-9]{64})\r?$/\1/p" "$out/$log.txt")
+    if [[ ! $sha =~ ^[a-f0-9]{64}$ ]]; then
+        printf '::error title=Preuve MP4 absente::%s : le fichier n’a pas été vérifié sur Android.\n' "$video"
+        return 1
+    fi
+    if ! (cd "$out/surfaces" && printf '%s  %s\n' "$sha" "$video" | sha256sum -c); then
+        printf '::error title=Intégrité vidéo::Le fichier transféré %s diffère du fichier décodé sur Android.\n' "$video"
+        return 1
+    fi
+    for image; do
+        if [[ ! -s "$out/surfaces/$image" ]]; then
+            printf '::error title=Image de preuve absente::%s\n' "$image"
+            return 1
+        fi
+    done
+    printf '%s  %s\n' "$sha" "$video" >> "$out/surfaces/sha256-mp4.txt"
+    printf '::notice title=MP4 transféré::%s ; SHA-256 vérifié : %s\n' "$video" "$sha"
+}
 image='system-images;android-31;google_apis;x86_64'
 sdkmanager 'platform-tools' 'emulator' "$image" > "$out/sdk.txt" 2>&1
 printf 'no\n' | avdmanager create avd -f -n estelle_option -k "$image" -d pixel_4
@@ -41,11 +68,11 @@ adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
 failed=0
-for phase in scene-commandes portrait-court progressive-install progressive-option; do
+for phase in scene-commandes portrait-court scene-video atlas progressive-install progressive-option; do
     case "$phase" in
         scene-commandes) adb shell wm size 390x780; adb shell wm density 160 ;;
         portrait-court) adb shell wm size 320x568 ;;
-        progressive-install) adb shell wm size 390x780 ;;
+        scene-video) adb shell wm size 390x780 ;;
     esac
     adb shell am force-stop "$pkg"
     log="$out/$phase.txt"; rc=0
@@ -58,4 +85,15 @@ for phase in scene-commandes portrait-court progressive-install progressive-opti
         [[ "$phase" != progressive-install ]] || break
     fi
 done
+if pull_proofs; then
+    pulled=1
+    : > "$out/surfaces/sha256-mp4.txt"
+    verify_video scene-video video-interface lectura-scene-portrait.mp4 \
+        lectura-capture.png scene-mp4-cadre-initial.png scene-mp4-cadre-modifie.png || failed=1
+    verify_video atlas atlas-natif lectura-atlas.mp4 \
+        atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png || failed=1
+else
+    echo '::error title=Transfert des exports Android::La récupération des preuves a échoué ; voir transfert.txt.'
+    failed=1
+fi
 exit "$failed"

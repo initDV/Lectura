@@ -259,7 +259,8 @@ final class AtlasChecks {
                 compareOutputs(a.stage);
                 r.seek(2300);a.stage.updatePose(100);
             });
-            d.click(a,a.t("atlas.cadrage.titre"));
+            d.click(a,a.t("nav.scene"));
+            int size=192; // 80% of the new default of 240%.
             d.main(()->{
                 SceneLayout base=bounds[0];
                 FramingChecks.set(a,SceneLayout.Control.WIDTH,60);
@@ -270,13 +271,17 @@ final class AtlasChecks {
                 SceneLayout shorter=a.stage.screenLayout();
                 near(shorter.termWidth,narrower.termWidth);near(shorter.termHeight,base.height*.82f);
                 near(shorter.actorScale,base.actorScale);
-                FramingChecks.set(a,SceneLayout.Control.SIZE,80);
+                FramingChecks.set(a,SceneLayout.Control.SIZE,size);
                 SceneLayout adjusted=a.stage.screenLayout();
-                near(adjusted.actorScale,base.actorScale*.80f);near(shorter.termWidth,adjusted.termWidth);
+                near(adjusted.actorScale,base.actorScale*size/SceneLayout.Control.SIZE.atlas);near(shorter.termWidth,adjusted.termWidth);
                 near(shorter.bodyBottom(),adjusted.bodyBottom());
+                bounds[0]=adjusted;
+            });
+            d.click(a,a.t("commun.fermer"));
+            d.main(()->{
                 JSONObject saved=new Library(a.refs).settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
-                require(saved!=null&&saved.optInt("largeur")==60&&saved.optInt("hauteur")==82&&saved.optInt("taille")==80,"Cadrage Atlas local et persistant");
-                a.dismiss();bounds[0]=adjusted;compareOutputs(a.stage);
+                require(saved!=null&&saved.optInt("largeur")==60&&saved.optInt("hauteur")==82&&saved.optInt("echelle")==size,"Cadrage Atlas local et persistant");
+                compareOutputs(a.stage);
             });
             d.click(a,a.t("android.atlas.avance"));
             d.waitFor("Le texte doit reprendre après le saut",()->a.stage.atlasCard()==null&&a.reading.terminal.shown>a.project.text.indexOf("La lecture reprend"),3000);

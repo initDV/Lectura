@@ -105,6 +105,11 @@ public final class DeviceChecks extends Instrumentation {
             case "atlas":
                 check("atlas-natif",()->AtlasChecks.run(this,ctx,refs,fixtures().getJSONObject("atlas")));
                 break;
+            case "scene-video":
+                check("avion-export",()->airplane(ctx));
+                check("sous-titres-et-capture",()->subtitlesAndPng(ctx));
+                check("video-interface",()->recordFromScene(ctx));
+                break;
             case "cadence":
                 check("cadence",()->ScenePacingChecks.run(this,ctx));
                 break;
@@ -217,8 +222,13 @@ public final class DeviceChecks extends Instrumentation {
                 PixelCopy.request(a.getWindow(),b,code->{status.set(code);done.countDown();},a.handler);
             });
             require(done.await(8,TimeUnit.SECONDS)&&status.get()==PixelCopy.SUCCESS,"PixelCopy "+name+" : "+status.get());
-            try(FileOutputStream out=new FileOutputStream(new File(dir,"android-"+name+".png"))){require(b.compress(Bitmap.CompressFormat.PNG,100,out),"Capture de "+name);}
+            writePng(b,new File(dir,"android-"+name+".png"));
         }finally{b.recycle();}
+    }
+    private static void writePng(Bitmap image,File file)throws IOException{
+        try(FileOutputStream out=new FileOutputStream(file)){
+            require(image.compress(Bitmap.CompressFormat.PNG,100,out),"Capture de "+file.getName());
+        }
     }
     private String surfaces(Context ctx)throws Exception {
         require(Build.VERSION.SDK_INT==31,"API Android "+Build.VERSION.SDK_INT);
@@ -1081,12 +1091,16 @@ public final class DeviceChecks extends Instrumentation {
         waitFor("Retour depuis le récepteur",()->a.isForeground,6000);
     }
     private String recordFromScene(Context ctx)throws Exception {
-        MainActivity a=open(ctx);File wave=tone(ctx,8);File dir=wave.getParentFile();String title="verification-lectura-"+System.nanoTime();
+        MainActivity a=openResumed(ctx);File wave=tone(ctx,12);File dir=wave.getParentFile();String title="verification-lectura-"+System.nanoTime();
         JSONObject saved=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);
+        boolean atlas=a.db.settings.optBoolean("modeAtlas");
+        String format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString(MediaExport.Quality.KEY);
         try{
+            waitFor("Plateau visible avant la capture",()->a.firstFrame&&FramingChecks.onScreen(a.stage),10000);
             main(()->{
-                a.db.set(SceneLayout.PREFERENCE,new JSONObject().put("largeur",40).put("taille",115).put("horizontal",-18).put("vertical",20));
-                Project p=new Project(a.db.settings);p.character="aicha";a.open(p);a.project.title=title;a.stage.aicha.reduced=false;
+                a.db.set("modeAtlas",false);a.db.set("formatVideo","9:16");a.db.set(MediaExport.Quality.KEY,MediaExport.Quality.HD.id);
+                a.db.set(SceneLayout.PREFERENCE,new JSONObject().put("largeur",40).put("echelle",276).put("horizontal",-18).put("vertical",20));
+                Project p=new Project(a.db.settings);p.character="aicha";p.speed=1;a.open(p);a.project.title=title;a.stage.aicha.reduced=false;
                 a.scene.edit.setText("Bonjour, ceci est une leçon. Deuxième phrase. Dernière phrase.");a.importAudio(Uri.fromFile(wave),"tonalité.wav");
             });
             waitFor("Import pour enregistrement",()->a.project.fileAudio,10000);
@@ -1102,7 +1116,7 @@ public final class DeviceChecks extends Instrumentation {
             Thread.sleep(650);main(()->{session.set(a.exports.recording);layouts[0]=a.stage.screenLayout();a.project.speed=1.25f;a.adjustRate();});
             click(a,"Scène");
             main(()->{
-                FramingChecks.set(a,SceneLayout.Control.WIDTH,68);FramingChecks.set(a,SceneLayout.Control.SIZE,133);
+                FramingChecks.set(a,SceneLayout.Control.WIDTH,68);FramingChecks.set(a,SceneLayout.Control.SIZE,320);
                 layouts[1]=a.stage.screenLayout();
                 require(a.exports.recording==session.get()&&a.exports.capturing()&&a.reading.playing,"Les changements doivent être pris sans arrêter la vidéo");
             });
@@ -1116,15 +1130,16 @@ public final class DeviceChecks extends Instrumentation {
                 if(movie==null)Thread.sleep(100);
             }
             require(movie!=null,"Enregistrement absent de Mes vidéos");
+            File proof=new File(dir,"lectura-scene-portrait.mp4");int peak=0;long duration;
             try {
                 require(movie.format.equals("mp4"),"Sortie MP4 portrait attendue sur cet émulateur");
                 MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
-                try(Pcm decoded=Pcm.decode(movie.file,dir)){
-                    short[] audio=new short[4096];int n=decoded.read(decoded.rate/2,audio,audio.length),peak=0;
+                Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                try(Pcm decoded=Pcm.decode(proof,dir)){
+                    short[] audio=new short[4096];int n=decoded.read(decoded.rate/2,audio,audio.length);
                     for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)audio[i]));require(peak>5000,"Le muet d’écoute a supprimé le son de l’export");
                 }
-                recordedFraming(movie.file,layouts[0],layouts[1]);
-                Files.copy(movie.file.toPath(),new File(dir,"lectura-scene-portrait.mp4").toPath(),StandardCopyOption.REPLACE_EXISTING);
+                duration=recordedFraming(proof,layouts[0],layouts[1]);
                 click(a,"Menu");click(a,"Mes vidéos");click(a,"Lire");
                 waitFor("Lecture depuis Mes vidéos",()->{
                     android.widget.VideoView video=video(a.modal);return video!=null&&video.isPlaying();
@@ -1132,15 +1147,18 @@ public final class DeviceChecks extends Instrumentation {
                 main(a::dismiss);
             }finally{lib.delete(movie);}
             require(draws>3&&!session.get().timings().isEmpty(),"Pas de progression pendant l’enregistrement HD");
-            return "Aïcha en MP4 HD portrait avec son : cadre initial et réglage du terminal en cours de prise vérifiés dans deux images décodées, sans voyant REC ; téléchargement et Mes vidéos ; "
-                +draws+" dessins fenêtre en 1,2 s ; "+session.get().timings();
+            return "Aïcha en MP4 H.264/AAC 720×1280, "+duration+" ms, crête PCM "+peak+" : cadre initial et largeur modifiée pendant la prise dans deux images décodées sans voyant REC ; téléchargement, relecture depuis Mes vidéos ; "
+                +draws+" dessins fenêtre en 1,2 s ; "+session.get().timings()+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
         }finally{
-            wave.delete();main(()->{a.db.set(SceneLayout.PREFERENCE,saved);a.db.audio(a.project).delete();a.finish();});
+            wave.delete();main(()->{
+                a.db.set(SceneLayout.PREFERENCE,saved);a.db.set("modeAtlas",atlas);a.db.set("formatVideo",format);a.db.set(MediaExport.Quality.KEY,quality);
+                a.db.audio(a.project).delete();a.finish();
+            });
             var catalog=android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
             ctx.getContentResolver().delete(catalog,android.provider.MediaStore.MediaColumns.DISPLAY_NAME+" = ?",new String[]{title+".mp4"});
         }
     }
-    private static void recordedFraming(File movie,SceneLayout before,SceneLayout after)throws Exception{
+    private static long recordedFraming(File movie,SceneLayout before,SceneLayout after)throws Exception{
         Bitmap first=null,last=null;
         try(MediaMetadataRetriever frames=new MediaMetadataRetriever()){
             frames.setDataSource(movie.getPath());
@@ -1156,6 +1174,9 @@ public final class DeviceChecks extends Instrumentation {
                 &&!videoRed(videoPixel(last,before,initialDot,27.5f)),"Le terminal doit changer de largeur dans le fichier : "
                 +Integer.toHexString(initial)+" puis "+Integer.toHexString(changed));
             require(!videoRed(videoPixel(first,before,65,23))&&!videoRed(videoPixel(last,after,65,23)),"Le voyant REC ne doit pas être filmé");
+            writePng(first,new File(movie.getParentFile(),"scene-mp4-cadre-initial.png"));
+            writePng(last,new File(movie.getParentFile(),"scene-mp4-cadre-modifie.png"));
+            return duration;
         }finally{if(first!=null)first.recycle();if(last!=null)last.recycle();}
     }
     private static int videoPixel(Bitmap image,SceneLayout f,float x,float y){
