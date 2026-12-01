@@ -50,4 +50,10 @@ node tests/atlas-migration.browser.mjs /chemin/ancien/dist dist 15000
 
 `CHROMIUM` désigne un autre exécutable Chromium si nécessaire. `SCENE_CAPTURES` et `ATLAS_CAPTURES` permettent de conserver les preuves. La migration teste aussi le remplacement d’un fichier de shell, l’éviction d’une entrée et le rechargement avec un deuxième onglet pour les nouvelles versions du SW. Le test vidéo précharge le module AAC avant la coupure, puis produit un MP4 de la scène sans réseau.
 
-Pour l’APK, `bash android/build.sh --check` compile l’application et l’instrumentation sans fabriquer de binaire. La recette `android-estelle-option.yml` exécute le candidat avec un certificat de test sur un émulateur **API 31 x86_64** hors réseau. `sceneDrawMs` mesure `onCreate` → premier dessin de la scène, et non le démarrage Android de bout en bout ni la synthèse. Voir [parité Android](ANDROID_PARITE.md) et [gain Estelle](VOIX-FR.md). Une compilation ou un résultat sur émulateur ne valide pas un téléphone ARM64.
+## Recette Android du candidat
+
+`bash android/build.sh --check` compile l’application et l’instrumentation sans fabriquer de binaire. La [recette `46552070170`](https://github.com/initDV/Lectura/actions/runs/46552070170) a passé les contrôles avec un certificat de test sur un émulateur **API 31 x86_64** hors réseau : dock 320 × 568, lecture et cadrage à 390 × 780, accès aux tiroirs, et 408 poses comparées entre le Web et Android. À 390 × 780, l’instrumentation a relevé **689 ms** de `onCreate` au premier dessin (`sceneDrawMs`). C’est un relevé ponctuel, pas un démarrage complet, une comparaison avant/après ou un délai jusqu’au premier son.
+
+La même recette a testé Estelle INT8 sur 36 phrases : première lecture avant que le WAV ne soit disponible, pause au bord du tampon et reprise, même WAV/SRT en mode complet. À 200 % d’écoute, le niveau hors silence gagne **5,62 dB RMS** par rapport à 100 %, sans modifier le WAV exporté. Voir [parité Android](ANDROID_PARITE.md) et [gain Estelle](VOIX-FR.md).
+
+[Rapports d’instrumentation et captures Android](https://github.com/initDV/Lectura/actions/runs/46552070170/artifacts/15441547497). Cet essai ne valide ni un téléphone ARM64 ni un nouvel export vidéo natif ; aucune nouvelle version de distribution n’est publiée.
