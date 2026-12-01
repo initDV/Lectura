@@ -108,7 +108,11 @@ public final class DeviceChecks extends Instrumentation {
             case "scene-video":
                 check("avion-export",()->airplane(ctx));
                 check("sous-titres-et-capture",()->subtitlesAndPng(ctx));
-                check("video-interface",()->recordFromScene(ctx));
+                check("video-interface",()->recordFromScene(ctx,true));
+                break;
+            case "scene-video-paysage":
+                check("avion-export",()->airplane(ctx));
+                check("video-paysage",()->recordFromScene(ctx,false));
                 break;
             case "cadence":
                 check("cadence",()->ScenePacingChecks.run(this,ctx));
@@ -146,7 +150,7 @@ public final class DeviceChecks extends Instrumentation {
                 check("tts-local",()->tts(ctx));
                 check("minutage-sous-titres",DeviceChecks::preparedSubtitles);
                 check("sous-titres-et-capture",()->subtitlesAndPng(ctx));
-                check("video-interface",()->recordFromScene(ctx));
+                check("video-interface",()->recordFromScene(ctx,true));
                 for(String format:new String[]{"mp4","webm"})check(format,()->media(ctx,format));
                 check("bibliotheque-projets",()->new ProjectLibraryChecks().run(this,ctx));
                 // Extension réservée à chaque suite du lot 3 : un nouveau fichier de test, pas
@@ -1090,8 +1094,10 @@ public final class DeviceChecks extends Instrumentation {
             "Partage interapplications : "+name+" ; "+received);
         waitFor("Retour depuis le récepteur",()->a.isForeground,6000);
     }
-    private String recordFromScene(Context ctx)throws Exception {
+    private String recordFromScene(Context ctx,boolean portrait)throws Exception {
         MainActivity a=openResumed(ctx);File wave=tone(ctx,12);File dir=wave.getParentFile();String title="verification-lectura-"+System.nanoTime();
+        String ratio=portrait?"9:16":"16:9",orientation=portrait?"portrait":"paysage";
+        int width=portrait?720:1280,height=portrait?1280:720;
         JSONObject saved=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);
         boolean atlas=a.db.settings.optBoolean("modeAtlas");
         String format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString(MediaExport.Quality.KEY);
@@ -1108,7 +1114,11 @@ public final class DeviceChecks extends Instrumentation {
             waitFor("Lecture initiale",()->a.reading!=null&&a.reading.pcm!=null&&a.reading.aicha!=null&&a.reading.time()>300,10000);
             click(a,"Menu");click(a,"Vertical 9:16 (TikTok)");click(a,"Paysage 16:9 (YouTube)");
             main(()->require(a.db.settings.optString("formatVideo").equals("16:9"),"Format 16:9 indisponible"));
-            click(a,"Paysage 16:9 (YouTube)");click(a,"Vertical 9:16 (TikTok)");
+            if(portrait){click(a,"Paysage 16:9 (YouTube)");click(a,"Vertical 9:16 (TikTok)");}
+            main(()->{
+                require(a.db.settings.optString("formatVideo").equals(ratio)&&a.db.settings.optString(MediaExport.Quality.KEY).equals("720p"),"Le ratio et la résolution HD doivent être indépendants");
+                require(a.root.getHeight()>a.root.getWidth(),"La scène reste en portrait même pour le fichier paysage");
+            });
             click(a,"Enregistrer la vidéo");
             waitFor("Démarrage enregistrement de la scène",()->a.exports.capturing()&&a.reading.playing,15000);
             AtomicReference<MediaExport.Recording> session=new AtomicReference<>();
@@ -1130,16 +1140,17 @@ public final class DeviceChecks extends Instrumentation {
                 if(movie==null)Thread.sleep(100);
             }
             require(movie!=null,"Enregistrement absent de Mes vidéos");
-            File proof=new File(dir,"lectura-scene-portrait.mp4");int peak=0;long duration;
+            File proof=new File(dir,"lectura-scene-"+orientation+".mp4");int peak=0;long duration;String timestamps;
             try {
-                require(movie.format.equals("mp4"),"Sortie MP4 portrait attendue sur cet émulateur");
-                MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
+                require(movie.format.equals("mp4"),"Sortie MP4 attendue en "+ratio+" sur cet émulateur");
+                MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),width,height,true);
                 Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                timestamps=inspectTimestamps(proof);
                 try(Pcm decoded=Pcm.decode(proof,dir)){
                     short[] audio=new short[4096];int n=decoded.read(decoded.rate/2,audio,audio.length);
                     for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)audio[i]));require(peak>5000,"Le muet d’écoute a supprimé le son de l’export");
                 }
-                duration=recordedFraming(proof,layouts[0],layouts[1]);
+                duration=recordedFraming(proof,layouts[0],layouts[1],portrait?"scene-mp4":"scene-mp4-paysage",Refs.color(a.project.background));
                 click(a,"Menu");click(a,"Mes vidéos");click(a,"Lire");
                 waitFor("Lecture depuis Mes vidéos",()->{
                     android.widget.VideoView video=video(a.modal);return video!=null&&video.isPlaying();
@@ -1147,8 +1158,8 @@ public final class DeviceChecks extends Instrumentation {
                 main(a::dismiss);
             }finally{lib.delete(movie);}
             require(draws>3&&!session.get().timings().isEmpty(),"Pas de progression pendant l’enregistrement HD");
-            return "Aïcha en MP4 H.264/AAC 720×1280, "+duration+" ms, crête PCM "+peak+" : cadre initial et largeur modifiée pendant la prise dans deux images décodées sans voyant REC ; téléchargement, relecture depuis Mes vidéos ; "
-                +draws+" dessins fenêtre en 1,2 s ; "+session.get().timings()+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
+            return "Aïcha en MP4 H.264/AAC "+width+"×"+height+", "+duration+" ms, crête PCM "+peak+" : cadrage et marges vérifiés dans deux images décodées, largeur modifiée pendant la prise, sans voyant REC ; téléchargement, relecture depuis Mes vidéos ; "
+                +timestamps+" ; "+draws+" dessins fenêtre en 1,2 s ; "+session.get().timings()+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
         }finally{
             wave.delete();main(()->{
                 a.db.set(SceneLayout.PREFERENCE,saved);a.db.set("modeAtlas",atlas);a.db.set("formatVideo",format);a.db.set(MediaExport.Quality.KEY,quality);
@@ -1158,7 +1169,31 @@ public final class DeviceChecks extends Instrumentation {
             ctx.getContentResolver().delete(catalog,android.provider.MediaStore.MediaColumns.DISPLAY_NAME+" = ?",new String[]{title+".mp4"});
         }
     }
-    private static long recordedFraming(File movie,SceneLayout before,SceneLayout after)throws Exception{
+    private static String inspectTimestamps(File movie)throws IOException{
+        MediaExtractor extractor=new MediaExtractor();StringBuilder report=new StringBuilder();
+        try{
+            extractor.setDataSource(movie.getPath());
+            require(extractor.getTrackCount()==2,"Le MP4 doit contenir exactement les pistes vidéo et audio");
+            for(int track=0;track<extractor.getTrackCount();track++){
+                String mime=extractor.getTrackFormat(track).getString(MediaFormat.KEY_MIME);
+                // Rewind before checking the second track, without relying on interleaving.
+                extractor.selectTrack(track);extractor.seekTo(0,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+                long previous=-1,gap=0;int count=0;
+                do{
+                    long time=extractor.getSampleTime();if(time<0)break;
+                    require(time>previous,"Horodatage non croissant sur "+mime+" : "+previous+" → "+time);
+                    if(previous>=0)gap=Math.max(gap,time-previous);
+                    previous=time;count++;
+                }while(extractor.advance());
+                require(count>=2,"Piste MP4 trop courte : "+mime);
+                if(report.length()>0)report.append(", ");
+                report.append(mime).append(" : ").append(count).append(" échantillons, intervalle max ").append(Math.round(gap/1000.)).append(" ms");
+                extractor.unselectTrack(track);
+            }
+            return "PTS croissants : "+report;
+        }finally{extractor.release();}
+    }
+    private static long recordedFraming(File movie,SceneLayout before,SceneLayout after,String prefix,int background)throws Exception{
         Bitmap first=null,last=null;
         try(MediaMetadataRetriever frames=new MediaMetadataRetriever()){
             frames.setDataSource(movie.getPath());
@@ -1174,10 +1209,23 @@ public final class DeviceChecks extends Instrumentation {
                 &&!videoRed(videoPixel(last,before,initialDot,27.5f)),"Le terminal doit changer de largeur dans le fichier : "
                 +Integer.toHexString(initial)+" puis "+Integer.toHexString(changed));
             require(!videoRed(videoPixel(first,before,65,23))&&!videoRed(videoPixel(last,after,65,23)),"Le voyant REC ne doit pas être filmé");
-            writePng(first,new File(movie.getParentFile(),"scene-mp4-cadre-initial.png"));
-            writePng(last,new File(movie.getParentFile(),"scene-mp4-cadre-modifie.png"));
+            verifyVideoMargins(first,before,background);verifyVideoMargins(last,after,background);
+            writePng(first,new File(movie.getParentFile(),prefix+"-cadre-initial.png"));
+            writePng(last,new File(movie.getParentFile(),prefix+"-cadre-modifie.png"));
             return duration;
         }finally{if(first!=null)first.recycle();if(last!=null)last.recycle();}
+    }
+    private static void verifyVideoMargins(Bitmap image,SceneLayout layout,int background){
+        int w=image.getWidth(),h=image.getHeight();float s=Math.min(w/layout.width,h/layout.height);
+        if(w-s*layout.width>=32){
+            require(nearVideoColor(image.getPixel(4,h/2),background)&&nearVideoColor(image.getPixel(w-5,h/2),background),"Marges latérales homogènes, sans étirement");
+        }
+        if(h-s*layout.height>=32){
+            require(nearVideoColor(image.getPixel(w/2,4),background)&&nearVideoColor(image.getPixel(w/2,h-5),background),"Marges verticales homogènes, sans étirement");
+        }
+    }
+    private static boolean nearVideoColor(int a,int b){
+        return Math.abs(Color.red(a)-Color.red(b))<=16&&Math.abs(Color.green(a)-Color.green(b))<=16&&Math.abs(Color.blue(a)-Color.blue(b))<=16;
     }
     private static int videoPixel(Bitmap image,SceneLayout f,float x,float y){
         float scale=Math.min(image.getWidth()/f.width,image.getHeight()/f.height);

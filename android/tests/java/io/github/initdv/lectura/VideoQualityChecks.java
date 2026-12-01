@@ -23,16 +23,18 @@ final class VideoQualityChecks {
     private static final String KEY=MediaExport.Quality.KEY;
 
     static String run(DeviceChecks d,Context ctx)throws Exception{
-        MainActivity setup=d.open(ctx);
+        d.waitFor("Test UHD en mode avion",()->DeviceChecks.noNetwork(ctx),10000);
+        MainActivity setup=d.openResumed(ctx);
         try{
+            d.waitFor("Plateau visible avant le choix UHD",()->setup.firstFrame&&FramingChecks.onScreen(setup.stage),10000);
             d.main(()->require(setup.db.settings.optString(KEY).equals("720p"),"720p doit rester la qualité par défaut"));
             d.click(setup,"Menu");d.click(setup,HD);d.click(setup,PORTRAIT);
         }finally{d.main(setup::finish);}
-        MainActivity a=d.open(ctx);File wav=d.tone(ctx,5),dir=wav.getParentFile();
+        MainActivity a=d.openResumed(ctx);File wav=d.tone(ctx,8),dir=wav.getParentFile();
         try{
             d.main(()->{
                 require(a.db.settings.optString(KEY).equals("4k")&&a.db.settings.optString("formatVideo").equals("9:16"),"Choix 4K non conservé après réouverture");
-                Project p=new Project(a.db.settings);p.character="aicha";p.emotions=true;a.open(p);a.stage.aicha.reduced=false;
+                Project p=new Project(a.db.settings);p.character="aicha";p.emotions=true;p.speed=1;a.open(p);a.stage.aicha.reduced=false;
                 a.scene.edit.setText("Les mains accompagnent le récit, puis elles se reposent. Je t’explique la suite.");
                 a.importAudio(Uri.fromFile(wav),"tonalité.wav");
             });
@@ -65,16 +67,21 @@ final class VideoQualityChecks {
         d.click(a,"Menu");d.click(a,a.t("scene.enregistrer"));
         d.waitFor("Enregistrement UHD ou refus en "+tag,()->a.exports.capturing()||a.modal!=null,25000);
         if(!a.exports.capturing()){
+            String ratio=portrait?"9:16":"16:9";
             d.main(()->{
                 String warning=a.t("android.video.uhdUnsupported","detail",size);
                 require(DeviceChecks.named(a.modal,warning)!=null,"Pas de refus explicite de l’encodeur UHD : "+size);
                 require(!a.exports.busy()&&!a.stage.recording&&!a.reading.playing&&Math.abs(a.reading.time()-1050)<1,"Un refus ne doit pas rembobiner la scène");
-                require(a.db.settings.optString(KEY).equals("4k"),"Pas de repli silencieux en HD");
+                var saved=new Library(a.refs).settings;
+                require(a.db.settings.optString(KEY).equals("4k")&&saved.optString(KEY).equals("4k")&&saved.optString("formatVideo").equals(ratio),"Pas de repli silencieux en HD");
             });
-            if(portrait)d.screen(a,dir,"video-4k-indisponible",390,780,false);
+            d.screen(a,dir,portrait?"video-4k-indisponible":"video-4k-indisponible-paysage",390,780,false);
             d.click(a,a.t("android.video.useHd"));
-            d.main(()->require(a.db.settings.optString(KEY).equals("720p")&&a.db.settings.optString("formatVideo").equals(portrait?"9:16":"16:9"),"Retour explicite en HD sans changer le ratio"));
-            return tag+" "+size+" : refus expliqué ("+available+" encodeur(s) annoncé(s)), "+drawing;
+            d.main(()->{
+                require(a.db.settings.optString(KEY).equals("720p")&&a.db.settings.optString("formatVideo").equals(ratio),"Retour explicite en HD sans changer le ratio");
+                require(!a.exports.busy()&&!a.reading.playing&&Math.abs(a.reading.time()-1050)<1,"Choisir HD ne doit pas lancer une nouvelle prise");
+            });
+            return tag+" "+size+" : refus expliqué ("+available+" encodeur(s) annoncé(s)), retour HD sur demande ; "+drawing;
         }
         MediaExport.Recording[] session={null};
         d.main(()->{

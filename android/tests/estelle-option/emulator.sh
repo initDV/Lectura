@@ -36,7 +36,18 @@ verify_video(){
         fi
     done
     printf '%s  %s\n' "$sha" "$video" >> "$out/surfaces/sha256-mp4.txt"
-    printf '::notice title=MP4 transféré::%s ; SHA-256 vérifié : %s\n' "$video" "$sha"
+}
+verify_uhd_proofs(){
+    local kind refusal
+    for kind in portrait paysage; do
+        refusal=android-video-4k-indisponible
+        if [[ $kind == paysage ]]; then refusal+=-paysage; fi
+        if [[ ! -s "$out/surfaces/lectura-rendu-uhd-$kind.png" ]] ||
+            [[ ! -s "$out/surfaces/$refusal.png" && ! -s "$out/surfaces/lectura-4k-$kind.mp4" && ! -s "$out/surfaces/lectura-4k-$kind.webm" ]]; then
+            printf '::error title=Preuves UHD absentes::Rendu natif et fichier vidéo (ou capture du refus) attendus en %s.\n' "$kind"
+            return 1
+        fi
+    done
 }
 image='system-images;android-31;google_apis;x86_64'
 sdkmanager 'platform-tools' 'emulator' "$image" > "$out/sdk.txt" 2>&1
@@ -68,7 +79,7 @@ adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
 failed=0
-for phase in scene-commandes portrait-court scene-video atlas progressive-install progressive-option; do
+for phase in scene-commandes portrait-court scene-video scene-video-paysage video-uhd atlas progressive-install progressive-option; do
     case "$phase" in
         scene-commandes) adb shell wm size 390x780; adb shell wm density 160 ;;
         portrait-court) adb shell wm size 320x568 ;;
@@ -77,7 +88,13 @@ for phase in scene-commandes portrait-court scene-video atlas progressive-instal
     adb shell am force-stop "$pkg"
     log="$out/$phase.txt"; rc=0
     timeout 360 adb shell am instrument -w -r -e mode "$phase" "$pkg.tests/$pkg.DeviceChecks" | tee "$log" || rc=$?
-    while IFS= read -r line; do printf '::notice title=%s::%s\n' "$phase" "${line%$'\r'}"; done < <(grep '^LECTURA_OK' "$log")
+    # One success annotation per phase; GitHub limits notices per step.
+    summary=
+    while IFS= read -r line; do
+        line=${line%$'\r'}
+        summary+="${summary:+%0A}${line//%/%25}"
+    done < <(grep '^LECTURA_OK' "$log")
+    if [[ -n $summary ]]; then printf '::notice title=%s::%s\n' "$phase" "$summary"; fi
     while IFS= read -r line; do printf '::error title=%s::%s\n' "$phase" "${line%$'\r'}"; done < <(grep '^LECTURA_ERROR' "$log")
     if ((rc)) || grep -q '^LECTURA_ERROR' "$log" || ! grep -q '^LECTURA_COMPLETE' "$log"; then
         echo "::error title=Recette Android · $phase::code $rc ; $(adb shell dumpsys window | grep -m1 mCurrentFocus || true)"
@@ -90,8 +107,11 @@ if pull_proofs; then
     : > "$out/surfaces/sha256-mp4.txt"
     verify_video scene-video video-interface lectura-scene-portrait.mp4 \
         lectura-capture.png scene-mp4-cadre-initial.png scene-mp4-cadre-modifie.png || failed=1
+    verify_video scene-video-paysage video-paysage lectura-scene-paysage.mp4 \
+        scene-mp4-paysage-cadre-initial.png scene-mp4-paysage-cadre-modifie.png || failed=1
     verify_video atlas atlas-natif lectura-atlas.mp4 \
         atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png || failed=1
+    verify_uhd_proofs || failed=1
 else
     echo '::error title=Transfert des exports Android::La récupération des preuves a échoué ; voir transfert.txt.'
     failed=1

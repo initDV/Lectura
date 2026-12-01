@@ -9,6 +9,7 @@ on:
       - 'android/tests/java/**/DeviceChecks.java'
       - 'android/tests/java/**/FramingChecks.java'
       - 'android/tests/java/**/AtlasChecks.java'
+      - 'android/tests/java/**/VideoQualityChecks.java'
       - 'android/src/**/Stage.java'
       - 'android/src/**/ScenePage.java'
       - 'android/src/**/SceneLayout.java'
