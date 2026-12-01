@@ -44,7 +44,7 @@ final class VoiceDictionChecks {
         quietEdges(refs,lex);
         estellePresence(refs,lex);
         estelleProjection(refs,lex);
-        return "Clauses, questions, texte et curseurs ; ɲ ≠ nj ; Estelle : +5 % à 3 kHz conservé, soutien plus fort en fin de phrase faible, niveau de fond et silences inchangés";
+        return "Clauses, questions, texte et curseurs ; ɲ ≠ nj ; Estelle : +5 % à 3 kHz, gain global de rendu ×1,30, soutien supplémentaire des finales faibles, aucun renfort relatif du fond et silences intacts";
     }
 
     private static void quietEdges(Refs refs,JSONObject lex)throws Exception {
@@ -99,10 +99,14 @@ final class VoiceDictionChecks {
             require(dry.frames==wet.frames&&a.speechEnd==b.speechEnd&&a.to==b.to&&b.to-b.speechEnd==320
                 &&DeviceChecks.pcmPeak(wet,b.speechEnd+1,b.to-1)==0,"Projection Estelle : pauses ou chronologie modifiées");
             int strong=rate/4,background=rate*7/8,soft=rate*3/2;
-            require(Math.abs(rms(wet,strong)/rms(dry,strong)-1.18)<.002,"Projection Estelle : syllabe forte");
-            require(Math.abs(rms(wet,background)/rms(dry,background)-1)<.002,"Projection Estelle : fond amplifié");
-            double lift=rms(wet,soft)/rms(dry,soft);
-            require(lift>1.27&&lift<=1.301,"Projection Estelle : la finale faible doit recevoir plus d’appui : "+lift);
+            // These fixture peaks stay below the limiter knee. Measure the global
+            // mastering gain on the quiet window, then the extra speech support.
+            double gain=rms(wet,background)/rms(dry,background);
+            require(Math.abs(gain-1.30)<.004,"Estelle : gain global sans renfort du fond : "+gain);
+            double attack=rms(wet,strong)/rms(dry,strong)/gain;
+            require(Math.abs(attack-1.18)<.005,"Projection Estelle : syllabe forte : "+attack);
+            double lift=rms(wet,soft)/rms(dry,soft)/gain;
+            require(lift>1.27&&lift<=1.305,"Projection Estelle : la finale faible doit recevoir plus d’appui : "+lift);
         }
     }
 

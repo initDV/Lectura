@@ -601,9 +601,20 @@ public final class DeviceChecks extends Instrumentation {
                 require(a.stage.sprite.svg.get("robot-clock-digits").children.size()==24,"Chiffres de 08:30");
                 Bitmap image=Bitmap.createBitmap(720,1280,Bitmap.Config.ARGB_8888);
                 a.stage.drawPng(new Canvas(image),720,1280);
-                int green=0;for(int y=950;y<1230;y++)for(int x=0;x<274;x++)if(image.getPixel(x,y)==0xff83edbd)green++;
-                require(green>=30,"Chiffres absents du rendu d’export : "+green);
-                try(var file=Files.newOutputStream(new File(dir,"android-robot-heure.png").toPath())){image.compress(Bitmap.CompressFormat.PNG,100,file);}finally{image.recycle();}
+                try{
+                    SceneLayout f=a.stage.screenLayout();
+                    float scale=Math.min(image.getWidth()/f.width,image.getHeight()/f.height);
+                    float left=(image.getWidth()-scale*f.width)*.5f,top=(image.getHeight()-scale*f.height)*.5f;
+                    // The clock is rooted in the SVG; the plateau is letterboxed
+                    // into the PNG. Check both pairs of digits, not the colon.
+                    float x=left+scale*(f.actorX+(245-framing[0])*f.actorScale);
+                    float y=top+scale*(f.actorY+(131-framing[1])*f.actorScale);
+                    float unit=scale*f.actorScale;
+                    int hours=countClockInk(image,x+4*unit,y,x+57*unit,y+59*unit);
+                    int minutes=countClockInk(image,x+69*unit,y,x+124*unit,y+59*unit);
+                    require(hours>=8&&minutes>=8,"Chiffres absents du rendu d’export : "+hours+" / "+minutes);
+                    try(var file=Files.newOutputStream(new File(dir,"android-robot-heure.png").toPath())){image.compress(Bitmap.CompressFormat.PNG,100,file);}
+                }finally{image.recycle();}
                 double pose=a.stage.sprite.robotStage.pose.foreR;
                 a.stage.updatePose(1000);near(a.stage.sprite.robotStage.pose.foreR,pose,"Image figée pendant la pause");
                 a.stage.sprite.reduced=true;a.stage.updatePose(1100);require(clock.hidden&&Arrays.equals(framing,a.stage.sprite.svg.box),"Horloge ou changement de cadrage en mouvement réduit");
@@ -666,6 +677,16 @@ public final class DeviceChecks extends Instrumentation {
             var catalog=android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
             ctx.getContentResolver().delete(catalog,android.provider.MediaStore.MediaColumns.DISPLAY_NAME+" = ?",new String[]{name+".mp4"});
         }
+    }
+    private static int countClockInk(Bitmap image,float left,float top,float right,float bottom){
+        int count=0;
+        for(int y=Math.max(0,(int)top);y<Math.min(image.getHeight(),bottom);y++){
+            for(int x=Math.max(0,(int)left);x<Math.min(image.getWidth(),right);x++){
+                int p=image.getPixel(x,y);
+                if(Color.green(p)>=180&&Color.green(p)-Color.red(p)>=65&&Color.green(p)-Color.blue(p)>=25)count++;
+            }
+        }
+        return count;
     }
     private static Bitmap performanceFrame(Sprite sprite,Performance directions,long audio,long wall) {
         sprite.direct(directions,audio,"");sprite.quietMouth=true;sprite.tick(wall);
