@@ -79,12 +79,15 @@ jobs:
           PY
       - name: Joindre le WAV, les sous-titres et la fiche de mesure
         run: |
+          set -Eeuo pipefail
+          trap 'echo "::error title=Témoins et outils du kit vidéo::Ligne $LINENO : $BASH_COMMAND"' ERR
           kit="$RUNNER_TEMP/video-kit"
           d="$RUNNER_TEMP/video-fixture"
           npm install --prefix "$d" --no-save --ignore-scripts espeak-ng@1.0.2 \
             @ffprobe-installer/linux-x64@5.2.0 @ffmpeg-installer/linux-x64@4.1.0
           for outil in ffprobe ffmpeg; do
             bin="$d/node_modules/@$outil-installer/linux-x64"
+            chmod +x "$bin/$outil"
             "$bin/$outil" -version
             echo "$bin" >> "$GITHUB_PATH"
           done
