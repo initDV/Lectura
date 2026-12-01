@@ -65,7 +65,7 @@ export function preparerPaquets(planches, couches, supplement = {}) {
 
 export function preparerAtlasWeb(planches) {
   return preparerPaquets(planches, {
-    calage: ({ id, nom, description, expressions, contextuelles, rappels, scenario }) => ({ id, nom, description, expressions, contextuelles, rappels, scenario }),
+    calage: ({ id, nom, description, expressions, contextuelles, rappels, scenario, ancrage }) => ({ id, nom, description, expressions, contextuelles, rappels, scenario, ancrage }),
     repertoire: ficheRepertoire,
     dessins: ({ id, svg }) => ({ id, svg }),
   });

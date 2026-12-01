@@ -13,10 +13,11 @@ const renvoi = /\b(?:dans cet exemple|sur ce dessin|sur cette figure|sur ce sche
 
 const exclus = /[?？]|^(?:titre|liste|index|glossaire)\s*:/iu;
 const citationsAtlas = /«[^»]*»|“[^”]*”|"[^"\n]*"|`[^`\n]*`/gu;
+const emphase = /(?<!\*)\*\*([^*\r\n]+)\*\*(?!\*)/gu;
 const liaison = /^[\p{L}\p{N}\p{M}_'’\u2010\u2011\s-]+$/u;
 const rupture = /\b(?:mais|cependant|tandis que|alors que)\b/u;
 // L’APK reçoit ces mêmes règles, avec les expressions et scénarios déjà tokenisés.
-export const REGLES_ATLAS = Object.freeze({ doute, renvoi, exclus, citations: citationsAtlas, liaison, rupture });
+export const REGLES_ATLAS = Object.freeze({ doute, renvoi, exclus, citations: citationsAtlas, liaison, rupture, emphase });
 
 // Le dessin montre l’adaptation à deux écrans, pas n’importe quelle page web.
 // On garde l’expression pour la recherche, et les JSON historiques à l’octet.
@@ -50,12 +51,14 @@ export function compilerPlanches(planches, journal) {
       return null;
     }
     const citations = [...texte.matchAll(citationsAtlas)];
+    // Ignore paired Markdown bold delimiters, not punctuation. Keep every source offset.
+    const liaisonTexte = texte.replace(emphase, (_, contenu) => `  ${contenu}  `);
     const finMot = (i) => tokens[i].index + tokens[i][0].length;
     const correspond = (suite, i) => {
       if (!suite.length || !suite.every((cle, j) => cle === liste[i + j])) return false;
       const debut = tokens[i].index, fin = finMot(i + suite.length - 1);
       return !citations.some((m) => debut < m.index + m[0].length && fin > m.index) &&
-        liaison.test(texte.slice(debut, fin));
+        liaison.test(liaisonTexte.slice(debut, fin));
     };
     const indice = (suites, de, a) => {
       for (let i = de; i < a; i++) if (suites.some(s => i + s.length <= a && correspond(s, i))) return i;
@@ -79,10 +82,11 @@ export function compilerPlanches(planches, journal) {
     }
     // Une expression plus précise prime sur une expression qu'elle contient, mais pas sur un autre sujet.
     const distinctes = new Set();
-    let debut = -1, fin = -1;
+    let debut = -1, fin = -1, premier = -1;
     for (const c of candidats.sort((a, b) => a.i - b.i || b.fin - a.fin)) {
       if (c.fin < fin || (c.fin === fin && c.i > debut)) continue;
       if (trace) c.motif.retenu = true;
+      if (premier < 0) premier = c.i;
       distinctes.add(c.fiche); debut = c.i; fin = c.fin;
     }
     if (distinctes.size > 1) {
@@ -94,6 +98,12 @@ export function compilerPlanches(planches, journal) {
       rappels.get(antecedent).some(s => ` ${ligne} `.includes(s));
     const candidate = fiche ?? antecedent;
     if (!candidate) return null;
+    let ancre = segment.debutMs;
+    if (candidate.ancrage === 'mention') {
+      const parle = Math.min(segment.finMs, segment.speechEndMs ?? segment.finMs) - segment.debutMs;
+      if (!fiche || parle <= 0) return null;
+      ancre += parle * tokens[premier].index / texte.length;
+    }
     const trouver = (suites) => {
       const i = indice(suites, 0, liste.length);
       if (i < 0) return null;
@@ -105,9 +115,9 @@ export function compilerPlanches(planches, journal) {
       if (fiche || rappel || reseau.suite) return { fiche: candidate, reseau };
     } else if (scenarios.has(candidate)) {
       const { marques, suite } = repererGestes(segment, scenarios.get(candidate), trouver);
-      if (fiche || rappel || suite) return { fiche: candidate, marques };
+      if (fiche || rappel || suite) return { fiche: candidate, marques, ancre };
     }
-    return fiche || rappel ? { fiche: candidate } : null;
+    return fiche || rappel ? { fiche: candidate, ancre } : null;
   }
 
   return (segments) => {
@@ -131,9 +141,9 @@ export function compilerPlanches(planches, journal) {
         tracer(trace);
       }
       if (!choix) { precedent = null; continue; }
-      const { fiche, reseau, marques } = choix;
-      if (continu && precedent.fiche === fiche) precedent.fin = s.finMs;
-      else dessins.push(precedent = { fiche, debut: s.debutMs, fin: s.finMs });
+      const { fiche, reseau, marques, ancre = s.debutMs } = choix;
+      if (continu && precedent.fiche === fiche && ancre === s.debutMs) precedent.fin = s.finMs;
+      else dessins.push(precedent = { fiche, debut: ancre, fin: s.finMs });
       if (marques?.length) (precedent.gestes ??= []).push(...marques);
       if (reseau) {
         const reperes = precedent.reseau ??= { signaux: [] };

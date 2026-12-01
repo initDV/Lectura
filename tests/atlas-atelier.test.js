@@ -23,7 +23,7 @@ let historique, ajouts, planifier;
 beforeAll(async () => {
   const catalogue = await chargerCatalogue(lire);
   historique = catalogue.slice(0, grand.total);
-  ajouts = catalogue.slice(grand.total);
+  ajouts = catalogue.filter(f => f.id.startsWith('atelier-'));
   planifier = compilerPlanches(catalogue);
 });
 
@@ -39,7 +39,7 @@ it('verrouille chaque lot des 10 000, leur ordre, le classement et les gestes ef
 
 it('reproduit les seuls lots ajoutés sans réseau et conserve leur répartition exacte', async () => {
   const index = JSON.parse(await lire('collections/index.json'));
-  expect(index.collections.slice(grand.collections.length)).toEqual(Object.keys(inventaireAtelier.lots));
+  expect(index.collections.filter(nom => nom.startsWith('atelier-'))).toEqual(Object.keys(inventaireAtelier.lots));
   expect(Object.fromEntries(Object.entries(lotsAtelier).map(([nom, fiches]) => [nom, fiches.length]))).toEqual(inventaireAtelier.lots);
   for (const [nom, fiches] of Object.entries(lotsAtelier)) expect(await lire(`collections/${nom}`), nom).toBe(serialiserLot(fiches));
   expect(ajouts).toHaveLength(ajoutsAttendus);

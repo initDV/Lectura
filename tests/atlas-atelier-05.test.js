@@ -16,7 +16,8 @@ it('fige 4 097 sujets autorisés, leurs notions canoniques et leurs crédits, sa
   const avant = catalogue.slice(0, 10_903);
   const ids = new Set(avant.map(f => f.id)), notions = new Set();
   const { notion, autoriser } = cre(avant);
-  expect(catalogue).toHaveLength(15_000);
+  const grandEtAtelier = catalogue.filter(f => !f.id.startsWith('recit-'));
+  expect(grandEtAtelier).toHaveLength(15_000);
   for (const [famille, sujets] of Object.entries(lireFondsAtelier())) for (const d of sujets) {
     const id = `atelier-${famille}-${d.cle}`;
     expect(ids.has(id), id).toBe(false); ids.add(id);
@@ -34,11 +35,11 @@ it('fige 4 097 sujets autorisés, leurs notions canoniques et leurs crédits, sa
     }
   }
   expect(notions.size).toBe(4097);
-  expect(ids.size).toBe(catalogue.length);
-  for (const { id } of catalogue) expect(ids.has(id), id).toBe(true);
+  expect(ids.size).toBe(grandEtAtelier.length);
+  for (const { id } of grandEtAtelier) expect(ids.has(id), id).toBe(true);
 });
 
-it('paquette les vraies 15 000 fiches dans le même ordre, avec dessins intacts et sources visibles', () => {
+it('paquette le catalogue complet dans le même ordre, avec dessins intacts et sources visibles', () => {
   const ids = catalogue.map(f => f.id);
   for (const [paquets, couches] of [
     [preparerAtlasWeb(catalogue), ['calage', 'repertoire', 'dessins']],

@@ -248,16 +248,22 @@ final class Stage extends FrameLayout {
         if(light!=0)rect(c,0,0,frame.backdropWidth,frame.backdropHeight,
             (Math.round(Math.abs(light)*2.55f)<<24)|(light>0?0xffffff:0));
         if(!frame.atlas)drawWindow(c,frame.termX,frame.termY,frame.termWidth,frame.termHeight,now);
-        if(frame.actorScale>0)artwork.draw(c,frame.actorX,frame.actorY,frame.actorScale);
+        if(frame.actorScale>0){
+            c.save();
+            if(frame.atlas)c.clipRect(frame.actorLaneLeft(),0,frame.actorLaneRight(),frame.height);
+            artwork.draw(c,frame.actorX,frame.actorY,frame.actorScale);
+            c.restore();
+        }
         if(frame.atlas)drawAtlasWindow(c,frame,now);
         c.restore();
     }
     private void drawAtlasWindow(Canvas c,SceneLayout frame,double now){
-        float l=frame.termX,t=frame.bodyTop(),r=frame.bodyRight(),b=frame.bodyBottom();
+        float l=frame.bodyLeft(),t=frame.bodyTop(),r=frame.bodyRight(),b=frame.bodyBottom();
         c.save();c.clipRect(l,t,r,b);
-        rect(c,l,t,l+1,b,AtlasProjection.RULE);
+        if(frame.actorOnRight){rect(c,r-1,t,r,b,AtlasProjection.RULE);r-=1;}
+        else{rect(c,l,t,l+1,b,AtlasProjection.RULE);l+=1;}
         // Exactly one content rectangle: no texture or overlay remains on top of the text.
-        if(!projection.draw(c,l+1,t,r-l-1,b-t)&&a.reading!=null){
+        if(!projection.draw(c,l,t,r-l,b-t)&&a.reading!=null){
             float pad=clamp((r-l)*.035f,10,22);
             screenText.draw(c,a.reading.terminal,l+pad,t,r-pad,b,clamp((r-l)*.075f,11,project.fontSize),now);
         }

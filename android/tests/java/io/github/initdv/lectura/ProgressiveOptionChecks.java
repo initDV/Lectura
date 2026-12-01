@@ -59,13 +59,22 @@ final class ProgressiveOptionChecks {
             checks.progress("LECTURA_ETAPE départ progressif attendu");
             long start=SystemClock.elapsedRealtime();
             checks.main(()->{openProject(a,source);a.scene.launch.performClick();});
-            checks.waitFor("Pas de premier son progressif avant le fichier complet",()->a.reading!=null&&a.reading.playing&&a.reading.rendering()&&a.reading.time()>160,45000);
+            checks.waitFor("Pas d’articulation sur le son progressif avant le fichier complet",()->{
+                Reading r=a.reading;
+                if(r==null||!r.playing||!r.rendering())return false;
+                double t=r.time();return t>160&&StoryChecks.opening(r,t)>.16;
+            },45000);
             long early=SystemClock.elapsedRealtime()-start;
-            final Reading[] active=new Reading[1];
+            final Reading[] active=new Reading[1];double[] mouth=new double[2];
             checks.main(()->{
                 Reading r=a.reading;active[0]=r;
                 require(r.timeline.parts.size()<36&&r.chars(r.time())<source.length()&&r.atlas!=null&&r.aicha!=null&&r.aicha.motions!=null,"Scène ou repères anticipés non calés");
                 require(!a.scene.next5.isEnabled()&&!a.scene.plus.isEnabled(),"Recherche ou vitesse permise sur un préfixe incomplet");
+                for(double t=40;t<r.timeline.parts.get(0).speechEnd-40;t+=20){
+                    double opening=StoryChecks.opening(r,t);
+                    if(opening>mouth[1]){mouth[0]=t;mouth[1]=opening;}
+                }
+                require(mouth[1]>.25,"Préfixe Estelle sans ouverture mesurable");
                 gain(a,150);require(r.stream.estelleGain()==1.5f&&r.playing,"Gain Estelle lors du préfixe");
                 a.muted=true;a.adjustVolume();require(r.mute&&r.playing,"Couper le son du préfixe sans pauser");
                 a.muted=false;a.adjustVolume();require(!r.mute,"Rétablir le son du préfixe");
@@ -83,6 +92,7 @@ final class ProgressiveOptionChecks {
                 Reading r=a.reading;
                 require(!r.playing&&r.time()<2000&&r.timeline.parts.size()==36&&r.atlas!=null&&!r.atlas.windows.isEmpty(),"La finalisation a relancé la lecture ou abîmé les repères");
                 require(a.scene.next5.isEnabled()&&a.scene.plus.isEnabled()&&r.pcm.frames>0,"Commandes non rétablies avec le WAV final");
+                require(StoryChecks.opening(r,mouth[0])==mouth[1],"L’adoption du WAV final a changé la bouche pour les mêmes échantillons");
                 r.seek(media-1800);a.project.speed=1.25f;a.adjustRate();a.scene.launch.performClick();
             });
             checks.waitFor("La piste progressive n'a pas atteint la dernière trame après recherche et reprise",()->a.reading==active[0]&&a.reading.ended,15000);
@@ -118,7 +128,7 @@ final class ProgressiveOptionChecks {
             require(pending!=null&&pending.length==0,"Préfixe abandonné dans le stockage");
             checks.main(()->{a.go("reglages");toggle(a).performClick();require(!a.progressiveEnabled(),"Retour au réglage désactivé");});
             return "bouton désactivé initialement, OUI/NON mémorisés ; INT8 importé explicitement ; 36 phrases hors réseau ; premier son avant le WAV ("+early+
-                " ms incluant 160 ms de lecture), pause et reprise jusqu’à la fin ; même WAV/SRT en mode complet Auto → Estelle (cache phrases chaud, "+full+" ms, non comparable) ; gain à chaud et exemple, "+levels+" ; export protégé, arrêt nettoyé";
+                " ms incluant au moins 160 ms de lecture), bouche identique sur le préfixe et le WAV final, pause et reprise jusqu’à la fin ; même WAV/SRT en mode complet Auto → Estelle (cache phrases chaud, "+full+" ms, non comparable) ; gain à chaud et exemple, "+levels+" ; export protégé, arrêt nettoyé";
         }finally{checks.main(a::finish);}
     }
     static String feeder(Context ctx)throws Exception {

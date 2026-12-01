@@ -52,6 +52,13 @@ final class FramingChecks {
                     SceneLayout ext=new SceneLayout(w,h,true,values,box,centered,atlas);
                     require(ext.actorX>=0&&ext.actorY>=0&&ext.actorX+box[2]*ext.actorScale<=w+.01f
                         &&ext.actorY+box[3]*ext.actorScale<=h+.01f,"Personnage hors cadre à taille maximale : "+def.optString("id"));
+                    if(atlas){
+                        separated(ext,box);
+                        Refs.put(values,SceneLayout.ACTOR_SIDE,"droite");
+                        SceneLayout other=new SceneLayout(w,h,true,values,box,centered,true);
+                        separated(other,box);
+                        require(other.actorOnRight&&near(other.actorScale,ext.actorScale)&&near(other.termX,0),"Permutation Atlas à taille constante");
+                    }
                     Refs.put(values,"zoom",65);SceneLayout zoom=new SceneLayout(w,h,true,values,box,centered,atlas);
                     require(near(zoom.actorScale,ext.actorScale*.65f),"Zoom du personnage");
                     Refs.put(values,"echelle",55);SceneLayout mini=new SceneLayout(w,h,true,values,box,centered,atlas);
@@ -84,7 +91,8 @@ final class FramingChecks {
                 d.main(()->a.setAtlas(atlas));d.click(a,"Scène");
                 d.waitFor("Commandes Scène accessibles sur petit écran (Atlas : "+atlas+")",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer")))
                     &&onScreen(DeviceChecks.named(a.modal,a.t("scene.enregistrer")))
-                    &&onScreen(DeviceChecks.named(a.modal,a.t("atlas.cadrage.taille"),SeekBar.class)),5000);
+                    &&onScreen(DeviceChecks.named(a.modal,a.t("atlas.cadrage.taille"),SeekBar.class))
+                    &&(!atlas||onScreen(DeviceChecks.named(a.modal,a.t("android.atlas.actorRight"),RadioButton.class))),5000);
                 d.main(()->require(DeviceChecks.named(a.scene.dock,a.t("atlas.cadrage.taille"),SeekBar.class)==null,"Taille uniquement dans Scène"));
                 d.click(a,"Fermer");
                 d.waitFor("Commandes accessibles en défilant",()->onScreen(a.scene.launch)&&onScreen(a.scene.mute),5000);
@@ -186,15 +194,14 @@ final class FramingChecks {
         d.click(a,a.t("nav.scene"));
         d.main(()->{
             SceneLayout first=a.stage.screenLayout();set(a,Control.SIZE,400);SceneLayout max=a.stage.screenLayout();
-            float[] box=a.stage.artwork.box;
-            float old=Math.min(.50f*max.width*.92f/box[2],.91f*max.height/box[3]);
             a.stage.updatePose(1000);
-            // Compare the actual drawing at the same source time to the former 400% fit.
-            int oldHeight=silhouette(a.stage.artwork,old),newHeight=silhouette(a.stage.artwork,max.actorScale);
+            int oldHeight=silhouette(a.stage.artwork,first.actorScale),newHeight=silhouette(a.stage.artwork,max.actorScale);
             measured[0]=(double)newHeight/oldHeight;measured[1]=newHeight/max.height;
-            require(measured[0]>1.45&&measured[1]>.72,"Silhouette Atlas trop petite : "+oldHeight+" → "+newHeight+" dp sur "+max.height);
-            require(max.actorX>0&&max.actorY>0&&max.actorY+box[3]*max.actorScale<max.height
-                &&max.actorX+box[2]*max.actorScale<max.width&&near(first.termWidth,max.termWidth),"Figure entière, projection inchangée");
+            require(measured[0]>1.55&&near(first.termWidth,max.termWidth),"Agrandissement dans la colonne sans réduire le texte");
+            separated(max,a.stage.artwork.box);
+            set(a,Control.X,-35);float farLeft=a.stage.screenLayout().actorX;
+            set(a,Control.X,35);require(a.stage.screenLayout().actorX>farLeft+3,"La position horizontale doit bouger à 400 %");
+            set(a,Control.X,0);
         });
         d.main(()->{chooseMotion(a,"calme");a.stage.updatePose(1000);calm[0]=handPoint(a.stage.artwork,hand[0]);});
         d.main(()->{
@@ -203,18 +210,63 @@ final class FramingChecks {
             measured[2]=Math.hypot(lively[0]-calm[0][0],lively[1]-calm[0][1])*a.stage.screenLayout().actorScale;
             require(measured[2]>20,"La main doit se déplacer visiblement à temps source constant : "+measured[2]+" dp");
             require(a.db.draft().motion.equals("vif"),"Mouvements Vifs retrouvés dans le brouillon");
-            videoMatchesPreview(a.stage,360,640);
+            actorPixels(a.stage);videoMatchesPreview(a.stage,360,640);
         });
         d.screen(a,dir,"atlas-commandes-et-taille",1080,2400,false);
         d.click(a,a.t("commun.fermer"));
-        d.screen(a,dir,"atlas-aicha-max-vifs",1080,2400,false);
+        d.screen(a,dir,"atlas-aicha-max-gauche",1080,2400,false);
+        d.click(a,a.t("nav.scene"));
+        d.main(()->{
+            SceneLayout left=a.stage.screenLayout();chooseSide(a,true);SceneLayout right=a.stage.screenLayout();
+            require(right.actorOnRight&&right.actorX-left.actorX>left.width*.58f&&near(left.actorScale,right.actorScale),"Permutation visible, taille inchangée à 400 %");
+            a.stage.updatePose(1000);actorPixels(a.stage);videoMatchesPreview(a.stage,360,640);
+        });
+        d.click(a,a.t("commun.fermer"));
+        d.screen(a,dir,"atlas-aicha-max-droite",1080,2400,false);
         d.main(()->{
             samePause(a,before[0],pos[0]);
             require(a.scene.launch.getLineCount()==1&&a.scene.launch.getLayout().getEllipsisCount(0)==0,"Reprendre sur une seule ligne sans rognage");
             JSONObject preferences=new Library(a.refs).settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
-            require(preferences!=null&&preferences.optInt("echelle")==400,"Agrandissement Atlas conservé après fermeture");
+            require(preferences!=null&&preferences.optInt("echelle")==400&&preferences.optString(SceneLayout.ACTOR_SIDE).equals("droite"),"Côté et taille Atlas conservés après fermeture");
         });
-        return String.format(java.util.Locale.ROOT,"Aïcha à 400 %% dans Atlas : silhouette ×%.2f, %.0f %% de la hauteur du plateau ; déplacement main Calmes → Vifs %.1f dp à la même position audio, réglage conservé et rendu vidéo identique au plateau",measured[0],100*measured[1],measured[2]);
+        d.click(a,a.t("nav.scene"));
+        d.main(()->{
+            set(a,Control.WIDTH,30);SceneLayout f=a.stage.screenLayout();
+            require(silhouette(a.stage.artwork,f.actorScale)>f.height*.65,"On peut agrandir Aïcha en réduisant l’espace HOLO");
+            actorPixels(a.stage);
+        });
+        d.click(a,a.t("commun.fermer"));
+        d.screen(a,dir,"atlas-aicha-max-droite-holo-etroit",1080,2400,false);
+        d.click(a,a.t("nav.scene"));d.click(a,a.t("atlas.cadrage.reset"));
+        d.main(()->require(!a.stage.screenLayout().actorOnRight&&DeviceChecks.named(a.modal,a.t("android.atlas.actorLeft"),RadioButton.class).isChecked(),"Réinitialisation vers la gauche"));
+        d.click(a,a.t("commun.fermer"));
+        return String.format(java.util.Locale.ROOT,"Aïcha à 400 %% dans Atlas : silhouette ×%.2f dans la même colonne, %.0f %% du plateau à largeur HOLO 60 %%, puis plus de 65 %% à largeur 30 %% ; déplacement main Calmes → Vifs %.1f dp ; permutation et parité PNG/vidéo sans chevauchement",measured[0],100*measured[1],measured[2]);
+    }
+
+    static void chooseSide(MainActivity a,boolean right){
+        RadioButton b=DeviceChecks.named(a.modal,a.t(right?"android.atlas.actorRight":"android.atlas.actorLeft"),RadioButton.class);
+        require(onScreen(b)&&b.performClick()&&b.isChecked(),"Commande de côté Atlas accessible");
+    }
+    private static void separated(SceneLayout f,float[] box){
+        require(f.actorX>=f.actorLaneLeft()&&f.actorX+f.actorScale*box[2]<=f.actorLaneRight()+.01f,"Le personnage doit tenir dans sa colonne Atlas");
+        float x=(f.bodyLeft()+f.bodyRight())*.5f,y=(f.bodyTop()+f.bodyBottom())*.5f;
+        require(f.terminalBodyAt(x,y)&&!f.terminalBodyAt((f.actorLaneLeft()+f.actorLaneRight())*.5f,y),"Zone tactile distincte du personnage");
+    }
+    private static void actorPixels(Stage stage){
+        SceneLayout f=stage.screenLayout();separated(f,stage.artwork.box);
+        Bitmap b=Bitmap.createBitmap((int)Math.ceil(f.width),(int)Math.ceil(f.height),Bitmap.Config.ARGB_8888);
+        try{
+            stage.artwork.draw(new Canvas(b),f.actorX,f.actorY,f.actorScale);
+            int w=b.getWidth(),total=0;int[] row=new int[w];
+            for(int y=0;y<b.getHeight();y++){
+                b.getPixels(row,0,w,0,y,w,1);
+                for(int x=0;x<w;x++)if((row[x]>>>24)>170){
+                    require(x+1>f.actorLaneLeft()&&x<f.actorLaneRight(),"Silhouette ou main dans le texte à x="+x);
+                    total++;
+                }
+            }
+            require(total>800,"Aïcha doit être visiblement dessinée dans sa colonne");
+        }finally{b.recycle();}
     }
 
     private static int silhouette(Svg art,float scale){

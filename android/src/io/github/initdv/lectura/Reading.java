@@ -25,6 +25,8 @@ final class Reading implements AutoCloseable {
     double duration;
     final float baseRate;
     private final Lip lip;
+    private final Pcm samples;
+    private AichaMouth.PcmLevel mouthEnergy;
     final ProgressivePlayback stream;
     private final MediaPlayer player;
     private final Talk.Queue queue;
@@ -39,7 +41,7 @@ final class Reading implements AutoCloseable {
     private float appliedRate=1;
     Reading(String text,List<Script.Segment> parts,Script.Terminal terminal,boolean silent,Pcm pcm,Talk talk,Voice voice,
             Project p,float baseRate,Runnable finish,Consumer<String> fail)throws IOException{
-        this.stream=null;this.text=text;this.silent=silent;this.pcm=pcm;this.baseRate=baseRate;this.finish=finish;this.terminal=terminal;
+        this.stream=null;this.text=text;this.silent=silent;this.pcm=pcm;this.samples=pcm;this.baseRate=baseRate;this.finish=finish;this.terminal=terminal;
         timeline=new Script.Timeline(text,parts);
         if(pcm!=null){
             mediaDuration=pcm.duration();lip=new Lip(pcm);queue=null;player=new MediaPlayer();
@@ -58,7 +60,7 @@ final class Reading implements AutoCloseable {
     Reading(String text,AudioPreparation.Result first,ProgressivePlayback stream,Runnable finish){
         this.text=text;this.stream=stream;this.finish=finish;terminal=first.terminal;
         silent=false;player=null;queue=null;baseRate=1;
-        lip=new Lip(stream.samples());
+        samples=stream.samples();lip=new Lip(samples);
         installPrefix(first);
     }
     void installPrefix(AudioPreparation.Result prepared){
@@ -166,7 +168,13 @@ final class Reading implements AutoCloseable {
     double aichaMouthLevel(double ms,double chars){
         if(aicha==null||ended||buffering())return 0;
         if(silent)return 1;
+        Script.Segment span=timeline.at(ms);
+        if(span==null||span.type!=Script.SPOKEN||ms>=span.to||span.speechEnd>=0&&ms>=span.speechEnd)return 0;
         if(aicha.envelope!=null)return aicha.envelope.level(ms);
+        if(samples!=null){
+            if(mouthEnergy==null)mouthEnergy=new AichaMouth.PcmLevel(samples);
+            return mouthEnergy.at(ms);
+        }
         if(playing){aichaLevel=viseme(ms,ms,chars)/3.;aichaMs=ms;}
         return aichaMs==ms?aichaLevel:0;
     }

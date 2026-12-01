@@ -7,7 +7,7 @@ app_class=io.github.initdv.lectura
 pkg=$app_class
 apk=Lectura.apk
 tests_apk=LecturaTests.apk
-phases=(scene-commandes portrait-court scene-video scene-video-paysage video-uhd atlas cadence portrait-allonge parcours-hors-ligne progressive-install progressive-option)
+phases=(scene-commandes portrait-court scene-video scene-video-paysage video-uhd atlas cadence portrait-allonge parcours-hors-ligne progressive-install recit-estelle progressive-option)
 if [[ ${LECTURA_VIDEO_QA:-0} == 1 ]]; then
     out="$RUNNER_TEMP/video-report"
     pkg+=.videoqa
@@ -104,7 +104,7 @@ installation_summary=
 for phase in "${phases[@]}"; do
     adb shell am force-stop "$pkg"
     case "$phase" in
-        scene-commandes|scene-video|parcours-hors-ligne) adb shell wm density 160; adb shell wm size 390x780 ;;
+        scene-commandes|scene-video|parcours-hors-ligne|recit-estelle) adb shell wm density 160; adb shell wm size 390x780 ;;
         portrait-court) adb shell wm size 320x568 ;;
         portrait-allonge) adb shell wm density 288; adb shell wm size 1080x2400 ;;
     esac

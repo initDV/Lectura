@@ -63,7 +63,9 @@ final class AtlasChecks {
             JSONArray x=recognition.getJSONArray(i);String text=x.getString(0),id=x.getString(1);
             require(ids.add(id),"Doublon Atlas : "+id);
             AtlasPlan plan=compile(catalogue,text);
-            require(plan.windows.size()==1&&plan.at(900).card.id.equals(id),"Reconnaissance de "+id+" : "+text);
+            require(plan.windows.size()==1,"Reconnaissance de "+id+" : "+text);
+            AtlasPlan.Window window=plan.windows.get(0);
+            require(plan.at(window.from)==window&&window.card.id.equals(id)&&plan.at(window.from-.01)==null,"Début du sujet "+id);
             JSONArray path=paths.getJSONArray(i);AtlasPacks.Entry entry=entries.get(id);
             require(entry!=null&&entry.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
             require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
@@ -146,7 +148,7 @@ final class AtlasChecks {
                 }
                 // Chaque SVG est dessiné une fois. Les poses sont rejouées sur tout le pilote
                 // et le lot Atelier, plus un échantillon réparti du Grand Atlas.
-                if(i>=1200&&i%40!=0&&!id.startsWith("atelier-")&&!Set.of("geo-ville-1159151173","animal-mesures-balearica-pavonina",
+                if(i>=1200&&i%40!=0&&!id.startsWith("atelier-")&&!id.startsWith("recit-")&&!Set.of("geo-ville-1159151173","animal-mesures-balearica-pavonina",
                     "ciel-etoile-hip-32349","ciel-exoplanete-hd-219134-b","geo-region-afg-1741").contains(id))continue;
                 animated++;
                 AtlasPlan plan=compile(catalogue,row.getString(0));AtlasPlan.Window w=plan.windows.get(0);
@@ -266,21 +268,23 @@ final class AtlasChecks {
                 FramingChecks.set(a,SceneLayout.Control.WIDTH,60);
                 SceneLayout narrower=a.stage.screenLayout();
                 near(narrower.termWidth,base.width*.60f);near(narrower.termHeight,base.termHeight);
-                near(narrower.actorScale,base.actorScale);
+                require(narrower.actorScale>base.actorScale,"Élargir la colonne réservée au personnage");
                 FramingChecks.set(a,SceneLayout.Control.HEIGHT,82);
                 SceneLayout shorter=a.stage.screenLayout();
                 near(shorter.termWidth,narrower.termWidth);near(shorter.termHeight,base.height*.82f);
                 near(shorter.actorScale,base.actorScale);
                 FramingChecks.set(a,SceneLayout.Control.SIZE,size);
                 SceneLayout adjusted=a.stage.screenLayout();
-                near(adjusted.actorScale,base.actorScale*size/SceneLayout.Control.SIZE.atlas);near(shorter.termWidth,adjusted.termWidth);
+                near(adjusted.actorScale,shorter.actorScale*size/SceneLayout.Control.SIZE.atlas);near(shorter.termWidth,adjusted.termWidth);
                 near(shorter.bodyBottom(),adjusted.bodyBottom());
-                bounds[0]=adjusted;
+                FramingChecks.chooseSide(a,true);
+                bounds[0]=a.stage.screenLayout();
+                require(bounds[0].actorOnRight&&bounds[0].termX==0,"HOLO à gauche pendant la vidéo");
             });
             d.click(a,a.t("commun.fermer"));
             d.main(()->{
                 JSONObject saved=new Library(a.refs).settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
-                require(saved!=null&&saved.optInt("largeur")==60&&saved.optInt("hauteur")==82&&saved.optInt("echelle")==size,"Cadrage Atlas local et persistant");
+                require(saved!=null&&saved.optInt("largeur")==60&&saved.optInt("hauteur")==82&&saved.optInt("echelle")==size&&saved.optString(SceneLayout.ACTOR_SIDE).equals("droite"),"Cadrage Atlas local et persistant");
                 compareOutputs(a.stage);
             });
             d.click(a,a.t("android.atlas.avance"));
@@ -371,7 +375,7 @@ final class AtlasChecks {
             }
             // Map the two lines on the right of the filter, not the surrounding frame or halo.
             // Two scales: containment of the stage in the export, then of the SVG in the body.
-            float x=bounds.termX+1,y=bounds.bodyTop(),w=bounds.bodyRight()-x,h=bounds.bodyBottom()-y;
+            float x=bounds.bodyLeft()+(bounds.actorOnRight?0:1),y=bounds.bodyTop(),w=bounds.bodyRight()-bounds.bodyLeft()-1,h=bounds.bodyBottom()-y;
             float k=Math.min(w*.96f/420,h*.95f/332),ink=s*k*402f/420;
             float X=(frame.getWidth()-bounds.width*s)/2+(x+(w-420*k)/2+9*k)*s;
             float Y=(frame.getHeight()-bounds.height*s)/2+(y+(h-332*k)/2+11*k)*s;
@@ -387,7 +391,7 @@ final class AtlasChecks {
             }
         return n;
     }
-    private static void compareOutputs(Stage stage){
+    static void compareOutputs(Stage stage){
         int w=420,h=748;Bitmap png=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888),video=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         try{
             stage.drawPng(new Canvas(png),w,h);Picture frames=new Picture();stage.recordVideoFrame(frames,w,h,8000);new Canvas(video).drawPicture(frames);

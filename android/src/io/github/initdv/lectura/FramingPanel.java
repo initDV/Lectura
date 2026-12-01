@@ -21,6 +21,8 @@ final class FramingPanel {
     private final Ui u;
     private final TextView recordButton;
     private final List<Row> rows=new ArrayList<>();
+    private RadioGroup sides;
+    private int leftSide,rightSide;
 
     FramingPanel(MainActivity a){
         this.a=a;stage=a.stage;u=a.ui;
@@ -37,13 +39,14 @@ final class FramingPanel {
         LinearLayout body=u.col();scroll.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
         u.add(body,u.heading(a.t(stage.atlasMode?"atlas.cadrage.titre":"scene.cadrage"),3),10);
         rows.add(new Row(body,SceneLayout.Control.SIZE));
+        if(stage.atlasMode)actorSide(body);
         movements(body);
         for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE)rows.add(new Row(body,control));
         u.add(body,u.button(a.t("atlas.cadrage.reset"),null,()->{
             a.db.set(preference,new JSONObject());
             stage.updateFraming();sync();scroll.smoothScrollTo(0,0);
         }),8);
-        u.add(body,u.small(a.t("scene.echelleAide")),8);
+        u.add(body,u.small(a.t(stage.atlasMode?"android.atlas.fitHelp":"scene.echelleAide")),8);
         u.add(body,u.heading(a.t("android.video.settings"),3),12);
         a.exports.videoSettings(body);
         u.add(body,u.heading(a.t("reglages.decor"),3),12);
@@ -93,7 +96,32 @@ final class FramingPanel {
     private int value(SceneLayout.Control control){
         return control.value(a.db.settings.optJSONObject(preference),stage.screenLayout().closePortrait,stage.atlasMode);
     }
-    private void sync(){for(Row row:rows)row.show(value(row.control));}
+    private void sync(){
+        for(Row row:rows)row.show(value(row.control));
+        if(sides!=null){
+            int wanted=stage.screenLayout().actorOnRight?rightSide:leftSide;
+            if(sides.getCheckedRadioButtonId()!=wanted)sides.check(wanted);
+        }
+    }
+    private void actorSide(LinearLayout body){
+        sides=new RadioGroup(a);sides.setOrientation(RadioGroup.HORIZONTAL);
+        sides.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        leftSide=sideOption("android.atlas.actorLeft");rightSide=sideOption("android.atlas.actorRight");
+        u.add(body,sides,2);
+        sides.setOnCheckedChangeListener((group,id)->{
+            boolean right=id==rightSide;
+            if(id==-1||stage.screenLayout().actorOnRight==right)return;
+            JSONObject settings=Refs.object(a.db.settings,preference);
+            a.sceneSetting(preference,Refs.put(settings,SceneLayout.ACTOR_SIDE,right?"droite":"gauche"));
+            stage.updateFraming();
+        });
+    }
+    private int sideOption(String key){
+        RadioButton option=new RadioButton(a);option.setId(View.generateViewId());
+        u.style(option,13.6f,u.text,550);option.setText(a.t(key));
+        sides.addView(option,new RadioGroup.LayoutParams(0,u.d(44),1));
+        return option.getId();
+    }
     void syncRecording(){a.exports.updateRecordButton(recordButton);}
 
     private void movements(LinearLayout body){

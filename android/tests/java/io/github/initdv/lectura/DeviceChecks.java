@@ -92,6 +92,9 @@ public final class DeviceChecks extends Instrumentation {
             case "progressive-install":
                 check("progressif-voix-installee",()->ProgressiveOptionChecks.install(ctx));
                 break;
+            case "recit-estelle":
+                check("recit-estelle",()->StoryChecks.run(this,ctx));
+                break;
             case "progressive-option":
                 check("progressif-interrupteur",()->ProgressiveOptionChecks.run(this,ctx));
                 check("progressif-tampon",()->ProgressiveOptionChecks.feeder(ctx));
@@ -148,6 +151,7 @@ public final class DeviceChecks extends Instrumentation {
                 check("surfaces",()->surfaces(ctx));
                 check("fixtures",()->refsAndModels(refs));
                 check("prosodie-pcm",()->prosody(refs));
+                check("levres-pcm-long",()->StoryChecks.quietPcm(ctx));
                 check("diction-estelle-kokoro",()->VoiceDictionChecks.run(refs));
                 check("jeu-du-personnage",()->performance(refs));
                 check("quatre-gestes",()->robotChoreo(ctx,refs));

@@ -12,6 +12,7 @@ import { casPilote } from '../../tests/fixtures/atlas-pilote.mjs';
 import { casWebMobile } from '../../tests/fixtures/atlas-web-mobile.mjs';
 import { lireCorpusAtlas, segmentsLecture } from '../../tests/fixtures/atlas-lectures.mjs';
 import { compilerPlanches } from '../../src/modules/atlas/calage.js';
+import { casRecits, lireRecit } from '../../tests/fixtures/atlas-recits.mjs';
 
 export async function atlasFixture() {
   const lire = async (chemin) => JSON.parse(await readFile(new URL(`../../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
@@ -55,11 +56,12 @@ export async function atlasFixture() {
       'Voici un triangle rectangle.', 'Calculons un pourcentage.', 'Voici le théorème de Pythagore.',
       'Voici un triangle de Pascal.', 'Voici la planète Mercure.', 'Or, on lit la suite.', 'Voici l’élément mercure.',
       'Voici le numéro atomique 118.', 'Voici l’élément numéro 119.'].map(text => [segment(text)]),
-    ...[...casPilote, ...casWebMobile, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
+    ...[...casRecits, ...casPilote, ...casWebMobile, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
     [segment('Le python royal mue.', 0, 3000), segment('J’écris un script en Python.', 3000, 6000), segment('Python.', 6000, 9000)],
   ].map(segments => cas(segments));
   // Parity on untouched prose uses Web timings, not the Web result as a relevance label.
   const lectures = (await lireCorpusAtlas()).map(({ id, texte }) => ({ id, ...cas(segmentsLecture(texte)) }));
+  lectures.push({ id: 'train-minuit', ...cas(segmentsLecture(await lireRecit())) });
   const aliasAtelier = planches.filter(f => f.id.startsWith('atelier-')).flatMap(f => f.expressions.map(e => {
     const temoin = cas([segment(`Voici ${e}.`)]);
     if (temoin.windows.length !== 1 || temoin.windows[0].id !== f.id) throw Error(`Alias Atelier invalide : ${f.id} · ${e}`);

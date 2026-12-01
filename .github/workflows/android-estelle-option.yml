@@ -9,6 +9,7 @@ on:
       - 'android/src/**'
       - 'android/tests/java/**'
       - 'android/tests/estelle-option/**'
+      - 'tests/fixtures/train-minuit.txt'
       - 'characters/**'
       - 'src/modules/aicha/motion-clips.js'
   workflow_dispatch:

@@ -15,8 +15,8 @@ export function preparerAtlasAndroid(planches) {
   const tokens = liste => liste?.map(cles).filter(s => s.length) ?? [];
   return preparerPaquets(planches, {
     calage: fiche => {
-      const { id, nom, description, contextuelles, rappels, scenario } = fiche;
-      return { id, nom, description, expressions: tokens(expressionsCalage(fiche)), rappels: tokens(rappels),
+      const { id, nom, description, contextuelles, rappels, scenario, ancrage } = fiche;
+      return { id, nom, description, ancrage, expressions: tokens(expressionsCalage(fiche)), rappels: tokens(rappels),
         contextuelles: contextuelles?.map(({ expression, avant, apres }) => ({ mots: cles(expression), avant: tokens(avant), apres: tokens(apres) })),
         gestes: (scenario ?? SCENARIOS[id] ?? []).map(({ mots, suite, zone, trajet }) => ({
           mots: tokens(mots.split('|')), suite: tokens(suite?.split('|')), zone, trajet,

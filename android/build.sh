@@ -158,6 +158,7 @@ PY
 if ((check)) || [[ -n ${TEST_OUTPUT:-} ]]; then
   mkdir -p "$WORK"/{tests,assets-test,dex-test}
   node android/tests/fixtures.mjs "$WORK/assets-test/fixtures.json"
+  cp tests/fixtures/train-minuit.txt "$WORK/assets-test/"
   if [[ -n ${LECTURA_TEST_SPEECH_WAV:-} ]]; then cp "$LECTURA_TEST_SPEECH_WAV" "$WORK/assets-test/lips-spoken.wav"; fi
   "$AAPT2" link -I "$PLATFORM" --manifest "$test_manifest" \
     --min-sdk-version 31 --target-sdk-version 37 -A "$WORK/assets-test" -o "$WORK/tests.apk"
