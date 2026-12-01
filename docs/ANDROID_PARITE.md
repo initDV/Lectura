@@ -30,7 +30,7 @@ Le cadrage rapproché Android s’applique en portrait jusqu’à 480 dp de larg
 
 Le PNG et la vidéo dessinent la scène Android telle qu’elle est cadrée à l’écran. La vidéo reprend les ajustements apportés pendant la prise. En Classic, le terminal est composé avant le personnage, qui n’est pas rogné à la frontière du terminal ; en Atlas, la surface HOLO est dessinée en dernier. Si les proportions de la scène et de la vidéo diffèrent, la scène est centrée avec des marges de la couleur du fond, sans étirement. Les commandes et les panneaux ne sont pas filmés. Voir la [recette du candidat et les MP4 portrait hors réseau](DEMARRAGE-SCENE.md#png-et-mp4-natifs-hors-ligne).
 
-Android propose un [choix de résolution HD ou 4K UHD](../android/README.md#enregistrer-en-hd-ou-en-4k-android) distinct du ratio. La recette UHD exerce les deux ratios à leur taille native : sur un appareil compatible, elle contrôle les dimensions encodées et le son du fichier téléchargé ; sinon, elle contrôle le refus explicite sans changement automatique de résolution. Un refus sur l’émulateur ne valide pas l’encodage 4K sur un téléphone.
+Android propose un [choix de résolution HD ou 4K UHD](../android/README.md#enregistrer-en-hd-ou-en-4k-android) distinct du ratio. La [recette MP4 paysage et 4K](DEMARRAGE-SCENE.md#mp4-paysage-et-4k) vérifie l’encodage HD et le son dans les deux ratios. Le scénario UHD vérifie les dimensions encodées et le son si un encodeur démarre ; sinon, il vérifie le rendu UHD et le refus explicite sans changement automatique de résolution. Sur l’émulateur du candidat, aucun encodeur UHD n’a été annoncé dans les deux formats : cela ne valide pas l’encodage 4K sur un téléphone.
 
 ### Réactivité et cadence
 
