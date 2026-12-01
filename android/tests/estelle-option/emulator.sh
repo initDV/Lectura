@@ -2,8 +2,20 @@
 set -euo pipefail
 : "${ANDROID_HOME:?SDK requis}" "${RUNNER_TEMP:?}" "${1:?Dossier avec les APK et les voix}"
 export PATH="$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$RUNNER_TEMP/option-avd" ANDROID_SERIAL=emulator-5554
-out="$RUNNER_TEMP/option-report"; d="$1"; mkdir -p "$out" "$ANDROID_AVD_HOME"
-pkg=io.github.initdv.lectura
+out="$RUNNER_TEMP/option-report"; d="$1"
+app_class=io.github.initdv.lectura
+pkg=$app_class
+apk=Lectura.apk
+tests_apk=LecturaTests.apk
+phases=(scene-commandes portrait-court scene-video scene-video-paysage video-uhd atlas cadence portrait-allonge parcours-hors-ligne progressive-install progressive-option)
+if [[ ${LECTURA_VIDEO_QA:-0} == 1 ]]; then
+    out="$RUNNER_TEMP/video-report"
+    pkg+=.videoqa
+    apk=Lectura-Essai-video.apk
+    tests_apk=Lectura-Essai-video-Tests.apk
+    phases=(scene-video scene-video-paysage video-uhd parcours-hors-ligne)
+fi
+mkdir -p "$out" "$ANDROID_AVD_HOME"
 shared="/sdcard/Android/media/$pkg"
 remote="$shared/lecture-option"
 pulled=0
@@ -70,18 +82,25 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 adb shell svc power stayon true
-adb install "$d/Lectura.apk"
-adb install "$d/LecturaTests.apk"
-adb shell mkdir -p "$remote"
-head -36 android/voice-bench/assets/100-phrases.txt > "$d/long.txt"
-for file in estelle.zip Estelle-banc-int8.zip long.txt; do adb push "$d/$file" "$remote/$file"; done
+if [[ $pkg != "$app_class" ]]; then
+    adb install "$d/Lectura-public-v1.1.6.apk"
+    reference=$(adb shell pm path "$app_class")
+    [[ $reference == package:* ]]
+fi
+adb install "$d/$apk"
+adb install "$d/$tests_apk"
+if [[ $pkg == "$app_class" ]]; then
+    adb shell mkdir -p "$remote"
+    head -36 android/voice-bench/assets/100-phrases.txt > "$d/long.txt"
+    for file in estelle.zip Estelle-banc-int8.zip long.txt; do adb push "$d/$file" "$remote/$file"; done
+fi
 adb shell cmd connectivity airplane-mode enable
 adb shell svc wifi disable
 adb shell svc data disable
 failed=0
 installation_summary=
 # After the 600 dp pass, restore the reference viewport before opening the libraries.
-for phase in scene-commandes portrait-court scene-video scene-video-paysage video-uhd atlas cadence portrait-allonge parcours-hors-ligne progressive-install progressive-option; do
+for phase in "${phases[@]}"; do
     adb shell am force-stop "$pkg"
     case "$phase" in
         scene-commandes|parcours-hors-ligne) adb shell wm density 160; adb shell wm size 390x780 ;;
@@ -90,7 +109,7 @@ for phase in scene-commandes portrait-court scene-video scene-video-paysage vide
         portrait-allonge) adb shell wm density 288; adb shell wm size 1080x2400 ;;
     esac
     log="$out/$phase.txt"; rc=0
-    timeout 360 adb shell am instrument -w -r -e mode "$phase" "$pkg.tests/$pkg.DeviceChecks" | tee "$log" || rc=$?
+    timeout 360 adb shell am instrument -w -r -e mode "$phase" "$pkg.tests/$app_class.DeviceChecks" | tee "$log" || rc=$?
     # One success annotation per phase; GitHub limits notices per step.
     summary=
     while IFS= read -r line; do
@@ -116,10 +135,25 @@ if pull_proofs; then
         lectura-capture.png scene-mp4-cadre-initial.png scene-mp4-cadre-modifie.png || failed=1
     verify_video scene-video-paysage video-paysage lectura-scene-paysage.mp4 \
         scene-mp4-paysage-cadre-initial.png scene-mp4-paysage-cadre-modifie.png || failed=1
-    verify_video atlas atlas-natif lectura-atlas.mp4 \
-        atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png || failed=1
+    images=(android-mediatheque.png)
+    if [[ $pkg == "$app_class" ]]; then
+        verify_video atlas atlas-natif lectura-atlas.mp4 \
+            atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png || failed=1
+        images+=(android-rotation-paysage.png android-rotation-retour-portrait.png)
+    else
+        # The ordinary package must still be installed at the same path after the test.
+        adb shell pm list packages -U "$app_class" | tr -d '\r' | tee "$out/paquets.txt"
+        uid_public=$(awk -v name="package:$app_class" '$1==name {print $2}' "$out/paquets.txt")
+        uid_qa=$(awk -v name="package:$pkg" '$1==name {print $2}' "$out/paquets.txt")
+        if [[ $(adb shell pm path "$app_class") != "$reference" || -z $uid_public || -z $uid_qa || $uid_public == "$uid_qa" ]]; then
+            echo '::error title=Cohabitation Android::Le paquet public doit rester installé avec un UID distinct.'
+            failed=1
+        else
+            echo '::notice title=Cohabitation Android::La v1.1.6 publique et Lectura Essai vidéo restent installées avec deux UID distincts.'
+        fi
+    fi
     verify_uhd_proofs || failed=1
-    for image in android-rotation-paysage.png android-rotation-retour-portrait.png android-mediatheque.png; do
+    for image in "${images[@]}"; do
         if [[ ! -s "$out/surfaces/$image" ]]; then
             printf '::error title=Capture de recette absente::%s\n' "$image"
             failed=1

@@ -176,3 +176,7 @@ Le son d’un fichier importé ou d’une voix Lectura HD, le téléchargement, 
 partage et **Mes vidéos** restent disponibles. Prévois plus d’espace en 4K :
 le téléchargement de la vidéo et la copie facultative dans **Mes vidéos**
 sont distincts (la médiathèque garde sa limite totale de 150 Mio).
+
+Pour vérifier la résolution, le son et la cadence sur un appareil réel sans
+remplacer Lectura, utiliser le [kit vidéo pour téléphone](../docs/VIDEO-RECETTE-TELEPHONE.md).
+L’APK d’essai est une installation séparée, pas une mise à jour de distribution.

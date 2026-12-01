@@ -1,0 +1,131 @@
+name: Lectura Android — kit vidéo téléphone
+
+on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths:
+      - '.github/workflows/android-video-telephone.yml'
+      - 'android/build.sh'
+      - 'android/assets.mjs'
+      - 'android/AndroidManifest.xml'
+      - 'android/src/**'
+      - 'android/tests/**'
+      - 'docs/VIDEO-RECETTE-TELEPHONE.md'
+      - 'tools/atlas-essai-telephone.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: video-telephone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    if: github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - name: Compiler le candidat isolé, sans clé de distribution
+        run: |
+          set -Eeuo pipefail
+          trap 'echo "::error title=Préparation du kit vidéo::Ligne $LINENO : $BASH_COMMAND"' ERR
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" || sdkmanager 'build-tools;37.0.0'
+          python -m pip install fonttools==4.61.1 brotli==1.1.0
+          d="$RUNNER_TEMP/video-input"
+          kit="$RUNNER_TEMP/video-kit"
+          mkdir -p "$d" "$kit"
+          ort=1.24.3
+          curl -fsSL --retry 2 "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ort/onnxruntime-android-$ort.aar" -o "$d/ort.aar"
+          bash android/fetch-voice-runtimes.sh "$d/voice-runtime"
+          export LECTURA_ORT_AAR="$d/ort.aar" LECTURA_VOICE_DEPS="$d/voice-runtime"
+          export LECTURA_KEYSTORE="$d/video-test.p12" LECTURA_STORE_PASS=video-qa-test
+          keytool -genkeypair -storetype PKCS12 -keystore "$LECTURA_KEYSTORE" -storepass:env LECTURA_STORE_PASS \
+            -alias lectura -keyalg RSA -keysize 2048 -validity 90 -dname 'CN=Lectura Essai Video Non Distribution'
+          LECTURA_SIGNING_CERT_SHA256=$(keytool -exportcert -keystore "$LECTURA_KEYSTORE" -storepass:env LECTURA_STORE_PASS -alias lectura | sha256sum | cut -d' ' -f1)
+          export LECTURA_SIGNING_CERT_SHA256 LECTURA_BUILD="${GITHUB_SHA:0:8}" LECTURA_TEST_APK="$d/Lectura-Essai-video-Tests.apk"
+          bash android/build.sh --video-qa "$d/Lectura-Essai-video.apk"
+          cp "$d/Lectura-Essai-video.apk" "$kit/"
+          printf 'Commit : %s\nPaquet : io.github.initdv.lectura.videoqa\nCertificat SHA-256 : %s\nCI : %s/%s/actions/runs/%s\n' \
+            "$GITHUB_SHA" "$LECTURA_SIGNING_CERT_SHA256" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$kit/CANDIDAT.txt"
+          python - "$kit/Lectura-Essai-video.apk" <<'PY'
+          import json, os, struct, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              assert json.loads(apk.read('assets/version.json'))['native'] == os.environ['GITHUB_SHA'][:8]
+              for abi, machine in [('arm64-v8a', 183), ('x86_64', 62)]:
+                  for lib in ('onnxruntime', 'onnxruntime4j_jni', 'sherpa-onnx-jni'):
+                      with apk.open(f'lib/{abi}/lib{lib}.so') as entry:
+                          elf = entry.read(20)
+                      assert elf[:6] == b'\x7fELF\x02\x01' and struct.unpack_from('<H', elf, 18)[0] == machine, (abi, lib)
+          PY
+      - name: Joindre le WAV, les sous-titres et la fiche de mesure
+        run: |
+          kit="$RUNNER_TEMP/video-kit"
+          npm install --prefix "$RUNNER_TEMP/video-fixture" --no-save --ignore-scripts espeak-ng@1.0.2
+          node tools/atlas-essai-telephone.mjs "$kit" "$RUNNER_TEMP/video-fixture/node_modules/espeak-ng/dist/espeak-ng.js"
+          cp docs/VIDEO-RECETTE-TELEPHONE.md "$kit/LIRE.md"
+          cp android/tests/video-telephone/mesurer.py "$kit/"
+          (cd "$kit" && sha256sum Lectura-Essai-video.apk essai-atlas.wav essai-atlas.srt etapes.json mesurer.py > SHA256SUMS)
+      - name: Vérifier cohabitation et exports hors ligne sur API 31 x86_64
+        run: |
+          set -Eeuo pipefail
+          d="$RUNNER_TEMP/video-input"
+          curl -fsSL --retry 2 'https://github.com/initDV/Lectura/releases/download/v1.1.6/Lectura.apk' -o "$d/Lectura-public-v1.1.6.apk"
+          (cd "$d" && echo '5bfe618c4dc2c71b9aff3f84ca46c6bb474839119d4b8247276624ba40defbdb  Lectura-public-v1.1.6.apk' | sha256sum -c)
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          LECTURA_VIDEO_QA=1 bash android/tests/estelle-option/emulator.sh "$d"
+      - name: Décoder les exports transférés et calculer la cadence réelle
+        run: |
+          set -Eeuo pipefail
+          out="$RUNNER_TEMP/video-report"
+          (cd "$out/surfaces" && sha256sum -c sha256-mp4.txt)
+          (
+            cd android/tests/video-telephone
+            python -m unittest test_mesurer
+          )
+          for prise in portrait paysage; do
+            ratio=9:16; [[ $prise != paysage ]] || ratio=16:9
+            python android/tests/video-telephone/mesurer.py --qualite hd --ratio "$ratio" \
+              "$out/surfaces/lectura-scene-$prise.mp4" | tee "$out/hd-$prise.json"
+            for ext in mp4 webm; do
+              fichier="$out/surfaces/lectura-4k-$prise.$ext"
+              if [[ -s "$fichier" ]]; then
+                python android/tests/video-telephone/mesurer.py --qualite 4k --ratio "$ratio" "$fichier" | tee "$out/4k-$prise.json"
+              fi
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-Kit-Telephone-Test-Uniquement
+          path: ${{ runner.temp }}/video-kit/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Lectura-Preuves-Kit-Emulateur-API31
+          path: ${{ runner.temp }}/video-report/
+          if-no-files-found: ignore
+          retention-days: 14

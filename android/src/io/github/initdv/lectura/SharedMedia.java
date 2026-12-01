@@ -29,10 +29,11 @@ import static io.github.initdv.lectura.Refs.*;
 
 /** Only the explicitly shared file receives a temporary Android read grant. */
 public final class SharedMedia extends ContentProvider {
-    private static final String AUTH="io.github.initdv.lectura.files";
+    // The normal app and the side-by-side video QA install have distinct providers.
+    private static String authority(Context context){return context.getPackageName()+".files";}
     @Override public boolean onCreate(){return true;}
     private File resolve(Uri uri){
-        if(!AUTH.equals(uri.getAuthority()))throw new IllegalArgumentException("URI de partage invalide.");
+        if(!authority(getContext()).equals(uri.getAuthority()))throw new IllegalArgumentException("URI de partage invalide.");
         List<String> p=uri.getPathSegments();if(p.size()!=2||!p.get(0).matches("[a-f0-9-]{36}\\.(mp4|webm|mp3)")||!p.get(1).matches("[a-z0-9-]+\\.(mp4|webm|mp3)"))throw new IllegalArgumentException("Média invalide.");
         if(!extension(p.get(0)).equals(extension(p.get(1))))throw new IllegalArgumentException("Extension invalide.");
         return new File(Library.dir(getContext().getCacheDir(),"shares"),p.get(0));
@@ -56,7 +57,7 @@ public final class SharedMedia extends ContentProvider {
         Files.copy(file.toPath(),dest.toPath());File[] files=dir.listFiles();
         if(files!=null){java.util.Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed());long size=0;for(int i=0;i<files.length;i++){
             size+=files[i].length();if(!files[i].equals(dest)&&(i>=20||size>150L*1024*1024))files[i].delete();}}
-        return new Uri.Builder().scheme("content").authority(AUTH).appendPath(dest.getName()).appendPath(name).build();
+        return new Uri.Builder().scheme("content").authority(authority(a)).appendPath(dest.getName()).appendPath(name).build();
     }
     static Intent shareIntent(Context a,Uri uri,String name){
         Intent send=new Intent(Intent.ACTION_SEND).setType(mime(extension(name))).putExtra(Intent.EXTRA_STREAM,uri).putExtra(Intent.EXTRA_TITLE,name)

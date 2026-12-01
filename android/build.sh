@@ -3,9 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 check=0
-if [[ ${1:-} == --check ]]; then check=1; shift; fi
-if (( $# > 1 || (check && $#) )); then
-  echo 'Usage : android/build.sh [chemin.apk] ou android/build.sh --check' >&2
+video_qa=0
+case "${1:-}" in
+  --check) check=1; shift ;;
+  --video-qa) video_qa=1; shift ;;
+esac
+if (( $# > 1 || (check && $#) )) || [[ ${1:-} == --* ]]; then
+  echo 'Usage : android/build.sh [--video-qa] [chemin.apk] ou android/build.sh --check' >&2
   exit 2
 fi
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -43,7 +47,9 @@ if ((!check)); then
   actual=$(LECTURA_STORE_PASS="$store_pass" "$KEYTOOL" -exportcert -keystore "$KEYSTORE" \
     -storepass:env LECTURA_STORE_PASS -alias "$alias" | sha256sum)
   [[ ${actual%% *} == "$expected" ]] || { echo 'Certificat du keystore différent du certificat permanent attendu.' >&2; exit 1; }
-  OUTPUT=$(realpath -m "${1:-android/build/Lectura.apk}")
+  apk=Lectura.apk
+  if ((video_qa)); then apk=Lectura-Essai-video.apk; fi
+  OUTPUT=$(realpath -m "${1:-android/build/$apk}")
   if [[ -n ${LECTURA_TEST_APK:-} ]]; then
     TEST_OUTPUT=$(realpath -m "$LECTURA_TEST_APK")
     [[ $TEST_OUTPUT != "$OUTPUT" ]] || { echo 'Sorties application et instrumentation identiques.' >&2; exit 2; }
@@ -54,6 +60,13 @@ fi
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/lectura-build.XXXXXXXX")
 trap 'rm -rf -- "$WORK"' EXIT
 mkdir -p "$WORK"/{classes,dex,res}
+manifest=android/AndroidManifest.xml
+test_manifest=android/tests/AndroidManifest.xml
+if ((video_qa)); then
+  python3 android/tests/video-telephone/manifeste.py "$WORK"
+  manifest="$WORK/video-qa.xml"
+  test_manifest="$WORK/video-qa-tests.xml"
+fi
 node android/assets.mjs "$WORK/assets" "$WORK/res"
 cp -r android/res/. "$WORK/res/"
 if [[ -v LECTURA_HD_INDEX ]]; then cp "$LECTURA_HD_INDEX" "$WORK/assets/hd-index.json"; fi
@@ -102,7 +115,7 @@ cp android/licenses/LGPL-2.1.txt "$WORK/assets/LAME-LGPL-2.1.txt"
 cp src/vendor/lamejs/LICENSE "$WORK/assets/LAME-notice.txt"
 cp android/licenses/COMPOSANTS.md "$WORK/assets/COMPOSANTS-ANDROID.md"
 "$AAPT2" compile --dir "$WORK/res" -o "$WORK/res.zip"
-"$AAPT2" link -I "$PLATFORM" --manifest android/AndroidManifest.xml \
+"$AAPT2" link -I "$PLATFORM" --manifest "$manifest" \
   --min-sdk-version 31 --target-sdk-version 37 --version-code "$version" --replace-version \
   -A "$WORK/assets" -o "$WORK/resources.apk" "$WORK/res.zip"
 find android/src -name '*.java' | sort > "$WORK/sources"
@@ -146,7 +159,7 @@ if ((check)) || [[ -n ${TEST_OUTPUT:-} ]]; then
   mkdir -p "$WORK"/{tests,assets-test,dex-test}
   node android/tests/fixtures.mjs "$WORK/assets-test/fixtures.json"
   if [[ -n ${LECTURA_TEST_SPEECH_WAV:-} ]]; then cp "$LECTURA_TEST_SPEECH_WAV" "$WORK/assets-test/lips-spoken.wav"; fi
-  "$AAPT2" link -I "$PLATFORM" --manifest android/tests/AndroidManifest.xml \
+  "$AAPT2" link -I "$PLATFORM" --manifest "$test_manifest" \
     --min-sdk-version 31 --target-sdk-version 37 -A "$WORK/assets-test" -o "$WORK/tests.apk"
   find android/tests/java -name '*.java' | sort > "$WORK/test-list"
   "$JAVAC" -encoding UTF-8 -source 11 -target 11 -classpath "$PLATFORM:$WORK/classes.jar" -d "$WORK/tests" @"$WORK/test-list"
