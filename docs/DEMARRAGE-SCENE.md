@@ -56,4 +56,13 @@ node tests/atlas-migration.browser.mjs /chemin/ancien/dist dist 15000
 
 La même recette a testé Estelle INT8 sur 36 phrases : première lecture avant que le WAV ne soit disponible, pause au bord du tampon et reprise, même WAV/SRT en mode complet. À 200 % d’écoute, le niveau hors silence gagne **5,62 dB RMS** par rapport à 100 %, sans modifier le WAV exporté. Voir [parité Android](ANDROID_PARITE.md) et [gain Estelle](VOIX-FR.md).
 
-[Rapports d’instrumentation et captures Android](https://github.com/initDV/Lectura/actions/runs/46552070170/artifacts/15441547497). Cet essai ne valide ni un téléphone ARM64 ni un nouvel export vidéo natif ; aucune nouvelle version de distribution n’est publiée.
+[Rapports d’instrumentation et captures de ce premier essai](https://github.com/initDV/Lectura/actions/runs/46552070170/artifacts/15441547497).
+
+### PNG et MP4 natifs hors ligne
+
+La [recette complémentaire `46590770161`](https://github.com/initDV/Lectura/actions/runs/46590770161) (`a09c55b`, émulateur API 31 x86_64, certificat de test) reprend les commandes et Estelle, et exerce les modes d’instrumentation `scene-video` et `atlas` :
+
+- **Classic** : capture PNG 1080 × 1920, import et export SRT/VTT, puis enregistrement d’Aïcha en MP4 H.264/AAC 720 × 1280. Deux images décodées contrôlent le déplacement du bord du terminal après un réglage pendant la prise et l’absence de l’indicateur REC. Le WAV de test reste audible dans le fichier malgré le muet d’écoute. Le MP4 de 2,50 s est téléchargé et relu dans **Mes vidéos**.
+- **Atlas** : 15 000 planches rendues, 6 424 animations contrôlées, parité du cadre PNG/vidéo. Le MP4 H.264/AAC 720 × 1280 est décodé avec le son et contrôlé à trois instants : prisme, retour au texte, puis deux lignes de la planche grep. Le répertoire s’est ouvert en 431 ms à froid et 26 ms avec l’index en mémoire (un relevé par état, clic → pré-dessin).
+
+L’[archive de preuves](https://github.com/initDV/Lectura/actions/runs/46590770161/artifacts/15460055384) contient les MP4, leurs images décodées et `surfaces/sha256-mp4.txt` : les fichiers transférés correspondent aux fichiers vérifiés sur l’émulateur. La prise Classic a soumis **28 images (11,5 i/s)** à l’encodeur. Cette recette n’établit pas une cadence de 30 i/s et ne revalide ni le MP4 paysage/4K ni les codecs d’un téléphone ARM64. Aucun APK de distribution n’est publié par ce test.
