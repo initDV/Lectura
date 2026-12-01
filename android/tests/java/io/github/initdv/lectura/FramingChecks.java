@@ -29,7 +29,9 @@ final class FramingChecks {
             &&!frame.terminalBodyAt(frame.termX+8,frame.termHeight+1),"Défilement limité à la fenêtre du terminal");
         View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"));
         require(eye!=null&&eye.getX()>=a.ui.f(frame.termX)&&eye.getBottom()<a.ui.f(SceneLayout.TERMINAL_HEADER),"Œil dans la barre du terminal");
-        require(onScreen(button),"Accès Scène en dehors du terminal");
+        Rect bounds=new Rect();
+        require(button!=null&&button.getGlobalVisibleRect(bounds)&&bounds.height()==button.getHeight(),
+            "Accès Scène en dehors du terminal ; hauteur visible "+bounds.height()+" / "+(button==null?0:button.getHeight())+" px");
         require(SceneLayout.closePortrait(480,720,true)&&SceneLayout.closePortrait(600,1000,true)&&SceneLayout.closePortrait(720,1200,true),"Portrait étroit ou allongé");
         require(!SceneLayout.closePortrait(600,1243,false)&&!SceneLayout.closePortrait(600,999,true)&&!SceneLayout.closePortrait(721,1500,true),"Paysage, tablette et limites du cadrage");
         JSONObject invalid=Library.PrefsJson("{\"largeur\":-1000,\"hauteur\":1000,\"taille\":-1000,\"horizontal\":9999,\"vertical\":\"invalide\"}");
@@ -113,16 +115,20 @@ final class FramingChecks {
                 a.db.set("modeAtlas",false);a.db.set(SceneLayout.PREFERENCE,new JSONObject());
                 Project p=new Project(a.db.settings);p.character="aicha";p.emotions=true;
                 p.text="Je te présente le nouveau cadrage de Lectura. Le personnage apparaît devant le terminal.\n".repeat(36);
-                a.open(p);a.stage.aicha.reduced=false;a.launch(true);
+                a.open(p);a.stage.aicha.reduced=false;
             });
-            d.waitFor("Montage de la scène",()->a.stage.screenLayout().width>0&&a.reading!=null&&a.reading.playing,10000);
+            d.waitFor("Montage de la scène",()->a.stage.screenLayout().width>0&&onScreen(a.scene.launch),10000);
             File dir=DeviceChecks.proofDirectory(ctx);
             d.main(()->{
-                a.launch(false);
                 float width=a.scene.scroll.getWidth()/a.ui.density;
                 require(Math.abs(width-600)<2&&a.stage.aicha!=null,"Portrait de 600 dp et Aïcha attendus : "+width+" dp");
-                defaults(a);
-                require(onScreen(a.scene.launch),"Commande Lancer/Reprendre visible");
+            });
+            d.progress("Portrait allongé : rotation et retour");
+            rotate(d,a,dir);
+            d.progress("LECTURA_OK rotation-scene : 1080×2400 → 2400×1080 → 1080×2400 à 288 dpi ; cadrages Classic et aperçu en pause conservé à 3200 ms, reprise du même aperçu");
+            d.main(()->{
+                a.launch(false);
+                require(!a.reading.playing,"Pause pour le contrôle visuel en portrait");
                 a.seek((int)(a.reading.duration-3000-a.reading.time()));
             });
             d.progress("Portrait allongé : terminal à droite et défilement");
@@ -146,10 +152,9 @@ final class FramingChecks {
             d.waitFor("Retour à la scène avec les curseurs",()->a.modal!=null&&a.stage!=null&&a.stage.screenLayout().width>0,6000);
             d.main(()->require(near(a.stage.screenLayout().termWidth,a.stage.screenLayout().width*.63f),"Cadrage retrouvé après navigation"));
             d.click(a,"Réinitialiser le cadrage");d.click(a,"Fermer");
-            d.progress("Portrait allongé : rotation et retour");
-            rotate(d,a,dir);
+            d.main(()->defaults(a));
             return "1080×2400 à 288 dpi : terminal à droite, œil et défilement, "+palmPixels[0]
-                +" pixels de la main animée devant le terminal ; cadrage réglable, persistant et réinitialisé, PNG et rendu vidéo 9:16/16:9 ; rotation paysage puis portrait, pause et reprise au même repère";
+                +" pixels de la main animée devant le terminal ; cadrage réglable, persistant et réinitialisé, PNG et rendu vidéo 9:16/16:9";
         }finally{d.main(()->{
             a.db.set(SceneLayout.PREFERENCE,saved);a.db.set("modeAtlas",atlas);a.open(previous);a.draft();a.finish();
         });}

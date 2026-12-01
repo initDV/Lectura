@@ -27,7 +27,10 @@ final class ScenePage {
     final TextView back5,next5,progressiveStatus;
     ScenePage(MainActivity a,Stage stage){
         this.a=a;u=a.ui;this.stage=stage;root=u.col();scroll=u.scroll();scroll.setFillViewport(true);
-        toolbar=u.row();u.pad(toolbar,12,2);root.addView(u.centered(toolbar,1100),u.lp(Ui.MATCH,48));
+        toolbar=u.row();u.pad(toolbar,12,2);
+        // Fit the button plus the individually rounded padding (e.g. 79 + 4 + 4 px at 288 dpi).
+        int toolbarHeight=u.d(44)+toolbar.getPaddingTop()+toolbar.getPaddingBottom();
+        root.addView(u.centered(toolbar,1100),new LinearLayout.LayoutParams(Ui.MATCH,toolbarHeight));
         toolbar.addView(u.button(a.t("nav.scene"),"present",a::framing),u.lp(Ui.WRAP,44));u.gap(toolbar,6);
         toolbar.addView(u.button(a.t("scene.parametres"),"settings",a::settingsDrawer),u.lp(Ui.WRAP,44));
         // A plain View at WRAP_CONTENT takes the whole height under AT_MOST.
