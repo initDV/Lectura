@@ -1,0 +1,53 @@
+# Démarrage, commandes et cadrage de Lectura
+
+## Essayer la scène
+
+- `/app/` reste la page de téléchargement. **Utiliser dans le navigateur** ouvre la scène `#/scene` ; le lien APK reste celui de la release publique.
+- Le **dock** réunit Taille, Lire/Pause/Reprendre, Arrêter, volume, muet et plein écran. La vitesse et la présentation sont dans **Avancé**, sous le texte. Passer en plein écran ne change pas la lecture ni le mode présentation.
+- **Scène** ouvre le cadrage avec aperçu direct : taille 55–400 % (240 % par défaut), zoom 65–100 %, positions X/Y ±35 %, largeur et hauteur du terminal ou de l’espace HOLO, fond uni et éclairage. Les cadres Classic et Atlas sont mémorisés séparément. Sur un écran étroit, le Classic Web empile le personnage et le terminal ; Android garde le personnage devant le terminal à droite. Dans Atlas, l’espace HOLO remplace le texte dans le même cadre, au-dessus du personnage en cas de recouvrement.
+- **Paramètres** mène à Personnages, Voix, Application, Avancé et À propos. Le menu **⋮** regroupe les actions du projet, l’aperçu silencieux et les captures. Les tiroirs se ferment avec le bouton de fermeture, le fond, la poignée ou Échap/Retour. Les captures PNG et vidéo reprennent le cadrage du plateau, avec des marges si le ratio diffère, sans filmer les commandes.
+
+## Ce qui n’est plus requis au démarrage
+
+Seul le personnage sélectionné est monté. Les autres fiches et dessins sont lus à la demande ; aucun gabarit mis en cache n’est modifié par l’animation. Les deux robots et les cinq lectrices SVG restent disponibles. Les 100 clips des lectrices partagent les mêmes courbes Web/Android ; ils n’ajoutent aucun modèle 3D et ne changent ni le son ni les visèmes. Voir [les gestes des lectrices](AICHA-PWA.md).
+
+Le SW vérifie les fichiers du shell avant de proposer une mise à jour et refuse le mélange de deux builds. Il laisse le shell précédent actif si l’installation échoue. Un autre onglet ouvert sur la scène doit être fermé avant le rechargement. Les projets, brouillons et voix téléchargées ne sont pas effacés. Le codec AAC de secours est chargé et gardé au premier usage, hors précache initial.
+
+**Atlas sur le Web** : les 574 JSON de données ne font plus partie du précache. Après installation du shell seul, la scène Classic et le texte se rouvrent hors ligne. Pour emporter les planches et leur répertoire, choisir **Paramètres → À propos → Télécharger l’Atlas hors ligne**. Le téléchargement reprend les fichiers déjà reçus. Sans pack, Atlas laisse le texte lisible. Android conserve ses paquets embarqués.
+
+## Banc Web : mêmes ressources, sans voix HD
+
+Chromium, profil neuf à chaque passage, 390 × 780, CPU ralenti ×4. Le serveur impose un débit **partagé** de 125 000 o/s (1 Mbit/s), 120 ms de délai par requête, gzip quand utile. Les valeurs de temps suivantes sont des médianes de trois essais par build.
+
+| Mesure | Référence `fa3307b6aa` | Candidat `b8be7d6bac` |
+| --- | ---: | ---: |
+| Première scène, SVG visible + 2 images | 4,65 s | 3,13 s |
+| Navigation → contrôle du SW | 93,38 s | 12,91 s |
+| Corps HTTP reçus jusqu’au contrôle (sans en-têtes) | 9 434 518 o | 577 783 o |
+| Dont JSON Atlas | 8 827 749 o | 0 o |
+| Réouverture à chaud | 4,64 s | 1,58 s |
+| Réouverture une fois le réseau coupé | 0,27 s (3/3) | 0,33 s (3/3) |
+
+Le contrôle du SW arrive **après** l’affichage initial. La baisse d’environ 94 % correspond au transfert jusqu’à ce contrôle, pas à un téléchargement d’Atlas complet ni au premier son. Ce serveur de mesure ne sert que le shell et son SW ; il ne mesure ni le débit Pages ni un téléphone. Le build candidat compte **295 682 o gzip** de code maison, styles et polices (seuil **320 Kio**, JS Atlas inclus). Les dimensions, codecs et animations restent vérifiés séparément.
+
+## Rejouer
+
+```sh
+npm ci
+npm test
+npm run build
+node tools/serve.mjs dist 4850
+# Dans un second terminal, avec Playwright et Chromium disponibles :
+export PLAYWRIGHT_MODULE=playwright LECTURA_URL=http://127.0.0.1:4850/
+node tests/scene-demarrage.browser.mjs rapport-demarrage.json dist
+node tests/scene-commandes.browser.mjs
+node tests/atlas-cadrage.browser.mjs
+node tests/atlas-ouverture.browser.mjs rapport-atlas.json
+ATLAS_VIDEO=1 node tests/atlas-pwa.browser.mjs
+# Si les deux builds sont disponibles :
+node tests/atlas-migration.browser.mjs /chemin/ancien/dist dist 15000
+```
+
+`CHROMIUM` désigne un autre exécutable Chromium si nécessaire. `SCENE_CAPTURES` et `ATLAS_CAPTURES` permettent de conserver les preuves. La migration teste aussi le remplacement d’un fichier de shell, l’éviction d’une entrée et le rechargement avec un deuxième onglet pour les nouvelles versions du SW. Le test vidéo précharge le module AAC avant la coupure, puis produit un MP4 de la scène sans réseau.
+
+Pour l’APK, `bash android/build.sh --check` compile l’application et l’instrumentation sans fabriquer de binaire. La recette `android-estelle-option.yml` exécute le candidat avec un certificat de test sur un émulateur **API 31 x86_64** hors réseau. `sceneDrawMs` mesure `onCreate` → premier dessin de la scène, et non le démarrage Android de bout en bout ni la synthèse. Voir [parité Android](ANDROID_PARITE.md) et [gain Estelle](VOIX-FR.md). Une compilation ou un résultat sur émulateur ne valide pas un téléphone ARM64.

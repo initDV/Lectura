@@ -126,7 +126,7 @@ final class Stage extends FrameLayout {
     }
     void present(boolean yes){presenting=yes;face.removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}
     private void onSingle(){if(presenting)a.launch(false);}
-    @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();removeCallbacks(singleClick);cancelAtlasPlan();}
+    @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);face.removeCallbacks(singleClick);cancelAtlasPlan();super.onDetachedFromWindow();}
     private void cancelAtlasPlan(){
         if(atlasTask!=null)atlasTask.cancel(true);
         atlasTask=null;atlasRequested=null;
@@ -201,7 +201,6 @@ final class Stage extends FrameLayout {
         super.onWindowVisibilityChanged(visibility);
         if(visibility==VISIBLE)invalidate();else removeCallbacks(redraw);
     }
-    @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);face.removeCallbacks(singleClick);super.onDetachedFromWindow();}
     // Paint in the stage's own display list, below the eye and touch overlay.
     // A transparent accessibility view is not responsible for the first scene draw.
     @Override protected void dispatchDraw(Canvas c){

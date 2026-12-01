@@ -43,7 +43,9 @@ try {
   const classique = (await cadre()).height;
   let d = await ouvre('Scène');
   const taille = d.getByRole('slider', { name: 'Taille du personnage' });
-  await taille.fill('400'); await dessiner(); assert.ok((await cadre()).height > classique);
+  assert.equal(await taille.inputValue(), '240');
+  await taille.fill('400');
+  await attendre(h => document.querySelector('.char-pane > svg:not(.decor)')?.getBoundingClientRect().height > h + 1, classique);
   const classique400 = (await cadre()).height;
   for (const [label,n] of [['Position horizontale', 35], ['Position verticale', -35]]) await d.getByRole('slider', { name: label }).fill(String(n));
   await dessiner();
