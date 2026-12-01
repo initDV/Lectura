@@ -237,6 +237,7 @@ public final class DeviceChecks extends Instrumentation {
                 });
                 throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
             }
+            progress("LECTURA_OK premier-dessin : "+a.sceneDrawMs+" ms de onCreate au premier dessin du plateau (API 31, 390×780)");
             main(()->{require(a.modal!=null,"Tutoriel au premier démarrage");a.fullscreen();});screen(a,dir,"tuto");
             click(a,"Passer");screen(a,dir,"scene");main(()->{
                 FramingChecks.defaults(a);
@@ -258,10 +259,12 @@ public final class DeviceChecks extends Instrumentation {
             // encoding are kept out of this time-sensitive part of the transport test.
             try{
                 waitFor("Aperçu en cours et contrôle Pause disponibles",()->{
-                    if(!a.isForeground||!a.hasWindowFocus()||a.modal!=null||a.reading==null||!a.reading.silent
+                    // Immersive mode can show a system education overlay. Test the app's
+                    // visible control and playback state, not the system window's focus.
+                    if(!a.isForeground||a.modal!=null||a.reading==null||!a.reading.silent
                         ||!a.reading.playing||a.reading.terminal.shown==0)return false;
                     View pause=action(a.content,a.t("scene.pause"));
-                    return pause!=null&&pause.isEnabled()&&pause.performClick();
+                    return FramingChecks.onScreen(pause)&&pause.isEnabled()&&pause.performClick();
                 },10000);
             }catch(AssertionError e){
                 AtomicReference<String> detail=new AtomicReference<>();
