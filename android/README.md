@@ -35,7 +35,9 @@ rattrape la synthèse. Un texte trop court, un audio déjà préparé ou une aut
 utilise la préparation habituelle. Les autres voix et les fichiers audio importés
 ne sont pas concernés. La pause et l’arrêt fonctionnent pendant la préparation ;
 la recherche, le changement de vitesse en cours de lecture et les exports attendent
-le fichier complet.
+le fichier complet. Les lèvres d’Aïcha suivent la position du PCM, avec la même
+ouverture avant et après cette finalisation. Un silence réel n’entraîne pas de
+mouvement de parole ; réduire le gain d’écoute ne réduit pas l’ouverture des lèvres.
 
 L’interrupteur fonctionne avec **Estelle standard**, sans téléchargement supplémentaire.
 Dans **Voix Lectura HD hors ligne → Estelle**, le bouton **Importer la variante INT8 (ZIP)**
@@ -117,7 +119,7 @@ En Classic, le terminal reste à droite, derrière le personnage, même en portr
 
 Ouvre **Scène** pour régler la **Taille du personnage** (55 à 400 %), le zoom du cadre, ses positions X/Y, les dimensions du terminal ou de l’espace HOLO, le fond et la lumière. Le cadrage est conservé sur l’appareil, indépendamment du projet. **Réinitialiser le cadrage** revient aux valeurs adaptées à l’écran et au mode. **Avancé → Capturer l’écran** masque les commandes ; un double appui sur le plateau les réaffiche. Le plein écran est indépendant de cette présentation.
 
-Dans Atlas, la taille maximale utilise davantage la hauteur au lieu de limiter la figure à la moitié de la largeur. Dans **Scène → Mouvements du personnage**, choisis **Calmes**, **Normaux** ou **Vifs**. Le choix est conservé dans le projet et s’applique sans redémarrer la lecture. Avec Aïcha, essaie « Voici le chemin. D’abord, regarde devant toi. Deux options s’offrent à nous. Bravo, on a trouvé ! ». Les gestes s’appuient sur les phrases et les émotions automatiques ; l’app respecte les animations réduites de Lectura et du téléphone.
+Dans Atlas, les commandes **Personnage à gauche** et **Personnage à droite** permutent le personnage et le cadre du texte/HOLO. À 400 %, la figure reste dans sa colonne ; pour l’agrandir, réduis la largeur de l’espace HOLO. Dans **Scène → Mouvements du personnage**, choisis **Calmes**, **Normaux** ou **Vifs**. Le choix est conservé dans le projet et s’applique sans redémarrer la lecture. Avec Aïcha, essaie « Voici le chemin. D’abord, regarde devant toi. Deux options s’offrent à nous. Bravo, on a trouvé ! ». Les gestes s’appuient sur les phrases et les émotions automatiques ; l’app respecte les animations réduites de Lectura et du téléphone.
 
 Le PNG et la vidéo reprennent le plateau, sans menus ni voyant REC. Si le format est différent, la scène est centrée sans étirement. La vidéo suit les ajustements en cours de prise.
 

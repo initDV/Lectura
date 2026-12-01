@@ -1,6 +1,6 @@
 # Catalogue de l’Atlas
 
-Les mêmes fiches alimentent les [paquets Web et Android](ATLAS-PAQUETS.md), qui séparent le calage, le répertoire et les dessins. Les **1 200 fiches du pilote** (dont les 1 000 de la première édition) sont conservées à l’octet près. Le Grand Atlas totalise **10 000 planches SVG**, dont **1 000 classées Animalier**. Le candidat [Atlas Atelier](ATLAS-ATELIER.md) ajoute cinq séries, soit **5 000 planches inédites** et **15 000 fiches au total**, après le catalogue historique et sans le remplacer.
+Les mêmes fiches alimentent les [paquets Web et Android](ATLAS-PAQUETS.md), qui séparent le calage, le répertoire et les dessins. Les **1 200 fiches du pilote** (dont les 1 000 de la première édition) sont conservées à l’octet près. Le Grand Atlas totalise **10 000 planches SVG**, dont **1 000 classées Animalier**. Le candidat [Atlas Atelier](ATLAS-ATELIER.md) ajoute cinq séries, soit **5 000 planches inédites** après le catalogue historique et sans le remplacer. Le lot éditorial `recits.json` ajoute [cinq planches sur les émotions](ATLAS-PWA.md#des-holo-dans-un-récit), soit **15 005 fiches** en tout.
 
 | Inventaire | Fiches | Données |
 | --- | ---: | --- |

@@ -98,7 +98,8 @@ jobs:
             LECTURA_TEST_APK="$RUNNER_TEMP/LecturaTests.apk" bash android/ci-signing.sh build "$RUNNER_TEMP/Lectura.apk"
       - name: Vérifier les bibliothèques 64 bits et les deux catalogues dans l’APK
         run: |
-          python3 - "$RUNNER_TEMP/Lectura.apk" <<'PY'
+          total=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; console.log(totalAttendu)")
+          python3 - "$RUNNER_TEMP/Lectura.apk" "$total" <<'PY'
           import hashlib
           import json
           import os
@@ -131,8 +132,7 @@ jobs:
               root = 'assets/atlas/'
               index = json.loads(apk.read(root + 'index.json'))
               listed = {root + 'index.json'}
-              expected = json.loads(Path('tests/fixtures/atlas-atelier-inventaire.json').read_bytes())
-              total = expected['historique'] + sum(expected['lots'].values())
+              total = int(sys.argv[2])
               if len(cards) != total or len(set(wanted)) != len(cards) or index['total'] != total or index['format'] != 1:
                   raise SystemExit('Atlas : manifeste de l’APK et catalogue source différents.')
               for kind in ('calage', 'repertoire'):

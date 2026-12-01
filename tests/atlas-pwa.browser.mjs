@@ -13,6 +13,7 @@ import { casAtelier05 } from './fixtures/atlas-atelier-05.mjs';
 import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casLinux, exclusionsLinux } from './fixtures/atlas-linux.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
+import { casRecits } from './fixtures/atlas-recits.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
 const amont = new URL(process.env.LECTURA_URL || 'http://127.0.0.1:4314/');
@@ -188,12 +189,14 @@ async function verifierCatalogue(p) {
         if (i >= 1200 && i % 40 !== 0 && !serie.has(fiche.id) && !fiche.id.startsWith('atelier-')) continue;
         animees++;
         const phases = evenement.gestes;
-        const g = phases?.find(x => x.fin > 560 && x.debut < 6640);
-        const t = g ? (Math.max(g.debut, 560) + Math.min(g.fin, 6650)) / 2 : 100;
-        const repos = g && [570, ...phases.map(x => x.fin + 5), 6600].find(ms =>
-          ms >= 560 && ms <= 6650 && !phases.some(x => x.debut <= ms && ms < x.fin));
+        const duree = evenement.fin - evenement.debut;
+        const pleine = evenement.debut + Math.min(560, duree * .22), fin = evenement.fin - Math.min(320, duree * .16);
+        const g = phases?.find(x => x.fin > pleine && x.debut < fin);
+        const t = g ? (Math.max(g.debut, pleine) + Math.min(g.fin, fin)) / 2 : evenement.debut + (pleine - evenement.debut) * .18;
+        const repos = g && [pleine, ...phases.map(x => x.fin + 5), fin - 40].find(ms =>
+          ms >= pleine && ms <= fin && !phases.some(x => x.debut <= ms && ms < x.fin));
         const mobile = await image(timeline, fiche.id, t);
-        const fixe = await image(timeline, fiche.id, repos ?? 6500);
+        const fixe = await image(timeline, fiche.id, repos ?? fin - 40);
         if (mobile === fixe || await image(timeline, fiche.id, t) !== mobile) {
           throw new Error(`Geste absent ou pose non reproductible : ${fiche.id}`);
         }
@@ -210,8 +213,15 @@ async function verifierCatalogue(p) {
       }
       for (const [texte, id] of lectures) {
         const timeline = { segs: [{ texte, debutMs: 0, finMs: 7000 }] };
-        if (id) await image(timeline, id, 2400);
-        else {
+        const [e] = planifier(timeline.segs);
+        if (id && e?.fiche.id === id) {
+          await image(timeline, id, (e.debut + e.fin) / 2);
+          if (e.debut > 0) {
+            projection.image(timeline, e.debut - 1);
+            if (projection.peindre) throw new Error(`Projection anticipée : ${texte}`);
+          }
+        } else {
+          if (e || id) throw new Error(`Projection incorrecte : ${texte}`);
           projection.image(timeline, 2400);
           if (projection.peindre) throw new Error(`Projection indue : ${texte}`);
         }
@@ -220,7 +230,7 @@ async function verifierCatalogue(p) {
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), lectures: [...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
+  }, { capturer: Boolean(captures), lectures: [...casRecits, ...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
       ...exclusionsLinux.map(texte => [texte, null])] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));

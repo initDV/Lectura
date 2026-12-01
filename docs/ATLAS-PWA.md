@@ -35,10 +35,16 @@ Pour voir le rayon et les couleurs se séparer :
 
 ## Calage et ressources
 
-- `src/modules/atlas/planches.json` conserve les 100 originaux (79 planches du prototype et 21 ajouts). Le manifeste éditorial `collections/index.json` liste les 10 000 fiches historiques suivies des [5 000 fiches de l’Atelier](ATLAS-ATELIER.md), utilisées par les builds et les tests. Les distributions utilisent les [paquets générés](ATLAS-PAQUETS.md). Le repérage se fait sur les **segments préparés par Lectura**, sans les redécouper : plages importées (SRT/VTT) si valides, sinon minutage habituel de la source. Le calage d’un fichier sans sous-titres reste une estimation comme pour le terminal.
+- `src/modules/atlas/planches.json` conserve les 100 originaux (79 planches du prototype et 21 ajouts). Le manifeste éditorial `collections/index.json` liste les 10 000 fiches historiques suivies des [5 000 fiches de l’Atelier](ATLAS-ATELIER.md) et des cinq planches de récits, utilisées par les builds et les tests. Les distributions utilisent les [paquets générés](ATLAS-PAQUETS.md). Le repérage se fait sur les **segments préparés par Lectura**, sans les redécouper : plages importées (SRT/VTT) si valides, sinon minutage habituel de la source. Le calage d’un fichier sans sous-titres reste une estimation comme pour le terminal.
 - Les zones, tracés et locutions sont dans `scenario` sur chaque fiche de collection. `src/modules/atlas/scenarios.js` reste le repli historique (le réseau conserve son tracé dédié). Les gestes sont datés en fonction de la position de ces locutions dans le segment et, si la source le fournit, de la fin de parole. Les sous-titres bornent les segments, sans alignement audio mot à mot.
 - Une seule planche à la fois. Les commandes et commentaires, les notions sans planche, deux sujets concurrents ou une mention incertaine ne déclenchent pas de nouveau dessin. Une locution de suite peut prolonger une planche déjà active dans le passage contigu ; elle ne la déclenche jamais seule. Un blanc ou un autre sujet rend la place au texte. Pause, reprise et sauts utilisent la même position de lecture pour tous les gestes. En mouvements réduits, les étapes restent indiquées par des poses fixes, sans déplacement ni survol d’introduction.
 - Le fond Atlas est local. La scène classique ne lit aucune donnée Atlas. La préparation de la lecture charge le calage ; le répertoire lit ses métadonnées à l’ouverture. Les dessins sont ouverts sur demande, ou emportés en une fois avec **Paramètres → À propos → Télécharger l’Atlas hors ligne**. S’il manque un dessin, le texte garde sa place.
+
+## Des HOLO dans un récit
+
+Le catalogue **Récits → Émotions** contient cinq illustrations : honte, tendresse, peur, nostalgie et soulagement. Essaie « Puis vint la **honte**. Elle baissa les yeux. » ou « L’homme sourit avec une **tendresse** inattendue. » (les marques `**` d’un texte collé ne bloquent pas la reconnaissance).
+
+Une locution reconnue dans un passage affirmatif déclenche la planche vers le début de cette locution, pas au début du paragraphe. La projection rend la place au texte à la fin du segment. Les mots seuls, listes d’émotions, citations de la locution, questions, négations et sujets concurrents ne suffisent pas. Il ne s’agit pas d’une déduction générale des émotions du récit ni d’un alignement audio mot à mot. Les planches d’origine conservent leurs repères.
 
 ## Ajuster l’espace HOLO et le personnage
 
@@ -46,7 +52,7 @@ Avec **Atlas** actif, ouvre **Scène**. Les curseurs règlent les dimensions de 
 
 ## Atlas Android natif
 
-Dans la scène Android, le même choix **Menu → Atlas** fonctionne sans changer de projet ni relancer la lecture. Les boutons **−5 s** et **+5 s** sont disponibles pendant la lecture ou la pause. Les réglages Atlas sont distincts du cadrage classique.
+Dans la scène Android, le même choix **Menu → Atlas** fonctionne sans changer de projet ni relancer la lecture. Les boutons **−5 s** et **+5 s** sont disponibles pendant la lecture ou la pause. Dans **Scène**, **Personnage à gauche / Personnage à droite** permute le personnage et le cadre unique du texte et des HOLO. Le personnage reste dans sa colonne, même à 400 %. Pour l’agrandir davantage, réduis la **Largeur de l’espace HOLO**. Le côté est conservé avec le cadrage Atlas, distinct de Classic, et repris dans le PNG et la vidéo.
 
 `android/atlas-assets.mjs` embarque les SVG et prépare des lots d’expressions et de gestes pour le calage, et des lots de métadonnées séparés pour le répertoire. L’application ne charge aucun site ni script. La sélection des planches est préparée dans le worker à partir de `Reading.timeline`, les vecteurs sont lus à la demande, et le texte reste visible si un dessin n’est pas disponible. Les gestes du prisme, du réseau ou du verre utilisent toujours le temps source, pas un compteur d’images. Le lecteur natif prend en charge le sous-ensemble SVG du catalogue (formes, libellés, dégradés et tirets) ; les ornements tels que les motifs et marqueurs SVG ne sont pas reproduits à l’identique.
 

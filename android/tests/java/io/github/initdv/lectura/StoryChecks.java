@@ -44,7 +44,7 @@ final class StoryChecks {
             });
             JSONObject report=new JSONObject().put("voice","estelle (standard)").put("gain",38).put("durationMs",r.mediaDuration)
                 .put("wavSha256",VoicePacks.sha256(r.pcm.file)).put("story", "Témoin reconstruit d’après la capture, hors réseau");
-            JSONArray measurements=new JSONArray();double[] openAt={0},pauseAt={0};
+            JSONArray measurements=new JSONArray();double[] openAt={0},pauseAt={0};StringBuilder trace=new StringBuilder();
             try(Pcm samples=new Pcm(r.pcm.file,r.pcm.channels,r.pcm.rate,r.pcm.frames,false)){
                 Lip before=new Lip(samples);
                 var lines=List.of("Voici une histoire", "contre cette question trop juste", "vint la **honte**", "avec une **tendresse**",
@@ -72,12 +72,16 @@ final class StoryChecks {
                     measurements.put(new JSONObject().put("text",s.text).put("fromMs",s.from).put("speechEndMs",s.speechEnd)
                         .put("audible",audible).put("open",visible).put("openLegacy",oldVisible).put("closedMs",maxClosed).put("closedLegacyMs",maxOldClosed));
                     require(audible>=8&&visible*3>=audible&&maxClosed<560,"Bouche peu mobile à "+s.from+" ms : "+s.text+" ; "+visible+" / "+audible+" fenêtres audibles");
+                    if(trace.length()>0)trace.append(" ; ");
+                    trace.append(String.format(Locale.ROOT,"%.1f s : %d/%d fenêtres ouvertes (avant %d), fermeture max. %d ms (avant %d)",
+                        s.from/1000.,visible,audible,oldVisible,maxClosed,maxOldClosed));
                     tested++;
                     if(openAt[0]==0&&s.from>60_000&&s.to-s.speechEnd>80){openAt[0]=chosen;pauseAt[0]=s.speechEnd+50;}
                 }
                 require(tested==lines.size()&&openAt[0]>60_000,"Les passages cibles n’ont pas tous été mesurés");
             }
-            Files.writeString(new File(dir,"train-minuit-synchro.json").toPath(),report.put("pcm20ms_rmsMin",.01).put("measures",measurements).toString(2));
+            Files.write(new File(dir,"train-minuit-synchro.json").toPath(),report.put("pcm20ms_rmsMin",.01).put("measures",measurements).toString(2).getBytes(StandardCharsets.UTF_8));
+            d.progress("LECTURA_OK recit-pcm : "+trace);
             d.main(()->{
                 for(int i=0;i<expected.size();i++){
                     AtlasPlan.Window w=r.atlas.windows.get(i);

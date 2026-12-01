@@ -45,7 +45,7 @@ node tests/atlas-cadrage.browser.mjs
 node tests/atlas-ouverture.browser.mjs rapport-atlas.json
 ATLAS_VIDEO=1 node tests/atlas-pwa.browser.mjs
 # Si les deux builds sont disponibles :
-node tests/atlas-migration.browser.mjs /chemin/ancien/dist dist 15000
+node tests/atlas-migration.browser.mjs /chemin/ancien/dist dist 15005
 ```
 
 `CHROMIUM` désigne un autre exécutable Chromium si nécessaire. `SCENE_CAPTURES` et `ATLAS_CAPTURES` permettent de conserver les preuves. La migration teste aussi le remplacement d’un fichier de shell, l’éviction d’une entrée et le rechargement avec un deuxième onglet pour les nouvelles versions du SW. Le test vidéo précharge le module AAC avant la coupure, puis produit un MP4 de la scène sans réseau.

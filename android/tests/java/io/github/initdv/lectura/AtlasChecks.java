@@ -71,7 +71,7 @@ final class AtlasChecks {
             require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
         }
         compareCases(catalogue,fixture.getJSONArray("cases"));
-        int lectures=compareCases(catalogue,fixture.getJSONArray("lectures"));
+        int lectures=compareCases(catalogue,fixture.getJSONArray("lectures"))+compareCases(catalogue,fixture.getJSONArray("recits"));
         JSONArray atelier=fixture.getJSONArray("atelier");
         compareCases(catalogue,atelier);
         return lectures+atelier.getJSONObject(0).getJSONArray("segments").length();
@@ -262,6 +262,7 @@ final class AtlasChecks {
                 r.seek(2300);a.stage.updatePose(100);
             });
             d.click(a,a.t("nav.scene"));
+            d.waitFor("Côté Atlas disponible",()->FramingChecks.onScreen(FramingChecks.side(a,true)),5000);
             int size=400; // Exercise the larger silhouette in the decoded video, too.
             d.main(()->{
                 SceneLayout base=bounds[0];
@@ -272,7 +273,7 @@ final class AtlasChecks {
                 FramingChecks.set(a,SceneLayout.Control.HEIGHT,82);
                 SceneLayout shorter=a.stage.screenLayout();
                 near(shorter.termWidth,narrower.termWidth);near(shorter.termHeight,base.height*.82f);
-                near(shorter.actorScale,base.actorScale);
+                near(shorter.actorScale,narrower.actorScale);
                 FramingChecks.set(a,SceneLayout.Control.SIZE,size);
                 SceneLayout adjusted=a.stage.screenLayout();
                 near(adjusted.actorScale,shorter.actorScale*size/SceneLayout.Control.SIZE.atlas);near(shorter.termWidth,adjusted.termWidth);

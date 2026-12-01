@@ -216,6 +216,7 @@ final class FramingChecks {
         d.click(a,a.t("commun.fermer"));
         d.screen(a,dir,"atlas-aicha-max-gauche",1080,2400,false);
         d.click(a,a.t("nav.scene"));
+        d.waitFor("Commande de côté du personnage",()->onScreen(side(a,true)),5000);
         d.main(()->{
             SceneLayout left=a.stage.screenLayout();chooseSide(a,true);SceneLayout right=a.stage.screenLayout();
             require(right.actorOnRight&&right.actorX-left.actorX>left.width*.58f&&near(left.actorScale,right.actorScale),"Permutation visible, taille inchangée à 400 %");
@@ -243,9 +244,12 @@ final class FramingChecks {
         return String.format(java.util.Locale.ROOT,"Aïcha à 400 %% dans Atlas : silhouette ×%.2f dans la même colonne, %.0f %% du plateau à largeur HOLO 60 %%, puis plus de 65 %% à largeur 30 %% ; déplacement main Calmes → Vifs %.1f dp ; permutation et parité PNG/vidéo sans chevauchement",measured[0],100*measured[1],measured[2]);
     }
 
+    static RadioButton side(MainActivity a,boolean right){
+        return DeviceChecks.named(a.modal,a.t(right?"android.atlas.actorRight":"android.atlas.actorLeft"),RadioButton.class);
+    }
     static void chooseSide(MainActivity a,boolean right){
-        RadioButton b=DeviceChecks.named(a.modal,a.t(right?"android.atlas.actorRight":"android.atlas.actorLeft"),RadioButton.class);
-        require(onScreen(b)&&b.performClick()&&b.isChecked(),"Commande de côté Atlas accessible");
+        RadioButton b=side(a,right);require(onScreen(b)&&b.isEnabled(),"Commande de côté Atlas accessible");
+        b.performClick();require(b.isChecked(),"Côté Atlas choisi");
     }
     private static void separated(SceneLayout f,float[] box){
         require(f.actorX>=f.actorLaneLeft()&&f.actorX+f.actorScale*box[2]<=f.actorLaneRight()+.01f,"Le personnage doit tenir dans sa colonne Atlas");

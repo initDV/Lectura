@@ -61,7 +61,7 @@ export async function atlasFixture() {
   ].map(segments => cas(segments));
   // Parity on untouched prose uses Web timings, not the Web result as a relevance label.
   const lectures = (await lireCorpusAtlas()).map(({ id, texte }) => ({ id, ...cas(segmentsLecture(texte)) }));
-  lectures.push({ id: 'train-minuit', ...cas(segmentsLecture(await lireRecit())) });
+  const recits = [{ id: 'train-minuit', ...cas(segmentsLecture(await lireRecit())) }];
   const aliasAtelier = planches.filter(f => f.id.startsWith('atelier-')).flatMap(f => f.expressions.map(e => {
     const temoin = cas([segment(`Voici ${e}.`)]);
     if (temoin.windows.length !== 1 || temoin.windows[0].id !== f.id) throw Error(`Alias Atelier invalide : ${f.id} · ${e}`);
@@ -69,7 +69,7 @@ export async function atlasFixture() {
   }));
   const atelier = cas(segmentsLecture(texteLinux));
   return { aliasAtelier, base: { totalAttendu, animationsMin: animationsHistoriquesMin + ajoutsAttendus,
-    recognition, cases, lectures, atelier: [{ id: ID_RECETTE_LINUX, ...atelier }], classement: planches.map(({ classement }) => classement) } };
+    recognition, cases, lectures, recits, atelier: [{ id: ID_RECETTE_LINUX, ...atelier }], classement: planches.map(({ classement }) => classement) } };
 
   function cas(segments) {
     return { segments, windows: compiler(segments).map(({ fiche, debut, fin, gestes, reseau }) => ({

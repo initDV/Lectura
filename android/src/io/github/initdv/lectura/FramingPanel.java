@@ -37,7 +37,10 @@ final class FramingPanel {
         ScrollView scroll=u.scroll();scroll.setVerticalScrollBarEnabled(true);
         card.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout body=u.col();scroll.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
-        u.add(body,u.heading(a.t(stage.atlasMode?"atlas.cadrage.titre":"scene.cadrage"),3),10);
+        // The sheet already has a title; keep both Atlas orientation choices next to Size
+        // above the fold on a short portrait viewport.
+        if(!stage.atlasMode)u.add(body,u.heading(a.t("scene.cadrage"),3),10);
+        else u.gap(body,4);
         rows.add(new Row(body,SceneLayout.Control.SIZE));
         if(stage.atlasMode)actorSide(body);
         movements(body);
