@@ -202,6 +202,8 @@ for ((i=0;i<150;i++)); do
         phase=installation-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         instrument installation-en-avion DeviceChecks -e mode clean "${tts[@]}" || failures=1
+        phase=video-paysage-en-avion
+        instrument video-paysage-en-avion DeviceChecks -e mode scene-video-paysage || failures=1
         phase=cadence
         instrument cadence DeviceChecks -e mode cadence || failures=1
         # Change display metrics with the app stopped; the next phase opens a new surface.

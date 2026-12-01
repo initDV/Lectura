@@ -38,6 +38,7 @@ final class MediaLibraryChecks implements DeviceChecks.FeatureCheck {
         Movies lib=new Movies(ctx);Uri externalVideo=null;
         try{
             lib.save(mp3,audioName+".mp3");lib.save(mp4,videoName+".mp4");
+            require(entry(lib,videoName).video==null,"Un ancien export sans détails doit rester lisible sans méta inventée");
             externalVideo=SharedMedia.publish(ctx,mp4,videoName+".mp4");
             Movies.Entry original=entry(lib,audioName);
             MainActivity first=d.open(ctx);

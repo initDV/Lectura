@@ -1,6 +1,7 @@
 package io.github.initdv.lectura;
 
 import android.graphics.Picture;
+import android.media.MediaFormat;
 import android.net.Uri;
 import android.view.View;
 import android.widget.CheckBox;
@@ -30,8 +31,8 @@ final class ExportUi implements AutoCloseable {
     private boolean finishing,markedPlaying,closed;
     private double markedRate;
     private File mediaToOffer;
-    private boolean offerAudio;
-    private String offerName,offerSize;
+    private MediaExport.VideoInfo offerInfo;
+    private String offerName;
     private VideoView showing;
     ExportUi(MainActivity a){
         this.a=a;u=a.ui;movies=new Movies(a);temp=Library.dir(a.getCacheDir(),"exports");
@@ -53,8 +54,14 @@ final class ExportUi implements AutoCloseable {
             a.db.set(MediaExport.Quality.KEY,qualities[i].id);a.menu();
         })),6);
     }
+    void recordingMenu(LinearLayout menu){
+        if(finishing){u.add(menu,u.p(t("android.video.finishing")),4);return;}
+        MediaExport.Recording expected=recording;
+        String action=expected==null?"scene.enregistrer":origin==0?"android.video.cancelPreparation":"scene.arreterEnregistrement";
+        a.choice(menu,t(action),expected==null?"record":"stop",false,()->{a.dismiss();if(recording==expected)toggle();});
+    }
     void toggle(){
-        if(finishing)return;
+        if(finishing){a.note(t("android.video.finishing"),"info");return;}
         if(recording!=null){stop();return;}
         if(a.reading==null||a.stage==null||a.preparing){a.note(t("scene.err.rienACapturer"),"info");return;}
         if(a.reading.rendering()){a.note(t("android.voice.progressive.export"),"info");return;}
@@ -76,9 +83,8 @@ final class ExportUi implements AutoCloseable {
                 a.handler.post(()->{
                     if(recording!=session){file.delete();return;}
                     recording=null;finishing=false;stage.recording=false;
-                    if(mediaToOffer!=null)mediaToOffer.delete();mediaToOffer=file;offerName=title;offerAudio=session.sound!=null;
-                    offerSize=MediaExport.dimensions(session.w,session.h);
-                    a.note(t("scene.video.verifOk","detail",offerSize+" · "+SharedMedia.extension(file.getName()).toUpperCase(Locale.ROOT)),"ok",8000);
+                    if(mediaToOffer!=null)mediaToOffer.delete();mediaToOffer=file;offerName=title;offerInfo=session.info();
+                    a.note(t("scene.video.verifOk","detail",MediaExport.dimensions(offerInfo.width,offerInfo.height)+" · "+SharedMedia.extension(file.getName()).toUpperCase(Locale.ROOT)),"ok",8000);
                     foreground();
                 });
             }catch(Exception|OutOfMemoryError e){a.handler.post(()->failed(session,e));}});
@@ -121,14 +127,35 @@ final class ExportUi implements AutoCloseable {
         if(origin==0){abandon();return;}
         finishing=true;recording.end(nowUs());if(a.stage!=null)a.stage.recording=false;
         if(a.reading!=null&&a.reading.playing)a.reading.pause();a.playState();
+        if(a.isForeground)a.note(t("android.video.finishing"),"info");
     }
     void abandon(){
         if(recording!=null){recording.cancel();recording=null;if(task!=null)task.cancel(true);}
         finishing=false;origin=0;if(a.stage!=null&&a.stage.recording){a.stage.recording=false;a.stage.refresh();}
     }
     void foreground(){if(a.isForeground&&!closed&&mediaToOffer!=null&&a.modal==null&&a.stage!=null)offer();}
+    private static String codec(String mime){
+        switch(mime){
+            case MediaFormat.MIMETYPE_VIDEO_AVC:return "H.264";
+            case MediaFormat.MIMETYPE_VIDEO_HEVC:return "HEVC";
+            case MediaFormat.MIMETYPE_VIDEO_VP8:return "VP8";
+            case MediaFormat.MIMETYPE_VIDEO_VP9:return "VP9";
+            case MediaFormat.MIMETYPE_AUDIO_AAC:return "AAC";
+            case MediaFormat.MIMETYPE_AUDIO_OPUS:return "Opus";
+            default:return mime;
+        }
+    }
+    String videoDetails(MediaExport.VideoInfo info){
+        String text=MediaExport.dimensions(info.width,info.height)+" · "+Refs.time(info.durationMs)+" · "+codec(info.video);
+        if(!info.audio.isEmpty())text+=" + "+codec(info.audio);
+        double fps=info.averageFps();
+        if(fps>0){Locale locale=a.db.locale().equals("en")?Locale.US:Locale.FRANCE;
+            text+=" · "+t("android.video.averageRate","detail",String.format(locale,"%.1f",fps));}
+        return text;
+    }
     void offer(){
-        File file=mediaToOffer;if(file==null)return;String base=offerName,ext=SharedMedia.extension(file.getName());boolean sound=offerAudio;
+        File file=mediaToOffer;if(file==null)return;
+        String base=offerName,ext=SharedMedia.extension(file.getName());MediaExport.VideoInfo info=offerInfo;boolean sound=!info.audio.isEmpty();
         LinearLayout body=a.sheet(t("dl.titre"));
         u.add(body,u.small(a.db.locale().equals("en")?"Choose the format. Formats not available on this device are greyed out.":"Choisis le format. Les formats indisponibles sur cet appareil sont grisés."),0);
         u.add(body,u.text(a.db.locale().equals("en")?"Videos are saved to Movies/Lectura. Use Share to send the file.":"Les vidéos sont enregistrées dans Movies/Lectura. Utilise Partager pour envoyer le fichier.",13.6f,0xff7fdfff,400),8);
@@ -141,19 +168,19 @@ final class ExportUi implements AutoCloseable {
                 (a.db.locale().equals("en")?"Recorded as ":"Enregistré en ")+ext.toUpperCase(Locale.ROOT)+".";
             u.add(row,u.small(help),4);
             if(!active){row.setAlpha(.5f);continue;}
-            if(!audio)u.add(row,u.small(offerSize+" · "+Refs.size(file.length())),4);
+            if(!audio){u.add(row,u.small(videoDetails(info)),4);u.add(row,u.small(Refs.size(file.length())),2);}
             LinearLayout r=u.row();u.add(row,r,6);
-            addAction(r,t("dl.bouton.telecharger"),()->take(file,base,option,keep.isChecked(),false,sound));u.gap(r,6);
-            addAction(r,t("dl.bouton.partager"),()->take(file,base,option,keep.isChecked(),true,sound));
+            addAction(r,t("dl.bouton.telecharger"),()->take(file,base,option,keep.isChecked(),false,info));u.gap(r,6);
+            addAction(r,t("dl.bouton.partager"),()->take(file,base,option,keep.isChecked(),true,info));
         }
         a.modalCleanup=()->{if(mediaToOffer==file){mediaToOffer=null;file.delete();}};
     }
     private void addAction(LinearLayout row,String s,Runnable r){TextView b=u.button(s,null,r);u.pad(b,8,0);u.grow(row,b);}
-    private void take(File file,String base,String ext,boolean keep,boolean share,boolean sound){
-        if(mediaToOffer!=file)return;mediaToOffer=null;a.dismiss();output(file,base,ext,keep,share,sound);
+    private void take(File file,String base,String ext,boolean keep,boolean share,MediaExport.VideoInfo info){
+        if(mediaToOffer!=file)return;mediaToOffer=null;a.dismiss();output(file,base,ext,keep,share,info);
     }
-    private void output(File original,String base,String ext,boolean keep,boolean share,boolean sound){
-        boolean mp3=ext.equals("mp3");if(mp3&&!sound){a.note(t("dl.mp3.echec"),"error");original.delete();return;}
+    private void output(File original,String base,String ext,boolean keep,boolean share,MediaExport.VideoInfo info){
+        boolean mp3=ext.equals("mp3");if(mp3&&info.audio.isEmpty()){a.note(t("dl.mp3.echec"),"error");original.delete();return;}
         if(mp3)a.note(t("dl.mp3.encours"),"info");
         String name=base+"."+ext;
         executor.submit(()->{
@@ -162,7 +189,7 @@ final class ExportUi implements AutoCloseable {
                 if(mp3){encoded=File.createTempFile("lecture-",".mp3",temp);Mp3.transcode(original,encoded,temp);}
                 long size=encoded.length();
                 Uri uri=share?SharedMedia.reserveShare(a,encoded,name):SharedMedia.publish(a,encoded,name);
-                if(keep){try{movies.save(encoded,name);}catch(IOException e){a.handler.post(()->a.report("mes-videos",e));}}
+                if(keep){try{movies.save(encoded,name,mp3?null:info);}catch(IOException e){a.handler.post(()->a.report("mes-videos",e));}}
                 if(share)a.handler.post(()->share(uri,name));
                 else a.handler.post(()->{
                     if(!closed)a.note(mp3?t("dl.mp3.ok","taille",Refs.size(size)):t("scene.videoPrete","format",ext.toUpperCase(Locale.ROOT),"taille",Refs.size(size)),"ok");});
@@ -189,6 +216,7 @@ final class ExportUi implements AutoCloseable {
                 visible++;
                 LinearLayout panel=u.col();panel.setBackground(u.shape(0,6,0xff333333,1));u.pad(panel,9,9);u.add(r,panel,6);
                 u.add(panel,u.text(e.title,15,u.text,700),0);u.add(panel,u.small(time.format(Instant.parse(e.date))+" · "+e.format.toUpperCase(Locale.ROOT)+" · "+Refs.size(e.file.length())),3);
+                if(e.video!=null)u.add(panel,u.small(videoDetails(e.video)),3);
                 LinearLayout row=u.row();u.add(panel,row,6);
                 addAction(row,t("mv.lire"),()->view(e,filter));u.gap(row,6);
                 addAction(row,t("mv.partager"),()->copy(e,true));u.gap(row,6);

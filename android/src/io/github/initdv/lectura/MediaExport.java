@@ -20,6 +20,7 @@ import android.opengl.GLES20;
 import android.opengl.GLUtils;
 import android.os.SystemClock;
 import android.view.Surface;
+import org.json.JSONObject;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -50,6 +51,31 @@ final class MediaExport {
         String label(boolean portrait){return (this==UHD?"4K UHD":"HD")+" · "+dimensions(width(portrait),height(portrait));}
     }
     static String dimensions(int w,int h){return w+" × "+h;}
+    /** Facts from the muxed file, not its requested resolution or the codec's nominal rate. */
+    static final class VideoInfo {
+        final int width,height,images;
+        final long durationMs,ptsSpanUs;
+        final String video,audio;
+        VideoInfo(int w,int h,long duration,String v,String a,int count,long span){
+            width=w;height=h;durationMs=duration;video=v;audio=a;images=count;ptsSpanUs=span;
+        }
+        double averageFps(){return images>=2&&ptsSpanUs>=1_000_000?(images-1)*1_000_000./ptsSpanUs:0;}
+        JSONObject json(){
+            JSONObject out=new JSONObject();
+            Refs.put(out,"width",width);Refs.put(out,"height",height);Refs.put(out,"durationMs",durationMs);
+            Refs.put(out,"video",video);Refs.put(out,"audio",audio);Refs.put(out,"images",images);Refs.put(out,"ptsSpanUs",ptsSpanUs);
+            return out;
+        }
+        static VideoInfo fromJson(JSONObject in){
+            if(in==null)return null;
+            int w=in.optInt("width"),h=in.optInt("height"),n=in.optInt("images");
+            long ms=in.optLong("durationMs"),span=in.optLong("ptsSpanUs");
+            String v=in.optString("video"),a=in.optString("audio");
+            if(w<=0||h<=0||ms<=0||n<1||span<0||!(v.equals(AVC)||v.equals(HEVC)||v.equals(VP8)||v.equals(VP9))
+                ||!(a.isEmpty()||a.equals(AAC)||a.equals(OPUS)))return null;
+            return new VideoInfo(w,h,ms,v,a,n,span);
+        }
+    }
     private static boolean uhd(int w,int h){return Math.max(w,h)>=3840;}
     static final class Unavailable extends IOException {
         Unavailable(int w,int h,Exception cause){super("Aucun encodeur vidéo utilisable en "+dimensions(w,h)+" à "+FPS+" i/s.",cause);}
@@ -116,8 +142,10 @@ final class MediaExport {
         private boolean stopped,cancelled,begun;
         private long stopAt;
         private volatile String timings="";
+        private VideoInfo info;
         private final ArrayList<Mark> marks=new ArrayList<>();
         String timings(){return timings;}
+        VideoInfo info(){return info;}
         Recording(int w,int h,File dir,Pcm sound)throws IOException{
             this.w=w;this.h=h;this.dir=dir;this.sound=sound==null?null:new Pcm(sound.file,sound.channels,sound.rate,sound.frames,false);
         }
@@ -175,7 +203,7 @@ final class MediaExport {
                     merged=File.createTempFile("lectura-","."+f.ext,dir);join(f,video,audio,merged);
                 }else{merged=video;video=null;}
                 if(f.ext.equals("mp4"))fastStart(merged);
-                verify(merged,f,w,h,sound!=null);
+                info=verify(merged,f,w,h,sound!=null);check();
                 // Diagnostic wall time per submitted frame, not the codec's asynchronous CPU time.
                 timings=String.format(Locale.ROOT,"%d images (%.1f i/s), raster %.2f ms, transfert GL %.2f ms, soumission GL/codec %.2f ms par image",
                     n,n*1_000_000./length,rasterNs/(n*1_000_000.),uploadNs/(n*1_000_000.),(feedNs-uploadNs)/(n*1_000_000.));
@@ -297,23 +325,34 @@ final class MediaExport {
             m.stop();started=false;
         }finally{if(m!=null){if(started)try{m.stop();}catch(Exception ignored){}m.release();}v.release();a.release();}
     }
-    static String verify(File file,Format f,int w,int h,boolean withAudio)throws IOException {
+    static VideoInfo verify(File file,Format f,int w,int h,boolean withAudio)throws IOException {
+        int images=0;long first=0,last=-1;boolean ordered=true;String audio="";
         MediaExtractor ex=new MediaExtractor();try {
-            ex.setDataSource(file.getPath());boolean video=false,audio=false;
+            ex.setDataSource(file.getPath());int video=-1;
             for(int i=0;i<ex.getTrackCount();i++){
-                MediaFormat x=ex.getTrackFormat(i);if(f.video.equals(x.getString(MediaFormat.KEY_MIME))){video=x.getInteger(MediaFormat.KEY_WIDTH)==w&&x.getInteger(MediaFormat.KEY_HEIGHT)==h;}
-                if(f.audio.equals(x.getString(MediaFormat.KEY_MIME)))audio=true;
+                MediaFormat x=ex.getTrackFormat(i);String mime=x.getString(MediaFormat.KEY_MIME);
+                if(f.video.equals(mime)&&x.getInteger(MediaFormat.KEY_WIDTH)==w&&x.getInteger(MediaFormat.KEY_HEIGHT)==h)video=i;
+                if(f.audio.equals(mime))audio=mime;
             }
-            if(!video||withAudio&&!audio)throw new IOException("Les pistes encodées ne correspondent pas au format demandé.");
+            if(video<0||withAudio&&audio.isEmpty())throw new IOException("Les pistes encodées ne correspondent pas au format demandé.");
+            ex.selectTrack(video);
+            for(long pts;(pts=ex.getSampleTime())>=0;){
+                Pcm.interrupted();
+                if(images++==0)first=pts;else if(pts<=last)ordered=false;
+                last=pts;
+                if(!ex.advance())break;
+            }
+            if(images==0)throw new IOException("La piste vidéo est vide.");
         }finally{ex.release();}
         try(MediaMetadataRetriever r=new MediaMetadataRetriever()){
-            r.setDataSource(file.getPath());String d=r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-            if(d==null||Long.parseLong(d)<=0)throw new IOException("La durée de la vidéo est illisible.");
+            r.setDataSource(file.getPath());String raw=r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            long duration=raw==null?0:Long.parseLong(raw);
+            if(duration<=0)throw new IOException("La durée de la vidéo est illisible.");
             // Verify decoding without retaining another full-resolution ARGB image.
             Bitmap frame=uhd(w,h)?r.getScaledFrameAtTime(0,MediaMetadataRetriever.OPTION_CLOSEST_SYNC,w/6,h/6)
                 :r.getFrameAtTime(0,MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
             if(frame==null)throw new IOException("La première image de la vidéo est illisible.");frame.recycle();
-            return w+" × "+h+" · "+Refs.time(Long.parseLong(d));
+            return new VideoInfo(w,h,duration,f.video,audio,images,ordered?last-first:0);
         }
     }
     /** Move a generated MP4's moov ahead of mdat and relocate all chunk offsets. */

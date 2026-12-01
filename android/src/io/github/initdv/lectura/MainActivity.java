@@ -566,7 +566,7 @@ public final class MainActivity extends Activity {
         choice(r,t("scene.atlas"),"sparkle",stage.atlasMode,()->{dismiss();setAtlas(!stage.atlasMode);});
         choice(r,t("scene.apercuSansSon"),"eye",false,()->{dismiss();launch(true);});
         choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
-        choice(r,t(exports.active()?"scene.arreterEnregistrement":"scene.enregistrer"),exports.active()?"stop":"record",false,()->{dismiss();record();});
+        exports.recordingMenu(r);
         choice(r,t("scene.pleinEcran"),"fullscreen",false,()->{dismiss();fullscreen();});
         ui.add(r,ui.p(t("scene.format")),8);
         List<String> formats=db.locale().equals("en")?List.of("Landscape 16:9 (YouTube)","Portrait 9:16 (TikTok)"):

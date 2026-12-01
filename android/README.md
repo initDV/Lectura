@@ -172,8 +172,12 @@ La 4K nécessite un encodeur qui accepte la résolution dans l’orientation
 choisie. Lectura essaie les codecs du téléphone à la même résolution, en
 privilégiant les encodeurs matériels en 4K (AVC ou HEVC pour MP4, VPx pour WebM).
 Si aucun ne démarre, un message indique la résolution refusée et permet de
-sélectionner la HD. Il n’y a pas de retour automatique en HD. Si l’enregistrement
-aboutit, la résolution est vérifiée puis affichée au téléchargement.
+sélectionner la HD. Il n’y a pas de retour automatique en HD. Après l’arrêt, le menu indique la
+finalisation au lieu de proposer une nouvelle prise. Au téléchargement et dans
+**Mes vidéos**, les nouvelles prises affichent dimensions, durée et codecs
+vérifiés, ainsi qu’une cadence moyenne calculée sur les horodatages du fichier
+si au moins une seconde est mesurable. Ce chiffre ne garantit pas une cadence
+régulière à 30 i/s. Les anciens exports restent lisibles sans ces détails.
 
 Le son d’un fichier importé ou d’une voix Lectura HD, le téléchargement, le
 partage et **Mes vidéos** restent disponibles. Prévois plus d’espace en 4K :

@@ -1151,8 +1151,24 @@ public final class DeviceChecks extends Instrumentation {
                 require(a.exports.recording==session.get()&&a.exports.capturing()&&a.reading.playing,"Les changements doivent être pris sans arrêter la vidéo");
             });
             int draws=ScenePacingChecks.countDraws(this,a,1200);
-            click(a,"Fermer");click(a,"Menu");click(a,"Arrêter l’enregistrement");
+            click(a,"Fermer");click(a,"Menu");
+            main(()->{
+                View stop=action(a.modal,a.t("scene.arreterEnregistrement"));
+                require(stop!=null&&stop.performClick(),"Commande d’arrêt de la vidéo absente");
+                // Keep this in the same UI turn: the encoding worker can finish immediately after it.
+                a.menu();
+                require(a.exports.busy()&&named(a.modal,a.t("android.video.finishing"))!=null
+                    &&named(a.modal,a.t("scene.enregistrer"))==null,"La finalisation doit être visible sans proposer une nouvelle prise");
+                a.dismiss();
+            });
             waitFor("Dialogue Télécharger",()->a.modal!=null&&action(a.modal,"Télécharger")!=null,15000);
+            main(()->{
+                MediaExport.VideoInfo info=session.get().info();
+                require(info!=null&&info.averageFps()>0,"Cadence du fichier absente");
+                String label=a.exports.videoDetails(info);
+                require(label.startsWith(MediaExport.dimensions(width,height))&&label.contains("H.264 + AAC")
+                    &&label.contains("i/s en moyenne")&&named(a.modal,label)!=null,"Résumé de la vidéo absent au téléchargement");
+            });
             click(a,"Télécharger");
             Movies lib=new Movies(ctx);Movies.Entry movie=null;
             for(int i=0;i<100&&movie==null;i++){
@@ -1163,22 +1179,28 @@ public final class DeviceChecks extends Instrumentation {
             File proof=new File(dir,"lectura-scene-"+orientation+".mp4");int peak=0;long duration;String timestamps;
             try {
                 require(movie.format.equals("mp4"),"Sortie MP4 attendue en "+ratio+" sur cet émulateur");
+                MediaExport.VideoInfo info=movie.video;
+                require(info!=null&&info.width==width&&info.height==height&&info.video.equals(MediaFormat.MIMETYPE_VIDEO_AVC)
+                    &&info.audio.equals(MediaFormat.MIMETYPE_AUDIO_AAC),"Détails du fichier non conservés dans Mes vidéos");
                 MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),width,height,true);
                 Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                timestamps=inspectTimestamps(proof);
+                timestamps=inspectTimestamps(proof,info);
                 try(Pcm decoded=Pcm.decode(proof,dir)){
                     short[] audio=new short[4096];int n=decoded.read(decoded.rate/2,audio,audio.length);
                     for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)audio[i]));require(peak>5000,"Le muet d’écoute a supprimé le son de l’export");
                 }
                 duration=recordedFraming(proof,layouts[0],layouts[1],portrait?"scene-mp4":"scene-mp4-paysage",Refs.color(a.project.background));
-                click(a,"Menu");click(a,"Mes vidéos");click(a,"Lire");
+                require(info.durationMs==duration,"Durée conservée différente du fichier décodé");
+                click(a,"Menu");click(a,"Mes vidéos");
+                main(()->require(named(a.modal,a.exports.videoDetails(info))!=null,"Résumé vidéo absent de la médiathèque"));
+                click(a,"Lire");
                 waitFor("Lecture depuis Mes vidéos",()->{
                     android.widget.VideoView video=video(a.modal);return video!=null&&video.isPlaying();
                 },10000);
                 main(a::dismiss);
             }finally{lib.delete(movie);}
             require(draws>3&&!session.get().timings().isEmpty(),"Pas de progression pendant l’enregistrement HD");
-            return "Aïcha en MP4 H.264/AAC "+width+"×"+height+", "+duration+" ms, crête PCM "+peak+" : cadrage et marges vérifiés dans deux images décodées, largeur modifiée pendant la prise, sans voyant REC ; téléchargement, relecture depuis Mes vidéos ; "
+            return "Aïcha en MP4 H.264/AAC "+width+"×"+height+", "+duration+" ms, crête PCM "+peak+" : cadrage et marges vérifiés dans deux images décodées, largeur modifiée pendant la prise, sans voyant REC ; finalisation visible, détails du fichier conservés et relecture depuis Mes vidéos ; "
                 +timestamps+" ; "+draws+" dessins fenêtre en 1,2 s ; "+session.get().timings()+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
         }finally{
             wave.delete();main(()->{
@@ -1189,7 +1211,7 @@ public final class DeviceChecks extends Instrumentation {
             ctx.getContentResolver().delete(catalog,android.provider.MediaStore.MediaColumns.DISPLAY_NAME+" = ?",new String[]{title+".mp4"});
         }
     }
-    private static String inspectTimestamps(File movie)throws IOException{
+    private static String inspectTimestamps(File movie,MediaExport.VideoInfo saved)throws IOException{
         MediaExtractor extractor=new MediaExtractor();StringBuilder report=new StringBuilder();
         try{
             extractor.setDataSource(movie.getPath());
@@ -1198,14 +1220,16 @@ public final class DeviceChecks extends Instrumentation {
                 String mime=extractor.getTrackFormat(track).getString(MediaFormat.KEY_MIME);
                 // Rewind before checking the second track, without relying on interleaving.
                 extractor.selectTrack(track);extractor.seekTo(0,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
-                long previous=-1,gap=0;int count=0;
+                long first=-1,previous=-1,gap=0;int count=0;
                 do{
                     long time=extractor.getSampleTime();if(time<0)break;
                     require(time>previous,"Horodatage non croissant sur "+mime+" : "+previous+" → "+time);
-                    if(previous>=0)gap=Math.max(gap,time-previous);
+                    if(previous>=0)gap=Math.max(gap,time-previous);else first=time;
                     previous=time;count++;
                 }while(extractor.advance());
                 require(count>=2,"Piste MP4 trop courte : "+mime);
+                if(mime.startsWith("video/"))require(saved.images==count&&saved.ptsSpanUs==previous-first,
+                    "Le nombre d’images et la durée PTS conservés doivent décrire le fichier muxé");
                 if(report.length()>0)report.append(", ");
                 report.append(mime).append(" : ").append(count).append(" échantillons, intervalle max ").append(Math.round(gap/1000.)).append(" ms");
                 extractor.unselectTrack(track);
