@@ -82,13 +82,13 @@ failed=0
 installation_summary=
 # After the 600 dp pass, restore the reference viewport before opening the libraries.
 for phase in scene-commandes portrait-court scene-video scene-video-paysage video-uhd atlas cadence portrait-allonge parcours-hors-ligne progressive-install progressive-option; do
+    adb shell am force-stop "$pkg"
     case "$phase" in
-        scene-commandes|parcours-hors-ligne) adb shell wm size 390x780; adb shell wm density 160 ;;
+        scene-commandes|parcours-hors-ligne) adb shell wm density 160; adb shell wm size 390x780 ;;
         portrait-court) adb shell wm size 320x568 ;;
         scene-video) adb shell wm size 390x780 ;;
-        portrait-allonge) adb shell wm size 1080x2400; adb shell wm density 288 ;;
+        portrait-allonge) adb shell wm density 288; adb shell wm size 1080x2400 ;;
     esac
-    adb shell am force-stop "$pkg"
     log="$out/$phase.txt"; rc=0
     timeout 360 adb shell am instrument -w -r -e mode "$phase" "$pkg.tests/$pkg.DeviceChecks" | tee "$log" || rc=$?
     # One success annotation per phase; GitHub limits notices per step.
@@ -119,6 +119,12 @@ if pull_proofs; then
     verify_video atlas atlas-natif lectura-atlas.mp4 \
         atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png || failed=1
     verify_uhd_proofs || failed=1
+    for image in android-rotation-paysage.png android-rotation-retour-portrait.png android-mediatheque.png; do
+        if [[ ! -s "$out/surfaces/$image" ]]; then
+            printf '::error title=Capture de recette absente::%s\n' "$image"
+            failed=1
+        fi
+    done
 else
     echo '::error title=Transfert des exports Android::La récupération des preuves a échoué ; voir transfert.txt.'
     failed=1

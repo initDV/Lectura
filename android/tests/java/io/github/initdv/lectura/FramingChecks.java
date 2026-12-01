@@ -23,7 +23,8 @@ final class FramingChecks {
     static void defaults(MainActivity a){
         SceneLayout frame=a.stage.screenLayout();
         require(a.scene.scroll.getHeight()>0&&a.stage.getGlobalVisibleRect(new Rect()),"Le plateau doit occuper une zone visible entre les deux barres");
-        require(frame.closePortrait&&near(frame.termWidth,frame.width*.48f)&&near(frame.termHeight,frame.height*.78f),"Cadre portrait : terminal à droite");
+        require(!frame.atlas&&frame.closePortrait&&near(frame.termWidth,frame.width*.48f)&&near(frame.termHeight,frame.height*.78f),
+            "Cadre Classic portrait : terminal à droite ; "+geometry(a));
         require(frame.terminalBodyAt(frame.termX+8,80)&&!frame.terminalBodyAt(frame.termX-8,80)
             &&!frame.terminalBodyAt(frame.termX+8,frame.termHeight+1),"Défilement limité à la fenêtre du terminal");
         View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"));
@@ -100,10 +101,16 @@ final class FramingChecks {
 
     static String run(DeviceChecks d,Context ctx)throws Exception{
         d.progress("Portrait allongé : ouverture");MainActivity a=d.openResumed(ctx);
+        Project previous=a.project;
+        JSONObject saved=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);
+        boolean atlas=a.db.settings.optBoolean("modeAtlas");
         try{
-            d.waitFor("Fenêtre du portrait allongé",()->a.isForeground&&a.hasWindowFocus(),10000);
+            d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            d.waitFor("Fenêtre du portrait allongé",()->a.isForeground&&a.hasWindowFocus()&&a.firstFrame
+                &&a.root.getWidth()==1080&&a.root.getHeight()==2400,12000);
             d.progress("Portrait allongé : préparation d’Aïcha");
             d.main(()->{
+                a.db.set("modeAtlas",false);a.db.set(SceneLayout.PREFERENCE,new JSONObject());
                 Project p=new Project(a.db.settings);p.character="aicha";p.emotions=true;
                 p.text="Je te présente le nouveau cadrage de Lectura. Le personnage apparaît devant le terminal.\n".repeat(36);
                 a.open(p);a.stage.aicha.reduced=false;a.launch(true);
@@ -140,22 +147,49 @@ final class FramingChecks {
             d.main(()->require(near(a.stage.screenLayout().termWidth,a.stage.screenLayout().width*.63f),"Cadrage retrouvé après navigation"));
             d.click(a,"Réinitialiser le cadrage");d.click(a,"Fermer");
             d.progress("Portrait allongé : rotation et retour");
-            d.main(()->{
-                defaults(a);
-                a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
-            });
-            d.waitFor("Rotation en paysage",()->a.root.getWidth()>a.root.getHeight()&&!a.stage.screenLayout().closePortrait,10000);
-            d.main(()->{
-                SceneLayout frame=a.stage.screenLayout();
-                require(near(frame.termWidth,.62f*frame.width)&&near(frame.termHeight,frame.height),"Terminal à droite, mode paysage inchangé");
-                a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
-            });
-            d.waitFor("Retour en portrait",()->a.root.getWidth()<a.root.getHeight()&&a.stage.screenLayout().closePortrait,10000);
-            return "1080×2400 à 288 dpi : terminal à droite, œil et défilement, six curseurs, "+palmPixels[0]
-                +" pixels de la main animée devant le terminal, persistance, réinitialisation, PNG et vidéo suivent le cadrage en 9:16 et 16:9";
-        }finally{d.main(a::finish);}
+            rotate(d,a,dir);
+            return "1080×2400 à 288 dpi : terminal à droite, œil et défilement, "+palmPixels[0]
+                +" pixels de la main animée devant le terminal ; cadrage réglable, persistant et réinitialisé, PNG et rendu vidéo 9:16/16:9 ; rotation paysage puis portrait, pause et reprise au même repère";
+        }finally{d.main(()->{
+            a.db.set(SceneLayout.PREFERENCE,saved);a.db.set("modeAtlas",atlas);a.open(previous);a.draft();a.finish();
+        });}
     }
 
+    private static void rotate(DeviceChecks d,MainActivity a,File dir)throws Exception{
+        d.main(()->{defaults(a);a.launch(true);});
+        d.waitFor("Aperçu prêt pour la rotation",()->a.reading!=null&&a.reading.playing&&onScreen(a.scene.launch),10000);
+        Reading[] previous=new Reading[1];double[] time=new double[1];
+        d.click(a,a.t("scene.pause"));
+        d.main(()->{
+            Reading r=previous[0]=a.reading;require(!r.playing,"Aperçu en pause avant rotation");
+            r.seek(3200);time[0]=r.time();
+            a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        });
+        d.waitFor("Rotation en paysage",()->a.root.getWidth()==2400&&a.root.getHeight()==1080&&!a.stage.screenLayout().closePortrait,10000);
+        d.main(()->{
+            SceneLayout frame=a.stage.screenLayout();
+            require(near(frame.termWidth,.62f*frame.width)&&near(frame.termHeight,frame.height),"Terminal à droite en paysage ; "+geometry(a));
+            samePause(a,previous[0],time[0]);
+        });
+        d.screen(a,dir,"rotation-paysage",2400,1080,false);
+        d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+        d.waitFor("Retour en portrait",()->a.root.getWidth()==1080&&a.root.getHeight()==2400&&a.stage.screenLayout().closePortrait,10000);
+        d.main(()->{defaults(a);samePause(a,previous[0],time[0]);});
+        d.screen(a,dir,"rotation-retour-portrait",1080,2400,false);
+        d.click(a,a.t("scene.reprendre"));
+        d.waitFor("Reprise sans recréer l’aperçu après rotation",()->a.reading==previous[0]&&a.reading.playing&&a.reading.time()>time[0]+200,5000);
+    }
+
+    private static void samePause(MainActivity a,Reading r,double position){
+        require(a.reading==r&&!r.playing&&!a.stopped&&Math.abs(r.time()-position)<1&&onScreen(a.scene.launch),
+            "La rotation doit conserver la lecture, sa position et le contrôle Reprendre");
+    }
+    private static String geometry(MainActivity a){
+        var c=a.getResources().getConfiguration();SceneLayout f=a.stage.screenLayout();
+        return "orientation="+c.orientation+", écran dp="+c.screenWidthDp+"×"+c.screenHeightDp+", rapproché="+f.closePortrait
+            +", Atlas="+f.atlas+", scène="+f.width+"×"+f.height+", terminal="+f.termWidth+"×"+f.termHeight
+            +", cadrage="+a.db.settings.optJSONObject(SceneLayout.preference(f.atlas));
+    }
     private static boolean near(float a,float b){return Math.abs(a-b)<.025f;}
     static void set(MainActivity a,Control control,int value){
         SeekBar slider=DeviceChecks.named(a.modal,a.t(control.label(a.stage.atlasMode)),SeekBar.class);
