@@ -98,8 +98,16 @@ jobs:
           git archive --format=tar.gz --prefix=Lectura/ HEAD > "$kit/sources/lectura.tar.gz"
           rev=582bbba6a12f981b984d8fb9e1874499fed85675
           curl -fsSL --retry 2 "https://codeload.github.com/zhuker/lamejs/tar.gz/$rev" -o "$kit/sources/lamejs.tar.gz"
-          (cd "$kit" && sha256sum Lectura-Essai-video.apk CANDIDAT.txt LIRE.md essai-atlas.wav essai-atlas.srt etapes.json mesurer.py sources/*.tar.gz > SHA256SUMS)
+          (cd "$kit" && sha256sum Lectura-Essai-video.apk CANDIDAT.txt LIRE.md essai-atlas.wav essai-atlas.srt etapes.json mesurer.py sources/*.tar.gz > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-Kit-Telephone-Test-Uniquement
+          path: ${{ runner.temp }}/video-kit/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
       - name: Vérifier cohabitation et exports hors ligne sur API 31 x86_64
+        timeout-minutes: 14
         run: |
           set -Eeuo pipefail
           d="$RUNNER_TEMP/video-input"
@@ -145,13 +153,6 @@ jobs:
           (cd "$RUNNER_TEMP/video-kit" && sha256sum -c SHA256SUMS)
           read -r sha _ < "$RUNNER_TEMP/video-kit/SHA256SUMS"
           echo "::notice title=APK d’essai::Lectura-Essai-video.apk ; SHA-256 $sha ; commit $GITHUB_SHA"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Lectura-Kit-Telephone-Test-Uniquement
-          path: ${{ runner.temp }}/video-kit/
-          if-no-files-found: error
-          retention-days: 14
-          compression-level: 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:

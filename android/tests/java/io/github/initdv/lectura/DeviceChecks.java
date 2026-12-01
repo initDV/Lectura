@@ -866,10 +866,11 @@ public final class DeviceChecks extends Instrumentation {
         return "SRT/VTT exacts à 0,5×, 1×, 1,25× et 2× ; timeline préservée";
     }
     private String subtitlesAndPng(Context ctx)throws Exception{
-        MainActivity a=open(ctx);File dir=proofDirectory(ctx);File input=tone(ctx,6);
+        MainActivity a=openResumed(ctx);File dir=proofDirectory(ctx);File input=tone(ctx,6);
         File srt=new File(dir,"lectura-export.srt"),vtt=new File(dir,"lectura-export.vtt"),png=new File(dir,"lectura-capture.png");
         JSONObject f=fixtures().getJSONObject("subtitles");
         try{
+            waitFor("Fenêtre de scène prête avant le sélecteur SRT/VTT",()->a.hasWindowFocus()&&a.firstFrame&&FramingChecks.onScreen(a.stage),10000);
             main(()->{Project p=new Project(a.db.settings);p.character="prisca";a.open(p);});
             Files.write(vtt.toPath(),f.getString("vtt").getBytes(StandardCharsets.UTF_8));
             document(a,a.t("editeur.importerSrt"),Intent.ACTION_OPEN_DOCUMENT,vtt);
