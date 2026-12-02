@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "fiches": [
+    "android-holo-bash-coproc",
+    "android-holo-make-incremental",
+    "android-holo-pentest-scope-evidence",
+    "android-holo-webauthn-origin-challenge",
+    "android-holo-linux-user-namespace-map",
+    "android-holo-systemd-socket-activation",
+    "android-holo-wayland-frame-cycle",
+    "android-holo-calc-dependency-graph",
+    "android-holo-browser-render-pipeline",
+    "android-holo-cpu-five-stage-hazard",
+    "android-holo-ddr5-subchannels",
+    "android-holo-hdd-seek-rotation",
+    "android-holo-pcie-width-training",
+    "android-holo-rj45-t568b",
+    "android-holo-wifi-hidden-node-rts-cts",
+    "android-holo-claude-project-artifact",
+    "android-holo-chatgpt-tool-cycle",
+    "android-holo-gemini-multimodal-timeline",
+    "android-holo-anime-exposure-sheet",
+    "android-holo-tiktok-vertical-edit"
+  ]
+}

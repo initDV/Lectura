@@ -105,7 +105,7 @@ final class AtlasDirectory {
         Entry c=entry;LinearLayout detail=a.sheet(c.name);
         u.add(detail,u.text(c.path,13,u.mutedText,500),7);
         if(!c.species.isEmpty()){TextView taxon=u.p(c.species);taxon.setTypeface(null,Typeface.ITALIC);u.add(detail,taxon,6);}
-        try(InputStream in=a.refs.open("atlas/"+c.id+".svg")) {
+        try(InputStream in=a.refs.openAtlasSvg(c.id)) {
             detail.addView(u.art(new Svg(in,true),1),u.lp(Ui.MATCH,236));
         } catch(Exception e) { a.log("atlas",e);u.add(detail,u.p(a.t("err.ecranTitre")),8); }
         u.add(detail,u.p(c.description),8);

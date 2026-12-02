@@ -1,4 +1,4 @@
-// Control the Java planner against the PWA for each shipped subject and representative edge cases.
+// Control the Java planner against the shared Atlas, Android-only HOLOs and representative edge cases.
 import { readFile } from 'node:fs/promises';
 import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
 import { totalAttendu, ajoutsAttendus, animationsHistoriquesMin } from '../../tests/fixtures/atlas-inventaire.mjs';
@@ -12,6 +12,7 @@ import { casPilote } from '../../tests/fixtures/atlas-pilote.mjs';
 import { casWebMobile } from '../../tests/fixtures/atlas-web-mobile.mjs';
 import { lireCorpusAtlas, segmentsLecture } from '../../tests/fixtures/atlas-lectures.mjs';
 import { compilerPlanches } from '../../src/modules/atlas/calage.js';
+import { chargerHologrammesAndroid } from '../atlas-assets.mjs';
 import { casRecits, lireRecit } from '../../tests/fixtures/atlas-recits.mjs';
 import { casPratique, textePratique } from '../../tests/fixtures/atlas-pratique.mjs';
 import { casInformatiqueGenerale, texteInformatiqueGenerale } from '../../tests/fixtures/atlas-informatique-generale.mjs';
@@ -20,9 +21,16 @@ export async function atlasFixture() {
   const lire = async (chemin) => JSON.parse(await readFile(new URL(`../../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
   const planches = await chargerCatalogue(lire);
   if (planches.length !== totalAttendu) throw Error(`Atlas : ${totalAttendu} planches attendues`);
-  const compiler = compilerPlanches(planches);
+  const hologrammes = await chargerHologrammesAndroid();
+  const ids = new Set(planches.map(({ id }) => id));
+  for (const { id } of hologrammes) {
+    if (ids.has(id)) throw Error(`Atlas HOLO Android : ID déjà présent : ${id}`);
+    ids.add(id);
+  }
+  const catalogue = [...planches, ...hologrammes];
+  const compiler = compilerPlanches(catalogue);
   const segment = (texte, debutMs = 0, finMs = 7000, speechEndMs) => ({ texte, debutMs, finMs, speechEndMs });
-  const reconnaissance = planches.map(({ expressions, id, classement }) => {
+  const reconnaissance = catalogue.map(({ expressions, id, classement }) => {
     for (const phrase of expressions) {
       const cue = segment(`Voici ${phrase}.`);
       if (compiler([cue])[0]?.fiche.id === id) return [cue.texte, id, classement];
@@ -71,7 +79,8 @@ export async function atlasFixture() {
     return { id: f.id, ...temoin };
   }));
   const atelier = cas(segmentsLecture(texteLinux));
-  return { aliasAtelier, reconnaissance, base: { totalAttendu, animationsMin: animationsHistoriquesMin + ajoutsAttendus,
+  return { aliasAtelier, reconnaissance, base: { totalAttendu: catalogue.length,
+    animationsMin: animationsHistoriquesMin + ajoutsAttendus + hologrammes.length,
     cases, lectures, recits, atelier: [{ id: ID_RECETTE_LINUX, ...atelier },
       { id: 'atlas-pratique', ...cas(segmentsLecture(textePratique)) },
       { id: 'informatique-generale', ...cas(segmentsLecture(texteInformatiqueGenerale)) }] } };

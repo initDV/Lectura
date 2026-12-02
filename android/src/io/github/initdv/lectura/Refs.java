@@ -11,11 +11,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /** Immutable drawings, dictionaries and tokens from the audited web source. */
 final class Refs {
@@ -29,6 +31,8 @@ final class Refs {
     private Typeface mono;
     private MotionBank motionBank;
     private AtlasPlan.Catalogue atlas;
+    private JSONObject atlasMergedIndex;
+    private Set<String> atlasHologramFiles, atlasHologramIds;
     private final Object directoryLock=new Object();
     private List<AtlasPacks.Entry> atlasDirectory;
     private JSONArray actorIds;
@@ -58,16 +62,56 @@ final class Refs {
     }
     InputStream open(String file) throws IOException { return context.getAssets().open(file); }
     synchronized AtlasPlan.Catalogue atlas(){
-        if(atlas==null)atlas=new AtlasPlan.Catalogue(json("atlas/index.json"),this::atlasAsset);
+        if(atlas==null)atlas=new AtlasPlan.Catalogue(nativeAtlasIndex(),this::atlasAsset);
         return atlas;
     }
     List<AtlasPacks.Entry> atlasDirectory(){
         synchronized(directoryLock){
-            if(atlasDirectory==null)atlasDirectory=AtlasPacks.directory(json("atlas/index.json"),this::atlasAsset);
+            if(atlasDirectory==null)atlasDirectory=AtlasPacks.directory(nativeAtlasIndex(),this::atlasAsset);
             return atlasDirectory;
         }
     }
-    private JSONObject atlasAsset(String file){return json("atlas/"+file);}
+    private synchronized JSONObject nativeAtlasIndex(){
+        if(atlasMergedIndex!=null)return atlasMergedIndex;
+        JSONObject base=json("atlas/index.json"),extra=json("atlas-hologrammes/index.json");
+        if(base.optInt("format")!=1||extra.optInt("format")!=1||extra.optInt("total")<=0)
+            throw new IllegalArgumentException("Atlas Android : manifeste invalide.");
+        JSONArray lots=new JSONArray();Set<String> files=new HashSet<>();atlasHologramFiles=new HashSet<>();
+        appendAtlasLots(base,lots,files,null);appendAtlasLots(extra,lots,files,atlasHologramFiles);
+        JSONArray ids=array(extra,"ids");atlasHologramIds=new HashSet<>();
+        for(int i=0;i<ids.length();i++){
+            String id=ids.optString(i);
+            if(!id.startsWith("android-holo-")||!atlasHologramIds.add(id))
+                throw new IllegalArgumentException("Atlas Android : identifiant HOLO répété ou invalide : "+id);
+        }
+        if(atlasHologramIds.size()!=extra.optInt("total"))
+            throw new IllegalArgumentException("Atlas Android : inventaire HOLO incohérent.");
+        atlasMergedIndex=new JSONObject(base.toString());
+        put(atlasMergedIndex,"total",base.optInt("total")+extra.optInt("total"));
+        put(atlasMergedIndex,"lots",lots);
+        return atlasMergedIndex;
+    }
+    private static void appendAtlasLots(JSONObject index,JSONArray all,Set<String> names,Set<String> supplemental){
+        JSONArray lots=array(index,"lots");
+        for(int i=0;i<lots.length();i++){
+            JSONObject lot=lots.optJSONObject(i);
+            if(lot==null)throw new IllegalArgumentException("Atlas Android : lot manquant.");
+            for(String type:new String[]{"calage","repertoire"}){
+                JSONObject part=lot.optJSONObject(type);String file=part==null?"":part.optString("fichier");
+                if(file.isEmpty()||!names.add(file))throw new IllegalArgumentException("Atlas Android : fichier de lot ambigu : "+file);
+                if(supplemental!=null)supplemental.add(file);
+            }
+            all.put(lot);
+        }
+    }
+    private JSONObject atlasAsset(String file){
+        nativeAtlasIndex();
+        return json((atlasHologramFiles.contains(file)?"atlas-hologrammes/":"atlas/")+file);
+    }
+    InputStream openAtlasSvg(String id)throws IOException{
+        nativeAtlasIndex();
+        return open((atlasHologramIds.contains(id)?"atlas-hologrammes/":"atlas/")+id+".svg");
+    }
     String text(String file) {
         try (InputStream in = open(file)) { return new String(read(in, 4_000_000), StandardCharsets.UTF_8); }
         catch (IOException e) { throw new IllegalStateException(file, e); }

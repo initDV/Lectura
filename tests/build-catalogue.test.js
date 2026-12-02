@@ -19,7 +19,7 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
   const lire = (p) => JSON.parse(bytes(p));
   const node = (...args) => execFileSync(process.execPath, args, { cwd: dossier, encoding: 'utf8' });
   try {
-    for (const fichier of ['tools/build.mjs', 'tools/atlas-paquets.mjs', 'tools/character-catalogue.mjs', 'tools/fetch_voice.mjs', 'android/assets.mjs', 'android/atlas-assets.mjs', 'android/data',
+    for (const fichier of ['tools/build.mjs', 'tools/atlas-paquets.mjs', 'tools/character-catalogue.mjs', 'tools/fetch_voice.mjs', 'android/assets.mjs', 'android/atlas-assets.mjs', 'android/data', 'android/atlas-hologrammes',
       'android/AndroidManifest.xml', 'package.json', 'index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'LICENSE', 'THIRD_PARTY_LICENSES.md', 'src', 'characters',
       'data', 'icons', 'fonts', 'app', 'privacy', 'robots.txt', 'sitemap.xml', 'google121a4ae782cb28f.html']) {
       const dest = join(dossier, fichier);
@@ -63,6 +63,32 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
       './data/fond-atlas.svg', './src/modules/atlas/calage.js', './src/modules/atlas/projection.js', './src/modules/atlas/embarque.js',
       './src/modules/atlas/reseau-local.js', './src/modules/atlas/scenarios.js', './src/modules/atlas/gestes.js', './src/modules/atlas/condensation.js']));
     expect(readdirSync(join(dossier, 'dist'))).not.toContain('atlas');
+    expect(readdirSync(join(dossier, 'dist'))).not.toContain('atlas-hologrammes');
+    const parcours = (root, prefix = '') => readdirSync(root, { withFileTypes: true }).flatMap(entry => {
+      const path = prefix ? `${prefix}/${entry.name}` : entry.name;
+      return entry.isDirectory() ? parcours(join(root, entry.name), path) : [path];
+    });
+    expect(parcours(join(dossier, 'dist')).some(path => path.includes('atlas-hologrammes') || path.includes('android-holo-'))).toBe(false);
+    expect(readdirSync(join(dossier, 'assets'))).toContain('atlas-hologrammes');
+    const holoManifest = lire('android/atlas-hologrammes/index.json'), holoCards = lire('android/atlas-hologrammes/fiches.json');
+    const holo = lire('assets/atlas-hologrammes/index.json'), holoRoot = 'assets/atlas-hologrammes';
+    expect(holoCards).toHaveLength(20);
+    expect(holoManifest.fiches).toEqual(holoCards.map(({ id }) => id));
+    expect(holo.ids).toEqual(holoManifest.fiches);
+    expect(holo.total).toBe(holoCards.length);
+    const holoFiles = ['index.json', ...holoCards.map(({ id }) => `${id}.svg`),
+      ...holo.lots.flatMap(lot => [lot.calage.fichier, lot.repertoire.fichier])].sort();
+    expect(readdirSync(join(dossier, holoRoot)).sort()).toEqual(holoFiles);
+    for (const kind of ['calage', 'repertoire']) {
+      const rows = holo.lots.flatMap(lot => {
+        const { fichier, octets, sha256 } = lot[kind], raw = bytes(`${holoRoot}/${fichier}`);
+        expect(raw.length).toBe(octets);
+        expect(createHash('sha256').update(raw).digest('hex')).toBe(sha256);
+        return JSON.parse(raw.toString()).fiches;
+      });
+      expect(rows.map(({ id }) => id)).toEqual(holo.ids);
+    }
+    for (const { id } of holoCards) expect(bytes(`${holoRoot}/${id}.svg`).equals(bytes(`android/atlas-hologrammes/dessins/${id}.svg`))).toBe(true);
     const catalogue = await chargerCatalogue(p => lire(`src/modules/atlas/${p}`));
     const atlas = lire('assets/atlas/index.json'), webRoot = 'src/modules/atlas/paquets';
     const embed = bytes('dist/src/modules/atlas/embarque.js').toString();

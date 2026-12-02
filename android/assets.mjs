@@ -2,7 +2,7 @@
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { empaqueterAtlas } from './atlas-assets.mjs';
+import { empaqueterAtlas, empaqueterHologrammesAndroid } from './atlas-assets.mjs';
 import { empaqueterPersonnages } from '../tools/character-catalogue.mjs';
 import fr from '../src/i18n/fr.js';
 import en from '../src/i18n/en.js';
@@ -46,6 +46,7 @@ await mkdir(resolve(res, 'mipmap-xxxhdpi'), { recursive: true });
 empaqueterPersonnages(fileURLToPath(new URL('characters/', root)), resolve(output, 'characters'));
 await Promise.all([
   empaqueterAtlas(output, read),
+  empaqueterHologrammesAndroid(output),
   cp(new URL('data/', root), resolve(output, 'data'), { recursive: true }),
   cp(new URL('android/data/prononciation.json', root), resolve(output, 'prononciation.json')),
   cp(new URL('android/data/direction.json', root), resolve(output, 'direction.json')),

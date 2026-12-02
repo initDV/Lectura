@@ -149,7 +149,7 @@ final class AtlasChecks {
         try{
             for(int i=0;i<list.length();i++){
                 JSONArray row=list.getJSONArray(i);String id=row.getString(1);
-                try(InputStream in=refs.open("atlas/"+id+".svg")){
+                try(InputStream in=refs.openAtlasSvg(id)){
                     Svg drawing=new Svg(in,true);require(drawing.box[2]==420&&drawing.box[3]==248,"Format de "+id);
                     b.eraseColor(AtlasProjection.BACKGROUND);
                     drawing.fit(c,0,0,b.getWidth(),b.getHeight(),false);
@@ -157,7 +157,7 @@ final class AtlasChecks {
                 }
                 // Chaque SVG est dessiné une fois. Les poses sont rejouées sur tout le pilote
                 // et le lot Atelier, plus un échantillon réparti du Grand Atlas.
-                if(i>=1200&&i%40!=0&&!id.startsWith("atelier-")&&!id.startsWith("recit-")&&!Set.of("geo-ville-1159151173","animal-mesures-balearica-pavonina",
+                if(i>=1200&&i%40!=0&&!id.startsWith("android-holo-")&&!id.startsWith("atelier-")&&!id.startsWith("recit-")&&!Set.of("geo-ville-1159151173","animal-mesures-balearica-pavonina",
                     "ciel-etoile-hip-32349","ciel-exoplanete-hd-219134-b","geo-region-afg-1741").contains(id))continue;
                 animated++;
                 AtlasPlan plan=compile(catalogue,row.getString(0));AtlasPlan.Window w=plan.windows.get(0);
@@ -166,7 +166,7 @@ final class AtlasChecks {
                 long a=frame(projection,plan,b,c,pixels,start,false),z=frame(projection,plan,b,c,pixels,rest,false);
                 require(a!=z,"Pose statique : "+id+" à "+start+" et "+rest+" ms");
                 require(a==frame(projection,plan,b,c,pixels,start,false),"Pose non déterministe : "+id+" à "+start+" ms");
-                if(i<1200)require(distinct.add(frame(projection,plan,b,c,pixels,2800,true)),"Dessin pilote en double : "+id);
+                if(i<1200||id.startsWith("android-holo-"))require(distinct.add(frame(projection,plan,b,c,pixels,2800,true)),"Dessin pilote en double : "+id);
                 projection.update(plan,7000,true);require(!projection.draw(c,0,0,b.getWidth(),b.getHeight()),"Cadre encore projeté : "+id);
             }
         }finally{b.recycle();}
