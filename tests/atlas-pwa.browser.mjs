@@ -15,6 +15,7 @@ import { casLinux, exclusionsLinux } from './fixtures/atlas-linux.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
 import { casRecits } from './fixtures/atlas-recits.mjs';
 import { casPratique } from './fixtures/atlas-pratique.mjs';
+import { casInformatiqueGenerale } from './fixtures/atlas-informatique-generale.mjs';
 import { reperes } from '../tools/atlas-data/atelier/serie-06/reperes.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 
@@ -239,7 +240,7 @@ async function verifierCatalogue(p) {
     } finally {
       projection.dispose(); zone.remove();
     }
-  }, { capturer: Boolean(captures), toutesPoses, repereIds: reperes.map(f => f.id), lectures: [...casPratique, ...casRecits, ...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
+  }, { capturer: Boolean(captures), toutesPoses, repereIds: reperes.map(f => f.id), lectures: [...casPratique, ...casInformatiqueGenerale, ...casRecits, ...casPilote, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05, ...casLinux.filter(c => c.niveau !== null || !c.id).map(c => [c.texte, c.id]),
       ...exclusionsLinux.map(texte => [texte, null])] });
   if (captures) await Promise.all(Object.entries(exemples).map(([id, image]) =>
     writeFile(join(captures, `${id}-hors-ligne.png`), Buffer.from(image, 'base64'))));
