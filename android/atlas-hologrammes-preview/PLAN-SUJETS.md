@@ -1,6 +1,6 @@
 # Proposition Android — sujets d’hologrammes et échantillon
 
-**État : lot 1 intégré à la source Android uniquement (20 schémas distincts).** Les nouvelles fiches et SVG sont dans `android/atlas-hologrammes/`, empaquetés à part dans `assets/atlas-hologrammes/` puis ajoutés au catalogue natif ; ni la PWA ni son Atlas partagé ne sont modifiés. Le build Android signé de ce lot reste à lancer pour mesurer l’APK réel.
+**État : lot 1 intégré à la source Android uniquement (20 schémas distincts).** Les fiches et SVG sont dans `android/atlas-hologrammes/`, empaquetés séparément dans `assets/atlas-hologrammes/` puis ajoutés au catalogue natif ; ni la PWA ni son Atlas partagé ne sont modifiés. Le [workflow Android signé nº 46969179001](https://github.com/initDV/Lectura/actions/runs/46969179001), sur le commit `d3e8b1e`, a compilé et validé le parcours sur Android 12 : APK mesuré à **111 799 715 octets (106,62 Mio)**.
 
 ## Constat de capacité
 
