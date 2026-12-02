@@ -12,6 +12,52 @@ import { CANAUX, CLIPS } from '../src/modules/aicha/motion-clips.js';
 
 const racine = fileURLToPath(new URL('../', import.meta.url));
 const liste = ['aicha', 'charlotte', 'doriane', 'monique', 'prisca', 'robot_lectura', 'robot_rouge'];
+const normaliserTexteSvg = texte => texte.toLocaleLowerCase('fr').normalize('NFD').replace(/\p{M}/gu, '')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/gu, ' ');
+const decoderXml = texte => texte.replace(/&amp;/gu, '&').replace(/&lt;/gu, '<').replace(/&gt;/gu, '>')
+  .replace(/&quot;/gu, '"').replace(/&apos;/gu, "'")
+  .replace(/&#(\d+);/gu, (_, code) => String.fromCodePoint(Number(code)))
+  .replace(/&#x([\da-f]+);/giu, (_, code) => String.fromCodePoint(Number.parseInt(code, 16)));
+
+it('garde les gestes HOLO Android visibles et leurs surbrillances dans la zone annoncée', () => {
+  const dossier = join(racine, 'android/atlas-hologrammes');
+  const manifeste = JSON.parse(readFileSync(join(dossier, 'index.json'), 'utf8'));
+  const fiches = JSON.parse(readFileSync(join(dossier, 'fiches.json'), 'utf8'));
+  expect(manifeste.total).toBe(fiches.length);
+  expect(manifeste.fiches).toEqual(fiches.map(({ id }) => id));
+  expect(new Set(manifeste.fiches).size).toBe(fiches.length);
+  for (const fiche of fiches) {
+    const svg = readFileSync(join(dossier, 'dessins', `${fiche.id}.svg`), 'utf8');
+    expect(svg).toMatch(/^<svg\b/u);
+    expect(svg).toContain('viewBox="0 0 420 248"');
+    expect(svg).not.toMatch(/<script|<foreignObject|\bhref\s*=|url\(\s*https?:/iu);
+    const labels = [...svg.matchAll(/<text\b([^>]*)>([\s\S]*?)<\/text>/gu)].map(([, attributs, contenu]) => ({
+      x: Number(attributs.match(/\bx="([\d.-]+)"/u)?.[1]), y: Number(attributs.match(/\by="([\d.-]+)"/u)?.[1]),
+      texte: normaliserTexteSvg(decoderXml(contenu.replace(/<[^>]*>/gu, ''))),
+    })).filter(({ x, y, texte }) => Number.isFinite(x) && Number.isFinite(y) && texte);
+    const visible = labels.map(({ texte }) => texte).join(' ');
+    expect(fiche.scenario.length, fiche.id).toBeGreaterThan(0);
+    for (const { mots, zone, trajet } of fiche.scenario) {
+      expect(zone, `${fiche.id}: ${mots}`).toHaveLength(4);
+      const [x, y, largeur, hauteur] = zone;
+      expect([x, y, largeur, hauteur].every(Number.isFinite)).toBe(true);
+      expect(x).toBeGreaterThanOrEqual(0); expect(y).toBeGreaterThanOrEqual(0);
+      expect(largeur).toBeGreaterThan(0); expect(hauteur).toBeGreaterThan(0);
+      expect(x + largeur).toBeLessThanOrEqual(420); expect(y + hauteur).toBeLessThanOrEqual(248);
+      const labelsDansZone = labels.filter(({ x: tx, y: ty }) => tx >= x - 2 && tx <= x + largeur + 2 && ty >= y - 11 && ty <= y + hauteur + 2);
+      expect(labelsDansZone.length, `${fiche.id}: zone sans libellé visible — ${mots}`).toBeGreaterThan(0);
+      const variantes = mots.split('|').map(normaliserTexteSvg).filter(Boolean);
+      expect(variantes.some(phrase => visible.includes(phrase)), `${fiche.id}: déclencheur absent du SVG — ${mots}`).toBe(true);
+      if (trajet) {
+        expect(trajet.length % 2, `${fiche.id}: trajet impair — ${mots}`).toBe(0);
+        for (let i = 0; i < trajet.length; i += 2) {
+          expect(trajet[i]).toBeGreaterThanOrEqual(x); expect(trajet[i]).toBeLessThanOrEqual(x + largeur);
+          expect(trajet[i + 1]).toBeGreaterThanOrEqual(y); expect(trajet[i + 1]).toBeLessThanOrEqual(y + hauteur);
+        }
+      }
+    }
+  }
+});
 
 it('livre exactement le même catalogue en PWA et dans les assets natifs, même en présence d’un dessin non indexé', async () => {
   const dossier = mkdtempSync(join(tmpdir(), 'lectura-catalogue-'));

@@ -1,6 +1,6 @@
 # Proposition Android — sujets d’hologrammes et échantillon
 
-**État : lots 1 et 2 intégrés à la source Android uniquement (40 schémas distincts).** Les fiches et SVG sont dans `android/atlas-hologrammes/`, empaquetés séparément dans `assets/atlas-hologrammes/` puis ajoutés au catalogue natif ; ni la PWA ni son Atlas partagé ne sont modifiés. Le lot 1 a été compilé et signé ; sa mesure CI reste une référence de **111 799 715 octets (106,62 Mio)** pour l’APK complet. La mesure du lot 2 sera consignée après sa propre recette signée.
+**État : lots 1 et 2 intégrés à la source Android uniquement (40 schémas distincts) ; revue des 40 dessins, déclencheurs, zones et trajectoires terminée.** Les fiches et SVG sont dans `android/atlas-hologrammes/`, empaquetés séparément dans `assets/atlas-hologrammes/` puis ajoutés au catalogue natif ; ni la PWA ni son Atlas partagé ne sont modifiés. Les tests verrouillent maintenant la visibilité des déclencheurs, les zones bornées et les trajectoires contenues dans leur zone. Le lot 1 a été compilé et signé ; sa mesure CI reste une référence de **111 799 715 octets (106,62 Mio)** pour l’APK complet. La mesure du lot 2 sera consignée après sa propre recette signée.
 
 ## Constat de capacité
 
