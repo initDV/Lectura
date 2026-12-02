@@ -72,8 +72,9 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     expect(readdirSync(join(dossier, 'assets'))).toContain('atlas-hologrammes');
     const holoManifest = lire('android/atlas-hologrammes/index.json'), holoCards = lire('android/atlas-hologrammes/fiches.json');
     const holo = lire('assets/atlas-hologrammes/index.json'), holoRoot = 'assets/atlas-hologrammes';
-    expect(holoCards).toHaveLength(20);
+    expect(holoCards).toHaveLength(40);
     expect(holoManifest.fiches).toEqual(holoCards.map(({ id }) => id));
+    expect(holoManifest.total).toBe(holoCards.length);
     expect(holo.ids).toEqual(holoManifest.fiches);
     expect(holo.total).toBe(holoCards.length);
     const holoFiles = ['index.json', ...holoCards.map(({ id }) => `${id}.svg`),

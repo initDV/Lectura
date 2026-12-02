@@ -1712,5 +1712,805 @@
       "path": "Creative best practices for vertical video",
       "documentation": "https://ads.tiktok.com/business/creativecenter/"
     }
+  },
+  {
+    "id": "android-holo-asyncio-backpressure",
+    "nom": "asyncio : file bornée et contre-pression",
+    "classement": [
+      "Scripting",
+      "Python asyncio",
+      "Producteur, queue et consommateur"
+    ],
+    "description": "Une `asyncio.Queue(maxsize=3)` suspend le producteur sur `await put()` quand la file est pleine : le consommateur doit libérer une place avant la reprise. Après `get()`, `task_done()` marque le travail terminé ; `join()` attend que tous les éléments aient reçu ce signal. Les coroutines partagent l’event loop ; cette queue n’est pas thread-safe.",
+    "expressions": [
+      "file asyncio bornée et contre-pression",
+      "await put dans une asyncio Queue pleine"
+    ],
+    "source": {
+      "citation": "Python Documentation",
+      "path": "asyncio.Queue",
+      "documentation": "https://docs.python.org/3/library/asyncio-queue.html"
+    },
+    "scenario": [
+      {
+        "mots": "file asyncio bornée et contre-pression",
+        "suite": "await put",
+        "zone": [
+          135,
+          74,
+          150,
+          88
+        ],
+        "trajet": [
+          190,
+          111,
+          212,
+          111,
+          234,
+          111
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-xargs-nul-safe",
+    "nom": "find -print0 et xargs -0 : noms sûrs",
+    "classement": [
+      "Scripting",
+      "GNU findutils",
+      "Noms séparés par NUL"
+    ],
+    "description": "Un nom de fichier peut contenir des espaces et même un retour à la ligne. `find -print0` émet chaque chemin suivi d’un octet NUL ; `xargs -0` utilise ce séparateur et transmet chaque nom comme un argument distinct. Le NUL ne peut pas apparaître dans un nom de fichier Unix : contrairement au découpage par lignes, il évite de fusionner ou couper ces noms.",
+    "expressions": [
+      "find print0 et xargs zéro pour les noms de fichiers",
+      "noms avec retour à la ligne transmis par xargs NUL"
+    ],
+    "source": {
+      "citation": "GNU findutils Manual",
+      "path": "Safe File Name Handling",
+      "documentation": "https://www.gnu.org/software/findutils/manual/html_node/find_html/Safe-File-Name-Handling.html"
+    },
+    "scenario": [
+      {
+        "mots": "find print0 et xargs zéro pour les noms de fichiers",
+        "suite": "séparateur NUL",
+        "zone": [
+          22,
+          80,
+          376,
+          105
+        ],
+        "trajet": [
+          75,
+          135,
+          190,
+          135,
+          345,
+          135
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-fd-cloexec-exec",
+    "nom": "FD_CLOEXEC : le descripteur à travers exec",
+    "classement": [
+      "Scripting",
+      "Linux et processus",
+      "fork, exec et descripteurs"
+    ],
+    "description": "Après `fork()`, le processus fils hérite des descripteurs ouverts. Lors d’un `execve()` réussi, le noyau ferme ceux dont le drapeau `FD_CLOEXEC` est positionné ; les autres restent ouverts dans le nouveau programme. `O_CLOEXEC` permet de demander ce comportement à l’ouverture, sans fenêtre de course entre `open()` et `fcntl()` dans un programme multithread.",
+    "expressions": [
+      "FD CLOEXEC après fork et execve",
+      "descripteur hérité ou fermé par exec"
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "execve(2) · close-on-exec",
+      "documentation": "https://man7.org/linux/man-pages/man2/execve.2.html"
+    },
+    "scenario": [
+      {
+        "mots": "FD CLOEXEC après fork et execve",
+        "suite": "fork exec",
+        "zone": [
+          132,
+          81,
+          252,
+          112
+        ],
+        "trajet": [
+          185,
+          115,
+          213,
+          115,
+          248,
+          115
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-python-generator-send",
+    "nom": "Générateur Python : yield, send et close",
+    "classement": [
+      "Scripting",
+      "Python",
+      "État suspendu du générateur"
+    ],
+    "description": "`yield` rend une valeur et suspend le générateur. `send(value)` reprend à cet endroit : la valeur devient le résultat de l’expression `yield`. Le premier démarrage se fait avec `next()` ou `send(None)`. `close()` injecte `GeneratorExit` au point de suspension afin que le bloc `finally` puisse libérer les ressources.",
+    "expressions": [
+      "yield send et close sur un générateur Python",
+      "valeur envoyée à une expression yield Python"
+    ],
+    "source": {
+      "citation": "Python Language Reference",
+      "path": "Yield expressions",
+      "documentation": "https://docs.python.org/3/reference/expressions.html#yield-expressions"
+    },
+    "scenario": [
+      {
+        "mots": "yield send et close sur un générateur Python",
+        "suite": "suspendu reprend",
+        "zone": [
+          134,
+          69,
+          148,
+          114
+        ],
+        "trajet": [
+          170,
+          125,
+          210,
+          125,
+          250,
+          125
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-pkce-code-verifier",
+    "nom": "PKCE : verifier, challenge et code OAuth",
+    "classement": [
+      "Cybersécurité",
+      "OAuth 2.0",
+      "PKCE S256"
+    ],
+    "description": "Le client crée un `code_verifier` imprévisible et en dérive un `code_challenge` avec `S256 = BASE64URL(SHA-256(verifier))`. La requête d’autorisation transmet le challenge ; à l’échange du code, le client envoie le verifier. Le serveur recalcule le challenge et ne délivre les jetons que si les valeurs correspondent. Le verifier ne passe pas par le navigateur dans l’étape initiale.",
+    "expressions": [
+      "PKCE S256 code verifier et challenge OAuth",
+      "vérification du code PKCE à l’échange du jeton"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 7636 · Proof Key for Code Exchange",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc7636"
+    },
+    "scenario": [
+      {
+        "mots": "PKCE S256 code verifier et challenge OAuth",
+        "suite": "challenge verifier",
+        "zone": [
+          20,
+          62,
+          381,
+          148
+        ],
+        "trajet": [
+          83,
+          109,
+          210,
+          109,
+          339,
+          109
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-csp-response-nonce",
+    "nom": "CSP : nonce lié à chaque réponse HTTP",
+    "classement": [
+      "Cybersécurité",
+      "Sécurité Web",
+      "Nonce CSP par réponse"
+    ],
+    "description": "Le serveur génère un nonce imprévisible pour la réponse, l’inscrit dans `Content-Security-Policy: script-src 'nonce-…'` et sur chaque script autorisé. Le navigateur exécute le script seulement si les valeurs correspondent. Un nonce doit être propre à la réponse ; il ne rend pas sûrs les autres points d’injection et ne remplace pas une politique CSP adaptée.",
+    "expressions": [
+      "nonce CSP script src renouvelé par réponse HTTP",
+      "vérification du nonce script par Content Security Policy"
+    ],
+    "source": {
+      "citation": "MDN Web Docs",
+      "path": "CSP · script-src",
+      "documentation": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src"
+    },
+    "scenario": [
+      {
+        "mots": "nonce CSP script src renouvelé par réponse HTTP",
+        "suite": "nonce vérifié",
+        "zone": [
+          24,
+          64,
+          372,
+          127
+        ],
+        "trajet": [
+          70,
+          115,
+          210,
+          115,
+          350,
+          115
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-incident-response-loop",
+    "nom": "Incident cyber : triage, confinement et reprise",
+    "classement": [
+      "Cybersécurité",
+      "Réponse aux incidents",
+      "Triage, confinement et amélioration"
+    ],
+    "description": "Un exercice de réponse relie préparation, détection et analyse, décisions de confinement, éradication, reprise et amélioration. L’équipe conserve les éléments utiles, fixe le périmètre et documente les décisions ; l’ordre exact varie selon l’incident et le plan de l’organisation. Le confinement vise à limiter l’impact sans détruire les preuves nécessaires.",
+    "expressions": [
+      "triage et confinement d’un incident cyber",
+      "réponse à incident de détection jusqu’à reprise"
+    ],
+    "source": {
+      "citation": "NIST",
+      "path": "SP 800-61 Rev. 3 · Incident Response Recommendations",
+      "documentation": "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+    },
+    "scenario": [
+      {
+        "mots": "triage et confinement d’un incident cyber",
+        "suite": "preuve périmètre",
+        "zone": [
+          20,
+          68,
+          380,
+          137
+        ],
+        "trajet": [
+          57,
+          110,
+          210,
+          110,
+          360,
+          110
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-ext4-ordered-journal",
+    "nom": "ext4 : données ordonnées et journal de métadonnées",
+    "classement": [
+      "Linux",
+      "Système de fichiers ext4",
+      "data=ordered"
+    ],
+    "description": "En mode `data=ordered`, ext4 journalise les métadonnées, pas toutes les données du fichier. Les blocs de données concernés sont écrits dans le système de fichiers avant la validation des métadonnées journalisées qui les rendent visibles. Cet ordre réduit le risque d’exposer d’anciens blocs après un crash ; il ne garantit pas une transaction applicative ni un journal complet du contenu.",
+    "expressions": [
+      "ext4 data ordered et journal de métadonnées",
+      "écriture des données avant validation du journal ext4"
+    ],
+    "source": {
+      "citation": "Linux Kernel Documentation",
+      "path": "ext4 · Journal",
+      "documentation": "https://docs.kernel.org/filesystems/ext4/journal.html"
+    },
+    "scenario": [
+      {
+        "mots": "ext4 data ordered et journal de métadonnées",
+        "suite": "blocs avant commit",
+        "zone": [
+          24,
+          72,
+          372,
+          120
+        ],
+        "trajet": [
+          84,
+          123,
+          210,
+          123,
+          338,
+          123
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-epoll-drain-eagain",
+    "nom": "epoll : lire jusqu’à EAGAIN",
+    "classement": [
+      "Linux",
+      "Entrées-sorties",
+      "epoll et readiness"
+    ],
+    "description": "`epoll_wait()` signale qu’un descripteur est prêt pour une opération ; ce n’est pas la promesse qu’un message complet est disponible. En mode non bloquant et surtout avec `EPOLLET`, le gestionnaire lit ou écrit en boucle jusqu’à `EAGAIN`/`EWOULDBLOCK` avant d’attendre un nouvel événement. En mode level-triggered, la disponibilité persistante peut être signalée de nouveau.",
+    "expressions": [
+      "epoll edge triggered lire jusqu’à EAGAIN",
+      "notification epoll readiness et lecture non bloquante"
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "epoll(7) · I/O event notification facility",
+      "documentation": "https://man7.org/linux/man-pages/man7/epoll.7.html"
+    },
+    "scenario": [
+      {
+        "mots": "epoll edge triggered lire jusqu’à EAGAIN",
+        "suite": "EAGAIN nouvel événement",
+        "zone": [
+          24,
+          66,
+          372,
+          130
+        ],
+        "trajet": [
+          108,
+          111,
+          210,
+          111,
+          314,
+          111
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-cpuset-affinity",
+    "nom": "Affinité CPU et cpuset : intersection des masques",
+    "classement": [
+      "Linux",
+      "Ordonnancement",
+      "Affinité de thread et cpuset"
+    ],
+    "description": "`sched_setaffinity()` définit, pour un thread, les CPU qu’il peut utiliser. Un cgroup cpuset peut imposer une contrainte supplémentaire. Les CPU effectivement admissibles sont l’intersection des masques applicables ; l’affinité n’oblige pas le scheduler à exécuter le thread en permanence sur un cœur donné.",
+    "expressions": [
+      "intersection de sched setaffinity et cpuset Linux",
+      "masque CPU permis pour un thread Linux"
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "sched_setaffinity(2)",
+      "documentation": "https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html"
+    },
+    "scenario": [
+      {
+        "mots": "intersection de sched setaffinity et cpuset Linux",
+        "suite": "intersection CPU",
+        "zone": [
+          24,
+          69,
+          372,
+          127
+        ],
+        "trajet": [
+          88,
+          113,
+          210,
+          113,
+          332,
+          113
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-mount-propagation",
+    "nom": "Linux : propagation private, shared et slave",
+    "classement": [
+      "Linux",
+      "Espaces de noms de montage",
+      "Propagation des montages"
+    ],
+    "description": "Un montage `shared` propage les événements à ses pairs. Un montage `private` ne transmet ni ne reçoit ces événements. Un montage `slave` reçoit depuis son maître mais ne renvoie pas les changements ; `unbindable` ne peut pas être cloné par bind-mount. Ces relations déterminent comment les montages apparaissent entre espaces de noms.",
+    "expressions": [
+      "propagation de montage shared slave private Linux",
+      "différence entre montage shared et slave"
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "mount_namespaces(7) · Mount propagation",
+      "documentation": "https://man7.org/linux/man-pages/man7/mount_namespaces.7.html"
+    },
+    "scenario": [
+      {
+        "mots": "propagation de montage shared slave private Linux",
+        "suite": "reçoit propage",
+        "zone": [
+          19,
+          62,
+          382,
+          144
+        ],
+        "trajet": [
+          68,
+          119,
+          210,
+          119,
+          352,
+          119
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-flatpak-file-portal",
+    "nom": "Flatpak : sélection de fichier via un portail",
+    "classement": [
+      "Bureau et logiciels",
+      "Flatpak",
+      "FileChooser et accès autorisé"
+    ],
+    "description": "Une application sandboxée peut demander au portail de fichiers une sélection au moyen de `org.freedesktop.portal.FileChooser`. Le service de bureau affiche le dialogue hors du bac à sable et renvoie le résultat autorisé ; le portail de documents fournit à l’application un accès limité à cet élément. Le schéma montre la médiation, pas un accès général au système de fichiers.",
+    "expressions": [
+      "Flatpak FileChooser portail et fichier autorisé",
+      "sélection de fichier sandboxée par xdg desktop portal"
+    ],
+    "source": {
+      "citation": "Flatpak Documentation",
+      "path": "Portal API Reference · FileChooser",
+      "documentation": "https://docs.flatpak.org/en/latest/portal-api-reference.html"
+    },
+    "scenario": [
+      {
+        "mots": "Flatpak FileChooser portail et fichier autorisé",
+        "suite": "fichier choisi autorisé",
+        "zone": [
+          22,
+          61,
+          376,
+          138
+        ],
+        "trajet": [
+          75,
+          115,
+          210,
+          115,
+          344,
+          115
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-wayland-clipboard-mime",
+    "nom": "Wayland : transfert du presse-papiers par MIME",
+    "classement": [
+      "Bureau et logiciels",
+      "Wayland",
+      "Selection, offre et transfert MIME"
+    ],
+    "description": "Le propriétaire d’une sélection Wayland annonce des types MIME disponibles dans une data offer. Une autre application choisit un type et demande les données ; la source les écrit dans le canal fourni. Le compositor coordonne le transfert, sans exposer à chaque client un tampon global lisible à volonté.",
+    "expressions": [
+      "transfert presse papiers Wayland par type MIME",
+      "offre MIME et data source Wayland clipboard"
+    ],
+    "source": {
+      "citation": "Wayland Core Protocol",
+      "path": "Data device · selection and offer",
+      "documentation": "https://wayland.freedesktop.org/docs/html/apa.html"
+    },
+    "scenario": [
+      {
+        "mots": "transfert presse papiers Wayland par type MIME",
+        "suite": "offre MIME demande",
+        "zone": [
+          19,
+          61,
+          381,
+          142
+        ],
+        "trajet": [
+          82,
+          116,
+          210,
+          116,
+          340,
+          116
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-source-map-origin",
+    "nom": "Source map : remonter du code généré à la source",
+    "classement": [
+      "Web",
+      "Outils de développement",
+      "Position générée et origine"
+    ],
+    "description": "Le navigateur exécute le JavaScript transformé ou minifié. Une source map associe les positions du fichier généré aux fichiers et positions d’origine ; les outils de développement peuvent alors montrer la source correspondante. La map n’altère pas le programme exécuté. Si elle manque ou ne correspond plus au bundle, le débogueur ne peut pas garantir ce retour à la source.",
+    "expressions": [
+      "source map relie une position minifiée au code source original",
+      "debugger retrouve la ligne source depuis une position générée"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "source map relie une position minifiée au code source original",
+        "suite": "position source map",
+        "zone": [
+          22,
+          65,
+          376,
+          126
+        ],
+        "trajet": [
+          95,
+          113,
+          210,
+          113,
+          340,
+          113
+        ]
+      }
+    ],
+    "source": {
+      "citation": "MDN Web Docs",
+      "path": "Source maps · Debugger",
+      "documentation": "https://developer.mozilla.org/en-US/docs/Tools/Debugger/How_to/Use_a_source_map"
+    }
+  },
+  {
+    "id": "android-holo-http3-quic-streams",
+    "nom": "HTTP/3 : flux QUIC indépendants",
+    "classement": [
+      "Web",
+      "HTTP et transport",
+      "Flux HTTP/3 sur QUIC"
+    ],
+    "description": "HTTP/3 transporte les échanges sur des flux QUIC indépendants. Une perte qui bloque l’ordre des données d’un flux n’impose pas le blocage de la livraison des données déjà disponibles sur les autres flux, contrairement au blocage de tête de ligne entre flux provoqué par un flux d’octets TCP unique. Les flux partagent toutefois la congestion de la connexion.",
+    "expressions": [
+      "flux HTTP3 QUIC et perte indépendante",
+      "perte de paquet sur un flux HTTP3 sans blocage des autres"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 9114 · HTTP/3",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc9114"
+    },
+    "scenario": [
+      {
+        "mots": "flux HTTP3 QUIC et perte indépendante",
+        "suite": "perte autre flux",
+        "zone": [
+          22,
+          61,
+          378,
+          142
+        ],
+        "trajet": [
+          101,
+          92,
+          210,
+          92,
+          329,
+          92
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-http-cache-vary-304",
+    "nom": "Cache HTTP : Vary, ETag et réponse 304",
+    "classement": [
+      "Web",
+      "HTTP et cache",
+      "Clé de variante et revalidation"
+    ],
+    "description": "`Vary: Accept-Language` distingue les variantes qui dépendent de cet en-tête dans la clé de cache. Quand une réponse stockée n’est plus fraîche, le client peut envoyer `If-None-Match` avec son ETag. Un `304 Not Modified` ne transporte pas la représentation : le cache réutilise le corps stocké et met à jour les métadonnées pertinentes.",
+    "expressions": [
+      "cache HTTP Vary ETag et validation 304",
+      "If None Match et réponse 304 du cache HTTP"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 9111 · HTTP Caching",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc9111"
+    },
+    "scenario": [
+      {
+        "mots": "cache HTTP Vary ETag et validation 304",
+        "suite": "revalidation corps réutilisé",
+        "zone": [
+          21,
+          64,
+          380,
+          137
+        ],
+        "trajet": [
+          82,
+          114,
+          210,
+          114,
+          340,
+          114
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-nvme-queues-ftl",
+    "nom": "SSD NVMe : queues de commandes et complétions",
+    "classement": [
+      "Matériel",
+      "SSD NVMe",
+      "Submission queue, completion queue et FTL"
+    ],
+    "description": "L’hôte dépose une commande dans une submission queue puis signale le nouvel index au contrôleur par la doorbell. Le contrôleur traite la commande et publie une entrée dans la completion queue. À l’intérieur du SSD, le firmware et le FTL traduisent les blocs logiques vers la mémoire flash ; cette traduction interne n’est pas une file NVMe visible par l’hôte.",
+    "expressions": [
+      "NVMe submission queue doorbell completion queue",
+      "commande NVMe puis entrée de completion queue"
+    ],
+    "source": {
+      "citation": "NVM Express",
+      "path": "NVMe Specifications",
+      "documentation": "https://nvmexpress.org/specifications/"
+    },
+    "scenario": [
+      {
+        "mots": "NVMe submission queue doorbell completion queue",
+        "suite": "commande complétion",
+        "zone": [
+          18,
+          61,
+          384,
+          143
+        ],
+        "trajet": [
+          88,
+          107,
+          210,
+          107,
+          338,
+          107
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-vlan-8021q-trunk",
+    "nom": "VLAN 802.1Q : port d’accès et trunk",
+    "classement": [
+      "Réseaux",
+      "Ethernet commuté",
+      "VID et trame 802.1Q"
+    ],
+    "description": "Dans une configuration courante, un port d’accès associe les trames non taguées du terminal à un VLAN. Sur un lien trunk, la trame porte un tag 802.1Q avec un VID afin de distinguer les VLAN transportés ; le switch enlève ou ajoute le tag à la frontière selon le port. Le comportement du VLAN natif dépend de la configuration.",
+    "expressions": [
+      "trame VLAN 8021Q taguée sur un trunk",
+      "VID 8021Q entre port access et trunk"
+    ],
+    "source": {
+      "citation": "IEEE 802.1Q",
+      "path": "Bridges and Bridged Networks",
+      "documentation": "https://1.ieee802.org/maintenance/802-1q/"
+    },
+    "scenario": [
+      {
+        "mots": "trame VLAN 8021Q taguée sur un trunk",
+        "suite": "VID tag retiré",
+        "zone": [
+          18,
+          65,
+          384,
+          131
+        ],
+        "trajet": [
+          90,
+          111,
+          210,
+          111,
+          338,
+          111
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-dhcpv4-dora",
+    "nom": "DHCPv4 : Discover, Offer, Request, ACK",
+    "classement": [
+      "Réseaux",
+      "DHCPv4",
+      "Attribution initiale de bail"
+    ],
+    "description": "Pour une attribution initiale typique, un client sans adresse envoie DHCPDISCOVER ; un serveur propose un bail dans DHCPOFFER ; le client choisit une offre avec DHCPREQUEST ; le serveur confirme avec DHCPACK. Le dialogue inclut un identifiant de transaction pour relier les messages. Les renouvellements et les cas multi-serveurs ont d’autres chemins.",
+    "expressions": [
+      "séquence DHCPv4 DORA Discover Offer Request ACK",
+      "attribution initiale de bail DHCP discover offer request"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 2131 · Dynamic Host Configuration Protocol",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc2131"
+    },
+    "scenario": [
+      {
+        "mots": "séquence DHCPv4 DORA Discover Offer Request ACK",
+        "suite": "offre demande ACK",
+        "zone": [
+          18,
+          60,
+          384,
+          144
+        ],
+        "trajet": [
+          73,
+          103,
+          210,
+          103,
+          347,
+          103
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-dns-recursive-delegation",
+    "nom": "DNS : résolution récursive et délégations",
+    "classement": [
+      "Réseaux",
+      "DNS",
+      "Résolveur, racine et zone faisant autorité"
+    ],
+    "description": "Le stub client interroge un résolveur récursif. Si sa cache ne contient pas la réponse, le résolveur suit les références de la racine vers le TLD puis vers le serveur faisant autorité pour la zone. Il met en cache les enregistrements et délégations selon leur TTL, puis renvoie le résultat au client.",
+    "expressions": [
+      "résolution DNS récursive root TLD et autorité",
+      "délégation DNS racine TLD serveur autoritaire et cache TTL"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 1034 · Domain Names — Concepts and Facilities",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc1034"
+    },
+    "scenario": [
+      {
+        "mots": "résolution DNS récursive root TLD et autorité",
+        "suite": "référence cache TTL",
+        "zone": [
+          18,
+          60,
+          384,
+          144
+        ],
+        "trajet": [
+          75,
+          105,
+          210,
+          105,
+          345,
+          105
+        ]
+      }
+    ],
+    "rappels": []
   }
 ]

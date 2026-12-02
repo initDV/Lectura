@@ -175,8 +175,9 @@ jobs:
               holo_ids = holo_manifest['fiches']
               holo_root = 'assets/atlas-hologrammes/'
               holo_index = json.loads(apk.read(holo_root + 'index.json'))
-              if holo_manifest.get('format') != 1 or holo_ids != [card['id'] for card in holo_cards] or \
-                      len(holo_ids) != len(set(holo_ids)) or set(holo_ids) & set(wanted) or \
+              if holo_manifest.get('format') != 1 or holo_manifest.get('total') != len(holo_ids) or \
+                      holo_ids != [card['id'] for card in holo_cards] or len(holo_ids) != len(set(holo_ids)) or \
+                      set(holo_ids) & set(wanted) or \
                       holo_index.get('format') != 1 or holo_index.get('total') != len(holo_ids) or \
                       holo_index.get('ids') != holo_ids:
                   raise SystemExit('HOLO Android : manifeste ou identifiants différents de la source.')

@@ -20,6 +20,27 @@
     "android-holo-chatgpt-tool-cycle",
     "android-holo-gemini-multimodal-timeline",
     "android-holo-anime-exposure-sheet",
-    "android-holo-tiktok-vertical-edit"
-  ]
+    "android-holo-tiktok-vertical-edit",
+    "android-holo-asyncio-backpressure",
+    "android-holo-xargs-nul-safe",
+    "android-holo-fd-cloexec-exec",
+    "android-holo-python-generator-send",
+    "android-holo-pkce-code-verifier",
+    "android-holo-csp-response-nonce",
+    "android-holo-incident-response-loop",
+    "android-holo-ext4-ordered-journal",
+    "android-holo-epoll-drain-eagain",
+    "android-holo-cpuset-affinity",
+    "android-holo-mount-propagation",
+    "android-holo-flatpak-file-portal",
+    "android-holo-wayland-clipboard-mime",
+    "android-holo-source-map-origin",
+    "android-holo-http3-quic-streams",
+    "android-holo-http-cache-vary-304",
+    "android-holo-nvme-queues-ftl",
+    "android-holo-vlan-8021q-trunk",
+    "android-holo-dhcpv4-dora",
+    "android-holo-dns-recursive-delegation"
+  ],
+  "total": 40
 }

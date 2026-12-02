@@ -50,7 +50,7 @@ export async function chargerHologrammesAndroid() {
   const manifest = JSON.parse(await readFile(new URL('index.json', dossier), 'utf8'));
   const definitions = JSON.parse(await readFile(new URL('fiches.json', dossier), 'utf8'));
   const ids = manifest.fiches;
-  if (manifest.format !== 1 || !Array.isArray(ids) || !ids.length ||
+  if (manifest.format !== 1 || !Array.isArray(ids) || !ids.length || manifest.total !== ids.length ||
       new Set(ids).size !== ids.length || definitions.length !== ids.length) {
     throw Error('Atlas HOLO Android : manifeste ou nombre de fiches invalide.');
   }
