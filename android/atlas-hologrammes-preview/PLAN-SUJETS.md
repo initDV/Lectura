@@ -1,6 +1,8 @@
 # Proposition Android — sujets d’hologrammes et échantillon
 
-**État : lots 1 et 2 intégrés à la source Android uniquement (40 schémas distincts) ; revue des 40 dessins, déclencheurs, zones et trajectoires terminée.** Les fiches et SVG sont dans `android/atlas-hologrammes/`, empaquetés séparément dans `assets/atlas-hologrammes/` puis ajoutés au catalogue natif ; ni la PWA ni son Atlas partagé ne sont modifiés. Les tests verrouillent maintenant la visibilité des déclencheurs, les zones bornées et les trajectoires contenues dans leur zone. Le lot 1 a été compilé et signé ; sa mesure CI reste une référence de **111 799 715 octets (106,62 Mio)** pour l’APK complet. La mesure du lot 2 sera consignée après sa propre recette signée.
+**État : lots 1 et 2 intégrés à la source Android uniquement (40 schémas distincts) ; revue des 40 dessins, déclencheurs, zones et trajectoires terminée.** Les fiches et SVG sont dans `android/atlas-hologrammes/`, empaquetés séparément dans `assets/atlas-hologrammes/` puis ajoutés au catalogue natif ; ni la PWA ni son Atlas partagé ne sont modifiés. Les tests verrouillent la visibilité des déclencheurs, les zones bornées et les trajectoires contenues dans leur zone. Le lot 1 a été compilé et signé ; sa mesure CI reste **111 799 715 octets (106,62 Mio)** pour l’APK complet.
+
+Le lot 2 a été compilé et signé avec succès dans le [workflow Android 46983579595](https://github.com/initDV/Lectura/actions/runs/46983579595), sur le commit `7bd6a12`. L’APK fait **111 830 506 octets (106,65 Mio)** ; SHA‑256 : `4fa17d06bc916bcf6caa5cd26f99cb4b9c05de4a323fc865abc276e49d5b31bc`. Le certificat correspond à la version publique v1.1.6 (versionCode **67 → 101**). La recette Android 12 a rendu hors ligne **25 045 planches** et contrôlé **16 469 animations**. Artefact GitHub Actions `Lectura-Android-API31+`, ID `15663955220`. L’Atlas partagé/PWA reste à **25 005** fiches.
 
 ## Constat de capacité
 
