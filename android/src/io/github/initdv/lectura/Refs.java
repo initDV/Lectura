@@ -86,7 +86,7 @@ final class Refs {
         }
         if(atlasHologramIds.size()!=extra.optInt("total"))
             throw new IllegalArgumentException("Atlas Android : inventaire HOLO incohérent.");
-        atlasMergedIndex=new JSONObject(base.toString());
+        atlasMergedIndex=parse(base.toString());
         put(atlasMergedIndex,"total",base.optInt("total")+extra.optInt("total"));
         put(atlasMergedIndex,"lots",lots);
         return atlasMergedIndex;
