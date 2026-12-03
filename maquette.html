@@ -39,43 +39,34 @@
       height: 100vh;
       min-height: 0;
       gap: 6px;
-      padding: 6px;
+      padding: 0 6px 6px;
       grid-template:
-        "top top top" 42px
         "left stage right" minmax(0, 1fr)
         "bottom bottom bottom" 56px
         / minmax(170px, 20fr) minmax(0, 55fr) minmax(185px, 25fr);
     }
 
-    .top, .bottom, .panel {
+    .bottom, .panel {
       min-width: 0;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: var(--radius);
     }
 
-    /* 1. Barre haute */
-    .top {
-      grid-area: top;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 12px;
-    }
-    .project-title {
-      min-width: 0;
-      overflow: hidden;
+    /* Les réglages du projet restent accessibles dans la colonne gauche;
+       aucune barre ne surplombe la scène. */
+    .project-name {
+      margin: 0 0 9px;
       color: var(--text);
       font-size: 13px;
       font-weight: 650;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
     }
-    .spacer { flex: 1 1 auto; }
     .formats {
-      display: inline-flex;
-      flex: 0 0 auto;
+      display: flex;
+      width: 100%;
       align-items: center;
+      justify-content: space-between;
       gap: 3px;
       padding: 3px;
       border: 1px solid var(--border);
@@ -83,8 +74,9 @@
       background: var(--panel-2);
     }
     .format {
-      min-width: 42px;
-      padding: 5px 8px;
+      min-width: 0;
+      flex: 1 1 0;
+      padding: 5px 6px;
       border-radius: 4px;
       color: var(--muted);
       font-size: 10px;
@@ -102,6 +94,13 @@
       font-size: 11px;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+    }
+    .project-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
     }
     .export {
       min-height: 32px;
@@ -179,7 +178,6 @@
     .stage {
       position: relative;
       grid-area: stage;
-      margin-top: -6px;
       display: flex;
       min-width: 0;
       min-height: 0;
@@ -189,6 +187,7 @@
       gap: 5px;
       overflow: hidden;
       border: 1px solid #242433;
+      border-top: 0;
       border-radius: 0 0 10px 10px;
       background: linear-gradient(135deg, #1e1e2e 0%, var(--stage) 100%);
       isolation: isolate;
@@ -409,7 +408,6 @@
         min-height: 100vh;
         overflow: visible;
         grid-template:
-          "top" 42px
           "stage" minmax(320px, 48vh)
           "left" auto
           "right" auto
@@ -425,7 +423,6 @@
       .app {
         grid-template-columns: minmax(145px, 20fr) minmax(270px, 55fr) minmax(170px, 25fr);
       }
-      .top { gap: 7px; padding-inline: 8px; }
       .formats { gap: 1px; padding: 2px; }
       .format { min-width: 36px; padding-inline: 5px; }
       .bottom { gap: 5px; padding-inline: 8px; }
@@ -436,19 +433,20 @@
 </head>
 <body>
   <main class="app" aria-label="Maquette statique du studio de lecture Lectura">
-    <header class="top" aria-label="Barre haute">
-      <span class="project-title">Sans titre</span>
-      <span class="spacer" aria-hidden="true"></span>
-      <div class="formats" aria-label="Formats d’enregistrement — aperçu visuel">
-        <span class="format is-selected">16:9</span>
-        <span class="format">9:16</span>
-        <span class="format">1:1</span>
-      </div>
-      <span class="duration" aria-label="Durée estimée">0:19</span>
-      <div class="export" aria-label="Exporter la vidéo — maquette">Exporter</div>
-    </header>
-
-    <aside class="left" aria-label="Colonne gauche — personnage et scène">
+    <aside class="left" aria-label="Colonne gauche — projet, personnage et scène">
+      <section class="panel">
+        <h2 class="section-title">Projet</h2>
+        <div class="project-name">Sans titre</div>
+        <div class="formats" aria-label="Formats d’enregistrement — aperçu visuel">
+          <span class="format is-selected">16:9</span>
+          <span class="format">9:16</span>
+          <span class="format">1:1</span>
+        </div>
+        <div class="project-meta">
+          <span class="duration" aria-label="Durée estimée">0:19</span>
+          <div class="export" aria-label="Exporter la vidéo — maquette">Exporter</div>
+        </div>
+      </section>
       <section class="panel">
         <h2 class="section-title">Personnage</h2>
         <div class="control"><span class="control-value">Aïcha</span><span class="chevron">▾</span></div>
