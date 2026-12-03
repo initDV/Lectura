@@ -30,7 +30,7 @@ final class Svg {
     private static final Pattern TRANSFORM = Pattern.compile("([A-Za-z]+)\\(([^)]*)\\)");
     private static final Set<String> SHAPES = Set.of("svg","g","rect","line","circle","ellipse","path","polyline","polygon","defs","clipPath","use","style");
     private static final Set<String> ATLAS_SHAPES = Set.of("text","tspan","linearGradient","radialGradient","stop");
-    private static final Pattern CSS_RULE = Pattern.compile("([^{}]+)\\{([^{}]*)}");
+    private static final Pattern CSS_RULE = Pattern.compile("([^{}]+)\\{([^{}]*)\\}");
     private static final Pattern CSS_VAR = Pattern.compile("var\\((--[\\w-]+)\\)");
     private static final Pattern LOCAL_CLIP = Pattern.compile("url\\(#([\\w-]+)\\)");
     private static final Pattern INLINE_HIDDEN = Pattern.compile("display\\s*:\\s*none");
