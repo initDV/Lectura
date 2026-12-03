@@ -566,7 +566,13 @@ public final class MainActivity extends Activity {
     void menu(){menu(t("scene.menu"));}
     void plusMenu(){menu(t("android.studio.plus"));}
     private void menu(String heading){
-        LinearLayout r=sheet(heading);ui.menuGroup(r,t("menu.projet"),6);
+        LinearLayout r=sheet(heading);
+        if(scene!=null&&scene.isLandscape()){
+            ui.menuGroup(r,t("android.studio.title"),4);
+            choice(r,t("android.studio.framing"),"sliders",false,()->{dismiss();framing();});
+            choice(r,t("android.studio.settings"),"settings",false,()->{dismiss();settingsDrawer();});
+        }
+        ui.menuGroup(r,t("menu.projet"),6);
         EditText title=ui.field(project.title,t("editeur.sansTitre"),false,200,s->project.title=s);title.setContentDescription(t("editeur.titreProjet"));
         ui.pad(title,13,0);title.setMinHeight(ui.d(44.5f));ui.add(r,title,0);ui.gap(r,10);
         choice(r,t("editeur.enregistrer"),"save",false,()->{dismiss();try{project.recalc();db.save(project);lastDraft=project.json().toString();note(t("editeur.enregistre"),"ok");}catch(IOException e){report("projet",e);}});
