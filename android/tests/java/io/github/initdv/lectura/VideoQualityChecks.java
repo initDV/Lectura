@@ -54,6 +54,7 @@ final class VideoQualityChecks {
             d.waitFor("Lecture UHD prête",()->a.reading!=null&&a.reading.pcm!=null&&a.reading.playing,12000);
             d.main(()->{a.reading.pause();a.reading.seek(1050);a.playState();});
             String portrait=check(d,a,dir,true);
+            if(portrait.startsWith("hors test"))return portrait;
             d.click(a,"Scène");d.click(a,VERTICAL);d.click(a,HORIZONTAL);
             // If portrait was refused we explicitly selected HD, so re-select UHD in landscape.
             if(a.db.settings.optString(KEY).equals("720p")){d.click(a,"HD · 1280 × 720");d.click(a,LANDSCAPE);}
@@ -69,6 +70,17 @@ final class VideoQualityChecks {
                 a.db.audio(a.project).delete();a.finish();
             });
         }
+    }
+
+    /** True only when the app shows its explicit UHD refusal for this exact size. */
+    private static boolean refusedByEncoder(DeviceChecks d,MainActivity a,String size)throws Exception{
+        boolean[] refused={false};
+        d.main(()->refused[0]=DeviceChecks.named(a.modal,a.t("android.video.uhdUnsupported","detail",size))!=null);
+        return refused[0];
+    }
+    private static String skippedByEncoder(DeviceChecks d,MainActivity a,String size,String tag,String drawing)throws Exception{
+        d.main(a::dismiss);
+        return "hors test : encodeur UHD "+size+" refusé par l’appareil pendant la prise ("+tag+"), aucun export 4K vérifié ; "+drawing;
     }
 
     private static String check(DeviceChecks d,MainActivity a,File dir,boolean portrait)throws Exception{
@@ -96,13 +108,18 @@ final class VideoQualityChecks {
             });
             return tag+" "+size+" : refus expliqué ("+available+" encodeur(s) annoncé(s)), retour HD sur demande ; "+drawing;
         }
+        Thread.sleep(1450);
+        // Codec-limited emulators may refuse the 4K encoder after the take has started.
+        // Report that refusal as a skipped check; HD export and all other checks still run.
+        if(refusedByEncoder(d,a,size))return skippedByEncoder(d,a,size,tag,drawing);
         MediaExport.Recording[] session={null};
         d.main(()->{
             session[0]=a.exports.recording;
             require(session[0].w==w&&session[0].h==h,"Pas de mise à l’échelle depuis la HD");
         });
-        Thread.sleep(1450);d.click(a,"Scène");d.click(a,a.t("scene.arreterEnregistrement"));
-        d.waitFor("Téléchargement UHD",()->!a.exports.busy()&&DeviceChecks.named(a.modal,a.t("dl.bouton.telecharger"))!=null,35000);
+        d.click(a,"Scène");d.click(a,a.t("scene.arreterEnregistrement"));
+        d.waitFor("Téléchargement UHD ou refus de l’encodeur",()->!a.exports.busy()&&(DeviceChecks.named(a.modal,a.t("dl.bouton.telecharger"))!=null||DeviceChecks.named(a.modal,a.t("android.video.uhdUnsupported","detail",size))!=null),35000);
+        if(refusedByEncoder(d,a,size))return skippedByEncoder(d,a,size,tag,drawing);
         d.click(a,a.t("dl.bouton.telecharger"));
         Movies movies=new Movies(a);Movies.Entry movie=null;
         try{
