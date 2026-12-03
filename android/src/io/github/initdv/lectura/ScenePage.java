@@ -325,15 +325,15 @@ final class ScenePage {
 
         // Bloc Projet en haut de la colonne de droite : en-tête toujours visible (Exporter, repli), détail repliable.
         LinearLayout summary=u.col();
-        LinearLayout header=u.row();summary.addView(header,u.lp(Ui.MATCH,44));
+        LinearLayout header=u.row();summary.addView(header,u.lp(Ui.MATCH,48));
         TextView title=u.heading(a.t("menu.projet"),2);u.one(title);u.grow(header,title);
         projectExportButton=u.button(a.t("android.studio.exportShort"),"download",true,false,a::record);
         u.style((TextView)projectExportButton,12.2f,0xffffffff,700);u.pad((TextView)projectExportButton,7,0);
-        u.one((TextView)projectExportButton);projectExportButton.setMinimumHeight(u.d(44));
+        u.one((TextView)projectExportButton);projectExportButton.setMinimumHeight(u.d(48));
         projectExportButton.setContentDescription(a.t("android.studio.export"));
-        header.addView(projectExportButton,u.lp(Ui.WRAP,44));u.gap(header,4);
+        header.addView(projectExportButton,u.lp(Ui.WRAP,48));u.gap(header,4);
         projectExpandButton=u.iconButton("chevron",a.t("android.studio.projectToggle"),u.text,20,()->setProjectExpanded(!projectExpanded));
-        header.addView(projectExpandButton,u.lp(44,44));
+        header.addView(projectExpandButton,u.lp(48,48));
 
         projectDetails=u.col();summary.addView(projectDetails,u.lp(Ui.MATCH,Ui.WRAP));
 
