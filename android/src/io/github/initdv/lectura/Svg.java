@@ -138,7 +138,7 @@ final class Svg {
         if (n.kind.equals("use")) {
             String href=n.attr("href");
             Node ref=href.startsWith("#")?get(href.substring(1)):null;
-            if(ref==null||ref.parent==null||!ref.parent.kind.equals("defs")||!ref.kind.equals("g"))
+            if(ref==null||ref.parent==null||!ref.parent.kind.equals("defs")||!(ref.kind.equals("g")||ref.kind.equals("rect")))
                 throw new IllegalArgumentException("Référence SVG invalide : "+href);
             n.reference=ref;
         }

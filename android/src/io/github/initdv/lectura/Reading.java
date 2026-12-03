@@ -126,7 +126,11 @@ final class Reading implements AutoCloseable {
         if(outro){if(playing&&!wasOutro)pauseMedia();return;}
         if(queue!=null)queue.seek((int)(position/mediaDuration*text.length()));
         if(lip!=null)lip.reset();
-        if(player!=null){pendingSeek=(int)position;player.seekTo(pendingSeek,MediaPlayer.SEEK_CLOSEST);}
+        if(player!=null){
+            int target=(int)position;
+            if(pendingSeek>=0||player.getCurrentPosition()!=target){pendingSeek=target;player.seekTo(target,MediaPlayer.SEEK_CLOSEST);}
+            else pendingSeek=-1; // A no-op seek (notably 0 → 0) need not wait for a callback Android may omit.
+        }
         if(stream!=null)stream.seek(position);
         if(wasOutro&&playing)playMedia();
     }

@@ -629,6 +629,7 @@ public final class DeviceChecks extends Instrumentation {
             waitFor("Fin naturelle après le salut au ralenti",()->a.reading.ended,5000);
             SceneLayout[] preview={null};main(()->{preview[0]=a.stage.screenLayout();a.db.set("formatVideo","9:16");a.reading.speed(1);a.record();});
             waitFor("Export du robot jusqu’au salut",()->a.exports.capturing(),12000);
+            waitFor("Lecture audio de la vidéo après le retour au début",()->a.reading!=null&&a.reading.playing&&a.reading.time()>300,5000);
             try{
                 waitFor("Fin automatique de la vidéo",()->a.modal!=null&&action(a.modal,a.t("dl.bouton.telecharger"))!=null,28000);
             }catch(AssertionError e){
