@@ -8,7 +8,19 @@ const mots = (s) => [...s.matchAll(/[\p{L}\p{N}_][\p{L}\p{N}\p{M}_]*/gu)];
 export const cles = (s) => mots(s).map(([mot]) => normaliser(mot));
 // `ligne` est déjà tokenisée : des frontières d’espaces évitent qu’un ‘n’ après
 // une lettre non ASCII (Aydın, Daşkəsən) soit pris pour une négation.
-const doute = /(?:^| )(?:ne|n|pas|ni|jamais|aucun|aucune|sans(?! fil(?: |$))|hypothese|peut etre|si|not|never|changeons de sujet|autre sujet|passons a)(?: |$)/u;
+const clesDoute = String.raw`ne|n|pas|ni|jamais|aucun|aucune|sans(?! fil(?: |$))|hypothese|peut etre|si|not|never|changeons de sujet|autre sujet|passons a`;
+const doute = new RegExp(String.raw`(?:^| )(?:${clesDoute})(?= |$)`, 'u');
+const occurrencesDoute = new RegExp(String.raw`(?:^| )(${clesDoute})(?= |$)`, 'gu');
+function douteNonCouvert(ligne, liste, candidats) {
+  const positions = new Map();
+  let offset = 0;
+  for (const [i, mot] of liste.entries()) { positions.set(offset, i); offset += mot.length + 1; }
+  return [...ligne.matchAll(occurrencesDoute)].some((match) => {
+    const debut = match.index + match[0].indexOf(match[1]);
+    const premier = positions.get(debut), nombre = match[1].split(' ').length;
+    return premier === undefined || !candidats.some(c => c.i <= premier && c.fin >= premier + nombre);
+  });
+}
 const renvoi = /\b(?:dans cet exemple|sur ce dessin|sur cette figure|sur ce schema|ce meme dessin|cette meme figure|ce meme schema|cette meme planche)\b/u;
 
 const exclus = /[?？]|^(?:titre|liste|index|glossaire)\s*:/iu;
@@ -46,7 +58,7 @@ export function compilerPlanches(planches, journal) {
   function choisir(segment, antecedent, trace) {
     const { texte } = segment;
     const tokens = mots(texte), liste = tokens.map(([mot]) => normaliser(mot)), ligne = liste.join(' ');
-    if (doute.test(ligne) || exclus.test(texte)) {
+    if (exclus.test(texte)) {
       if (trace) trace.raison = 'mention incertaine, négation, question ou titre';
       return null;
     }
@@ -79,6 +91,10 @@ export function compilerPlanches(planches, journal) {
         candidats.push({ fiche, i, fin, ...(trace && { motif }) });
         if (trace) trace.correspondances.push(motif);
       }
+    }
+    if (doute.test(ligne) && douteNonCouvert(ligne, liste, candidats)) {
+      if (trace) trace.raison = 'mention incertaine, négation, question ou titre';
+      return null;
     }
     // Une expression plus précise prime sur une expression qu'elle contient, mais pas sur un autre sujet.
     const distinctes = new Set();

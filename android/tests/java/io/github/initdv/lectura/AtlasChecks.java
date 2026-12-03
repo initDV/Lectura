@@ -58,14 +58,16 @@ final class AtlasChecks {
         require(reference!=null&&reference.source.startsWith("MDN CC BY-SA")&&reference.sourceUrl.contains("/mdn/translated-content/blob/"),
             "Crédit et page de source de la fiche MDN");
         for(int i=0;i<recognition.length();i++){
-            JSONArray x=recognition.getJSONArray(i);String text=x.getString(0),id=x.getString(1);
+            JSONArray x=recognition.getJSONArray(i);String text=x.isNull(0)?null:x.getString(0),id=x.getString(1);
             require(ids.add(id),"Doublon Atlas : "+id);
+            JSONArray path=x.getJSONArray(2);AtlasPacks.Entry entry=entries.get(id);JSONObject svgRef=x.optJSONObject(3);
+            require(entry!=null&&entry.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
+            require((entry.svgRef==null&&svgRef==null)||(entry.svgRef!=null&&svgRef!=null&&entry.svgRef.optInt("catalogue")==svgRef.optInt("catalogue")&&entry.svgRef.optString("id").equals(svgRef.optString("id"))),"Référence de dessin "+id);
+            if(text==null){require(svgRef!=null,"Déclencheur manquant pour "+id);continue;}
             AtlasPlan plan=compile(catalogue,text);
             require(plan.windows.size()==1,"Reconnaissance de "+id+" : "+text);
             AtlasPlan.Window window=plan.windows.get(0);
             require(plan.at(window.from)==window&&window.card.id.equals(id)&&plan.at(window.from-.01)==null,"Début du sujet "+id);
-            JSONArray path=x.getJSONArray(2);AtlasPacks.Entry entry=entries.get(id);
-            require(entry!=null&&entry.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
             require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
         }
         compareCases(catalogue,fixture.getJSONArray("cases"));
@@ -148,15 +150,17 @@ final class AtlasChecks {
         b.eraseColor(AtlasProjection.BACKGROUND);long blank=checksum(b,pixels,0,b.getHeight());
         try{
             for(int i=0;i<list.length();i++){
-                JSONArray row=list.getJSONArray(i);String id=row.getString(1);
-                try(InputStream in=refs.openAtlasSvg(id)){
+                JSONArray row=list.getJSONArray(i);String id=row.getString(1);JSONObject svgRef=row.optJSONObject(3);
+                if(svgRef!=null&&i%40!=0)continue; // 25 dessins répartis dans chaque catalogue composite.
+                try(InputStream in=refs.openAtlasSvg(id,svgRef)){
                     Svg drawing=new Svg(in,true);require(drawing.box[2]==420&&drawing.box[3]==248,"Format de "+id);
                     b.eraseColor(AtlasProjection.BACKGROUND);
                     drawing.fit(c,0,0,b.getWidth(),b.getHeight(),false);
                     require(checksum(b,pixels,0,b.getHeight())!=blank,"Dessin vide pour "+id);
                 }
-                // Chaque SVG est dessiné une fois. Les poses sont rejouées sur tout le pilote
-                // et le lot Atelier, plus un échantillon réparti du Grand Atlas.
+                if(svgRef!=null)continue; // Les nouveaux dessins sont des fiches statiques, sans scénario de geste.
+                // Chaque SVG historique est dessiné une fois. Les poses sont rejouées sur le pilote
+                // et le lot Atelier, plus un échantillon réparti du Grand Atlas et les HOLO Android.
                 if(i>=1200&&i%40!=0&&!id.startsWith("android-holo-")&&!id.startsWith("atelier-")&&!id.startsWith("recit-")&&!Set.of("geo-ville-1159151173","animal-mesures-balearica-pavonina",
                     "ciel-etoile-hip-32349","ciel-exoplanete-hd-219134-b","geo-region-afg-1741").contains(id))continue;
                 animated++;

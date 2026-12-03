@@ -14,7 +14,8 @@ function entree(fiche) {
     h('summary', { text: fiche.nom }),
     h('p', { class: 'small muted', text: fiche.classement.join(' › ') }),
     fiche.espece ? h('i', { text: fiche.espece }) : null,
-    h('p', { text: fiche.description }));
+    h('p', { text: fiche.description }),
+    fiche.svgRef ? h('code', { class: 'atlas-svg-id', text: fiche.id }) : null);
   if (fiche.source?.ref) {
     const { ref, path, url, documentation, traduction, citation } = fiche.source;
     const lien = [traduction, documentation, url].find(u => /^https:\/\/[^\s]+$/u.test(u ?? ''));
@@ -80,7 +81,18 @@ export async function remplirRepertoire(cadre) {
   for (const champ of [sous, recherche]) champ.addEventListener(champ === recherche ? 'input' : 'change', () => { page = 0; remplir(); });
   prev.addEventListener('click', () => { page--; remplir(); });
   next.addEventListener('click', () => { page++; remplir(); });
+  const apercuSvg = h('div', { class: 'stack' });
+  let catalogueSvgPret = false, chargementSvg;
+  const dessinsSvg = h('details', { class: 'card', onToggle: () => {
+    if (!dessinsSvg.open || catalogueSvgPret || chargementSvg) return;
+    apercuSvg.textContent = t('atlas.dessinsSvg.chargement');
+    chargementSvg = import('./dessins-svg.js').then(({ remplirCataloguesSvg }) => remplirCataloguesSvg(apercuSvg)).then(() => {
+      catalogueSvgPret = true;
+    }).catch(err => {
+      chargementSvg = null; apercuSvg.textContent = t('atlas.dessinsSvg.echec'); logError('atlas-svg', err);
+    });
+  } }, h('summary', { text: t('atlas.dessinsSvg.titre') }), apercuSvg);
   cadre.replaceChildren(h('div', { class: 'grid-2' }, field(t('atlas.domaine'), filtre), field(t('atlas.sousDomaine'), sous)),
-    field(t('atlas.recherche'), recherche), statut, h('div', { class: 'row' }, prev, next), resultats);
+    field(t('atlas.recherche'), recherche), statut, h('div', { class: 'row' }, prev, next), resultats, dessinsSvg);
   domainesChoisis();
 }

@@ -15,16 +15,19 @@ const sha256 = s => createHash('sha256').update(s).digest('hex');
 
 export function verifierPlanches(planches) {
   const ids = new Set();
-  for (const { id, svg } of planches) {
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(id) || ids.has(id) || !svg?.startsWith('<svg')) throw Error(`Planche Atlas invalide : ${id}`);
+  for (const { id, svg, svgRef } of planches) {
+    const referenceValide = svgRef && Number.isInteger(svgRef.catalogue) && svgRef.catalogue > 0 && svgRef.id === id;
+    if (!/^[a-z0-9]+(?:-+[a-z0-9]+)*$/u.test(id) || ids.has(id) || !(svg?.startsWith('<svg') || referenceValide)) {
+      throw Error(`Planche Atlas invalide : ${id}`);
+    }
     ids.add(id);
   }
 }
 
 export function ficheRepertoire(fiche) {
-  const { id, nom, description, classement, espece, expressions, source } = fiche;
-  return { id, nom, description, classement, espece, source, exemple: amorce(fiche) || undefined,
-    recherche: plierRecherche([nom, espece, ...classement, ...expressions].join(' ')) };
+  const { id, nom, description, classement, espece, expressions = [], source, svgRef } = fiche;
+  return { id, nom, description, classement, espece, source, svgRef, exemple: amorce(fiche) || undefined,
+    recherche: plierRecherche([id, nom, description, espece, ...classement, ...expressions].join(' ')) };
 }
 
 export function preparerPaquets(planches, couches, supplement = {}) {
@@ -63,12 +66,13 @@ export function preparerPaquets(planches, couches, supplement = {}) {
   return { index, fichiers };
 }
 
-export function preparerAtlasWeb(planches) {
+export function preparerAtlasWeb(planches, supplement = {}) {
   return preparerPaquets(planches, {
-    calage: ({ id, nom, description, expressions, contextuelles, rappels, scenario, ancrage }) => ({ id, nom, description, expressions, contextuelles, rappels, scenario, ancrage }),
+    calage: ({ id, nom, description, expressions, contextuelles, rappels, scenario, ancrage, svgRef }) =>
+      ({ id, nom, description, expressions, contextuelles, rappels, scenario, ancrage, svgRef }),
     repertoire: ficheRepertoire,
-    dessins: ({ id, svg }) => ({ id, svg }),
-  });
+    dessins: ({ id, svg, svgRef }) => svgRef ? ({ id, svgRef }) : ({ id, svg }),
+  }, supplement);
 }
 
 export async function ecrirePaquets(dossier, { index, fichiers }, versionne) {

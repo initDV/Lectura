@@ -10,5 +10,7 @@ export const inventaireAtelier = { ...inventaireAtelierAvant,
   lots: { ...inventaireAtelierAvant.lots, ...inventairePratique.lots },
 };
 export const ajoutsAttendus = Object.values(inventaireAtelier.lots).reduce((a, b) => a + b, 0);
-export const totalAttendu = inventaireAtelier.historique + ajoutsAttendus + recitsAttendus.length;
+export const totalEditorialAttendu = inventaireAtelier.historique + ajoutsAttendus + recitsAttendus.length;
+export const totalSvgAttendu = 70_000;
+export const totalAttendu = totalEditorialAttendu + totalSvgAttendu;
 export const animationsHistoriquesMin = 1420; // Le pilote entier et un témoin historique sur quarante.

@@ -5,8 +5,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
-import { totalAttendu } from './fixtures/atlas-inventaire.mjs';
+import { plierRecherche } from '../src/modules/atlas/format.js';
+import { assemblerCatalogueComplet } from '../src/modules/atlas/catalogue-svg.js';
+import { totalAttendu, totalEditorialAttendu } from './fixtures/atlas-inventaire.mjs';
 import { VISAGES } from '../src/modules/aicha/visages.js';
 import { CANAUX, CLIPS } from '../src/modules/aicha/motion-clips.js';
 
@@ -65,7 +68,7 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
   const lire = (p) => JSON.parse(bytes(p));
   const node = (...args) => execFileSync(process.execPath, args, { cwd: dossier, encoding: 'utf8' });
   try {
-    for (const fichier of ['tools/build.mjs', 'tools/atlas-paquets.mjs', 'tools/character-catalogue.mjs', 'tools/fetch_voice.mjs', 'android/assets.mjs', 'android/atlas-assets.mjs', 'android/data', 'android/atlas-hologrammes',
+    for (const fichier of ['tools/build.mjs', 'tools/atlas-paquets.mjs', 'tools/atlas-svg-metadata.mjs', 'tools/character-catalogue.mjs', 'tools/fetch_voice.mjs', 'android/assets.mjs', 'android/atlas-assets.mjs', 'android/data', 'android/atlas-hologrammes',
       'android/AndroidManifest.xml', 'package.json', 'index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'LICENSE', 'THIRD_PARTY_LICENSES.md', 'src', 'characters',
       'data', 'icons', 'fonts', 'app', 'privacy', 'robots.txt', 'sitemap.xml', 'google121a4ae782cb28f.html']) {
       const dest = join(dossier, fichier);
@@ -85,9 +88,9 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     node('android/assets.mjs', 'assets', 'res');
     const nativeVersion = bytes('android/AndroidManifest.xml').toString().match(/android:versionName="([^"]+)"/)[1];
     expect(lire('assets/version.json').version).toBe(nativeVersion);
-    const landing = bytes('dist/app/index.html').toString(), base = `https://github.com/initDV/Lectura/releases/download/v${nativeVersion}/`;
+    const landing = bytes('dist/app/index.html').toString(), releaseBase = `https://github.com/initDV/Lectura/releases/download/v${nativeVersion}/`;
     expect([...landing.matchAll(/https:\/\/github\.com\/initDV\/Lectura\/releases\/download\/[^"]+/g)].map(([href]) => href)).toEqual([
-      `${base}Lectura.apk`, `${base}Lectura.apk`, `${base}Lectura-v${nativeVersion}-android.zip`,
+      `${releaseBase}Lectura.apk`, `${releaseBase}Lectura.apk`, `${releaseBase}Lectura-v${nativeVersion}-android.zip`,
     ]);
     expect(bytes('dist/src/version.js').toString()).toContain(`VERSION = '${lire('package.json').version}'`);
     expect(bytes('characters/index.json').equals(index)).toBe(true);
@@ -104,6 +107,17 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
       for (const f of attendus) expect(bytes(`${dest}/${f}`).equals(bytes(`characters/${f}`)), `${dest}/${f}`).toBe(true);
     }
     const precache = JSON.parse(bytes('dist/sw.js').toString().match(/const SHELL = (\[[^\]]*\]);/)[1]);
+    const svgRoot = 'src/modules/atlas/catalogues-svg';
+    const svgIndex = lire(`dist/${svgRoot}/index.json`);
+    expect(svgIndex).toMatchObject({ format: 1, total: 70_000, parCatalogue: 1_000 });
+    expect(svgIndex.catalogues).toHaveLength(70);
+    expect(readdirSync(join(dossier, `dist/${svgRoot}`)).sort()).toEqual(['index.json', ...svgIndex.catalogues.map(({ fichier }) => fichier)].sort());
+    expect(svgIndex.catalogues.every(({ numero, sha256, fichier }) => fichier === `catalogue-${String(numero).padStart(3, '0')}-${sha256.slice(0, 16)}.svg`)).toBe(true);
+    expect(precache).toContain(`./${svgRoot}/index.json`);
+    expect(precache.filter(url => url.startsWith(`./${svgRoot}/`) && url.endsWith('.svg'))).toEqual([]);
+    const serviceWorker = bytes('dist/sw.js').toString();
+    expect(serviceWorker).toContain("const CATALOGUES_SVG = 'lectura-atlas-svg';");
+    expect(serviceWorker).toContain('immutable(r, CATALOGUES_SVG, catalogueSvg[1])');
     expect(precache.filter((url) => url.startsWith('./characters/')).map((url) => url.slice('./characters/'.length)).sort()).toEqual(attendus);
     expect(precache).toEqual(expect.arrayContaining(['./src/modules/aicha/stage.js', './src/modules/aicha/visages.js', './src/modules/aicha/humeurs.js',
       './data/fond-atlas.svg', './src/modules/atlas/calage.js', './src/modules/atlas/projection.js', './src/modules/atlas/embarque.js',
@@ -136,7 +150,11 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
       expect(rows.map(({ id }) => id)).toEqual(holo.ids);
     }
     for (const { id } of holoCards) expect(bytes(`${holoRoot}/${id}.svg`).equals(bytes(`android/atlas-hologrammes/dessins/${id}.svg`))).toBe(true);
-    const catalogue = await chargerCatalogue(p => lire(`src/modules/atlas/${p}`));
+    const base = await chargerCatalogue(p => lire(`src/modules/atlas/${p}`));
+    const indexSvgSource = lire('src/modules/atlas/catalogues-svg/index.json');
+    const metadataSvg = JSON.parse(gunzipSync(bytes('src/modules/atlas/catalogues-svg/fiches.json.gz')).toString('utf8'));
+    const catalogue = assemblerCatalogueComplet(base, indexSvgSource, metadataSvg);
+    expect(base).toHaveLength(totalEditorialAttendu);
     const atlas = lire('assets/atlas/index.json'), webRoot = 'src/modules/atlas/paquets';
     const embed = bytes('dist/src/modules/atlas/embarque.js').toString();
     const fileIndex = embed.match(/const INDEX_ATLAS = '(index-[a-f0-9]{16}\.json)';/u)[1];
@@ -160,15 +178,35 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     expect(catalogue).toHaveLength(totalAttendu);
     expect(atlas.total).toBe(catalogue.length);
     expect(indexWeb.total).toBe(catalogue.length);
+    const catalogueSvgPaquets = indexSvgSource.catalogues.map(({ numero, debut, fin, fichier, octets, sha256 }) =>
+      ({ numero, debut, fin, fichier, octets, sha256 }));
+    expect(atlas.cataloguesSvg).toEqual(catalogueSvgPaquets);
+    expect(indexWeb.cataloguesSvg.map(({ numero, debut, fin, octets, sha256 }) => ({ numero, debut, fin, octets, sha256 })))
+      .toEqual(catalogueSvgPaquets.map(({ numero, debut, fin, octets, sha256 }) => ({ numero, debut, fin, octets, sha256 })));
+    const dossierCataloguesAndroid = join(dossier, 'assets/atlas/catalogues-svg');
+    expect(readdirSync(dossierCataloguesAndroid).sort()).toEqual(catalogueSvgPaquets.map(({ fichier }) => fichier).sort());
+    for (const entree of catalogueSvgPaquets) {
+      const raw = bytes(`assets/atlas/catalogues-svg/${entree.fichier}`);
+      expect(raw.length).toBe(entree.octets);
+      expect(createHash('sha256').update(raw).digest('hex')).toBe(entree.sha256);
+      expect(raw.equals(bytes(`src/modules/atlas/catalogues-svg/${entree.fichier}`))).toBe(true);
+    }
     for (const couche of [calage, repertoire, webCalage, webRepertoire, webDessins]) expect(couche.map(f => f.id)).toEqual(catalogue.map(c => c.id));
-    expect(new Set(readdirSync(join(dossier, 'assets/atlas')))).toEqual(new Set([...fichiersAndroid, ...catalogue.map(({ id }) => `${id}.svg`)]));
-    for (const { id, svg } of catalogue) expect(bytes(`assets/atlas/${id}.svg`).toString(), id).toBe(svg);
-    expect(webDessins).toEqual(catalogue.map(({ id, svg }) => ({ id, svg })));
+    const svgFiches = catalogue.filter(f => f.svgRef);
+    const fichiersSvgIndividuels = catalogue.filter(f => typeof f.svg === 'string').map(({ id }) => `${id}.svg`);
+    expect(svgFiches).toHaveLength(70_000);
+    expect(new Set(readdirSync(join(dossier, 'assets/atlas')))).toEqual(new Set([...fichiersAndroid, ...fichiersSvgIndividuels, 'catalogues-svg']));
+    for (const { id, svg } of catalogue.filter(f => typeof f.svg === 'string')) expect(bytes(`assets/atlas/${id}.svg`).toString(), id).toBe(svg);
+    expect(webDessins).toEqual(catalogue.map(({ id, svg, svgRef }) => svgRef ? ({ id, svgRef }) : ({ id, svg })));
     expect(webRepertoire).toEqual(repertoire);
     expect(repertoire.map(({ classement }) => classement)).toEqual(catalogue.map(({ classement }) => classement));
     expect(repertoire.map(({ espece, exemple }) => [espece, exemple])).toEqual(catalogue.map(f => [f.espece, amorce(f) || undefined]));
-    expect([...calage, ...webCalage].every(p => !p.svg && !p.classement && p.expressions.length > 0)).toBe(true);
+    expect([...calage, ...webCalage].every(p => !p.svg && !p.classement && Array.isArray(p.expressions))).toBe(true);
     expect(repertoire.every(p => !p.svg && !p.gestes && p.recherche)).toBe(true);
+    const temoinSvg = svgFiches[0];
+    expect(webCalage.find(p => p.id === temoinSvg.id).svgRef).toEqual(temoinSvg.svgRef);
+    expect(webRepertoire.find(p => p.id === temoinSvg.id).svgRef).toEqual(temoinSvg.svgRef);
+    expect(webRepertoire.find(p => p.id === temoinSvg.id).recherche).toContain(plierRecherche(temoinSvg.id));
     expect(calage.find(p => p.id === atlas.reseau.id)).toBeDefined();
     expect(calage.find(p => p.id === 'web-mobile').expressions).not.toContainEqual(['page','web']);
     const precacheAtlas = precache.filter(url => url.startsWith(`./${webRoot}/`));
@@ -206,4 +244,4 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
   } finally {
     rmSync(dossier, { recursive: true, force: true });
   }
-}, 30000);
+}, 120000);

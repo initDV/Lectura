@@ -28,9 +28,11 @@ it('refuse au build une seule fiche trop lourde pour un lot, sans écrire de don
   expect(PLAFOND_PAQUET).toBeLessThan(LIMITE_INDEX_ATLAS_ANDROID);
   const dossier = await mkdtemp(join(tmpdir(), 'lectura-index-'));
   try {
-    const fiche = { id: 'mesure', nom: 'Mesure', svg: '<svg/>', expressions: ['objet de mesure'],
+    const fiche = { id: 'mesure', nom: 'Mesure', classement: ['Sciences', 'Mesures', 'Test'], svg: '<svg/>', expressions: ['objet de mesure'], rappels: [],
       description: 'é'.repeat(PLAFOND_PAQUET / 2 + 1) };
-    const lire = nom => nom.endsWith('/planches.json') ? [fiche] : { total: 1, collections: [] };
+    const lire = nom => nom.endsWith('/planches.json') ? [fiche] :
+      nom === 'src/modules/atlas/catalogues-svg/index.json' ? readFile(new URL('../src/modules/atlas/catalogues-svg/index.json', import.meta.url), 'utf8') :
+        { total: 1, collections: [] };
     await expect(empaqueterAtlas(dossier, lire)).rejects.toThrow(/fiche mesure dépasse 500000 octets/u);
     expect(await readdir(dossier)).toEqual([]);
   } finally {

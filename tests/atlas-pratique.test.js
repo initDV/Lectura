@@ -8,7 +8,7 @@ import { lireReferencesPratique } from '../tools/atlas-data/atelier/serie-06/ind
 import { reperes } from '../tools/atlas-data/atelier/serie-06/reperes.mjs';
 import { segmentsLecture } from './fixtures/atlas-lectures.mjs';
 import { casPratique, projectionsPratique, textePratique } from './fixtures/atlas-pratique.mjs';
-import { avantPratique, inventairePratique, totalAttendu } from './fixtures/atlas-inventaire.mjs';
+import { avantPratique, inventairePratique, totalEditorialAttendu, totalAttendu } from './fixtures/atlas-inventaire.mjs';
 import { signature } from './support/atlas-signature.mjs';
 
 let catalogue, planifier;
@@ -20,7 +20,8 @@ beforeAll(async () => {
 });
 
 it('ajoute 10 000 sujets réels et ne déplace aucune des 15 005 fiches précédentes', () => {
-  expect(totalAttendu).toBe(25_005);
+  expect(totalEditorialAttendu).toBe(25_005);
+  expect(totalAttendu).toBe(95_005);
   const h = createHash('sha256').update(JSON.stringify(catalogue.slice(0, avantPratique))).digest('hex');
   expect(h).toBe('c3a872916a4d697a861fd584dce57d299246b704c32dc15b8cffee59f82dc37b');
   const nouvelles=catalogue.slice(avantPratique);

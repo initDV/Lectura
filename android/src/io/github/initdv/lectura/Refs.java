@@ -7,9 +7,12 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.InputStream;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -33,6 +36,9 @@ final class Refs {
     private AtlasPlan.Catalogue atlas;
     private JSONObject atlasMergedIndex;
     private Set<String> atlasHologramFiles, atlasHologramIds;
+    private final Map<Integer,JSONObject> atlasSvgCatalogues=new LinkedHashMap<>();
+    private final LinkedHashMap<Integer,Map<String,byte[]>> atlasSvgCache=new LinkedHashMap<>(2,.75f,true);
+    private final Map<String,JSONObject> atlasSvgReferences=new LinkedHashMap<>();
     private final Object directoryLock=new Object();
     private List<AtlasPacks.Entry> atlasDirectory;
     private JSONArray actorIds;
@@ -62,7 +68,10 @@ final class Refs {
     }
     InputStream open(String file) throws IOException { return context.getAssets().open(file); }
     synchronized AtlasPlan.Catalogue atlas(){
-        if(atlas==null)atlas=new AtlasPlan.Catalogue(nativeAtlasIndex(),this::atlasAsset);
+        if(atlas==null){
+            atlas=new AtlasPlan.Catalogue(nativeAtlasIndex(),this::atlasAsset);
+            for(AtlasPlan.Card card:atlas.cards)if(card.svgRef!=null)atlasSvgReferences.put(card.id,card.svgRef);
+        }
         return atlas;
     }
     List<AtlasPacks.Entry> atlasDirectory(){
@@ -76,6 +85,16 @@ final class Refs {
         JSONObject base=json("atlas/index.json"),extra=json("atlas-hologrammes/index.json");
         if(base.optInt("format")!=1||extra.optInt("format")!=1||extra.optInt("total")<=0)
             throw new IllegalArgumentException("Atlas Android : manifeste invalide.");
+        JSONArray svg=array(base,"cataloguesSvg");
+        if(svg.length()!=70)throw new IllegalArgumentException("Atlas Android : manifestes SVG incomplets.");
+        for(int i=0;i<svg.length();i++){
+            JSONObject entry=svg.optJSONObject(i);int number=entry==null?0:entry.optInt("numero");
+            String file=entry==null?"":entry.optString("fichier"),hash=entry==null?"":entry.optString("sha256");
+            if(number!=i+1||!file.equals(String.format(Locale.ROOT,"catalogue-%03d.svg",number))||
+                entry.optInt("debut")!=i*1000+1||entry.optInt("fin")!=(i+1)*1000||entry.optInt("octets")<=0||!hash.matches("[a-f0-9]{64}"))
+                throw new IllegalArgumentException("Atlas Android : entrée de catalogue SVG invalide : "+file);
+            atlasSvgCatalogues.put(number,entry);
+        }
         JSONArray lots=new JSONArray();Set<String> files=new HashSet<>();atlasHologramFiles=new HashSet<>();
         appendAtlasLots(base,lots,files,null);appendAtlasLots(extra,lots,files,atlasHologramFiles);
         JSONArray ids=array(extra,"ids");atlasHologramIds=new HashSet<>();
@@ -110,7 +129,38 @@ final class Refs {
     }
     InputStream openAtlasSvg(String id)throws IOException{
         nativeAtlasIndex();
-        return open((atlasHologramIds.contains(id)?"atlas-hologrammes/":"atlas/")+id+".svg");
+        return openAtlasSvg(id,atlasSvgReferences.get(id));
+    }
+    synchronized InputStream openAtlasSvg(String id,JSONObject reference)throws IOException{
+        nativeAtlasIndex();
+        JSONObject ref=reference==null?atlasSvgReferences.get(id):reference;
+        if(ref==null)return open((atlasHologramIds.contains(id)?"atlas-hologrammes/":"atlas/")+id+".svg");
+        if(!id.equals(ref.optString("id")))throw new IOException("Atlas SVG : référence d’identifiant incorrecte pour "+id);
+        int number=ref.optInt("catalogue");JSONObject entry=atlasSvgCatalogues.get(number);
+        if(entry==null)throw new IOException("Atlas SVG : catalogue inconnu pour "+id);
+        Map<String,byte[]> drawings=atlasSvgDrawings(number,entry);byte[] svg=drawings.get(id);
+        if(svg==null)throw new IOException("Atlas SVG : dessin absent ("+id+").");
+        return new ByteArrayInputStream(svg);
+    }
+    private synchronized Map<String,byte[]> atlasSvgDrawings(int number,JSONObject entry)throws IOException{
+        Map<String,byte[]> drawings=atlasSvgCache.get(number);
+        if(drawings!=null)return drawings;
+        String file=entry.optString("fichier");byte[] bytes;
+        try(InputStream in=open("atlas/catalogues-svg/"+file)){bytes=read(in,entry.optInt("octets"));}
+        if(bytes.length!=entry.optInt("octets")||!entry.optString("sha256").equals(sha256(bytes)))
+            throw new IOException("Atlas SVG : empreinte invalide ("+file+").");
+        drawings=AtlasSvg.extraire(bytes,entry.optInt("fin")-entry.optInt("debut")+1);
+        atlasSvgCache.put(number,drawings);
+        if(atlasSvgCache.size()>1)atlasSvgCache.remove(atlasSvgCache.keySet().iterator().next());
+        return drawings;
+    }
+    private static String sha256(byte[] bytes){
+        try{
+            byte[] hash=MessageDigest.getInstance("SHA-256").digest(bytes);char[] hex=new char[hash.length*2];
+            char[] digits="0123456789abcdef".toCharArray();
+            for(int i=0;i<hash.length;i++){int value=hash[i]&255;hex[i*2]=digits[value>>>4];hex[i*2+1]=digits[value&15];}
+            return new String(hex);
+        }catch(NoSuchAlgorithmException e){throw new IllegalStateException(e);}
     }
     String text(String file) {
         try (InputStream in = open(file)) { return new String(read(in, 4_000_000), StandardCharsets.UTF_8); }

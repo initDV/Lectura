@@ -4,13 +4,15 @@
 //   node tools/build.mjs --index   reconstruit seulement characters/index.json (après l'ajout d'un personnage)
 // Production sans bundler JS : les modules ES natifs sont servis tels quels (voir docs/DECISIONS.md).
 import { createHash } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { empaqueterPersonnages, reindexerPersonnages } from './character-catalogue.mjs';
 import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
+import { assemblerCatalogueComplet } from '../src/modules/atlas/catalogue-svg.js';
 import { ecrirePaquets, preparerAtlasWeb } from './atlas-paquets.mjs';
+import { extraireFichesSvg } from './atlas-svg-metadata.mjs';
 
 const racine = join(dirname(fileURLToPath(import.meta.url)), '..'), dist = join(racine, 'dist');
 const A_COPIER = ['index.html', 'offline.html', 'manifest.webmanifest', 'sw.js', 'LICENSE', 'THIRD_PARTY_LICENSES.md', 'src', 'data', 'icons', 'fonts'];
@@ -27,9 +29,45 @@ async function construire() {
   mkdirSync(dist, { recursive: true });
   annoncer(empaqueterPersonnages(catalogue, join(dist, 'characters')));
   for (const f of A_COPIER) cpSync(join(racine, f), join(dist, f), { recursive: true });
+  const catalogueSvgDir = join(dist, 'src/modules/atlas/catalogues-svg');
+  const catalogueSvgIndex = join(catalogueSvgDir, 'index.json');
+  const catalogueSvg = JSON.parse(readFileSync(catalogueSvgIndex, 'utf8'));
+  if (catalogueSvg.format !== 1 || catalogueSvg.total !== 70000 || catalogueSvg.parCatalogue !== 1000 || catalogueSvg.catalogues?.length !== 70) {
+    throw new Error('Atlas SVG : manifeste des catalogues invalide.');
+  }
+  const metadonneesSvg = JSON.parse(gunzipSync(readFileSync(join(catalogueSvgDir, 'fiches.json.gz'))).toString('utf8'));
+  if (metadonneesSvg.format !== 1 || metadonneesSvg.catalogues?.length !== 70 ||
+    metadonneesSvg.catalogues.some(fiches => !Array.isArray(fiches) || fiches.length !== catalogueSvg.parCatalogue)) {
+    throw new Error('Atlas SVG : métadonnées des fiches invalides.');
+  }
+  const svgSources = new Set(catalogueSvg.catalogues.map(({ fichier }) => fichier));
+  const svgPresents = readdirSync(catalogueSvgDir).filter(f => f.endsWith('.svg'));
+  if (svgSources.size !== 70 || svgPresents.length !== 70 || svgPresents.some(f => !svgSources.has(f))) {
+    throw new Error('Atlas SVG : fichiers présents différents du manifeste.');
+  }
+  for (const [i, entree] of catalogueSvg.catalogues.entries()) {
+    if (entree.numero !== i + 1 || entree.debut !== i * 1000 + 1 || entree.fin !== (i + 1) * 1000 ||
+      entree.fin - entree.debut + 1 !== catalogueSvg.parCatalogue || !/^catalogue-\d{3}\.svg$/u.test(entree.fichier) ||
+      !Number.isInteger(entree.octets) || !/^[a-f0-9]{64}$/u.test(entree.sha256)) {
+      throw new Error(`Atlas SVG : entrée invalide (${entree.fichier}).`);
+    }
+    const source = join(catalogueSvgDir, entree.fichier), contenu = readFileSync(source);
+    const sha = createHash('sha256').update(contenu).digest('hex');
+    if (contenu.byteLength !== entree.octets || sha !== entree.sha256) throw new Error(`Atlas SVG : empreinte invalide (${entree.fichier}).`);
+    const fiches = extraireFichesSvg(contenu.toString('utf8'), catalogueSvg.parCatalogue);
+    if (JSON.stringify(fiches) !== JSON.stringify(metadonneesSvg.catalogues[i])) throw new Error(`Atlas SVG : métadonnées désynchronisées (${entree.fichier}).`);
+    const fichier = `catalogue-${String(entree.numero).padStart(3, '0')}-${sha.slice(0, 16)}.svg`;
+    renameSync(source, join(catalogueSvgDir, fichier));
+    entree.fichier = fichier;
+  }
+  writeFileSync(catalogueSvgIndex, `${JSON.stringify(catalogueSvg)}\n`);
   const atlasSrc = join(racine, 'src/modules/atlas'), atlasDest = join(dist, 'src/modules/atlas');
-  const planches = await chargerCatalogue(n => readFileSync(join(atlasSrc, n), 'utf8'));
-  const nomIndex = await ecrirePaquets(join(atlasDest, 'paquets'), preparerAtlasWeb(planches), true);
+  const base = await chargerCatalogue(n => readFileSync(join(atlasSrc, n), 'utf8'));
+  const planches = assemblerCatalogueComplet(base, catalogueSvg, metadonneesSvg);
+  const catalogueSvgPaquets = catalogueSvg.catalogues.map(({ numero, debut, fin, fichier, octets, sha256 }) =>
+    ({ numero, debut, fin, fichier, octets, sha256 }));
+  const nomIndex = await ecrirePaquets(join(atlasDest, 'paquets'), preparerAtlasWeb(planches, { cataloguesSvg: catalogueSvgPaquets }), true);
+  rmSync(join(atlasDest, 'catalogues-svg/fiches.json.gz'));
   const embarque = join(atlasDest, 'embarque.js');
   const codeAtlas = readFileSync(embarque, 'utf8');
   if (!codeAtlas.includes("const INDEX_ATLAS = '';")) throw Error('Point d’entrée Atlas introuvable.');
@@ -75,8 +113,9 @@ async function construire() {
     .filter((p) => !PAGES_PUBLIQUES.some((f) => p === f || p.startsWith(`${f}/`))).sort();
   // models/index.json (catalogue des voix, quelques Ko) est gardé hors ligne ; les fichiers de voix restent à la demande.
   const estAtlas = f => f.startsWith('src/modules/atlas/paquets/');
+  const estCatalogueSvg = f => /^src\/modules\/atlas\/catalogues-svg\/catalogue-\d{3}-[a-f0-9]{16}\.svg$/u.test(f);
   const optionnels = fichiers.filter(f => f.startsWith('src/vendor/aac/'));
-  const noyau = fichiers.filter(f => !estAtlas(f) && !f.startsWith('src/vendor/aac/'));
+  const noyau = fichiers.filter(f => !estAtlas(f) && !estCatalogueSvg(f) && !f.startsWith('src/vendor/aac/'));
   const date = new Date().toISOString().slice(0, 10);
   const empreinte = createHash('sha256').update(date).update(readFileSync(join(dist, 'sw.js')));
   for (const f of fichiers) empreinte.update(f).update(readFileSync(join(dist, f)));
@@ -100,7 +139,12 @@ async function construire() {
   const atlas = fichiers.filter(estAtlas);
   if (atlas.length) {
     const poids = atlas.reduce((a, f) => a + gzipSync(readFileSync(join(dist, f))).length, 0);
-    console.log(`  (Atlas : ${atlas.length} fichiers, ${poids} o gzip — à la demande, empreintes immuables)`);
+    console.log(`  (Atlas : ${atlas.length} paquets, ${poids} o gzip — à la demande, empreintes immuables)`);
+  }
+  const cataloguesSvg = fichiers.filter(estCatalogueSvg);
+  if (cataloguesSvg.length) {
+    const poids = cataloguesSvg.reduce((a, f) => a + statSync(join(dist, f)).size, 0);
+    console.log(`  (Atlas SVG : ${cataloguesSvg.length} catalogues, ${(poids / 1024 / 1024).toFixed(2)} Mio — téléchargement hors ligne facultatif)`);
   }
 
   if (optionnels.length) {

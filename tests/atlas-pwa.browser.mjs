@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { createServer, request } from 'node:http';
 import { join } from 'node:path';
 import { encodeWav } from '../src/modules/audio.js';
@@ -17,7 +18,7 @@ import { casRecits } from './fixtures/atlas-recits.mjs';
 import { casPratique } from './fixtures/atlas-pratique.mjs';
 import { casInformatiqueGenerale } from './fixtures/atlas-informatique-generale.mjs';
 import { reperes } from '../tools/atlas-data/atelier/serie-06/reperes.mjs';
-import { chargerCatalogue } from '../src/modules/atlas/catalogue.js';
+import { chargerCatalogueComplet } from '../src/modules/atlas/catalogue-svg.js';
 
 const amont = new URL(process.env.LECTURA_URL || 'http://127.0.0.1:4314/');
 const prefixe = '/Lectura/';
@@ -164,6 +165,7 @@ async function verifierCatalogue(p) {
     const xml = new DOMParser(), exemples = {};
     const serie = new Set(lectures.map(([, id]) => id).filter(Boolean));
     const figuresPratique = new Set(repereIds);
+    const svgTemoins = new Set();
     let animees = 0;
     zone.style.cssText = 'position:fixed;left:-800px;top:0;width:230px;height:310px;';
     zone.setAttribute('aria-hidden', 'true');
@@ -184,6 +186,17 @@ async function verifierCatalogue(p) {
         const dessin = xml.parseFromString(await dessinEmbarque(fiche), 'image/svg+xml');
         if (dessin.documentElement.localName !== 'svg' || dessin.querySelector('parsererror')) {
           throw new Error(`SVG invalide : ${fiche.id}`);
+        }
+        if (fiche.svgRef) {
+          if (fiche.expressions.length && !svgTemoins.has(fiche.svgRef.catalogue)) {
+            const segs = [{ texte: `Voici ${fiche.expressions[0]}.`, debutMs: 0, finMs: 7000 }];
+            const [evenementSvg] = planifier(segs);
+            if (evenementSvg?.fiche.id !== fiche.id) throw new Error(`Déclencheur SVG ambigu : ${fiche.id}`);
+            const imageSvg = await image({ segs }, fiche.id, 2500);
+            if (!imageSvg.startsWith('data:image/png;base64,')) throw new Error(`Dessin SVG non projeté : ${fiche.id}`);
+            svgTemoins.add(fiche.svgRef.catalogue);
+          }
+          continue;
         }
         let timeline, evenement;
         for (const nom of fiche.expressions) {
@@ -236,6 +249,7 @@ async function verifierCatalogue(p) {
           if (projection.peindre) throw new Error(`Projection indue : ${texte}`);
         }
       }
+      if (svgTemoins.size !== 70) throw new Error(`Dessin projeté depuis ${svgTemoins.size} catalogues sur 70`);
       return { count: planches.length, animees, exemples };
     } finally {
       projection.dispose(); zone.remove();
@@ -629,7 +643,7 @@ try {
   await p.setViewportSize({ width: 320, height: 568 });
   await p.evaluate(() => { location.hash = '#/apropos'; });
   await btn(p, 'Télécharger l’Atlas hors ligne').click();
-  await p.getByText('L’Atlas est disponible hors ligne.', { exact: true }).waitFor({ timeout: 60000 });
+  await p.getByText('L’Atlas complet, dessins inclus, est disponible hors ligne.', { exact: true }).waitFor({ timeout: 120000 });
   await p.evaluate(() => { location.hash = '#/scene'; });
   await p.locator('textarea.texte').waitFor();
 
@@ -644,11 +658,12 @@ try {
     const { INDEX_ATLAS } = await import('./src/modules/atlas/embarque.js');
     const index = await caches.match(`${atlas}paquets/${INDEX_ATLAS}`);
     if (!index) throw new Error('Manifeste Atlas absent du cache Lectura');
-    const { lots, total } = await index.json();
-    if (total !== totalAttendu) throw new Error('Inventaire hors ligne différent');
+    const { lots, total, cataloguesSvg } = await index.json();
+    if (total !== totalAttendu || !Array.isArray(cataloguesSvg) || cataloguesSvg.length !== 70) throw new Error('Inventaire hors ligne différent');
     const fichiers = lots.flatMap(lot => ['calage','repertoire','dessins'].map(type => `paquets/${lot[type].fichier}`));
-    for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'repertoire.js', 'embarque.js', 'calage.js',
-      'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...fichiers].map(n => atlas+n)]) {
+    const dessinsSvg = cataloguesSvg.map(({ fichier }) => `catalogues-svg/${fichier}`);
+    for (const asset of ['./data/fond-atlas.svg', './THIRD_PARTY_LICENSES.md', ...['projection.js', 'catalogue.js', 'catalogue-svg.js', 'repertoire.js', 'embarque.js', 'calage.js',
+      'reseau-local.js', 'scenarios.js', 'gestes.js', 'condensation.js', ...fichiers, ...dessinsSvg].map(n => atlas+n)]) {
       if (!(await caches.match(asset))) throw new Error(`${asset} absent du cache Lectura`);
     }
   }, { texte, totalAttendu });
@@ -684,7 +699,8 @@ try {
   console.log(`Catalogue installé, redémarrage et projection hors ligne vérifiés ; contrôle des SVG et des poses en cours.`);
   const { count: nombre, animees } = await verifierCatalogue(p);
   const lireAtlas = async (chemin) => JSON.parse(await readFile(new URL(`../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
-  const catalogueSource = await chargerCatalogue(lireAtlas);
+  const lireMetadonneesSvg = async () => JSON.parse(gunzipSync(await readFile(new URL('../src/modules/atlas/catalogues-svg/fiches.json.gz', import.meta.url))).toString('utf8'));
+  const catalogueSource = await chargerCatalogueComplet(lireAtlas, lireMetadonneesSvg);
   assert.equal(nombre, catalogueSource.length);
   assert.equal(nombre, totalAttendu);
   await verifierRepertoire(p, texte);

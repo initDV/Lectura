@@ -1,6 +1,6 @@
 # Catalogue de l’Atlas
 
-Les mêmes fiches alimentent les [paquets Web et Android](ATLAS-PAQUETS.md), qui séparent le calage, le répertoire et les dessins. Les **1 200 fiches du pilote** (dont les 1 000 de la première édition) sont conservées à l’octet près. Le Grand Atlas totalise **10 000 planches SVG**, dont **1 000 classées Animalier**. Le candidat [Atlas Atelier](ATLAS-ATELIER.md) ajoute cinq séries, soit **5 000 planches inédites** après le catalogue historique et sans le remplacer. Le lot éditorial `recits.json` ajoute [cinq planches sur les émotions](ATLAS-PWA.md#des-holo-dans-un-récit), pour atteindre **15 005 fiches**. La [série 06 — Atlas pratique](ATLAS-PRATIQUE.md) complète le répertoire avec **10 000** sujets supplémentaires, soit **25 005 fiches** en tout.
+Les mêmes fiches alimentent les [paquets Web et Android](ATLAS-PAQUETS.md), qui séparent le calage, le répertoire et les dessins. Les **1 200 fiches du pilote** (dont les 1 000 de la première édition) sont conservées à l’octet près. Le Grand Atlas totalise **10 000 planches SVG**, dont **1 000 classées Animalier**. Le candidat [Atlas Atelier](ATLAS-ATELIER.md) ajoute cinq séries, soit **5 000 planches inédites** après le catalogue historique et sans le remplacer. Le lot éditorial `recits.json` ajoute [cinq planches sur les émotions](ATLAS-PWA.md#des-holo-dans-un-récit), pour atteindre **15 005 fiches**. La [série 06 — Atlas pratique](ATLAS-PRATIQUE.md) complète le répertoire éditorial avec **10 000** sujets supplémentaires, soit **25 005 fiches éditoriales**. Le catalogue principal inclut désormais **70 000 dessins SVG officialisés**, répartis dans 70 catalogues composites de 1 000 dessins, pour un total partagé de **95 005 fiches**. Android conserve en plus 40 fiches HOLO propres à cette plateforme, soit 95 045 entrées dans son répertoire.
 
 | Inventaire | Fiches | Données |
 | --- | ---: | --- |
@@ -21,6 +21,12 @@ Les mêmes fiches alimentent les [paquets Web et Android](ATLAS-PAQUETS.md), qui
 | `mesures-animales.json` | 900 | Espèces distinctes des 70 binômes du pilote ; diagrammes de relevés, pas des portraits |
 | **Total (1 200 validées + 8 800 nouvelles)** | **10 000** | |
 
+## Les dessins SVG officialisés
+
+`src/modules/atlas/catalogues-svg/index.json` référence **70 catalogues composites de 1 000 dessins** chacun. `fiches.json.gz` fournit leurs identifiants, titres et descriptions à la génération. Chaque dessin devient une fiche du catalogue principal avec un classement et un `svgRef` individuel : le Web et Android vérifient l’empreinte du catalogue source puis n’extraient que le dessin demandé. Les paquets portent les références, pas 70 000 copies du même SVG.
+
+Les titres normalisés en double ne deviennent pas des déclencheurs vocaux ambigus : **189 fiches** réparties sur 93 titres homonymes restent recherchables et consultables par dessin, sans alias oral. Les titres uniques ont une phrase d’essai à copier.
+
 Les cartes terrestres simplifient les traits et repèrent certains petits îlots par des points. Les territoires et les lacs homonymes (Malawi, Tchad et Nicaragua) exigent une formulation non équivoque. Les codes Messier nus ne suffisent pas : écrire par exemple « catalogue Messier 31 ». M24 désigne un nuage d’étoiles de la Voie lactée, M40 une étoile double, M73 un astérisme ; **M102 désigne NGC 5866 par convention**.
 
 La chimie se déclenche avec une formulation explicite : « élément mercure », « atome d’oxygène »,
@@ -32,7 +38,7 @@ et « théorème de Pythagore » sélectionnent des dessins différents de « tr
 
 ## Consulter le classement
 
-Sur le Web et dans l’application Android, **À propos → Catalogue Atlas** permet de filtrer par domaine et sous-domaine, puis de rechercher par titre, expression ou nom scientifique. Ouvre une entrée pour voir son chemin, son dessin, sa description et, pour le pilote et les ajouts, une phrase d’essai à copier. Le répertoire ne modifie pas le texte en cours. Dans la scène, **Menu → Atlas**, puis **Lancer** ou **Aperçu sans son**, utilise les mêmes fiches.
+Sur le Web et dans l’application Android, **À propos → Catalogue Atlas** permet de filtrer par domaine et sous-domaine, puis de rechercher par titre, expression, identifiant, description ou nom scientifique. Ouvre une entrée pour voir son chemin, son dessin, sa description et une phrase d’essai quand le titre possède un déclencheur non ambigu. Les 189 fiches aux titres répétés restent consultables individuellement. Le répertoire ne modifie pas le texte en cours. Dans la scène, **Menu → Atlas**, puis **Lancer** ou **Aperçu sans son**, utilise les mêmes fiches.
 
 Un seul emplacement principal par fiche : **Animalier › Reptiles › Serpents › Python royal**, par exemple. Les sept anciennes collections ont un chemin commun chacune, les planches historiques sont classées à la lecture, et les nouvelles reçoivent une rubrique précise. Ce classement sert à la navigation, pas à la classification scientifique stricte : « Poissons », « Invertébrés » et des groupes comme « Oiseaux d’eau » sont des regroupements de lecture.
 
@@ -74,7 +80,7 @@ for (const { id, nom, classement } of await chargerCatalogue(p => readFile('src/
 JS
 ```
 
-Le test de catalogue vérifie les ID, les collisions d’alias, l’absence de dépendance externe et un déclencheur par fiche. Les données précompilées et la correspondance des SVG sont vérifiées séparément du **rendu réel**. Pour celui-ci, suivre les recettes [Web](ATLAS-PWA.md#vérification-web) et [Android](ATLAS-PWA.md#atlas-android-natif), et vérifier le SHA du run signé, son rapport `LECTURA_OK atlas-natif`, le résultat de la mise à jour en place et l’artefact APK de ce run.
+Les tests vérifient l’inventaire éditorial et les 70 000 références SVG, les collisions, les empreintes et les déclencheurs non ambigus. Les données précompilées et la correspondance des SVG sont vérifiées séparément du **rendu réel**. Pour celui-ci, suivre les recettes [Web](ATLAS-PWA.md#vérification-web) et [Android](ATLAS-PWA.md#atlas-android-natif), et vérifier le SHA du run signé, son rapport `LECTURA_OK atlas-natif`, le résultat de la mise à jour en place et l’artefact APK de ce run.
 
 ## Sources et génération du Grand Atlas
 

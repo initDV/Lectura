@@ -16,7 +16,7 @@ import org.json.JSONObject;
 /** Parse one small shard at a time. Directory and planner never read each other's data. */
 final class AtlasPacks {
     private static final int FORMAT=1;
-    private static final Pattern ID=Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*"), HASH=Pattern.compile("[a-f0-9]{64}");
+    private static final Pattern ID=Pattern.compile("[a-z0-9]+(?:-+[a-z0-9]+)*"), HASH=Pattern.compile("[a-f0-9]{64}");
     static void read(JSONObject index,Function<String,JSONObject> file,String type,Consumer<JSONObject> entry){
         JSONArray lots=index.optJSONArray("lots");int total=index.optInt("total");
         if(index.optInt("format")!=FORMAT||lots==null||lots.length()==0||total<=0)throw new IllegalArgumentException("Atlas : manifeste invalide");
@@ -47,10 +47,11 @@ final class AtlasPacks {
     }
     static final class Entry {
         final String id,name,description,species,example,path,search,source,sourceUrl;
+        final JSONObject svgRef;
         final List<String> classement;
         Entry(JSONObject o){
             id=o.optString("id");name=o.optString("nom");description=o.optString("description");
-            species=o.optString("espece");example=o.optString("exemple");search=o.optString("recherche");
+            species=o.optString("espece");example=o.optString("exemple");search=o.optString("recherche");svgRef=o.optJSONObject("svgRef");
             JSONObject ref=o.optJSONObject("source");
             if(ref==null){source="";sourceUrl="";}
             else{

@@ -1,6 +1,6 @@
 # Atlas pratique — 10 000 nouveaux HOLO
 
-La série 06 porte le catalogue à **25 005 planches** : les 10 000 du Grand Atlas, les 5 000 des premières séries Atelier, les cinq planches de récits, puis les 10 000 de cette série. Les **15 005 premières** gardent leur ordre, leurs données, leurs SVG et leurs gestes. La série est incluse dans les sources du candidat ; elle ne constitue pas une publication sur Pages ou en Release.
+La série 06 porte le catalogue éditorial à **25 005 planches** : les 10 000 du Grand Atlas, les 5 000 des premières séries Atelier, les cinq planches de récits, puis les 10 000 de cette série. Les **15 005 premières** gardent leur ordre, leurs données, leurs SVG et leurs gestes. Le catalogue principal ajoute 70 000 dessins SVG officialisés, pour **95 005 fiches partagées**. La série est incluse dans les sources du candidat ; elle ne constitue pas une publication sur Pages ou en Release.
 
 | Domaine | Repères de pratique | Fiches de référence | Total ajouté |
 | --- | ---: | ---: | ---: |
@@ -51,7 +51,7 @@ node tools/atlas-export-atelier.mjs /chemin/nouveau-dossier
 node tests/atlas-pratique.browser.mjs rapport.json
 ```
 
-Le contrôle Chromium ouvre les **10 000 SVG** hors ligne à une largeur de 320 px et signale les dessins vides et les fuites de cadre ou collisions de textes. Les tests de build contrôlent la parité éditoriale, Web et assets natifs : ordre, octets, alias, classement et sources. La recette Android embarque les 25 005 phrases de reconnaissance et les 30 147 alias Atelier dans des lots de test bornés ; la vérification sur appareil reste distincte de leur préparation. Pour les imports, [sources et licences](../tools/atlas-data/atelier/REFERENCES.md#série-06--atlas-pratique) et [reproduction](../tools/atlas-data/atelier/serie-06/README.md).
+Le contrôle Chromium ouvre les **10 000 SVG** hors ligne à une largeur de 320 px et signale les dessins vides et les fuites de cadre ou collisions de textes. Les tests de build contrôlent la parité éditoriale, Web et assets natifs : ordre, octets, alias, classement et sources. La recette Android embarque les 95 045 entrées Android (95 005 partagées et 40 HOLO locaux), ainsi que les 30 147 alias Atelier, dans des lots de test bornés ; la vérification sur appareil reste distincte de leur préparation. Pour les imports, [sources et licences](../tools/atlas-data/atelier/REFERENCES.md#série-06--atlas-pratique) et [reproduction](../tools/atlas-data/atelier/serie-06/README.md).
 
 ## Candidat Android signé nº 95 et recette Web
 

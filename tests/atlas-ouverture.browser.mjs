@@ -71,7 +71,7 @@ try {
   const dejaRecus = await initial.evaluate(async () => (await (await caches.open('lectura-atlas-packs')).keys()).map(r => r.url));
   await initial.evaluate(() => { performance.setResourceTimingBufferSize(2048); performance.clearResourceTimings(); });
   await initial.getByRole('button', { name: 'Télécharger l’Atlas hors ligne' }).click();
-  await initial.getByText('L’Atlas est disponible hors ligne.', { exact: true }).waitFor({ timeout: 90000 });
+  await initial.getByText('L’Atlas complet, dessins inclus, est disponible hors ligne.', { exact: true }).waitFor({ timeout: 120000 });
   const redemandes = await initial.evaluate(urls => performance.getEntriesByType('resource').filter(r => urls.includes(r.name)).map(r => r.name), dejaRecus);
   assert.deepEqual(redemandes, [], 'Les lots conservés ne sont pas retéléchargés à la reprise');
   console.log(`Installation sans packs, repli texte hors ligne et téléchargement repris depuis ${partiel} fichiers validés.`);

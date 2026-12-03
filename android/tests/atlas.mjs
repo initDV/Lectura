@@ -1,6 +1,7 @@
 // Control the Java planner against the shared Atlas, Android-only HOLOs and representative edge cases.
 import { readFile } from 'node:fs/promises';
-import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
+import { gunzipSync } from 'node:zlib';
+import { chargerCatalogueComplet } from '../../src/modules/atlas/catalogue-svg.js';
 import { totalAttendu, ajoutsAttendus, animationsHistoriquesMin } from '../../tests/fixtures/atlas-inventaire.mjs';
 import { casAtelier02 } from '../../tests/fixtures/atlas-atelier-02.mjs';
 import { casAtelier03 } from '../../tests/fixtures/atlas-atelier-03.mjs';
@@ -19,7 +20,8 @@ import { casInformatiqueGenerale, texteInformatiqueGenerale } from '../../tests/
 
 export async function atlasFixture() {
   const lire = async (chemin) => JSON.parse(await readFile(new URL(`../../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
-  const planches = await chargerCatalogue(lire);
+  const lireMetadonnees = async () => JSON.parse(gunzipSync(await readFile(new URL('../../src/modules/atlas/catalogues-svg/fiches.json.gz', import.meta.url))).toString('utf8'));
+  const planches = await chargerCatalogueComplet(lire, lireMetadonnees);
   if (planches.length !== totalAttendu) throw Error(`Atlas : ${totalAttendu} planches attendues`);
   const hologrammes = await chargerHologrammesAndroid();
   const ids = new Set(planches.map(({ id }) => id));
@@ -30,11 +32,12 @@ export async function atlasFixture() {
   const catalogue = [...planches, ...hologrammes];
   const compiler = compilerPlanches(catalogue);
   const segment = (texte, debutMs = 0, finMs = 7000, speechEndMs) => ({ texte, debutMs, finMs, speechEndMs });
-  const reconnaissance = catalogue.map(({ expressions, id, classement }) => {
+  const reconnaissance = catalogue.map(({ expressions, id, classement, svgRef }) => {
     for (const phrase of expressions) {
       const cue = segment(`Voici ${phrase}.`);
-      if (compiler([cue])[0]?.fiche.id === id) return [cue.texte, id, classement];
+      if (compiler([cue])[0]?.fiche.id === id) return [cue.texte, id, classement, svgRef ?? null];
     }
+    if (svgRef && !expressions.length) return [null, id, classement, svgRef];
     throw Error(`Atlas : aucun déclencheur reconnu pour ${id}`);
   });
   const cases = [

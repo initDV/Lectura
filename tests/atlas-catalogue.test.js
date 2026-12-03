@@ -9,7 +9,7 @@ import { cles, compilerPlanches } from '../src/modules/atlas/calage.js';
 import { amorce, chargerCatalogue } from '../src/modules/atlas/catalogue.js';
 import { compilerScenario } from '../src/modules/atlas/gestes.js';
 
-import { inventaireAtelierAvant, inventairePratique, totalAttendu } from './fixtures/atlas-inventaire.mjs';
+import { inventaireAtelierAvant, inventairePratique, totalEditorialAttendu } from './fixtures/atlas-inventaire.mjs';
 import { casGrandAtlas } from './fixtures/atlas-grand.mjs';
 import { casPilote } from './fixtures/atlas-pilote.mjs';
 import { recitsAttendus } from './fixtures/atlas-recits.mjs';
@@ -30,7 +30,7 @@ it('livre le Grand Atlas, les lots Atelier et les cinq planches de récits', asy
   expect(JSON.parse(await lire('collections/index.json')).collections).toEqual(Object.keys(lots));
   expect(JSON.parse(await lire('planches.json'))).toHaveLength(100);
   for (const [nom, total] of Object.entries(lots)) expect(JSON.parse(await lire(`collections/${nom}`))).toHaveLength(total);
-  expect(catalogue).toHaveLength(totalAttendu);
+  expect(catalogue).toHaveLength(totalEditorialAttendu);
   const elements = JSON.parse(await lire('collections/elements.json'));
   elements.forEach((fiche, i) => {
     expect(fiche.expressions).toContain(`numéro atomique ${i + 1}`);

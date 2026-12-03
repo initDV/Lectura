@@ -29,11 +29,12 @@ final class AtlasPlan {
     static double ease(double u){double r=unit(u);return r*r*(3-2*r);}
     static final class Card {
         final String id,name,description;
+        final JSONObject svgRef;
         final boolean anchored;
         final List<String> reminders=new ArrayList<>();
         final List<Step> steps=new ArrayList<>();
         Card(JSONObject o){
-            id=o.optString("id");name=o.optString("nom");description=o.optString("description");anchored=o.optString("ancrage").equals("mention");
+            id=o.optString("id");name=o.optString("nom");description=o.optString("description");svgRef=o.optJSONObject("svgRef");anchored=o.optString("ancrage").equals("mention");
             for(String[] r:phrases(o.optJSONArray("rappels")))reminders.add(" "+String.join(" ",r)+" ");
             JSONArray gs=o.optJSONArray("gestes");
             for(int i=0;gs!=null&&i<gs.length();i++)steps.add(new Step(i,gs.optJSONObject(i)));
@@ -162,6 +163,18 @@ final class AtlasPlan {
             });
         }
         private void add(Motif motif){if(motif.words.length>0)motifs.computeIfAbsent(motif.words[0],k->new ArrayList<>()).add(motif);}
+        private boolean doubtOutsideExactCue(String line,List<Candidate> candidates){
+            Matcher matcher=doubt.matcher(line);
+            while(matcher.find()){
+                String phrase=matcher.group().trim();int start=matcher.start();
+                if(matcher.group().startsWith(" "))start++;
+                int first=0;for(int i=0;i<start;i++)if(line.charAt(i)==' ')first++;
+                int end=first+phrase.split(" ").length;boolean covered=false;
+                for(Candidate candidate:candidates)if(candidate.start<=first&&candidate.end>=end){covered=true;break;}
+                if(!covered)return true;
+            }
+            return false;
+        }
         private static Pattern pattern(JSONObject o,String key,int flags){
             // JavaScript whitespace includes non-breaking spaces and the BOM. Its word boundaries are ASCII.
             String ws="\\x09-\\x0d \\p{Zs}\\u2028\\u2029\\ufeff";
@@ -189,7 +202,6 @@ final class AtlasPlan {
         private Match match(Script.Segment s,Card previous){
             if(exclude.matcher(s.text).find())return null;
             Tokens t=new Tokens(s.text);String line=t.line(0,t.size());
-            if(doubt.matcher(line).find())return null;
             List<Candidate> candidates=new ArrayList<>();
             for(int i=0;i<t.size();i++){
                 List<Motif> available=motifs.get(t.words.get(i).key);if(available==null)continue;
@@ -204,6 +216,7 @@ final class AtlasPlan {
                     candidates.add(new Candidate(m.card,i,end));
                 }
             }
+            if(doubt.matcher(line).find()&&doubtOutsideExactCue(line,candidates))return null;
             candidates.sort(Comparator.comparingInt((Candidate c)->c.start).thenComparingInt(c->-c.end));
             Card chosen=null;int a=-1,b=-1,first=-1;
             for(Candidate c:candidates){

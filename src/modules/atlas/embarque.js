@@ -1,5 +1,6 @@
 // Index et dessins du build hors ligne. En développement les fichiers éditoriaux restent lisibles.
-import { amorce, chargerCatalogue } from './catalogue.js';
+import { amorce } from './catalogue.js';
+import { chargerCatalogueComplet, dessinerReferenceSvg } from './catalogue-svg.js';
 import { FORMAT_ATLAS, plierRecherche } from './format.js';
 
 export const INDEX_ATLAS = ''; // Le build fixe le manifeste par son empreinte.
@@ -10,7 +11,7 @@ const lire = async chemin => {
 };
 let sources, index, calage, repertoire;
 function source() {
-  return sources ??= chargerCatalogue(lire).catch(err => { sources = null; throw err; });
+  return sources ??= chargerCatalogueComplet(lire).catch(err => { sources = null; throw err; });
 }
 function manifeste() {
   return index ??= lire(`paquets/${INDEX_ATLAS}`).then(m => {
@@ -47,13 +48,14 @@ export function calageEmbarque() {
 }
 export function repertoireEmbarque() {
   return repertoire ??= (INDEX_ATLAS ? couche('repertoire') : source().then(fiches => fiches.map(f => ({ ...f,
-    exemple: amorce(f), recherche: plierRecherche([f.nom, f.espece, ...f.classement, ...f.expressions].join(' ')),
+    exemple: amorce(f), recherche: plierRecherche([f.id, f.nom, f.description, f.espece, ...f.classement, ...f.expressions].join(' ')),
   })))).catch(err => { repertoire = null; throw err; });
 }
 
 // Deux lots de SVG restent en mémoire. Le canvas possède séparément ses images décodées.
 const dessins = new Map();
 export async function dessinEmbarque(fiche) {
+  if (fiche.svgRef) return dessinerReferenceSvg(fiche.svgRef);
   if (!INDEX_ATLAS) return fiche.svg;
   const lot = fiche.lot;
   let suite = dessins.get(lot);
@@ -72,17 +74,27 @@ export async function dessinEmbarque(fiche) {
 /** Voluntary, resumable download. Seen layers count toward the same pack. */
 export async function installerAtlas(signal, progression) {
   if (!INDEX_ATLAS || !navigator.serviceWorker?.controller || !globalThis.caches) throw Error('Service worker Atlas indisponible.');
-  const { lots } = await manifeste();
-  const fichiers = [INDEX_ATLAS, ...lots.flatMap(lot => ['calage', 'repertoire', 'dessins'].map(type => cheminLot(lot, type)))];
+  const { lots, cataloguesSvg } = await manifeste();
+  if (!Array.isArray(cataloguesSvg) || cataloguesSvg.length !== 70 || cataloguesSvg.some((c, i) =>
+    c.numero !== i + 1 || c.debut !== i * 1000 + 1 || c.fin !== (i + 1) * 1000 ||
+    !/^catalogue-\d{3}-[a-f0-9]{16}\.svg$/u.test(c.fichier) || !/^[a-f0-9]{64}$/u.test(c.sha256) ||
+    !c.fichier.endsWith(`${c.sha256.slice(0, 16)}.svg`) || !Number.isInteger(c.octets) || c.octets <= 0)) {
+    throw Error('Atlas : manifest des dessins SVG invalide.');
+  }
+  const fichiers = [
+    ...[INDEX_ATLAS, ...lots.flatMap(lot => ['calage', 'repertoire', 'dessins'].map(type => cheminLot(lot, type)))]
+      .map(fichier => ({ fichier, chemin: `paquets/${fichier}` })),
+    ...cataloguesSvg.map(({ fichier }) => ({ fichier, chemin: `catalogues-svg/${fichier}` })),
+  ];
   let recus = 0;
   progression(recus, fichiers.length);
   for (let i = 0; i < fichiers.length; i += 6) {
     signal.throwIfAborted();
-    const resultats = await Promise.allSettled(fichiers.slice(i, i + 6).map(async f => {
-      const url = new URL(`paquets/${f}`, import.meta.url).href;
+    const resultats = await Promise.allSettled(fichiers.slice(i, i + 6).map(async ({ fichier, chemin }) => {
+      const url = new URL(chemin, import.meta.url).href;
       if (!await caches.match(url)) {
         const res = await fetch(url, { signal });
-        if (!res.ok) throw Error(`Atlas : ${res.status} (${f}).`);
+        if (!res.ok) throw Error(`Atlas : ${res.status} (${fichier}).`);
         await res.arrayBuffer();
         if (!await caches.match(url)) throw Error('Atlas : la copie hors ligne n’a pas pu être conservée.');
       }
