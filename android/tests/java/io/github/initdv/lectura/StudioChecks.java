@@ -195,8 +195,10 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             });
 
             // The Camera, Decor, Sound and HOLO tabs expose live settings, not placeholder columns.
+            d.main(()->require(a.scene.studioTabs[2].performClick(),"Caméra disponible"));
+            d.waitFor("Commandes de caméra visibles et disposées",()->a.scene!=null&&a.scene.studioTabs[2].isSelected()
+                &&a.scene.zoomOutButton.getHeight()>=a.ui.d(48)&&FramingChecks.onScreen(a.scene.zoomOutButton),5000);
             d.main(()->{
-                require(a.scene.studioTabs[2].performClick(),"Caméra disponible");
                 require(a.scene.formatInCamera.getText().toString().contains("9:16"),"Format d’export visible dans Caméra");
                 require(a.scene.presentationButton.getMinimumHeight()>=a.ui.d(48),"Mode de présentation accessible dans Caméra");
                 int before=Refs.object(a.db.settings,SceneLayout.PREFERENCE).optInt("zoom",100);
