@@ -76,7 +76,13 @@ final class Ui {
     void line(TextView v,float h){v.setLineHeight(d(h));}
     TextView heading(String name,int level){return text(name,level==1?21.6f:level==2?16.8f:16,white,700);}
     void one(TextView t){t.setMaxLines(1);t.setEllipsize(TextUtils.TruncateAt.END);}
-    Path path(String id){return paths.computeIfAbsent(id,key->Svg.parsePath(refs.icons.optString(id,refs.icons.optString("info"))));}
+    // Icônes propres à l’application Android (absentes de src/ui/icons.js partagé).
+    private static final java.util.Map<String,String> EXTRA_ICONS=new java.util.HashMap<>();
+    static{
+        EXTRA_ICONS.put("image","M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6 M15.5 8.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z");
+        EXTRA_ICONS.put("hologram","M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9");
+    }
+    Path path(String id){return paths.computeIfAbsent(id,key->Svg.parsePath(refs.icons.has(id)?refs.icons.optString(id):EXTRA_ICONS.containsKey(id)?EXTRA_ICONS.get(id):refs.icons.optString("info")));}
     Drawable iconDrawable(String id,float size,int color){return new Drawable(){
         final Path path=path(id);final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         @Override public void draw(Canvas c){Svg.icon(c,p,path,getBounds().left,getBounds().top,Math.min(getBounds().width(),getBounds().height()),color);}

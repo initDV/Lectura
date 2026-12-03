@@ -61,6 +61,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.waitFor("Panneau Projet, scène et barre de lecture mesurés",()->a.scene.workspace.getHeight()>0
                 &&a.scene.projectPanel.getHeight()>0&&a.scene.landscapePanel.getHeight()>0&&a.scene.timelineBar.getHeight()>0,5000);
             d.main(()->a.root.requestApplyInsets());Thread.sleep(250);
+            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
+            d.main(()->a.scene.setProjectExpanded(false));Thread.sleep(250);
+            d.main(()->require(a.scene.panelContent.getHeight()*2>=a.scene.landscapePanel.getHeight()&&FramingChecks.onScreen(a.scene.projectExpandButton)
+                &&a.scene.projectDetails.getVisibility()==View.GONE,"Projet replié : la zone de contenu occupe au moins la moitié de la colonne droite"));
+            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
 
             d.main(()->{
                 WindowInsets insets=a.root.getRootWindowInsets();
