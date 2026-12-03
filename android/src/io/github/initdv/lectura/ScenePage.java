@@ -141,7 +141,7 @@ final class ScenePage {
         volumeValue=u.small("");volumeValue.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
         actions.addView(launch,u.lp(Ui.WRAP,48));actions.addView(stop,u.lp(48,48));u.grow(actions,new View(a));
         actions.addView(volMinus,u.lp(48,48));actions.addView(mute,u.lp(48,48));actions.addView(volPlus,u.lp(48,48));
-        actions.addView(volumeValue,u.lp(50,48));
+        actions.addView(volumeValue,u.lp(50,48));actions.addView(u.iconButton("fullscreen",a.t("scene.pleinEcran"),u.mutedText,20,a::fullscreen),u.lp(48,48));
 
         buildLandscapePanel();buildProjectPanel();makePreviewNotice();
         landscape=landscapeForWindow();rebuild(landscape);

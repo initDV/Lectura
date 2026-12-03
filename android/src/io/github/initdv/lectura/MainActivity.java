@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
     ScenePage scene;Stage stage;FramingPanel framingPanel;Screens screens;Reading reading;Talk talk;Hd hd;ExportUi exports;
     String settingsSection="voix";
     String route="scene",forced="",sig="",lastDraft="";
-    boolean muted,preparing,preparingVideo,stopped=true,isForeground,dimmedScene;
+    boolean muted,preparing,preparingVideo,stopped=true,isForeground,fullscreen,dimmedScene;
     boolean firstFrame;
     long sceneDrawMs;
     private long createdAt;
@@ -125,7 +125,7 @@ public final class MainActivity extends Activity {
         if(hdDownload!=null)hdDownload.cancel(true);if(int8Task!=null)int8Task.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();super.onDestroy();}
     @Override public void onBackPressed(){
         if(modal!=null){Runnable r=backModal;dismiss();if(r!=null)r.run();}
-        else if(stage!=null&&stage.presenting)presentation(false);else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
+        else if(fullscreen)fullscreen();else if(stage!=null&&stage.presenting)presentation(false);else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
     }
     boolean reduced(){return !android.animation.ValueAnimator.areAnimatorsEnabled();}
     boolean online(){ConnectivityManager cm=getSystemService(ConnectivityManager.class);return cm.getActiveNetwork()!=null;}
@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
     void go(String name){if(name.equals("reglages"))settingsSection="voix";draft();render(name);}
     void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
-        dismiss();hideKeyboard();disposeScene();applySystemBars();
+        dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen=false;disposeScene();applySystemBars();
         if(name.equals("atlas")){refs.releaseAtlasPlanner();}
         else{refs.releaseAtlasDirectory();if(!name.equals("scene"))refs.releaseAtlasPlanner();}
         ui.theme(db.settings.optString("themeApp","actuel"));root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
@@ -207,12 +207,12 @@ public final class MainActivity extends Activity {
         scene.scroll.scrollTo(0,0);
         framingPanel=new FramingPanel(this);
     }
-    /** Studio paysage en plein écran : les barres système sont masquées (elles reviennent par balayage). Le reste de l’app garde la barre d’état. */
+    /** Studio paysage : plein écran automatique. Ailleurs, le bouton Plein écran garde sa bascule. */
     void applySystemBars(){
         WindowInsetsController i=getWindow().getInsetsController();if(i==null)return;
-        if(scene!=null&&scene.isLandscape())i.hide(WindowInsets.Type.systemBars());else i.show(WindowInsets.Type.systemBars());
+        if(fullscreen||scene!=null&&scene.isLandscape())i.hide(WindowInsets.Type.systemBars());else i.show(WindowInsets.Type.systemBars());
     }
-    void fullscreen(){applySystemBars();}
+    void fullscreen(){fullscreen=!fullscreen;applySystemBars();}
     void open(Project p){project=p;render("scene");}
     void example(){Project p=new Project(db.settings);p.title=t("accueil.exempleTitre");p.text=refs.text("data/samples/exemple_"+db.locale()+".txt").trim();open(p);}
     void tutorial(int n){
@@ -591,6 +591,7 @@ public final class MainActivity extends Activity {
         ui.menuGroup(r,t("menu.scene"),2);
         choice(r,t("scene.atlas"),"sparkle",stage.atlasMode,()->{dismiss();setAtlas(!stage.atlasMode);});
         choice(r,t("scene.apercuSansSon"),"eye",false,()->{dismiss();launch(true);});
+        choice(r,t("scene.pleinEcran"),"fullscreen",false,()->{dismiss();fullscreen();});
         choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
         choice(r,t("android.studio.export"),"download",false,()->{dismiss();record();});
         ui.menuGroup(r,t("menu.avance"),2);
