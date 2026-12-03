@@ -244,21 +244,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.holoPageButton.performClick()&&a.stage.atlasMode,"Activation HOLO depuis son onglet");
                 require(a.scene.holoPageButton.performClick()&&!a.stage.atlasMode,"Désactivation HOLO depuis son onglet");
             });
+            d.main(()->require(a.scene.studioTabs[4].performClick(),"Retour à Son pour les réglages vocaux"));
+            d.waitFor("Onglet Son prêt pour ses réglages vocaux",()->a.scene!=null&&sound.getParent()==a.scene.panelContent
+                &&sound.getHeight()>0&&sound.getChildCount()==1&&sound.getChildAt(0).getHeight()>0,5000);
             d.main(()->{
-                require(a.scene.studioTabs[2].performClick(),"Retour à Caméra");
-                camera.fullScroll(View.FOCUS_UP);
-            });
-            d.click(a,a.t("android.studio.framing"));
-            d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
-            d.main(()->{
-                View settings=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.settings"));
-                require(settings!=null&&settings.performClick(),"Réglages globaux accessibles depuis la barre du studio");
-                for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","scene.avance","nav.apropos"})
-                    require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));
-            });d.main(a::dismiss);
-            d.main(()->{
-                require(a.scene.studioTabs[4].performClick(),"Onglet Son avant ses réglages complets");
-                View voiceSettings=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.voixSection"));
+                View voiceSettings=DeviceChecks.named(sound,a.t("scene.voixSection"));
                 require(voiceSettings!=null&&voiceSettings.performClick(),"Réglages vocaux complets accessibles depuis Son");
             });
             d.waitFor("Réglages vocaux complets",()->a.route.equals("reglages")&&a.screens!=null,5000);
@@ -272,6 +262,15 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->a.go("scene"));
             d.waitFor("Retour au studio après les préférences",()->a.scene!=null&&a.scene.formatButton!=null
                 &&a.getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE,10000);
+            d.main(()->require(a.scene.studioTabs[2].performClick(),"Retour à Caméra"));
+            d.click(a,a.t("android.studio.framing"));
+            d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
+            d.main(()->{
+                View settings=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.settings"));
+                require(settings!=null&&settings.performClick(),"Réglages globaux accessibles depuis la barre du studio");
+                for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","scene.avance","nav.apropos"})
+                    require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));
+            });d.main(a::dismiss);
 
             // Cutouts on either landscape edge force the panel to the opposite side.
             d.main(()->{
