@@ -218,11 +218,16 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     "Décor futur désactivé, fond uni réel disponible");
                 solid.performClick();require(a.db.settings.optBoolean("fondUni"),"Interrupteur de décor fonctionnel");solid.performClick();
                 require(a.scene.studioTabs[4].performClick(),"Son disponible");
+            });
+            ScrollView sound=(ScrollView)a.scene.studioPages[4];
+            d.waitFor("Commandes de Son disposées",()->a.scene!=null&&a.scene.studioTabs[4].isSelected()
+                &&sound.getHeight()>0&&sound.getChildCount()==1&&sound.getChildAt(0).getHeight()>0
+                &&a.scene.mute.getParent()==a.scene.soundMuteRow&&a.scene.mute.getHeight()>=a.ui.d(48),5000);
+            d.main(()->{
                 View soundLibrary=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.soundLibrary"));
                 SeekBar soundVolume=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.volume"),SeekBar.class);
                 require(soundLibrary!=null&&!soundLibrary.isEnabled()&&soundVolume!=null&&soundVolume.isEnabled()
-                    &&a.scene.soundVoiceButton!=null&&a.scene.mute.getParent()==a.scene.soundMuteRow
-                    &&a.scene.mute.getHeight()>=a.ui.d(48)&&a.scene.progressivePlaybackSwitch!=null,
+                    &&a.scene.soundVoiceButton!=null&&a.scene.progressivePlaybackSwitch!=null,
                     "Son : voix, volume, silence et lecture progressive disponibles ; bibliothèque d’ambiance future désactivée");
                 float speedBefore=a.project.speed;
                 require(a.scene.plus.performClick()&&Math.abs(a.project.speed-Math.min(2,speedBefore+.25f))<.001,
