@@ -196,8 +196,12 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
 
             // The Camera, Decor, Sound and HOLO tabs expose live settings, not placeholder columns.
             d.main(()->require(a.scene.studioTabs[2].performClick(),"Caméra disponible"));
-            d.waitFor("Commandes de caméra visibles et disposées",()->a.scene!=null&&a.scene.studioTabs[2].isSelected()
-                &&a.scene.zoomOutButton.getHeight()>=a.ui.d(48)&&FramingChecks.onScreen(a.scene.zoomOutButton),5000);
+            ScrollView camera=(ScrollView)a.scene.studioPages[2];
+            d.waitFor("Contenu de Caméra disposé",()->a.scene!=null&&a.scene.studioTabs[2].isSelected()
+                &&camera.getHeight()>0&&camera.getChildCount()==1&&camera.getChildAt(0).getHeight()>0,5000);
+            d.main(()->camera.fullScroll(View.FOCUS_DOWN));
+            d.waitFor("Commande de zoom de Caméra accessible en défilant",()->a.scene.zoomOutButton.getHeight()>=a.ui.d(48)
+                &&FramingChecks.onScreen(a.scene.zoomOutButton),5000);
             d.main(()->{
                 require(a.scene.formatInCamera.getText().toString().contains("9:16"),"Format d’export visible dans Caméra");
                 require(a.scene.presentationButton.getMinimumHeight()>=a.ui.d(48),"Mode de présentation accessible dans Caméra");
@@ -235,7 +239,10 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.holoPageButton.performClick()&&a.stage.atlasMode,"Activation HOLO depuis son onglet");
                 require(a.scene.holoPageButton.performClick()&&!a.stage.atlasMode,"Désactivation HOLO depuis son onglet");
             });
-            d.main(()->require(a.scene.studioTabs[2].performClick(),"Retour à Caméra"));
+            d.main(()->{
+                require(a.scene.studioTabs[2].performClick(),"Retour à Caméra");
+                camera.fullScroll(View.FOCUS_UP);
+            });
             d.click(a,a.t("android.studio.framing"));
             d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
             d.main(()->{
