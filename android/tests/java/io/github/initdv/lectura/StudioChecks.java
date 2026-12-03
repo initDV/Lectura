@@ -248,8 +248,10 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.waitFor("Onglet Son prêt pour ses réglages vocaux",()->a.scene!=null&&sound.getParent()==a.scene.panelContent
                 &&sound.getHeight()>0&&sound.getChildCount()==1&&sound.getChildAt(0).getHeight()>0,5000);
             d.main(()->{
-                View voiceSettings=DeviceChecks.named(sound,a.t("scene.voixSection"));
-                require(voiceSettings!=null&&voiceSettings.performClick(),"Réglages vocaux complets accessibles depuis Son");
+                TextView voiceSettings=a.scene.soundSettingsButton;
+                require(sound.getParent()==a.scene.panelContent&&voiceSettings!=null
+                    &&voiceSettings.getText().toString().equals(a.t("scene.voixSection"))&&voiceSettings.performClick(),
+                    "Réglages vocaux complets accessibles depuis Son");
             });
             d.waitFor("Réglages vocaux complets",()->a.route.equals("reglages")&&a.screens!=null,5000);
             d.main(()->{

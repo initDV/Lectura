@@ -48,7 +48,7 @@ final class ScenePage {
     FrameLayout workspace,panelContent;
     View landscapeSideButton,zoomOutButton,zoomInButton,skipBackButton,skipForwardButton;
     TextView presentationButton;
-    TextView panelHeading,formatInCamera,soundVoiceButton,soundEstelleLabel,holoPageButton,zoomValue,characterButton,volumeLabel,soundMuteLabel,landscapeProgressiveStatus;
+    TextView panelHeading,formatInCamera,soundVoiceButton,soundSettingsButton,soundEstelleLabel,holoPageButton,zoomValue,characterButton,volumeLabel,soundMuteLabel,landscapeProgressiveStatus;
     android.widget.Switch automaticEmotionsSwitch,progressivePlaybackSwitch;
     TextView[] studioTabs=new TextView[6];
     View[] studioPages=new View[6];
@@ -423,7 +423,9 @@ final class ScenePage {
         soundVoiceButton=u.button(a.voiceName(),"voice",false,true,a::chooseVoice);soundVoiceButton.setMinimumHeight(u.d(48));
         u.style(soundVoiceButton,12.4f,u.text,500);u.pad(soundVoiceButton,7,0);u.one(soundVoiceButton);
         soundVoiceButton.setContentDescription(a.t("scene.voix.choisir"));u.add(body,soundVoiceButton,3);
-        TextView voiceSettings=u.button(a.t("scene.voixSection"),"settings",false,true,()->a.settings("voix"));voiceSettings.setMinimumHeight(u.d(48));u.add(body,voiceSettings,4);
+        soundSettingsButton=u.button(a.t("scene.voixSection"),"settings",false,true,()->a.settings("voix"));
+        soundSettingsButton.setContentDescription(a.t("scene.voixSection")+" · "+a.t("android.studio.settings"));
+        soundSettingsButton.setMinimumHeight(u.d(48));u.add(body,soundSettingsButton,4);
         TextView importAudio=u.button(a.t("scene.voix.fichier"),"upload",false,true,a::pickAudio);importAudio.setMinimumHeight(u.d(48));u.add(body,importAudio,5);
         section(body,a.t("scene.volume"));
         volumeLabel=u.small("");u.add(body,volumeLabel,3);
