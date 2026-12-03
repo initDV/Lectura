@@ -249,6 +249,19 @@ public final class DeviceChecks extends Instrumentation {
             writePng(b,new File(dir,"android-"+name+".png"));
         }finally{b.recycle();}
     }
+    /** Capture the whole app root so the PNG cannot inherit black pixels outside the Window buffer. */
+    void screenRoot(MainActivity a,File dir,String name,int width,int height)throws Exception{
+        Thread.sleep(250);
+        Bitmap b=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+        try{
+            main(()->{
+                require(a.root.getWidth()==width&&a.root.getHeight()==height,
+                    "Surface Android "+a.root.getWidth()+"×"+a.root.getHeight());
+                a.root.draw(new Canvas(b));
+            });
+            writePng(b,new File(dir,"android-"+name+".png"));
+        }finally{b.recycle();}
+    }
     private static void writePng(Bitmap image,File file)throws IOException{
         try(FileOutputStream out=new FileOutputStream(file)){
             require(image.compress(Bitmap.CompressFormat.PNG,100,out),"Capture de "+file.getName());

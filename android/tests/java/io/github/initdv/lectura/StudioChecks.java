@@ -51,6 +51,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.launch.getParent()==a.scene.toolbar,"Lire intégré à la barre supérieure du studio");
                 require(a.scene.formatButton.getHeight()/a.ui.density>=48&&a.scene.launch.getHeight()/a.ui.density>=48,
                     "Cibles tactiles du format et de Lire d’au moins 48 dp");
+                require(a.scene.root.getHeight()==a.content.getHeight(),"Le studio remplit toute la hauteur sûre disponible");
+                require(a.scene.workspace.getHeight()>=a.ui.d(400),"L’aperçu paysage exploite la hauteur disponible");
                 require(a.scene.landscapeScenes!=null&&!a.scene.landscapeScenes.isEnabled(),"Aperçu Scènes visible mais désactivé");
                 CharSequence timeline=a.scene.timelineNotice.getContentDescription();
                 String timelineLabel=a.t("android.studio.timelineSoon");
@@ -101,7 +103,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(text.getSpans(0,text.length(),android.text.style.BackgroundColorSpan.class).length>0,
                     "Le surlignage suit une vraie phrase du plan de lecture");
             });
-            d.screen(a,proofs,"studio-edition",1200,675,false);
+            d.screenRoot(a,proofs,"studio-edition",1200,675);
 
             d.click(a,a.t("android.studio.settings"));
             d.main(()->{
@@ -136,13 +138,13 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->require(a.framingPanel!=null,"Carte Caméra ouvre le panneau de cadrage réel"));
             d.main(a::dismiss);
             d.main(()->a.scene.update());
-            d.screen(a,proofs,"studio-reglages",1200,675,false);
+            d.screenRoot(a,proofs,"studio-reglages",1200,675);
 
             d.click(a,a.t("commun.fermer"));
             d.click(a,a.t("android.studio.plus"));
             d.main(()->require(DeviceChecks.named(a.modal,a.t("android.studio.plus"))!=null,
                 "Le bouton Plus ouvre le menu existant avec son titre"));
-            d.screen(a,proofs,"studio-plus",1200,675,false);
+            d.screenRoot(a,proofs,"studio-plus",1200,675);
             d.main(a::dismiss);
             return "1200×675 : édition, lecture et phrase active ; formats export 9:16/1:1/16:9 conservés à la rotation ; réglages réels voix/émotion/geste/Atlas/cadrage ; commandes futures désactivées ; captures studio-edition, studio-reglages et studio-plus";
         }finally{
