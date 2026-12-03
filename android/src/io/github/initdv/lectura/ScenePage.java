@@ -705,7 +705,7 @@ final class ScenePage {
     void layout(){
         if(root.getWidth()<=0)return;
         boolean wide=landscapeForWindow();
-        if(wide!=landscape){rebuild(wide);a.root.requestApplyInsets();return;}
+        if(wide!=landscape){rebuild(wide);a.applySystemBars();a.root.requestApplyInsets();return;}
         float width=(scroll==null?root.getWidth():scroll.getWidth())/u.density,height=a.viewportHeight();
         Configuration frame=a.getResources().getConfiguration();
         boolean portrait=SceneLayout.closePortrait(width,frame.screenHeightDp,frame.orientation==Configuration.ORIENTATION_PORTRAIT);

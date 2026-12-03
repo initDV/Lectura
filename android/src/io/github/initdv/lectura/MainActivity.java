@@ -99,7 +99,7 @@ public final class MainActivity extends Activity {
         // On API 31, the DecorView does not exist until the activity's content is installed.
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        hideSystemBars();render("scene");handler.postDelayed(draftTimer,5000);
+        render("scene");handler.postDelayed(draftTimer,5000);
     }
     void firstSceneFrame(){
         if(firstFrame)return;
@@ -116,8 +116,8 @@ public final class MainActivity extends Activity {
     private void initTalk(){
         if(talk==null)talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages")&&settingsSection.equals("voix"))screens.refresh();});
     }
-    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)hideSystemBars();}
-    @Override protected void onResume(){super.onResume();hideSystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)applySystemBars();}
+    @Override protected void onResume(){super.onResume();applySystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
         if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
     }
     @Override protected void onPause(){isForeground=false;exports.background();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
     void go(String name){if(name.equals("reglages"))settingsSection="voix";draft();render(name);}
     void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
-        dismiss();hideKeyboard();hideSystemBars();disposeScene();
+        dismiss();hideKeyboard();disposeScene();applySystemBars();
         if(name.equals("atlas")){refs.releaseAtlasPlanner();}
         else{refs.releaseAtlasDirectory();if(!name.equals("scene"))refs.releaseAtlasPlanner();}
         ui.theme(db.settings.optString("themeApp","actuel"));root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
@@ -153,7 +153,7 @@ public final class MainActivity extends Activity {
                 note(t("scene.persoIntrouvable","id",project.character),"warn");
                 d=refs.character("robot_lectura");
             }
-            stage=new Stage(this,d);scene=new ScenePage(this,stage);content.addView(scene.root,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
+            stage=new Stage(this,d);scene=new ScenePage(this,stage);content.addView(scene.root,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));applySystemBars();
             if(db.settings.optBoolean("modePresentation"))presentation(true);
             if(firstFrame){stage.loadIdleMotions();preloadVoice();}
         }else renderRoute(name);
@@ -207,9 +207,12 @@ public final class MainActivity extends Activity {
         scene.scroll.scrollTo(0,0);
         framingPanel=new FramingPanel(this);
     }
-    /** Lectura reste en plein écran : les barres système restent masquées (elles ne réapparaissent qu’au balayage). */
-    void fullscreen(){hideSystemBars();}
-    void hideSystemBars(){WindowInsetsController i=getWindow().getInsetsController();if(i!=null)i.hide(WindowInsets.Type.systemBars());}
+    /** Studio paysage en plein écran : les barres système sont masquées (elles reviennent par balayage). Le reste de l’app garde la barre d’état. */
+    void applySystemBars(){
+        WindowInsetsController i=getWindow().getInsetsController();if(i==null)return;
+        if(scene!=null&&scene.isLandscape())i.hide(WindowInsets.Type.systemBars());else i.show(WindowInsets.Type.systemBars());
+    }
+    void fullscreen(){applySystemBars();}
     void open(Project p){project=p;render("scene");}
     void example(){Project p=new Project(db.settings);p.title=t("accueil.exempleTitre");p.text=refs.text("data/samples/exemple_"+db.locale()+".txt").trim();open(p);}
     void tutorial(int n){
