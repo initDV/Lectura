@@ -177,13 +177,15 @@ for ((i=0;i<150;i++)); do
         adb shell am force-stop "$package"
         # Android/media can survive pm clear; remove prior proofs so this run cannot
         # accidentally report stale captures if PixelCopy or the instrumentation fails.
-        adb shell rm -f "$verification/android-studio-edition.png" \
-            "$verification/android-studio-reglages.png" "$verification/android-studio-plus.png"
+        adb shell rm -f "$verification/android-studio-texte.png" "$verification/android-studio-perso.png" \
+            "$verification/android-studio-son.png" "$verification/android-studio-panneau-droite.png" \
+            "$verification/android-studio-panneau-gauche.png" "$verification/android-studio-plus-export.png"
         adb shell wm density 160
         adb shell wm size 1200x675
         if ! instrument studio-paysage DeviceChecks -e mode studio-paysage; then failures=1; fi
         mkdir -p "$LECTURA_REPORT/studio-paysage"
-        for image in android-studio-edition.png android-studio-reglages.png android-studio-plus.png; do
+        for image in android-studio-texte.png android-studio-perso.png android-studio-son.png \
+            android-studio-panneau-droite.png android-studio-panneau-gauche.png android-studio-plus-export.png; do
             if ! pull_proof "$verification/$image" "$LECTURA_REPORT/studio-paysage/$image" ||
                 ! test -s "$LECTURA_REPORT/studio-paysage/$image"; then
                 failures=1
@@ -262,7 +264,8 @@ for ((i=0;i<150;i++)); do
             failures=1
         fi
         mkdir -p "$LECTURA_REPORT/studio-paysage"
-        for image in android-studio-edition.png android-studio-reglages.png android-studio-plus.png; do
+        for image in android-studio-texte.png android-studio-perso.png android-studio-son.png \
+            android-studio-panneau-droite.png android-studio-panneau-gauche.png android-studio-plus-export.png; do
             if [[ -s "$LECTURA_REPORT/device/$image" ]]; then
                 mv -f "$LECTURA_REPORT/device/$image" "$LECTURA_REPORT/studio-paysage/$image"
             fi

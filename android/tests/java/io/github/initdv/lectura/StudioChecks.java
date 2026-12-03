@@ -4,14 +4,20 @@ import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
-import android.widget.HorizontalScrollView;
+import android.widget.EditText;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.Switch;
+import android.widget.TextView;
 import java.io.File;
 import org.json.JSONObject;
 import static io.github.initdv.lectura.DeviceChecks.require;
 
-/** Landscape studio smoke test and the three requested visual proofs. */
+/** Landscape studio layout, interaction, insets and five screenshot proofs. */
 final class StudioChecks implements DeviceChecks.FeatureCheck {
     @Override public String run(DeviceChecks d,Context ctx)throws Exception{
         MainActivity a=d.openResumed(ctx);
@@ -19,6 +25,15 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
         Project previous=a.project;
         String oldFormat=a.db.settings.optString("formatVideo","9:16");
         String oldQuality=a.db.settings.optString(MediaExport.Quality.KEY,"720p");
+        boolean hadCharacter=a.db.settings.has("personnageId");
+        String oldCharacter=a.db.settings.optString("personnageId","robot_lectura");
+        boolean hadSpeechSpeed=a.db.settings.has("vitesseVoix");double oldSpeechSpeed=a.db.settings.optDouble("vitesseVoix",1);
+        boolean hadPanelSide=a.db.settings.has(ScenePage.PANEL_SIDE_KEY);
+        String oldPanelSide=a.db.settings.optString(ScenePage.PANEL_SIDE_KEY,"droite");
+        boolean oldSolid=a.db.settings.optBoolean("fondUni");
+        int oldLighting=a.db.settings.optInt("lumiereScene",100);
+        double oldVolume=a.db.settings.optDouble("volume",1);
+        boolean hadProgressive=a.db.settings.has(ProgressivePlayback.SETTING),oldProgressive=a.progressiveEnabled();
         JSONObject oldClassic=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);
         JSONObject oldAtlasFrame=a.db.settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
         boolean oldAtlas=a.db.settings.optBoolean("modeAtlas"),oldTutorial=a.db.settings.optBoolean("tutorielVu");
@@ -27,12 +42,10 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
         try{
             d.main(()->{
                 if(a.modal!=null)a.dismiss();
-                a.db.set("tutorielVu",true);
-                a.db.set("modeAtlas",false);
-                a.db.set("formatVideo","9:16");
-                a.db.set(MediaExport.Quality.KEY,"720p");
-                a.db.set(SceneLayout.PREFERENCE,new JSONObject());
-                a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
+                a.db.set("tutorielVu",true);a.db.set("modeAtlas",false);a.db.set("formatVideo","9:16");
+                a.db.set(MediaExport.Quality.KEY,"720p");a.db.set("fondUni",false);a.db.set("lumiereScene",100);a.db.set("volume",1);
+                a.db.set(ScenePage.PANEL_SIDE_KEY,"droite");
+                a.db.set(SceneLayout.PREFERENCE,new JSONObject());a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
                 a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
             });
             d.waitFor("Fenêtre paysage 1200×675",()->a.root.getWidth()==1200&&a.root.getHeight()==675
@@ -43,137 +56,306 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 Project p=new Project(a.db.settings);
                 p.title="Studio Lectura";p.character="aicha";p.speed=1;p.motion="normal";p.emotions=true;
                 p.text="Bonjour ! Je m’appelle Aïcha. Aujourd’hui, nous écrivons ensemble une histoire.\nQuelle sera la prochaine étape ?";
-                a.forced="";a.open(p);
-                a.stage.aicha.reduced=false;
+                a.forced="";a.open(p);if(a.stage.aicha!=null)a.stage.aicha.reduced=false;
             });
-            d.waitFor("Studio paysage avec personnage original",()->a.scene!=null&&a.stage!=null&&a.stage.aicha!=null
-                &&a.scene.formatButton!=null&&a.scene.scroll.getWidth()>0&&FramingChecks.onScreen(a.stage),10000);
-            d.waitFor("Mesure du workspace paysage",()->a.scene!=null&&a.scene.workspace!=null
-                &&a.scene.workspace.getHeight()>0&&a.scene.landscapeControls!=null&&a.scene.landscapeControls.getHeight()>0,5000);
+            d.waitFor("Studio paysage sans colonnes annexes",()->a.scene!=null&&a.stage!=null&&a.stage.aicha!=null
+                &&a.scene.formatButton!=null&&a.scene.landscapePanel!=null&&a.scene.timelineBar!=null
+                &&a.scene.scroll.getWidth()>0&&FramingChecks.onScreen(a.stage),10000);
+            d.waitFor("Panneau, scène et barre de lecture mesurés",()->a.scene.workspace.getHeight()>0
+                &&a.scene.landscapePanel.getHeight()>0&&a.scene.timelineBar.getHeight()>0,5000);
             d.main(()->a.root.requestApplyInsets());Thread.sleep(250);
 
             d.main(()->{
-                require(a.scene.launch.getParent()==a.scene.toolbar,"Lire intégré à la barre supérieure du studio");
-                require(a.scene.formatButton.getHeight()/a.ui.density>=48&&a.scene.launch.getHeight()/a.ui.density>=48,
-                    "Cibles tactiles du format et de Lire d’au moins 48 dp");
-                require(a.scene.root.getHeight()==a.content.getHeight(),"Le studio remplit toute la hauteur sûre disponible");
                 WindowInsets insets=a.root.getRootWindowInsets();
                 Insets bars=insets==null?Insets.NONE:insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
                 Insets keyboard=insets==null?Insets.NONE:insets.getInsets(WindowInsets.Type.ime());
                 float density=a.ui.density;
-                String space="workspace="+a.scene.workspace.getHeight()+"px/"+(a.scene.workspace.getHeight()/density)+"dp, racine="+a.root.getWidth()+"×"+a.root.getHeight()+", contenu="+a.content.getWidth()+"×"+a.content.getHeight()+", padding="+a.root.getPaddingTop()+"/"+a.root.getPaddingBottom()+", barres="+bars.top+"/"+bars.bottom+", IME="+(insets!=null&&insets.isVisible(WindowInsets.Type.ime()))+":"+keyboard.bottom+", toolbar="+a.scene.toolbar.getHeight()+", timeline="+a.scene.timelineNotice.getHeight()+", dock="+a.scene.dock.getHeight()+", densité="+density;
-                require(a.scene.workspace.getHeight()>=a.ui.d(400),"L’aperçu paysage exploite la hauteur disponible ("+space+")");
-                int[] rootOrigin=new int[2],dockOrigin=new int[2],panelOrigin=new int[2],sceneOrigin=new int[2];
-                a.root.getLocationOnScreen(rootOrigin);a.scene.dock.getLocationOnScreen(dockOrigin);
-                a.scene.panel.getLocationOnScreen(panelOrigin);a.scene.root.getLocationOnScreen(sceneOrigin);
-                int dockBottom=dockOrigin[1]-rootOrigin[1]+a.scene.dock.getHeight();
-                int panelBottom=panelOrigin[1]-sceneOrigin[1]+a.scene.panel.getHeight();
-                int panelLimit=a.scene.root.getHeight()-bars.bottom-a.scene.landscapeControls.getHeight();
-                require(dockBottom<=a.root.getHeight()-bars.bottom&&panelBottom<=panelLimit,
-                    "Commandes du studio au-dessus des barres système (dock="+dockBottom+", panneau="+panelBottom+", limite panneau="+panelLimit+", bas sûr="+(a.root.getHeight()-bars.bottom)+")");
-                require(a.scene.landscapeScenes!=null&&!a.scene.landscapeScenes.isEnabled(),"Aperçu Scènes visible mais désactivé");
-                CharSequence timeline=a.scene.timelineNotice.getContentDescription();
-                String timelineLabel=a.t("android.studio.timelineSoon");
-                String soon=a.t("android.studio.soon").toLowerCase(java.util.Locale.ROOT);
-                require(!a.scene.timelineNotice.isEnabled()&&timeline!=null&&timeline.toString().equals(timelineLabel)
-                    &&timeline.toString().toLowerCase(java.util.Locale.ROOT).contains(soon),
-                    "Chronologie future annoncée bientôt et désactivée");
-                require(DeviceChecks.named(a.content,a.t("android.studio.decor")+" · "+a.t("android.studio.soon"))!=null,
-                    "Décor explicitement désactivé dans le rail");
-                View replies=DeviceChecks.named(a.scene.panel,a.t("android.studio.replySoon"));
-                require(replies!=null&&!replies.isEnabled(),"Réplique future désactivée");
-                View undo=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.undo")+" · "+a.t("android.studio.soon"));
-                View redo=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.redo")+" · "+a.t("android.studio.soon"));
-                require(undo!=null&&!undo.isEnabled()&&redo!=null&&!redo.isEnabled(),"Annuler et rétablir annoncés bientôt, sans fausse action");
-                require(a.scene.formatButton.getText().toString().equals("9:16"),"Le format d’export est distinct de l’orientation paysage");
+                require(a.scene.landscapePanel.getParent()==a.scene.landscapeMain&&a.scene.scroll.getParent()==a.scene.landscapeMain
+                    &&a.scene.landscapeMain.getChildCount()==2,"Le studio ne garde que le panneau et l’aperçu");
+                require(a.scene.workspace.getChildCount()==2&&a.scene.timelineBar.getParent()==a.scene.workspace
+                    &&a.scene.timelineBar.getHeight()/density<=60,"Une seule barre de chronologie fine dans l’espace paysage");
+                require(a.scene.dock.getParent()==null,"Pas de seconde barre sous la scène en paysage");
+                require(a.scene.landscapePanel.getWidth()/density>=280&&a.scene.landscapePanel.getWidth()/density<=325,
+                    "Panneau paysage proche de 300 dp : "+a.scene.landscapePanel.getWidth()/density);
+                require(a.scene.stage.getWidth()==a.scene.scroll.getWidth()&&a.scene.stage.getHeight()==a.scene.scroll.getHeight(),
+                    "La scène remplit le viewport sans bandes ou rognage vertical");
+                require(a.scene.landscapePanel.getHeight()==a.scene.workspace.getHeight(),"Le panneau occupe toute la hauteur sûre disponible");
+                require(a.scene.workspace.getHeight()/density>=400,"Hauteur utile du studio paysage suffisante : "+a.scene.workspace.getHeight()/density);
+                require(a.scene.effectivePanelSide().equals("droite")&&a.db.settings.optString(ScenePage.PANEL_SIDE_KEY).equals("droite"),
+                    "Le panneau est à droite par défaut et le choix est mémorisé");
+                int[] rootAt=new int[2],panelAt=new int[2],sceneAt=new int[2],timelineAt=new int[2];
+                a.root.getLocationOnScreen(rootAt);a.scene.landscapePanel.getLocationOnScreen(panelAt);
+                a.scene.scroll.getLocationOnScreen(sceneAt);a.scene.timelineBar.getLocationOnScreen(timelineAt);
+                int panelBottom=panelAt[1]-rootAt[1]+a.scene.landscapePanel.getHeight();
+                int timelineBottom=timelineAt[1]-rootAt[1]+a.scene.timelineBar.getHeight();
+                int safeBottom=a.root.getHeight()-bars.bottom;
+                String space="racine="+a.root.getWidth()+"×"+a.root.getHeight()+", workspace="+a.scene.workspace.getWidth()+"×"+a.scene.workspace.getHeight()
+                    +" ("+(a.scene.workspace.getHeight()/density)+" dp), panneau="+a.scene.landscapePanel.getWidth()+"×"+a.scene.landscapePanel.getHeight()
+                    +", scène="+a.scene.stage.getWidth()+"×"+a.scene.stage.getHeight()+", barres système="+bars.left+"/"+bars.top+"/"+bars.right+"/"+bars.bottom
+                    +", clavier="+(insets!=null&&insets.isVisible(WindowInsets.Type.ime()))+":"+keyboard.bottom;
+                require(panelBottom<=safeBottom+2&&timelineBottom<=safeBottom+2,
+                    "Panneau et chronologie au-dessus des barres système ("+space+")");
+                require(a.scene.effectivePanelSide().equals("droite")&&panelAt[0]>sceneAt[0],"Disposition droite : panneau séparé de la scène");
+                require(a.scene.formatButton.getHeight()/density>=48&&a.scene.launch.getHeight()/density>=48
+                    &&a.scene.stop.getHeight()/density>=48&&a.scene.skipBackButton.getHeight()/density>=48
+                    &&a.scene.skipForwardButton.getHeight()/density>=48&&a.scene.studioTabs[0].getHeight()/density>=48,
+                    "Commandes principales d’au moins 48 dp");
+                require(a.scene.launch.getParent()==a.scene.timelineBar&&a.scene.stop.getParent()==a.scene.timelineBar
+                    &&a.scene.skipBackButton.getParent()==a.scene.timelineBar&&a.scene.skipForwardButton.getParent()==a.scene.timelineBar
+                    &&a.scene.timelineSeek.getParent()==a.scene.timelineBar&&a.scene.mute.getParent()==a.scene.soundMuteRow,
+                    "Lecture, arrêt, sauts et recherche dans la chronologie ; son dans l’onglet Son");
+                require(a.scene.panelContent.getChildCount()==1&&a.scene.panelContent.getChildAt(0)==a.scene.edit
+                    &&a.scene.edit.getHeight()/density>=220,"L’onglet Texte occupe seul tout le panneau");
+                for(TextView tab:a.scene.studioTabs)require(tab!=null&&FramingChecks.onScreen(tab)&&tab.getHeight()/density>=48,
+                    "Onglet accessible : "+(tab==null?"absent":tab.getText()));
+                View undo=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.undo"));
+                View redo=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.redo"));
+                require(undo!=null&&!undo.isEnabled()&&redo!=null&&!redo.isEnabled(),"Annuler et rétablir restent visibles mais inactifs");
+                require(countSoon(a.scene.landscapePanel,a.t("android.studio.soon"))==1,
+                    "Une seule mention discrète de la disponibilité future");
+                require(a.scene.formatButton.getText().toString().equals("9:16"),"Le format d’export ne suit pas l’orientation paysage");
                 checkDimensions("16:9",1280,720,3840,2160);
                 checkDimensions("9:16",720,1280,2160,3840);
                 checkDimensions("1:1",720,720,2160,2160);
                 require(!new MediaExport.Recording(720,720,proofs,null).uhd()
-                    &&new MediaExport.Recording(2160,2160,proofs,null).uhd(),"La qualité carrée HD/UHD est classée par la surface réelle");
+                    &&new MediaExport.Recording(2160,2160,proofs,null).uhd(),"Qualité carrée HD/UHD classée selon la surface réelle");
             });
 
-            // Perso opens the existing seven-character catalogue, not a substitute picker.
-            d.click(a,a.t("android.studio.person"));
-            d.main(()->require(a.route.equals("personnages")&&a.refs.characters().size()==7,"Catalogue original des sept personnages"));
-            d.click(a,a.t("nav.retour"));
-            d.waitFor("Retour au studio",()->a.scene!=null&&a.stage!=null&&a.stage.aicha!=null
-                &&a.scene.formatButton!=null&&FramingChecks.onScreen(a.stage),8000);
+            // Every tab stays in the same panel; the long character controls scroll vertically.
+            d.main(()->{
+                for(int i=0;i<a.scene.studioTabs.length;i++){
+                    require(a.scene.studioTabs[i].performClick()&&a.scene.studioTabs[i].isSelected(),"Onglet actif : "+i);
+                    if(i>0)require(a.scene.studioPages[i] instanceof ScrollView,"L’onglet "+i+" défile sans encombrer la scène");
+                }
+                require(a.scene.studioTabs[0].performClick()&&a.scene.panelContent.getChildAt(0)==a.scene.edit,
+                    "Retour à Texte sans colonne latérale");
+                require(a.scene.studioTabs[1].performClick(),"Onglet Perso actif");
+                ScrollView person=(ScrollView)a.scene.studioPages[1];person.scrollTo(0,0);
+                require(DeviceChecks.named(a.scene.landscapePanel,a.t("expr.surpris"))!=null,
+                    "Émotions illustrées par de petits visages");
+                person.fullScroll(View.FOCUS_DOWN);
+            });
+            Stage[] originalStage={null};String aichaName=a.refs.character("aicha").optString("nom");
+            d.main(()->{
+                a.scene.studioTabs[1].performClick();((ScrollView)a.scene.studioPages[1]).scrollTo(0,0);originalStage[0]=a.stage;
+                require(a.scene.characterButton!=null&&a.scene.characterButton.performClick(),"Choix du personnage accessible dans Perso");
+                require(DeviceChecks.named(a.modal,a.refs.character("robot_lectura").optString("nom"))!=null,
+                    "La liste des personnages disponibles s’ouvre");
+            });
+            d.click(a,a.refs.character("robot_lectura").optString("nom"));
+            d.waitFor("Robot sélectionné depuis le studio paysage",()->a.project.character.equals("robot_lectura")
+                &&a.stage!=originalStage[0]&&a.scene!=null&&a.scene.studioTabs[1].isSelected()
+                &&a.scene.workspace.getWidth()>0&&a.scene.studioPages[1].getHeight()>0,10000);
+            d.main(()->require(a.scene.characterButton.getText().toString().equals(a.refs.character("robot_lectura").optString("nom")),
+                "Le personnage sélectionné est confirmé dans l’onglet Perso"));
+            d.main(()->require(a.scene.characterButton.performClick(),"Retour au sélecteur de personnage"));
+            d.click(a,aichaName);
+            d.waitFor("Aïcha rétablie pour les contrôles du personnage",()->a.project.character.equals("aicha")
+                &&a.stage!=null&&a.stage.aicha!=null&&a.scene.studioTabs[1].isSelected()
+                &&a.scene.workspace.getWidth()>0&&a.scene.studioPages[1].getHeight()>0,10000);
+            d.main(()->((ScrollView)a.scene.studioPages[1]).fullScroll(View.FOCUS_DOWN));
+            d.waitFor("Geste, voix et hologramme accessibles en faisant défiler Perso",()->{
+                View voice=a.scene.voiceCardButton;
+                View holo=a.scene.holoButton;
+                return FramingChecks.onScreen(voice)&&FramingChecks.onScreen(holo);
+            },5000);
+            d.main(()->{
+                ScrollView person=(ScrollView)a.scene.studioPages[1];
+                View motion=DeviceChecks.named(a.scene.landscapePanel,a.t("reglages.mouvements.vif"));
+                require(FramingChecks.onScreen(motion),"Le choix du geste devient visible en défilant");
+                require(a.scene.automaticEmotionsSwitch!=null,"Réglage des émotions automatiques disponible dans Perso");
+                boolean emotions=a.project.emotions;a.scene.automaticEmotionsSwitch.performClick();
+                require(a.project.emotions!=emotions,"Le bouton d’émotions automatiques modifie le projet");a.scene.automaticEmotionsSwitch.performClick();
+                View perSentence=DeviceChecks.named(a.scene.landscapePanel,a.t("editeur.expressions"));
+                require(perSentence!=null&&perSentence.isClickable(),"Expressions par phrase accessibles depuis Perso");
+                View all=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.allEmotions"));
+                person.fullScroll(View.FOCUS_UP);require(all!=null&&all.performClick(),"Liste complète d’émotions accessible");
+            });
+            d.click(a,a.t("expr.pensif"));
+            d.main(()->require(a.forced.equals("pensif"),"Sélection d’une expression avancée réelle"));
+            d.main(()->{
+                ScrollView person=(ScrollView)a.scene.studioPages[1];person.fullScroll(View.FOCUS_UP);
+                View emotion=DeviceChecks.named(a.scene.landscapePanel,a.t("expr.surpris"));
+                require(emotion!=null&&emotion.performClick()&&a.forced.equals("surpris"),"Visage Surpris appliqué directement");
+            });
+            d.main(()->{
+                ScrollView person=(ScrollView)a.scene.studioPages[1];person.fullScroll(View.FOCUS_DOWN);
+                require(a.scene.voiceCardButton.performClick(),"Choix de voix disponible dans Perso");
+            });
+            d.waitFor("Sélecteur de voix réel",()->a.modal!=null,5000);
+            d.main(()->require(DeviceChecks.named(a.modal,a.t("android.voice.auto"))!=null,"Choix vocal Automatique visible"));
+            d.click(a,a.t("android.voice.auto"));
+            d.main(()->require(a.project.engine.equals("auto"),"Le choix Automatique modifie réellement le moteur vocal"));
+            d.main(()->{
+                require(a.project.motion.equals("normal"),"Geste initial de la scène");
+                dClickMotion(a,a.t("reglages.mouvements.vif"));
+                require(a.project.motion.equals("vif"),"Le geste est appliqué au personnage");
+                require(a.scene.holoButton.performClick()&&a.stage.atlasMode,"Le contrôle HOLO de Perso active l’Atlas réel");
+                require(a.scene.holoButton.performClick()&&!a.stage.atlasMode,"Le contrôle HOLO de Perso le désactive");
+            });
 
-            // Exercise all three real choices. Square remains selected through a phone rotation.
-            selectRatio(d,a,"16:9");
-            selectRatio(d,a,"1:1");
+            // The Camera, Decor, Sound and HOLO tabs expose live settings, not placeholder columns.
+            d.main(()->{
+                require(a.scene.studioTabs[2].performClick(),"Caméra disponible");
+                require(a.scene.formatInCamera.getText().toString().contains("9:16"),"Format d’export visible dans Caméra");
+                require(a.scene.presentationButton.getMinimumHeight()>=a.ui.d(48),"Mode de présentation accessible dans Caméra");
+                int before=Refs.object(a.db.settings,SceneLayout.PREFERENCE).optInt("zoom",100);
+                require(a.scene.zoomOutButton.getHeight()>=a.ui.d(48)&&FramingChecks.onScreen(a.scene.zoomOutButton)
+                    &&a.scene.zoomOutButton.performClick(),"Commande de zoom compacte dans Caméra");
+                int after=Refs.object(a.db.settings,SceneLayout.PREFERENCE).optInt("zoom",100);
+                require(after==Math.max(SceneLayout.Control.ZOOM.min,before-5),"Zoom appliqué au cadrage");
+                require(a.scene.zoomInButton.performClick(),"Zoom restaurable");
+                require(a.scene.studioTabs[3].performClick(),"Décor disponible");
+                View decorLibrary=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.decorLibrary"));
+                Switch solid=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.fondUni"),Switch.class);
+                require(decorLibrary!=null&&!decorLibrary.isEnabled()&&solid!=null&&solid.isEnabled(),
+                    "Décor futur désactivé, fond uni réel disponible");
+                solid.performClick();require(a.db.settings.optBoolean("fondUni"),"Interrupteur de décor fonctionnel");solid.performClick();
+                require(a.scene.studioTabs[4].performClick(),"Son disponible");
+                View soundLibrary=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.soundLibrary"));
+                SeekBar soundVolume=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.volume"),SeekBar.class);
+                require(soundLibrary!=null&&!soundLibrary.isEnabled()&&soundVolume!=null&&soundVolume.isEnabled()
+                    &&a.scene.soundVoiceButton!=null&&a.scene.mute.getParent()==a.scene.soundMuteRow
+                    &&a.scene.mute.getHeight()>=a.ui.d(48)&&a.scene.progressivePlaybackSwitch!=null,
+                    "Son : voix, volume, silence et lecture progressive disponibles ; bibliothèque d’ambiance future désactivée");
+                float speedBefore=a.project.speed;
+                require(a.scene.plus.performClick()&&Math.abs(a.project.speed-Math.min(2,speedBefore+.25f))<.001,
+                    "Vitesse de lecture réglable dans Son");
+                require(a.scene.minus.performClick()&&Math.abs(a.project.speed-speedBefore)<.001,"Vitesse restaurée");
+                boolean progressiveBefore=a.progressiveEnabled();a.scene.progressivePlaybackSwitch.performClick();
+                require(a.progressiveEnabled()!=progressiveBefore,"Préférence Estelle progressive modifiable dans Son");
+                a.scene.progressivePlaybackSwitch.performClick();require(a.progressiveEnabled()==progressiveBefore,"Préférence progressive restaurée");
+                boolean mutedBefore=a.muted;a.scene.mute.performClick();require(a.muted!=mutedBefore,"Commande de silence accessible dans Son");
+                a.scene.mute.performClick();require(a.muted==mutedBefore,"Son réactivable dans Son");
+                require(a.scene.voiceCardButton!=null,"Choix vocal également accessible depuis Perso");
+                require(a.scene.studioTabs[5].performClick()&&a.scene.holoPageButton!=null,
+                    "Onglet HOLO distinct et accessible");
+                require(a.scene.holoPageButton.performClick()&&a.stage.atlasMode,"Activation HOLO depuis son onglet");
+                require(a.scene.holoPageButton.performClick()&&!a.stage.atlasMode,"Désactivation HOLO depuis son onglet");
+            });
+            d.main(()->require(a.scene.studioTabs[2].performClick(),"Retour à Caméra"));
+            d.click(a,a.t("android.studio.framing"));
+            d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
+            d.main(()->{
+                View settings=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.settings"));
+                require(settings!=null&&settings.performClick(),"Réglages globaux accessibles depuis la barre du studio");
+                for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","scene.avance","nav.apropos"})
+                    require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));
+            });d.main(a::dismiss);
+            d.main(()->{
+                require(a.scene.studioTabs[4].performClick(),"Onglet Son avant ses réglages complets");
+                View voiceSettings=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.voixSection"));
+                require(voiceSettings!=null&&voiceSettings.performClick(),"Réglages vocaux complets accessibles depuis Son");
+            });
+            d.waitFor("Réglages vocaux complets",()->a.route.equals("reglages")&&a.screens!=null,5000);
+            d.main(()->{
+                require(DeviceChecks.named(a.content,a.t("android.voice.progressive"),Switch.class)!=null
+                    &&DeviceChecks.named(a.content,a.t("voix.vitesse"),SeekBar.class)!=null
+                    &&DeviceChecks.named(a.content,a.t("voix.hauteur"),SeekBar.class)!=null
+                    &&DeviceChecks.named(a.content,a.t("voix.volume"),SeekBar.class)!=null,
+                    "Préférences voix, lecture progressive, vitesse, hauteur et volume présentes");
+            });
+            d.main(()->a.go("scene"));
+            d.waitFor("Retour au studio après les préférences",()->a.scene!=null&&a.scene.formatButton!=null
+                &&a.getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE,10000);
+
+            // Cutouts on either landscape edge force the panel to the opposite side.
+            d.main(()->{
+                a.scene.landscapeCutout(a.ui.d(32),0);
+                require(a.scene.effectivePanelSide().equals("droite"),"Encoche à gauche : panneau à droite");
+                a.scene.landscapeCutout(0,a.ui.d(32));
+                require(a.scene.effectivePanelSide().equals("gauche"),"Encoche à droite : panneau à gauche");
+                a.scene.landscapeCutout(0,0);a.scene.layout();
+                require(a.scene.landscapeSideButton.performClick()&&a.scene.effectivePanelSide().equals("gauche")
+                    &&a.db.settings.optString(ScenePage.PANEL_SIDE_KEY).equals("gauche"),"Choix gauche enregistré et appliqué");
+            });
+            d.waitFor("Panneau déplacé à gauche",()->{
+                int[] p=new int[2],s=new int[2];a.scene.landscapePanel.getLocationOnScreen(p);a.scene.scroll.getLocationOnScreen(s);return p[0]<s[0];
+            },3000);
+
+            // All export ratios remain independent of portrait/landscape phone rotation.
+            selectRatio(d,a,"16:9");selectRatio(d,a,"1:1");
             d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             d.waitFor("Rotation portrait",()->a.root.getWidth()<a.root.getHeight()
                 &&a.getResources().getConfiguration().orientation==Configuration.ORIENTATION_PORTRAIT,10000);
             d.main(()->require(a.db.settings.optString("formatVideo").equals("1:1"),
-                "La rotation du téléphone ne modifie pas le format carré choisi pour l’export"));
+                "La rotation en portrait conserve le format carré choisi pour l’export"));
             d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
-            d.waitFor("Retour paysage",()->a.root.getWidth()==1200&&a.root.getHeight()==675&&a.scene!=null
-                &&a.scene.formatButton!=null&&FramingChecks.onScreen(a.stage),10000);
+            d.waitFor("Retour paysage et côté panneau mémorisé",()->a.root.getWidth()==1200&&a.root.getHeight()==675
+                &&a.scene!=null&&a.scene.formatButton!=null&&a.scene.effectivePanelSide().equals("gauche")&&FramingChecks.onScreen(a.stage),10000);
+            d.main(()->require(a.db.settings.optString(ScenePage.PANEL_SIDE_KEY).equals("gauche")
+                &&a.db.settings.optString("formatVideo").equals("1:1"),"Format carré et côté gauche persistent après rotation"));
             selectRatio(d,a,"9:16");
 
-            d.main(()->a.launch(true));
-            d.waitFor("Aperçu silencieux prêt",()->a.reading!=null&&a.reading.playing&&a.reading.time()>700,10000);
+            // The silent-preview notice belongs to the lower scene edge and fades without a toast.
+            d.main(()->{a.scene.studioTabs[0].performClick();a.launch(true);});
+            d.waitFor("Aperçu silencieux et notification dans la scène",()->a.reading!=null&&a.reading.playing
+                &&a.reading.silent&&a.reading.time()>700&&a.scene.previewNotice.getVisibility()==View.VISIBLE,12000);
             d.main(()->{
+                Rect notice=new Rect();int[] stageAt=new int[2],noticeAt=new int[2];
+                a.stage.getLocationOnScreen(stageAt);a.scene.previewNotice.getLocationOnScreen(noticeAt);
+                int gap=stageAt[1]+a.stage.getHeight()-(noticeAt[1]+a.scene.previewNotice.getHeight());
+                require(a.scene.previewNotice.getText().toString().equals(a.t("scene.apercuActif"))
+                    &&gap>=a.ui.d(50)&&gap<=a.ui.d(100),"Aperçu sans son posé au bas de la scène, juste au-dessus de la chronologie");
+                require(DeviceChecks.named(a.toasts,a.t("scene.apercuActif"))==null,"Pas de doublon en notification supérieure");
                 a.reading.pause();a.playState();a.scene.update();
                 android.text.Spanned text=a.scene.edit.getText();
                 require(text.getSpans(0,text.length(),android.text.style.BackgroundColorSpan.class).length>0,
                     "Le surlignage suit une vraie phrase du plan de lecture");
             });
-            d.screenRoot(a,proofs,"studio-edition",1200,675);
+            d.waitFor("Notification de scène masquée automatiquement",()->a.scene.previewNotice.getVisibility()==View.GONE,6000);
 
-            d.click(a,a.t("android.studio.settings"));
+            // Five emulator captures requested for the landscape studio, plus export-menu evidence.
             d.main(()->{
-                require(a.scene.settingsTray.getVisibility()==View.VISIBLE,"Panneau Réglages ouvert dans le studio");
-                require(DeviceChecks.named(a.scene.settingsTray,a.t("android.studio.emotion"))!=null
-                    &&DeviceChecks.named(a.scene.settingsTray,a.t("android.studio.gesture"))!=null
-                    &&DeviceChecks.named(a.scene.settingsTray,a.t("android.studio.voice"))!=null
-                    &&DeviceChecks.named(a.scene.settingsTray,a.t("android.studio.holoCard"))!=null
-                    &&DeviceChecks.named(a.scene.settingsTray,a.t("android.studio.cameraCard"))!=null
-                    &&DeviceChecks.named(a.scene.settingsTray,a.t("android.studio.subtitles"))!=null,
-                    "Les six cartes de réglages sont présentes");
-                require(DeviceChecks.named(a.scene.settingsTray,a.t("android.studio.intensity"))!=null,
-                    "Le geste expose l’intensité de mouvement réelle");
-                HorizontalScrollView cards=DeviceChecks.named(a.scene.settingsTray,"",HorizontalScrollView.class);
-                require(cards!=null&&cards.getChildCount()==1,"Réglages contenus dans un rail horizontal défilable");
+                a.db.set("formatVideo","9:16");a.db.set("modeAtlas",false);a.setAtlas(false);a.forced="";a.scene.update();
+                a.db.set(ScenePage.PANEL_SIDE_KEY,"droite");a.scene.layout();a.scene.studioTabs[0].performClick();
+                require(a.scene.effectivePanelSide().equals("droite"),"Capture côté droit");
             });
-            d.main(()->require(a.scene.emotionButton.performClick(),"Sélecteur d’émotion actif"));
-            d.click(a,a.t("expr.surpris"));
-            d.main(()->require(a.forced.equals("surpris"),"Émotion réellement appliquée au personnage"));
-            d.click(a,a.t("reglages.mouvements.vif"));
-            d.main(()->require(a.project.motion.equals("vif"),"Geste relié au gain de mouvement réel"));
+            d.screenRoot(a,proofs,"studio-texte",1200,675);
+            d.main(()->{a.scene.studioTabs[1].performClick();((ScrollView)a.scene.studioPages[1]).scrollTo(0,0);});
+            d.screenRoot(a,proofs,"studio-perso",1200,675);
+            d.main(()->{a.scene.studioTabs[4].performClick();((ScrollView)a.scene.studioPages[4]).scrollTo(0,0);});
+            d.screenRoot(a,proofs,"studio-son",1200,675);
             d.main(()->{
-                require(a.scene.holoButton.performClick()&&a.stage.atlasMode,"Le contrôle HOLO active le vrai Atlas");
-                require(a.scene.holoButton.performClick()&&!a.stage.atlasMode,"Le contrôle HOLO désactive le vrai Atlas");
+                a.db.set(ScenePage.PANEL_SIDE_KEY,"droite");a.scene.layout();a.scene.studioTabs[0].performClick();
+                require(a.scene.effectivePanelSide().equals("droite"),"Capture panneau à droite");
             });
-            d.main(()->require(a.scene.voiceCardButton.performClick(),"Sélecteur de voix actif"));
-            d.waitFor("Sélecteur de voix réel",()->a.modal!=null,5000);
-            d.main(()->require(DeviceChecks.named(a.modal,a.t("android.voice.auto"))!=null,"Choix vocal réel disponible"));
-            d.click(a,a.t("android.voice.auto"));
-            d.main(()->require(a.project.engine.equals("auto"),"Le choix Automatique modifie bien le moteur vocal du projet"));
-            d.click(a,a.t("android.studio.framing"));
-            d.main(()->require(a.framingPanel!=null,"Carte Caméra ouvre le panneau de cadrage réel"));
-            d.main(a::dismiss);
-            d.main(()->a.scene.update());
-            d.screenRoot(a,proofs,"studio-reglages",1200,675);
+            d.screenRoot(a,proofs,"studio-panneau-droite",1200,675);
+            d.main(()->{
+                a.db.set(ScenePage.PANEL_SIDE_KEY,"gauche");a.scene.layout();a.scene.studioTabs[0].performClick();
+                require(a.scene.effectivePanelSide().equals("gauche"),"Capture panneau à gauche");
+            });
+            d.screenRoot(a,proofs,"studio-panneau-gauche",1200,675);
 
-            d.click(a,a.t("commun.fermer"));
             d.click(a,a.t("android.studio.plus"));
-            d.main(()->require(DeviceChecks.named(a.modal,a.t("android.studio.plus"))!=null,
-                "Le bouton Plus ouvre le menu existant avec son titre"));
-            d.screenRoot(a,proofs,"studio-plus",1200,675);
-            d.main(a::dismiss);
+            d.waitFor("Menu Plus défilable jusqu’à l’export vidéo",()->{
+                ScrollView menu=DeviceChecks.named(a.modal,"",ScrollView.class);
+                View export=DeviceChecks.named(a.modal,a.t("android.studio.export"));
+                return menu!=null&&menu.getHeight()>0&&menu.getChildCount()>0&&export!=null;
+            },5000);
+            d.main(()->{
+                ScrollView menu=DeviceChecks.named(a.modal,"",ScrollView.class);
+                View export=DeviceChecks.named(a.modal,a.t("android.studio.export"));
+                int contentHeight=menu.getChildAt(0).getHeight();
+                require(contentHeight>menu.getHeight(),"Menu Plus réellement défilable");
+                menu.scrollTo(0,contentHeight-menu.getHeight());
+                require(fullyVisible(export)&&export.isEnabled(),"Action Exporter la vidéo atteignable au bas du menu Plus");
+            });
+            d.screenRoot(a,proofs,"studio-plus-export",1200,675);d.main(a::dismiss);
+
             WindowInsets finalInsets=a.root.getRootWindowInsets();
             Insets finalBars=finalInsets==null?Insets.NONE:finalInsets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            return "1200×675 : édition, lecture et phrase active ; formats export 9:16/1:1/16:9 conservés à la rotation ; réglages réels voix/émotion/geste/Atlas/cadrage ; commandes futures désactivées ; racine "+a.root.getWidth()+"×"+a.root.getHeight()+"px, contenu "+a.content.getHeight()+"px, aperçu "+a.scene.workspace.getHeight()+"px ("+(a.scene.workspace.getHeight()/a.ui.density)+" dp), commandes au-dessus des "+finalBars.bottom+"px d’inset bas ; captures studio-edition, studio-reglages et studio-plus";
+            return "1200×675 : panneau ≈300 dp et scène pleine hauteur ; six onglets, personnage, émotions automatiques, vitesse, lecture progressive et réglages voix testés ; arrêt/sauts/recherche et zoom conservés ; choix de côté, encoche, rotations et ratios 9:16/1:1/16:9 testés ; menu Plus défilé jusqu’à l’export ; captures Texte, Perso, Son, panneau droite/gauche et preuve du menu ; inset bas final "+finalBars.bottom+" px";
         }finally{
             d.main(()->{
                 if(a.modal!=null)a.dismiss();
                 a.db.set("formatVideo",oldFormat);a.db.set(MediaExport.Quality.KEY,oldQuality);
-                a.db.set("modeAtlas",oldAtlas);a.db.set("tutorielVu",oldTutorial);
-                restoreJson(a,SceneLayout.PREFERENCE,oldClassic);
-                restoreJson(a,SceneLayout.ATLAS_PREFERENCE,oldAtlasFrame);
+                a.db.set("modeAtlas",oldAtlas);a.db.set("tutorielVu",oldTutorial);a.db.set("fondUni",oldSolid);
+                a.db.set("lumiereScene",oldLighting);a.db.set("volume",oldVolume);
+                restoreValue(a,ProgressivePlayback.SETTING,hadProgressive,oldProgressive);
+                restoreValue(a,"personnageId",hadCharacter,oldCharacter);restoreValue(a,"vitesseVoix",hadSpeechSpeed,oldSpeechSpeed);
+                restoreJson(a,SceneLayout.PREFERENCE,oldClassic);restoreJson(a,SceneLayout.ATLAS_PREFERENCE,oldAtlasFrame);
+                restoreString(a,ScenePage.PANEL_SIDE_KEY,hadPanelSide,oldPanelSide);
                 a.setRequestedOrientation(oldOrientation);
                 if(!a.isFinishing()){
                     a.open(previous);a.forced=oldForced;if(a.stage!=null)a.stage.refresh();a.draft();a.finish();
@@ -188,9 +370,27 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
         else if(a.db.locale().equals("en"))label=ratio.equals("16:9")?"Landscape 16:9 (YouTube)":"Portrait 9:16 (TikTok)";
         else label=ratio.equals("16:9")?"Paysage 16:9 (YouTube)":"Vertical 9:16 (TikTok)";
         d.main(()->require(a.scene!=null&&a.scene.formatButton!=null&&a.scene.formatButton.performClick(),
-            "Sélecteur de format " + ratio + " disponible"));
+            "Sélecteur de format "+ratio+" disponible"));
         d.click(a,label);
         d.main(()->require(a.db.settings.optString("formatVideo").equals(ratio),"Format d’export enregistré : "+ratio));
+    }
+
+    private static void dClickMotion(MainActivity a,String label){
+        View button=DeviceChecks.named(a.scene.landscapePanel,label);require(button!=null&&button.performClick(),"Geste disponible : "+label);
+    }
+
+    private static boolean fullyVisible(View view){
+        if(view==null)return false;Rect bounds=new Rect();
+        return view.getGlobalVisibleRect(bounds)&&bounds.width()==view.getWidth()&&bounds.height()==view.getHeight();
+    }
+
+    private static int countSoon(View view,String label){
+        if(view==null||view.getVisibility()!=View.VISIBLE)return 0;int count=0;
+        if(view instanceof TextView){String text=((TextView)view).getText().toString().toLowerCase(java.util.Locale.ROOT);
+            String needle=label.toLowerCase(java.util.Locale.ROOT);int from=0;
+            while((from=text.indexOf(needle,from))>=0){count++;from+=needle.length();}}
+        if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)count+=countSoon(group.getChildAt(i),label);}
+        return count;
     }
 
     private static void checkDimensions(String ratio,int hdW,int hdH,int uhdW,int uhdH){
@@ -201,5 +401,13 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
 
     private static void restoreJson(MainActivity a,String key,JSONObject value){
         if(value==null){a.db.settings.remove(key);a.db.saveSettings();}else a.db.set(key,value);
+    }
+
+    private static void restoreString(MainActivity a,String key,boolean present,String value){
+        restoreValue(a,key,present,value);
+    }
+
+    private static void restoreValue(MainActivity a,String key,boolean present,Object value){
+        if(present)a.db.set(key,value);else{a.db.settings.remove(key);a.db.saveSettings();}
     }
 }

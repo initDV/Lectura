@@ -3,6 +3,8 @@ package io.github.initdv.lectura;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.text.Editable;
 import android.text.Spanned;
 import android.text.style.BackgroundColorSpan;
@@ -11,7 +13,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
@@ -19,32 +20,55 @@ import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.json.JSONObject;
 
 /** Native writing and playback surface, with a landscape-first studio and the compact portrait layout. */
 final class ScenePage {
+    static final String PANEL_SIDE_KEY="studioPanneauCote";
+    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_SOUND=4,TAB_HOLO=5;
+    private static final int TOOLBAR_HEIGHT=54,TIMELINE_HEIGHT=56;
+    private static final String[] TAB_KEYS={"text","person","camera","decor","sound","holo"};
+    private static final String[] TAB_ICONS={"captions","smile","camera","sparkle","volume","sparkle"};
+
     final MainActivity a;
     final Ui u;
     final Stage stage;
     final FrameLayout root;
     ScrollView scroll;
-    LinearLayout panel, dock, toolbar, actions, atlasSeeks, estelleRow;
+    LinearLayout panel,dock,toolbar,actions,atlasSeeks,estelleRow,portraitTools,speedControls;
     final EditText edit;
-    final TextView minus, plus, speed, voice, launch, estelleValue, volumeValue;
-    final View stop, volMinus, volPlus;
+    final TextView minus,plus,speed,voice,launch,estelleValue,volumeValue;
+    final View stop,volMinus,volPlus;
     final SeekBar estelle;
     final android.widget.ImageView mute;
     final View capture;
-    final TextView back5, next5, progressiveStatus;
-    TextView projectTitle, formatButton, timeLabel, voiceCardButton, emotionButton, holoButton;
-    LinearLayout settingsTray, settingsHeader, landscapeScenes, timelineNotice, landscapeMain, landscapeControls;
-    View landscapeRail;
-    FrameLayout workspace;
-    private boolean landscape, trayOpen, clockScheduled;
-    private int landscapeBottomInset;
+    final TextView back5,next5,progressiveStatus;
+    TextView projectTitle,formatButton,timeLabel,voiceCardButton,emotionButton,holoButton;
+    LinearLayout landscapePanel,landscapeMain,timelineBar,soundPageBody,soundMuteRow,speedGroup;
+    FrameLayout workspace,panelContent;
+    View landscapeSideButton,zoomOutButton,zoomInButton,skipBackButton,skipForwardButton;
+    TextView presentationButton;
+    TextView panelHeading,formatInCamera,soundVoiceButton,soundEstelleLabel,holoPageButton,zoomValue,characterButton,volumeLabel,soundMuteLabel,landscapeProgressiveStatus;
+    android.widget.Switch automaticEmotionsSwitch,progressivePlaybackSwitch;
+    TextView[] studioTabs=new TextView[6];
+    View[] studioPages=new View[6];
+    SeekBar timelineSeek,volumeSeek,soundEstelleSeek,lightingSeek,cameraZoom;
+    TextView lightingLabel,cameraZoomLabel;
+    private final List<EmotionChoice> emotionChoices=new ArrayList<>();
+    private final List<TextView> motionButtons=new ArrayList<>();
+    private boolean landscape,clockScheduled,seekingTimeline;
+    private int landscapeBottomInset,cutoutSide,activeTab=TAB_TEXT;
     private BackgroundColorSpan activeSpan;
     private int activeStart=-1,activeEnd=-1;
     private int labelMode=-1;
     private String playerKey="";
+    TextView previewNotice;
+    private final Runnable hidePreviewNotice=()->{
+        if(a.scene!=ScenePage.this||previewNotice==null)return;
+        previewNotice.animate().alpha(0).setDuration(300).withEndAction(()->{
+            if(previewNotice!=null)previewNotice.setVisibility(View.GONE);
+        }).start();
+    };
 
     private final Runnable clock=new Runnable(){
         @Override public void run(){
@@ -73,7 +97,7 @@ final class ScenePage {
         panel.addView(edit,u.lp(Ui.MATCH,64));
         panel.addView(disabled(a.t("android.studio.replySoon"),"plus"),u.lp(Ui.MATCH,48));
 
-        LinearLayout tools=u.col();tools.setVisibility(View.GONE);
+        LinearLayout tools=u.col();portraitTools=tools;tools.setVisibility(View.GONE);
         line=u.row();tools.addView(line,u.lp(Ui.MATCH,48));
         line.addView(u.icon("camera",20,u.mutedText),u.lp(20,20));u.gap(line,10);u.grow(line,u.p(a.t("scene.capturer")));
         capture=new View(a){
@@ -84,7 +108,7 @@ final class ScenePage {
                 c.drawRoundRect(0,y,u.f(54),y+u.f(30),u.f(15),u.f(15),p);p.setColor(0xffe6e6ec);c.drawCircle(u.f(stage.presenting?39:15),y+u.f(15),u.f(12),p);}
         };
         capture.setContentDescription(a.t("scene.capturer"));u.click(capture,()->a.presentation(!stage.presenting));line.addView(capture,u.lp(54,48));
-        line=u.row();tools.addView(line,u.lp(Ui.MATCH,48));u.grow(line,u.p(a.t("scene.vitesseCourt")));
+        line=u.row();speedControls=line;tools.addView(line,u.lp(Ui.MATCH,48));u.grow(line,u.p(a.t("scene.vitesseCourt")));
         minus=round("minus",a.t("scene.vitesse.moins"),-.25f);line.addView(minus,u.lp(48,48));u.gap(line,8);
         speed=u.text("",14,u.white,700);speed.setGravity(Gravity.CENTER);line.addView(speed,u.lp(48,48));u.gap(line,8);
         plus=round("plus",a.t("scene.vitesse.plus"),.25f);line.addView(plus,u.lp(48,48));
@@ -112,8 +136,8 @@ final class ScenePage {
         actions.addView(launch,u.lp(Ui.WRAP,48));actions.addView(stop,u.lp(48,48));u.grow(actions,new View(a));
         actions.addView(volMinus,u.lp(48,48));actions.addView(mute,u.lp(48,48));actions.addView(volPlus,u.lp(48,48));
         actions.addView(volumeValue,u.lp(50,48));actions.addView(u.iconButton("fullscreen",a.t("scene.pleinEcran"),u.mutedText,20,a::fullscreen),u.lp(48,48));
-        projectTitle=null;formatButton=null;timeLabel=null;
-        settingsTray=makeSettingsTray();timelineNotice=makeTimelineNotice();
+
+        buildLandscapePanel();makePreviewNotice();
         landscape=landscapeForWindow();rebuild(landscape);
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->layout());
         update();resumeClock();if(a.firstFrame)voice();
@@ -135,19 +159,12 @@ final class ScenePage {
     }
 
     private void rebuild(boolean wide){
-        landscape=wide;if(!wide)landscapeBottomInset=0;root.removeAllViews();
-        for(View view:new View[]{stage,panel,dock,launch,settingsTray,timelineNotice,landscapeScenes,landscapeRail})detach(view);
-        workspace=null;landscapeMain=null;landscapeScenes=null;landscapeRail=null;landscapeControls=null;
+        landscape=wide;if(!wide)landscapeBottomInset=0;
+        root.removeAllViews();
+        detach(stage);detach(scroll);detach(panel);detach(dock);detach(launch);detach(mute);detach(landscapePanel);detach(timelineBar);
+        workspace=null;landscapeMain=null;scroll=null;toolbar=null;
         if(wide){
-            toolbar=landscapeToolbar();buildLandscape();
-            root.addView(toolbar,u.fp(Ui.MATCH,54,Gravity.TOP));
-            landscapeControls=u.col();landscapeControls.setElevation(u.f(3));
-            landscapeControls.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->syncLandscapeSafeHeight());
-            landscapeControls.addView(timelineNotice,u.lp(Ui.MATCH,30));
-            dock.setLayoutParams(u.lp(Ui.MATCH,Ui.WRAP));landscapeControls.addView(dock);
-            FrameLayout.LayoutParams controls=u.fp(Ui.MATCH,Ui.WRAP,Gravity.BOTTOM);controls.bottomMargin=landscapeBottomInset;
-            root.addView(landscapeControls,controls);
-            syncLandscapeSafeHeight();
+            buildLandscape();root.addView(toolbar,u.fp(Ui.MATCH,TOOLBAR_HEIGHT,Gravity.TOP));
         }else{
             LinearLayout base=u.col();root.addView(base,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
             toolbar=portraitToolbar();base.addView(toolbar,u.lp(Ui.MATCH,52));buildPortrait(base);
@@ -171,185 +188,462 @@ final class ScenePage {
         bar.addView(projectTitle,new LinearLayout.LayoutParams(0,Ui.MATCH,1));u.gap(bar,4);
         formatButton=u.button(formatRatio(),"chevron",this::chooseFormat);formatButton.setMinimumWidth(u.d(58));u.pad(formatButton,8,0);
         formatButton.setContentDescription(a.t("scene.format"));bar.addView(formatButton,u.lp(Ui.WRAP,48));u.gap(bar,3);
-        timeLabel=u.text("0:00 / 0:00",12.2f,u.mutedText,550);timeLabel.setGravity(Gravity.CENTER);timeLabel.setContentDescription(a.t("android.studio.active"));
-        bar.addView(timeLabel,u.lp(88,48));u.gap(bar,2);
-        View undo=u.iconButton("undo",a.t("android.studio.undo")+" · "+a.t("android.studio.soon"),u.mutedText,19,()->{});undo.setEnabled(false);undo.setAlpha(.42f);bar.addView(undo,u.lp(48,48));
-        View redo=u.iconButton("redo",a.t("android.studio.redo")+" · "+a.t("android.studio.soon"),u.mutedText,19,()->{});redo.setEnabled(false);redo.setAlpha(.42f);bar.addView(redo,u.lp(48,48));
-        u.gap(bar,2);bar.addView(u.iconButton("sliders",a.t("nav.scene"),u.mutedText,20,a::framing),u.lp(48,48));
-        detach(launch);bar.addView(launch,u.lp(Ui.WRAP,48));u.gap(bar,2);
+        View undo=u.iconButton("undo",a.t("android.studio.undo"),u.mutedText,19,()->{});undo.setEnabled(false);undo.setAlpha(.42f);bar.addView(undo,u.lp(48,48));
+        View redo=u.iconButton("redo",a.t("android.studio.redo"),u.mutedText,19,()->{});redo.setEnabled(false);redo.setAlpha(.42f);bar.addView(redo,u.lp(48,48));
+        u.gap(bar,2);bar.addView(u.iconButton("sliders",a.t("android.studio.framing"),u.mutedText,20,a::framing),u.lp(48,48));
+        bar.addView(u.iconButton("fullscreen",a.t("scene.pleinEcran"),u.mutedText,20,a::fullscreen),u.lp(48,48));
         bar.addView(u.iconButton("download",a.t("android.studio.export"),u.accentText,20,a::record),u.lp(48,48));
-        bar.addView(u.iconButton("settings",a.t("android.studio.settings"),u.accentText,20,this::toggleSettings),u.lp(48,48));
+        bar.addView(u.iconButton("menu",a.t("android.studio.plus"),u.accentText,20,a::plusMenu),u.lp(48,48));
+        bar.addView(u.iconButton("settings",a.t("android.studio.settings"),u.accentText,20,a::settingsDrawer),u.lp(48,48));
         bar.setContentDescription(a.t("android.studio.title"));return bar;
     }
 
     private void buildPortrait(LinearLayout base){
+        detach(landscapePanel);ensurePortraitEditor();ensurePortraitPlayerControls();
+        if(speedControls.getParent()!=portraitTools){detach(speedControls);portraitTools.addView(speedControls,1,u.lp(Ui.MATCH,48));}
         detach(launch);actions.addView(launch,0,u.lp(Ui.WRAP,48));
+        if(actions.indexOfChild(stop)<0){detach(stop);actions.addView(stop,Math.min(1,actions.getChildCount()),u.lp(48,48));}
+        if(actions.indexOfChild(mute)<0){int index=actions.indexOfChild(volPlus);actions.addView(mute,Math.max(0,index),u.lp(48,48));}
         scroll=u.scroll();scroll.setFillViewport(true);
         LinearLayout box=u.col();box.setFocusableInTouchMode(true);box.setDescendantFocusability(LinearLayout.FOCUS_BEFORE_DESCENDANTS);
         u.pad(box,SceneLayout.SIDE_PADDING,6,SceneLayout.SIDE_PADDING,10);
         stage.setLayoutParams(u.lp(Ui.MATCH,280));box.addView(stage);
-        detach(panel);panel.setLayoutParams(u.lp(Ui.MATCH,Ui.WRAP));u.add(box,panel,8);
+        panel.setLayoutParams(u.lp(Ui.MATCH,Ui.WRAP));u.add(box,panel,8);
         scroll.addView(u.centered(box,1100),new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
         base.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
-        detach(dock);base.addView(u.centered(dock,1100),u.lp(Ui.MATCH,Ui.WRAP));
+        base.addView(u.centered(dock,1100),u.lp(Ui.MATCH,Ui.WRAP));
         estelleRow.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
-        edit.setMinLines(2);setEditWeight(false);
+        edit.setMinLines(2);edit.setLayoutParams(u.lp(Ui.MATCH,64));
+    }
+
+    private void ensurePortraitEditor(){
+        if(edit.getParent()!=panel){
+            detach(edit);edit.setLayoutParams(u.lp(Ui.MATCH,64));
+            panel.addView(edit,Math.min(2,panel.getChildCount()),u.lp(Ui.MATCH,64));
+        }
+    }
+
+    private void ensurePortraitPlayerControls(){
+        if(launch.getParent()!=actions)detach(launch);
+        if(mute.getParent()!=actions)detach(mute);
+    }
+
+    private void ensureLandscapeControls(){
+        if(speedControls.getParent()!=speedGroup){detach(speedControls);speedGroup.addView(speedControls,1,u.lp(Ui.MATCH,48));}
+        if(mute.getParent()!=soundMuteRow){detach(mute);soundMuteRow.addView(mute,u.lp(48,48));}
     }
 
     private void buildLandscape(){
-        workspace=new FrameLayout(a);FrameLayout.LayoutParams wp=u.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP);wp.topMargin=u.d(54);root.addView(workspace,wp);
+        toolbar=landscapeToolbar();
+        workspace=new FrameLayout(a);
+        FrameLayout.LayoutParams wp=u.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP);wp.topMargin=u.d(TOOLBAR_HEIGHT);wp.bottomMargin=landscapeBottomInset;
+        root.addView(workspace,wp);
         workspace.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->syncLandscapeSafeHeight());
         landscapeMain=u.row();landscapeMain.setGravity(Gravity.TOP);workspace.addView(landscapeMain,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
-        landscapeRail=makeRail();landscapeMain.addView(landscapeRail,u.lp(68,Ui.MATCH));
         int width=Math.round(root.getWidth()/u.density);if(width<=0)width=a.getResources().getConfiguration().screenWidthDp;
-        detach(panel);panel.setLayoutParams(u.lp(editorWidth(width),Ui.MATCH));
-        panel.setElevation(u.f(2));landscapeMain.addView(panel);
-        scroll=u.scroll();scroll.setFillViewport(true);scroll.setBackgroundColor(u.bg);
+        landscapePanel.setLayoutParams(u.lp(editorWidth(width),Ui.MATCH));landscapePanel.setElevation(u.f(2));
+        scroll=u.scroll();scroll.setFillViewport(true);scroll.setBackgroundColor(u.bg);scroll.setClipToPadding(false);
         stage.setLayoutParams(new ScrollView.LayoutParams(Ui.MATCH,Ui.MATCH));scroll.addView(stage);
-        landscapeMain.addView(scroll,new LinearLayout.LayoutParams(0,Ui.MATCH,1));
-        if(width>=1000){
-            landscapeScenes=makeScenesPlaceholder();landscapeMain.addView(landscapeScenes,u.lp(154,Ui.MATCH));
-        }
-        estelleRow.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
-        edit.setMinLines(4);setEditWeight(true);
-        detach(settingsTray);FrameLayout.LayoutParams tray=new FrameLayout.LayoutParams(Ui.MATCH,u.d(148),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        tray.leftMargin=tray.rightMargin=u.d(8);tray.bottomMargin=u.d(6)+landscapeBottomInset;workspace.addView(settingsTray,tray);
-        settingsTray.setVisibility(trayOpen&&!stage.presenting?View.VISIBLE:View.GONE);
+        ensureLandscapeControls();selectStudioTab(activeTab);
+        reorderLandscape();
+        timelineBar=makeTimelineBar();
+        FrameLayout.LayoutParams controls=u.fp(Ui.MATCH,TIMELINE_HEIGHT,Gravity.BOTTOM|Gravity.LEFT);
+        controls.bottomMargin=u.d(4);workspace.addView(timelineBar,controls);
+        if(workspace.getLayoutParams() instanceof FrameLayout.LayoutParams){FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)workspace.getLayoutParams();p.bottomMargin=landscapeBottomInset;workspace.setLayoutParams(p);}
+        syncLandscapeSafeHeight();syncNoticePosition();
     }
 
-    boolean isLandscape(){return landscape;}
+    private LinearLayout makeTimelineBar(){
+        LinearLayout bar=u.row();bar.setGravity(Gravity.CENTER_VERTICAL);u.pad(bar,8,3,8,3);
+        bar.setBackground(u.shape(0xf21a1b23,12,u.border,1));bar.setElevation(u.f(5));
+        detach(launch);launch.setMinimumWidth(u.d(48));bar.addView(launch,u.lp(48,48));u.gap(bar,3);
+        detach(stop);bar.addView(stop,u.lp(48,48));u.gap(bar,3);
+        skipBackButton=u.iconButton("rewind",a.t("android.studio.skipBack"),u.mutedText,20,()->a.seek(-5000));bar.addView(skipBackButton,u.lp(48,48));u.gap(bar,3);
+        timeLabel=u.text("0:00 / 0:00",11.8f,u.mutedText,550);u.one(timeLabel);timeLabel.setGravity(Gravity.CENTER);
+        timeLabel.setContentDescription(a.t("android.studio.active"));bar.addView(timeLabel,u.lp(66,48));u.gap(bar,3);
+        timelineSeek=u.range(0,1000,0,u.accent,value->{});timelineSeek.setContentDescription(a.t("android.studio.timeline"));
+        timelineSeek.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);bar.addView(timelineSeek,new LinearLayout.LayoutParams(0,u.d(48),1));
+        timelineSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            @Override public void onStartTrackingTouch(SeekBar seekBar){seekingTimeline=true;}
+            @Override public void onStopTrackingTouch(SeekBar seekBar){seekingTimeline=false;if(a.scene==ScenePage.this)a.playState();}
+            @Override public void onProgressChanged(SeekBar seekBar,int value,boolean fromUser){if(fromUser)seekTimeline(value);}
+        });
+        u.gap(bar,3);skipForwardButton=u.iconButton("forward",a.t("android.studio.skipForward"),u.mutedText,20,()->a.seek(5000));
+        bar.addView(skipForwardButton,u.lp(48,48));
+        return bar;
+    }
+
+    private void seekTimeline(int progress){
+        Reading r=a.reading;if(r==null||r.rendering())return;
+        double duration=Math.max(1,r.duration);if(r.ended)a.stopped=false;
+        r.seek(duration*progress/1000d);a.exports.mark(true);
+    }
+
+    private void buildLandscapePanel(){
+        landscapePanel=u.col();landscapePanel.setBackground(u.shape(u.surface,10,u.border,1));u.pad(landscapePanel,8,6,8,6);
+        LinearLayout header=u.row();landscapePanel.addView(header,u.lp(Ui.MATCH,48));
+        panelHeading=u.heading(a.t("android.studio.text"),2);u.one(panelHeading);u.grow(header,panelHeading);
+        landscapeSideButton=u.button("⇄",null,this::togglePanelSide);u.style((TextView)landscapeSideButton,18,u.text,700);
+        landscapeSideButton.setMinimumHeight(u.d(48));landscapeSideButton.setContentDescription(a.t("android.studio.panelSide"));header.addView(landscapeSideButton,u.lp(48,48));
+        updatePanelSideButton();
+
+        LinearLayout grid=u.col();landscapePanel.addView(grid,u.lp(Ui.MATCH,Ui.WRAP));
+        for(int row=0;row<2;row++){
+            LinearLayout line=u.row();grid.addView(line,u.lp(Ui.MATCH,48));
+            for(int col=0;col<3;col++){
+                int index=row*3+col;if(col>0)u.gap(line,3);
+                TextView button=u.button(a.t("android.studio."+TAB_KEYS[index]),TAB_ICONS[index],false,true,()->selectStudioTab(index));
+                u.style(button,11.5f,u.text,550);u.pad(button,3,0);u.setIcon(button,TAB_ICONS[index],16,u.text,4);
+                button.setMinimumHeight(u.d(48));button.setMaxLines(1);button.setContentDescription(a.t("android.studio."+TAB_KEYS[index]));
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,u.d(48),1);line.addView(button,lp);studioTabs[index]=button;
+            }
+        }
+        u.gap(landscapePanel,5);
+        panelContent=new FrameLayout(a);panelContent.setBackgroundColor(u.bg);
+        landscapePanel.addView(panelContent,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
+        landscapeProgressiveStatus=u.small("");landscapeProgressiveStatus.setMaxLines(2);
+        landscapeProgressiveStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);landscapeProgressiveStatus.setVisibility(View.GONE);
+        u.add(landscapePanel,landscapeProgressiveStatus,2);
+        TextView future=u.small(a.t("android.studio.future"));future.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.f(11.8f));
+        future.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);future.setContentDescription(a.t("android.studio.future"));
+        landscapePanel.addView(future,u.lp(Ui.MATCH,24));
+
+        studioPages[TAB_TEXT]=edit;
+        studioPages[TAB_PERSON]=buildPersonPage();
+        studioPages[TAB_CAMERA]=buildCameraPage();
+        studioPages[TAB_DECOR]=buildDecorPage();
+        studioPages[TAB_SOUND]=buildSoundPage();
+        studioPages[TAB_HOLO]=buildHoloPage();
+    }
+
+    private ScrollView pageScroll(LinearLayout body){
+        ScrollView result=u.scroll();result.setFillViewport(false);result.setBackgroundColor(u.bg);
+        result.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));return result;
+    }
+
+    private LinearLayout pageBody(){
+        LinearLayout body=u.col();u.pad(body,4,7,4,10);return body;
+    }
+
+    private void section(LinearLayout body,String name){
+        TextView title=u.heading(name,3);u.add(body,title,3);
+    }
+
+    private View buildPersonPage(){
+        LinearLayout body=pageBody();section(body,a.t("editeur.personnage"));
+        characterButton=u.button(characterName(),"smile",false,true,this::chooseCharacter);characterButton.setMinimumHeight(u.d(48));
+        characterButton.setContentDescription(a.t("editeur.personnage")+" · "+characterName());u.add(body,characterButton,3);
+        section(body,a.t("android.studio.emotion"));
+        addEmotionChoices(body);
+        TextView more=u.button(a.t("android.studio.allEmotions"),"smile",false,true,this::chooseEmotion);more.setMinimumHeight(u.d(48));u.add(body,more,3);
+        automaticEmotionsSwitch=new android.widget.Switch(a);automaticEmotionsSwitch.setText(a.t("persos.emotions.auto"));
+        u.style(automaticEmotionsSwitch,13.2f,u.text,500);automaticEmotionsSwitch.setMinimumHeight(u.d(48));
+        automaticEmotionsSwitch.setChecked(a.project.emotions);
+        automaticEmotionsSwitch.setOnCheckedChangeListener((button,checked)->{a.project.emotions=checked;a.draft();stage.refresh();});
+        u.add(body,automaticEmotionsSwitch,2);u.add(body,u.small(a.t("android.studio.emotionAutoHelp")),0);
+        TextView perSentence=u.button(a.t("editeur.expressions"),"captions",false,true,()->a.go("personnages"));
+        perSentence.setMinimumHeight(u.d(48));u.add(body,perSentence,5);
+        section(body,a.t("android.studio.gesture"));
+        LinearLayout motions=u.row();motions.setContentDescription(a.t("android.studio.intensity"));body.addView(motions,u.lp(Ui.MATCH,48));
+        String[] ids={"calme","normal","vif"};
+        for(int i=0;i<ids.length;i++){
+            if(i>0)u.gap(motions,3);String id=ids[i];
+            TextView button=u.button(a.t("reglages.mouvements."+id),null,a.project.motion.equals(id),false,()->setMotion(id));
+            u.style(button,11.4f,a.project.motion.equals(id)?0xffffffff:u.text,a.project.motion.equals(id)?700:500);
+            u.pad(button,2,0);button.setMinimumHeight(u.d(48));motionButtons.add(button);
+            motions.addView(button,new LinearLayout.LayoutParams(0,u.d(48),1));
+        }
+        section(body,a.t("android.studio.voice"));
+        voiceCardButton=u.button(a.voiceName(),"voice",false,true,a::chooseVoice);voiceCardButton.setMinimumHeight(u.d(48));
+        u.style(voiceCardButton,12.4f,u.text,500);u.pad(voiceCardButton,7,0);u.one(voiceCardButton);
+        voiceCardButton.setContentDescription(a.t("scene.voix.choisir"));u.add(body,voiceCardButton,3);
+        section(body,a.t("android.studio.holoCard"));
+        holoButton=u.button("","sparkle",false,true,this::toggleAtlas);holoButton.setMinimumHeight(u.d(48));u.add(body,holoButton,3);
+        return pageScroll(body);
+    }
+
+    private void addEmotionChoices(LinearLayout body){
+        List<String> ids=new ArrayList<>();ids.add("");
+        String[] common={"content","concentre","surpris","enthousiaste","rire","fier","tendre","triste","colere"};
+        for(String id:common)if(a.refs.expressions().has(id))ids.add(id);
+        for(int start=0;start<ids.size();start+=3){
+            LinearLayout row=u.row();row.setGravity(Gravity.CENTER);body.addView(row,u.lp(Ui.MATCH,64));
+            for(int col=0;col<3;col++){
+                int index=start+col;if(col>0)u.gap(row,3);
+                if(index<ids.size()){
+                    String id=ids.get(index),label=id.isEmpty()?a.t("android.studio.auto"):a.t("expr."+id);
+                    EmotionChoice chip=new EmotionChoice(id,label);emotionChoices.add(chip);
+                    if(id.isEmpty())emotionButton=chip.label;
+                    row.addView(chip,new LinearLayout.LayoutParams(0,u.d(62),1));
+                }else row.addView(new View(a),new LinearLayout.LayoutParams(0,u.d(62),1));
+            }
+        }
+    }
+
+    private View buildCameraPage(){
+        LinearLayout body=pageBody();section(body,a.t("android.studio.camera"));
+        formatInCamera=u.button("","camera",false,true,this::chooseFormat);formatInCamera.setMinimumHeight(u.d(48));u.add(body,formatInCamera,4);
+        TextView framing=u.button(a.t("android.studio.framing"),"camera",false,true,a::framing);framing.setMinimumHeight(u.d(48));u.add(body,framing,5);
+        presentationButton=u.button(a.t("scene.presentation"),"present",false,true,()->a.presentation(!stage.presenting));
+        presentationButton.setContentDescription(a.t("scene.presentation"));presentationButton.setMinimumHeight(u.d(48));u.add(body,presentationButton,5);
+        cameraZoomLabel=u.small("");u.add(body,cameraZoomLabel,8);
+        cameraZoom=u.range(SceneLayout.Control.ZOOM.min,SceneLayout.Control.ZOOM.max,100,u.accent,value->setZoom(value));
+        cameraZoom.setContentDescription(a.t("scene.zoom"));cameraZoom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);body.addView(cameraZoom,u.lp(Ui.MATCH,48));
+        LinearLayout zoomControls=u.row();zoomOutButton=u.iconButton("minus",a.t("android.studio.zoomOut"),u.mutedText,18,()->zoomBy(-5));
+        zoomControls.addView(zoomOutButton,u.lp(48,48));u.gap(zoomControls,4);
+        zoomValue=u.text("100 %",10.8f,u.mutedText,550);zoomValue.setGravity(Gravity.CENTER);zoomControls.addView(zoomValue,u.lp(48,48));u.gap(zoomControls,4);
+        zoomInButton=u.iconButton("plus",a.t("android.studio.zoomIn"),u.mutedText,18,()->zoomBy(5));zoomControls.addView(zoomInButton,u.lp(48,48));
+        body.addView(zoomControls,u.lp(Ui.MATCH,48));
+        u.add(body,u.small(a.t("android.studio.cameraHelp")),7);
+        return pageScroll(body);
+    }
+
+    private View buildDecorPage(){
+        LinearLayout body=pageBody();section(body,a.t("android.studio.decor"));
+        android.widget.Switch solid=new android.widget.Switch(a);solid.setText(a.t("scene.fondUni"));solid.setChecked(a.db.settings.optBoolean("fondUni"));
+        u.style(solid,14.2f,u.text,500);body.addView(solid,u.lp(Ui.MATCH,48));
+        solid.setOnCheckedChangeListener((button,checked)->{a.db.set("fondUni",checked);stage.refresh();});
+        TextView backgroundTitle=u.small(a.t("scene.fondUni"));u.add(body,backgroundTitle,8);
+        android.widget.EditText background=u.field(a.project.background,"#0b0f14",false,7,value->{
+            if(value.matches("#[0-9a-fA-F]{6}")){a.project.background=value;stage.refresh();a.draft();}
+        });background.setContentDescription(a.t("scene.fondUni"));body.addView(background,u.lp(Ui.MATCH,48));
+        int level=Math.max(70,Math.min(130,a.db.settings.optInt("lumiereScene",100)));
+        lightingLabel=u.text(a.t("scene.eclairage")+" · "+level+" %",13.2f,u.mutedText,500);u.add(body,lightingLabel,8);
+        lightingSeek=u.range(70,130,level,u.accent,value->{a.sceneSetting("lumiereScene",value);lightingLabel.setText(a.t("scene.eclairage")+" · "+value+" %");stage.refresh();});
+        lightingSeek.setContentDescription(a.t("scene.eclairage"));body.addView(lightingSeek,u.lp(Ui.MATCH,48));
+        u.add(body,u.small(a.t("android.studio.decorHelp")),7);
+        u.add(body,disabled(a.t("android.studio.decorLibrary"),"sparkle"),8);
+        return pageScroll(body);
+    }
+
+    private View buildSoundPage(){
+        LinearLayout body=pageBody();soundPageBody=body;section(body,a.t("android.studio.voice"));
+        soundVoiceButton=u.button(a.voiceName(),"voice",false,true,a::chooseVoice);soundVoiceButton.setMinimumHeight(u.d(48));
+        u.style(soundVoiceButton,12.4f,u.text,500);u.pad(soundVoiceButton,7,0);u.one(soundVoiceButton);
+        soundVoiceButton.setContentDescription(a.t("scene.voix.choisir"));u.add(body,soundVoiceButton,3);
+        TextView voiceSettings=u.button(a.t("scene.voixSection"),"settings",false,true,()->a.settings("voix"));voiceSettings.setMinimumHeight(u.d(48));u.add(body,voiceSettings,4);
+        TextView importAudio=u.button(a.t("scene.voix.fichier"),"upload",false,true,a::pickAudio);importAudio.setMinimumHeight(u.d(48));u.add(body,importAudio,5);
+        section(body,a.t("scene.volume"));
+        volumeLabel=u.small("");u.add(body,volumeLabel,3);
+        volumeSeek=u.range(0,100,Math.round(a.volume()*100),u.accent,value->{
+            a.sceneSetting("volume",value/100.0);a.adjustVolume();
+        });volumeSeek.setContentDescription(a.t("scene.volume"));body.addView(volumeSeek,u.lp(Ui.MATCH,48));
+        LinearLayout muteRow=u.row();soundMuteRow=muteRow;soundMuteLabel=u.text(a.t(a.muted?"scene.sonActif":"scene.muet"),13.2f,u.text,500);
+        muteRow.addView(soundMuteLabel,new LinearLayout.LayoutParams(0,u.d(48),1));
+        detach(mute);muteRow.addView(mute,u.lp(48,48));body.addView(muteRow,u.lp(Ui.MATCH,48));
+        soundEstelleSeek=u.range(0,200,a.estelleVolume(),u.accent,a::estelleVolume);
+        soundEstelleSeek.setContentDescription(a.t("android.voice.estelleVolume"));
+        soundEstelleLabel=u.small(a.t("android.voice.estelleVolume"));u.add(body,soundEstelleLabel,6);
+        body.addView(soundEstelleSeek,u.lp(Ui.MATCH,48));soundEstelleSeek.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
+        soundEstelleLabel.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
+        speedGroup=u.col();section(speedGroup,a.t("voix.vitesse"));detach(speedControls);u.add(speedGroup,speedControls,0);u.add(body,speedGroup,5);
+        progressivePlaybackSwitch=new android.widget.Switch(a);progressivePlaybackSwitch.setText(a.t("android.voice.progressive"));
+        u.style(progressivePlaybackSwitch,13.2f,u.text,500);progressivePlaybackSwitch.setMinimumHeight(u.d(48));
+        progressivePlaybackSwitch.setChecked(a.progressiveEnabled());
+        progressivePlaybackSwitch.setOnCheckedChangeListener((button,checked)->a.db.set(ProgressivePlayback.SETTING,checked));
+        u.add(body,progressivePlaybackSwitch,5);u.add(body,u.small(a.t("android.voice.progressive.help")),0);
+        u.add(body,disabled(a.t("android.studio.soundLibrary"),"volume"),8);
+        return pageScroll(body);
+    }
+
+    private View buildHoloPage(){
+        LinearLayout body=pageBody();section(body,a.t("android.studio.holoCard"));
+        holoPageButton=u.button("","sparkle",false,true,this::toggleAtlas);holoPageButton.setMinimumHeight(u.d(48));u.add(body,holoPageButton,4);
+        u.add(body,u.small(a.t("android.studio.holoHelp")),8);
+        return pageScroll(body);
+    }
+
+    private void selectStudioTab(int index){
+        if(index<0||index>=studioPages.length||panelContent==null)return;
+        activeTab=index;panelContent.removeAllViews();
+        View page=studioPages[index];if(page==null)return;
+        detach(page);
+        if(index==TAB_TEXT){edit.setMinLines(4);panelContent.addView(edit,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));}
+        else panelContent.addView(page,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
+        if(panelHeading!=null)panelHeading.setText(a.t("android.studio."+TAB_KEYS[index]));
+        for(int i=0;i<studioTabs.length;i++)if(studioTabs[i]!=null){
+            boolean selected=i==index;TextView button=studioTabs[i];button.setSelected(selected);
+            button.setTextColor(selected?u.white:u.text);button.setBackground(u.touch(selected?u.fill:0,10,selected?u.violet:u.border,selected?1:1));
+            u.setIcon(button,TAB_ICONS[i],16,selected?u.white:u.text,4);
+        }
+        updateChrome();
+    }
+
+    private void togglePanelSide(){
+        String next=preferredPanelSide().equals("droite")?"gauche":"droite";
+        a.sceneSetting(PANEL_SIDE_KEY,next);reorderLandscape();syncLandscapeSafeHeight();updatePanelSideButton();
+    }
+
+    private String preferredPanelSide(){return a.db.settings.optString(PANEL_SIDE_KEY,"droite").equals("gauche")?"gauche":"droite";}
+
+    String effectivePanelSide(){
+        if(cutoutSide<0)return "droite";
+        if(cutoutSide>0)return "gauche";
+        return preferredPanelSide();
+    }
+
+    private void updatePanelSideButton(){
+        if(landscapeSideButton==null)return;
+        String side=effectivePanelSide();
+        String key=side.equals("gauche")?"android.studio.panelSideLeft":"android.studio.panelSideRight";
+        String description=a.t(key)+" · "+a.t("android.studio.panelSide");
+        if(cutoutSide!=0)description+=" · "+a.t("android.studio.cutoutSafe");
+        ((TextView)landscapeSideButton).setText(side.equals("gauche")?"⇦":"⇨");
+        landscapeSideButton.setContentDescription(description);landscapeSideButton.setSelected(side.equals("gauche"));
+    }
+
+    void landscapeCutout(int left,int right){
+        int next=left>right&&left>u.d(4)?-1:right>left&&right>u.d(4)?1:0;
+        if(cutoutSide==next)return;cutoutSide=next;
+        if(landscape){reorderLandscape();syncLandscapeSafeHeight();updatePanelSideButton();}
+    }
 
     void landscapeBottomInset(int inset){
         int next=landscape?Math.max(0,inset):0;
         if(landscapeBottomInset!=next)landscapeBottomInset=next;
-        if(landscapeControls!=null&&landscapeControls.getLayoutParams() instanceof FrameLayout.LayoutParams){
-            FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)landscapeControls.getLayoutParams();
-            if(p.bottomMargin!=landscapeBottomInset){p.bottomMargin=landscapeBottomInset;landscapeControls.setLayoutParams(p);}
-        }
         syncLandscapeSafeHeight();
     }
 
     private void syncLandscapeSafeHeight(){
-        if(!landscape||landscapeMain==null)return;
-        int controlsHeight=landscapeControls==null?0:landscapeControls.getHeight();
-        int safeHeight=Math.max(0,landscapeMain.getHeight()-landscapeBottomInset-controlsHeight);
-        if(settingsTray!=null&&settingsTray.getLayoutParams() instanceof FrameLayout.LayoutParams){
-            FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)settingsTray.getLayoutParams();int margin=u.d(6)+landscapeBottomInset+controlsHeight;
-            if(p.bottomMargin!=margin){p.bottomMargin=margin;settingsTray.setLayoutParams(p);}
+        if(!landscape||workspace==null)return;
+        if(workspace.getLayoutParams() instanceof FrameLayout.LayoutParams){
+            FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)workspace.getLayoutParams();
+            if(p.bottomMargin!=landscapeBottomInset){p.bottomMargin=landscapeBottomInset;workspace.setLayoutParams(p);}
         }
-        for(View v:new View[]{landscapeRail,panel,landscapeScenes})if(v!=null&&v.getParent()==landscapeMain){
-            ViewGroup.LayoutParams p=v.getLayoutParams();if(p.height!=safeHeight){p.height=safeHeight;v.setLayoutParams(p);}
+        if(timelineBar!=null&&timelineBar.getParent()==workspace&&timelineBar.getLayoutParams() instanceof FrameLayout.LayoutParams){
+            int panelWidth=landscapePanel.getWidth();
+            if(panelWidth<=0){int dp=Math.round(root.getWidth()/u.density);if(dp<=0)dp=a.getResources().getConfiguration().screenWidthDp;panelWidth=u.d(editorWidth(dp));}
+            int full=workspace.getWidth()>0?workspace.getWidth():root.getWidth();boolean left=effectivePanelSide().equals("gauche");
+            FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)timelineBar.getLayoutParams();
+            int width=Math.max(1,full-panelWidth),leftMargin=left?panelWidth:0,rightMargin=left?0:panelWidth;
+            if(p.width!=width||p.height!=u.d(TIMELINE_HEIGHT)||p.leftMargin!=leftMargin||p.rightMargin!=rightMargin||p.bottomMargin!=u.d(4)){
+                p.width=width;p.height=u.d(TIMELINE_HEIGHT);p.gravity=Gravity.BOTTOM|Gravity.LEFT;
+                p.leftMargin=leftMargin;p.rightMargin=rightMargin;p.bottomMargin=u.d(4);timelineBar.setLayoutParams(p);
+            }
         }
+        syncNoticePosition();
     }
 
-    private int editorWidth(float width){
-        int result=Math.max(154,Math.min(330,Math.round(width*.285f)));
-        if(width<650)result=Math.max(148,Math.round(width*.30f));
-        return result;
-    }
+    private int editorWidth(float width){return Math.max(220,Math.min(320,Math.round(width*.25f)));}
 
-    private void setEditWeight(boolean wide){
-        LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)edit.getLayoutParams();
-        p.height=wide?0:u.d(64);p.weight=wide?1:0;edit.setLayoutParams(p);
-    }
-
-    private View makeRail(){
-        LinearLayout rail=u.col();u.pad(rail,4,6,4,6);rail.setBackgroundColor(u.surface);
-        ScrollView sc=u.scroll();sc.setFillViewport(false);sc.setBackgroundColor(u.surface);
-        LinearLayout list=u.col();list.setGravity(Gravity.TOP|Gravity.CENTER_HORIZONTAL);sc.addView(list,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
-        addRail(list,a.t("android.studio.person"),"smile",()->a.go("personnages"),true,false);
-        addRail(list,a.t("android.studio.camera"),"camera",a::framing,true,false);
-        addRail(list,a.t("android.studio.decor"),"sparkle",null,false,true);
-        addRail(list,a.t("android.studio.sound"),"volume",null,false,true);
-        addRail(list,a.t("android.studio.holo"),"sparkle",()->a.setAtlas(!stage.atlasMode),true,false);
-        addRail(list,a.t("android.studio.plus"),"plus",a::plusMenu,true,false);
-        rail.addView(sc,u.lp(Ui.MATCH,Ui.MATCH));return rail;
-    }
-
-    private void addRail(LinearLayout rail,String label,String icon,Runnable action,boolean enabled,boolean soon){
-        LinearLayout item=u.col();item.setGravity(Gravity.CENTER);u.pad(item,2,3,2,3);
-        item.setMinimumHeight(u.d(soon?62:54));item.setBackground(u.touch(0,10,enabled&&label.equals(a.t("android.studio.holo"))&&stage.atlasMode?u.violet:0,enabled&&label.equals(a.t("android.studio.holo"))&&stage.atlasMode?1:0));
-        item.addView(u.icon(icon,18,enabled?u.text:u.mutedText),u.lp(22,22));
-        TextView caption=u.text(label,10.4f,enabled?u.text:u.mutedText,550);caption.setGravity(Gravity.CENTER);u.one(caption);item.addView(caption,u.lp(Ui.MATCH,16));
-        if(soon){TextView badge=u.text(a.t("android.studio.soon"),8.6f,u.mutedText,400);badge.setGravity(Gravity.CENTER);item.addView(badge,u.lp(Ui.MATCH,12));}
-        item.setContentDescription(label+(soon?" · "+a.t("android.studio.soon"):""));
-        if(enabled){u.click(item,action);item.setFocusable(true);}else{item.setEnabled(false);item.setAlpha(.55f);}
-        u.add(rail,item,3);
-    }
-
-    private LinearLayout makeScenesPlaceholder(){
-        LinearLayout aside=u.col();u.pad(aside,8,10,8,8);aside.setBackground(u.shape(u.surface,12,u.border,1));aside.setEnabled(false);
-        TextView heading=u.heading(a.t("android.studio.scenesSoon"),3);u.add(aside,heading,0);
-        u.add(aside,u.small(a.t("android.studio.scenesHelp")),8);
-        TextView empty=disabled(a.t("android.studio.scenesSoon"),"layers");u.add(aside,empty,12);
-        return aside;
-    }
-
-    private LinearLayout makeTimelineNotice(){
-        LinearLayout line=u.row();line.setGravity(Gravity.CENTER_VERTICAL);u.pad(line,14,0);line.setBackgroundColor(u.surface2);line.setEnabled(false);
-        TextView label=u.small(a.t("android.studio.timelineSoon"));line.addView(label,u.lp(Ui.WRAP,30));
-        View rule=new View(a);rule.setBackground(u.shape(u.border,99,0,0));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,u.d(2),1);rp.leftMargin=u.d(12);rp.rightMargin=u.d(10);line.addView(rule,rp);
-        TextView soon=u.small(a.t("android.studio.soon"));line.addView(soon,u.lp(Ui.WRAP,30));line.setContentDescription(a.t("android.studio.timelineSoon"));return line;
-    }
-
-    private LinearLayout makeSettingsTray(){
-        LinearLayout tray=u.col();u.pad(tray,10,6,10,8);tray.setBackground(u.shape(0xf21a1b23,14,u.border,1));tray.setElevation(u.f(10));tray.setVisibility(View.GONE);
-        LinearLayout header=u.row();settingsHeader=header;tray.addView(header,u.lp(Ui.MATCH,48));
-        TextView title=u.text(a.t("android.studio.settings"),13.6f,u.white,650);u.grow(header,title);u.gap(header,8);
-        header.addView(u.iconButton("x",a.t("commun.fermer"),u.mutedText,18,this::toggleSettings),u.lp(48,48));
-        HorizontalScrollView h=new HorizontalScrollView(a);h.setHorizontalScrollBarEnabled(false);h.setFillViewport(false);h.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout cards=u.row();cards.setGravity(Gravity.CENTER_VERTICAL);h.addView(cards,new HorizontalScrollView.LayoutParams(Ui.WRAP,Ui.MATCH));
-        tray.addView(h,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
-
-        LinearLayout emotion=settingCard(a.t("android.studio.emotion"));
-        emotionButton=u.button(emotionLabel(),"smile",false,true,this::chooseEmotion);emotionButton.setMinimumHeight(u.d(48));u.one(emotionButton);u.pad(emotionButton,7,0);
-        u.add(emotion,emotionButton,4);appendCard(cards,emotion);
-
-        LinearLayout gesture=settingCard(a.t("android.studio.gesture"));
-        LinearLayout motions=u.row();motions.setContentDescription(a.t("android.studio.intensity"));gesture.addView(motions,u.lp(Ui.MATCH,48));
-        String[] ids={"calme","normal","vif"};
-        for(int i=0;i<ids.length;i++){
-            if(i>0)u.gap(motions,3);String id=ids[i];TextView button=u.button(a.t("reglages.mouvements."+id),null,a.project.motion.equals(id),false,()->setMotion(id));
-            u.style(button,11.2f,a.project.motion.equals(id)?0xffffffff:u.text,a.project.motion.equals(id)?700:500);u.pad(button,3,0);button.setMinimumHeight(u.d(48));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,u.d(48),1);motions.addView(button,lp);
+    private void reorderLandscape(){
+        if(landscapeMain==null||scroll==null||landscapePanel==null)return;
+        int dp=Math.round(root.getWidth()/u.density);if(dp<=0)dp=a.getResources().getConfiguration().screenWidthDp;
+        int width=editorWidth(dp);boolean left=effectivePanelSide().equals("gauche");
+        boolean already=landscapeMain.getChildCount()==2&&landscapeMain.getChildAt(left?0:1)==landscapePanel
+            &&landscapeMain.getChildAt(left?1:0)==scroll;
+        if(!already){detach(landscapePanel);detach(scroll);
+            if(left){landscapeMain.addView(landscapePanel,u.lp(width,Ui.MATCH));landscapeMain.addView(scroll,new LinearLayout.LayoutParams(0,Ui.MATCH,1));}
+            else{landscapeMain.addView(scroll,new LinearLayout.LayoutParams(0,Ui.MATCH,1));landscapeMain.addView(landscapePanel,u.lp(width,Ui.MATCH));}
+        }else if(landscapePanel.getLayoutParams() instanceof LinearLayout.LayoutParams){
+            LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)landscapePanel.getLayoutParams();if(p.width!=u.d(width)){p.width=u.d(width);landscapePanel.setLayoutParams(p);}
         }
-        appendCard(cards,gesture);
-
-        LinearLayout voiceCard=settingCard(a.t("android.studio.voice"));
-        voiceCardButton=u.button(a.voiceName(),"voice",false,true,a::chooseVoice);voiceCardButton.setMinimumHeight(u.d(48));u.style(voiceCardButton,11.6f,u.text,500);u.pad(voiceCardButton,6,0);u.one(voiceCardButton);
-        voiceCardButton.setContentDescription(a.t("scene.voix.choisir"));u.add(voiceCard,voiceCardButton,4);appendCard(cards,voiceCard);
-
-        LinearLayout holo=settingCard(a.t("android.studio.holoCard"));
-        holoButton=u.button("","sparkle",false,true,()->{a.setAtlas(!stage.atlasMode);update();});holoButton.setMinimumHeight(u.d(48));
-        u.add(holo,holoButton,4);appendCard(cards,holo);
-
-        LinearLayout camera=settingCard(a.t("android.studio.cameraCard"));
-        TextView framing=u.button(a.t("android.studio.framing"),"camera",false,true,a::framing);framing.setMinimumHeight(u.d(48));u.style(framing,12.2f,u.text,550);u.pad(framing,6,0);
-        u.add(camera,framing,4);appendCard(cards,camera);
-
-        LinearLayout subtitles=settingCard(a.t("android.studio.subtitles"));
-        u.add(subtitles,disabled(a.t("android.studio.soon"),"captions"),4);appendCard(cards,subtitles);
-        return tray;
+        updatePanelSideButton();
     }
 
-    private LinearLayout settingCard(String title){
-        LinearLayout card=u.col();u.pad(card,7,4,7,4);card.setBackground(u.shape(u.surface2,10,u.border,1));
-        TextView heading=u.text(title,12.4f,u.mutedText,600);u.one(heading);card.addView(heading,u.lp(Ui.MATCH,16));
-        card.setAccessibilityPaneTitle(title);return card;
+    private void addEmotion(String id){
+        a.forced=id;stage.refresh();update();
     }
 
-    private void appendCard(LinearLayout row,LinearLayout card){
-        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(u.d(188),Ui.MATCH);row.addView(card,lp);u.gap(row,8);
+    private void chooseCharacter(){
+        List<JSONObject> definitions=a.refs.characters();List<String> ids=new ArrayList<>(),names=new ArrayList<>();
+        for(JSONObject definition:definitions){String id=definition.optString("id");if(id.isEmpty())continue;
+            ids.add(id);names.add(definition.optString("nom",id));}
+        if(ids.isEmpty())return;int selected=Math.max(0,ids.indexOf(a.project.character));
+        a.choose(a.t("editeur.personnage"),names,selected,index->{
+            String id=ids.get(index);if(id.equals(a.project.character))return;
+            int returnTab=activeTab;String forced=a.forced;a.project.character=id;a.db.set("personnageId",id);a.draft();
+            a.render("scene");a.forced=forced;
+            if(a.scene!=null){a.scene.activeTab=returnTab;if(a.scene.landscape)a.scene.selectStudioTab(returnTab);a.stage.refresh();a.scene.update();}
+        });
     }
 
-    private TextView disabled(String label,String icon){
-        TextView view=u.button(label,"clock",false,true,()->{});view.setEnabled(false);view.setAlpha(.55f);view.setMinimumHeight(u.d(48));
-        view.setContentDescription(label+" · "+a.t("android.studio.soon"));return view;
+    private void chooseEmotion(){
+        List<String> ids=new ArrayList<>(),names=new ArrayList<>();ids.add("");names.add(a.t("android.studio.auto"));
+        a.refs.expressions().keys().forEachRemaining(id->{if(!id.equals("neutre")){ids.add(id);names.add(a.t("expr."+id));}});
+        int selected=Math.max(0,ids.indexOf(a.forced));
+        a.choose(a.t("android.studio.emotion"),names,selected,i->addEmotion(ids.get(i)));
     }
 
-    private void toggleSettings(){
-        if(!landscape){a.settingsDrawer();return;}
-        trayOpen=!trayOpen;if(settingsTray!=null)settingsTray.setVisibility(trayOpen&&!stage.presenting?View.VISIBLE:View.GONE);
+    private void setMotion(String motion){
+        a.project.motion=motion;a.stage.updateMotion();a.draft();update();
+    }
+
+    private void syncMotionButtons(){
+        if(motionButtons.isEmpty())return;String[] ids={"calme","normal","vif"};
+        for(int i=0;i<motionButtons.size();i++){TextView button=motionButtons.get(i);boolean selected=a.project.motion.equals(ids[i]);
+            button.setSelected(selected);button.setTextColor(selected?u.white:u.text);button.setBackground(u.touch(selected?u.fill:u.surface2,10,selected?u.violet:u.border,1));}
+    }
+
+    private void toggleAtlas(){a.setAtlas(!stage.atlasMode);update();}
+
+    private void zoomBy(int delta){
+        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        int current=SceneLayout.Control.ZOOM.value(options,stage.screenLayout().closePortrait,stage.atlasMode);
+        setZoom(Math.max(SceneLayout.Control.ZOOM.min,Math.min(SceneLayout.Control.ZOOM.max,current+delta)));
+    }
+
+    private void setZoom(int value){
+        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        a.sceneSetting(preference,Refs.put(options,"zoom",value));stage.updateFraming();updateChrome();
+    }
+
+    private int currentZoom(){
+        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        return SceneLayout.Control.ZOOM.value(options,stage.screenLayout().closePortrait,stage.atlasMode);
+    }
+
+    private void makePreviewNotice(){
+        previewNotice=u.text("",13.2f,u.white,600);previewNotice.setGravity(Gravity.CENTER);u.pad(previewNotice,12,7);
+        previewNotice.setBackground(u.shape(0xf21a1b23,12,u.border,1));previewNotice.setElevation(u.f(5));previewNotice.setVisibility(View.GONE);
+        previewNotice.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        FrameLayout.LayoutParams p=u.fp(Ui.WRAP,40,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);p.bottomMargin=u.d(12);
+        stage.addView(previewNotice,p);syncNoticePosition();
+    }
+
+    private void syncNoticePosition(){
+        if(previewNotice==null||!(previewNotice.getLayoutParams() instanceof FrameLayout.LayoutParams))return;
+        FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)previewNotice.getLayoutParams();int bottom=u.d(landscape?TIMELINE_HEIGHT+10:12);
+        if(p.bottomMargin!=bottom){p.bottomMargin=bottom;previewNotice.setLayoutParams(p);}
+    }
+
+    void showSilentPreviewNotice(String message){
+        if(previewNotice==null)return;a.handler.removeCallbacks(hidePreviewNotice);
+        previewNotice.setText(message);previewNotice.setAlpha(0);previewNotice.setVisibility(View.VISIBLE);
+        previewNotice.animate().cancel();previewNotice.animate().alpha(1).setDuration(180).start();
+        a.handler.postDelayed(hidePreviewNotice,2700);
+    }
+
+    void dispose(){
+        a.handler.removeCallbacks(hidePreviewNotice);if(previewNotice!=null)previewNotice.animate().cancel();
+    }
+
+    boolean isLandscape(){return landscape;}
+
+    private void applyPresentationVisibility(){
+        boolean hide=stage.presenting;
+        for(View view:new View[]{toolbar,panel,landscapePanel,dock,timelineBar})if(view!=null)view.setVisibility(hide?View.GONE:View.VISIBLE);
+        if(!hide&&landscapeSideButton!=null)updatePanelSideButton();
+        if(capture!=null)capture.invalidate();if(presentationButton!=null)presentationButton.setSelected(hide);
+    }
+
+    void layout(){
+        if(root.getWidth()<=0)return;
+        boolean wide=landscapeForWindow();
+        if(wide!=landscape){rebuild(wide);a.root.requestApplyInsets();return;}
+        float width=(scroll==null?root.getWidth():scroll.getWidth())/u.density,height=a.viewportHeight();
+        Configuration frame=a.getResources().getConfiguration();
+        boolean portrait=SceneLayout.closePortrait(width,frame.screenHeightDp,frame.orientation==Configuration.ORIENTATION_PORTRAIT);
+        stage.closePortrait(portrait);
+        if(landscape){
+            int wanted=editorWidth(root.getWidth()/u.density);LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)landscapePanel.getLayoutParams();
+            if(p.width!=u.d(wanted)){p.width=u.d(wanted);landscapePanel.setLayoutParams(p);}
+            reorderLandscape();syncLandscapeSafeHeight();
+        }else if(!landscape&&stage.getLayoutParams()!=null){
+            int h=u.d(SceneLayout.height(Math.min(width,1100),height,stage.presenting,portrait));
+            if(stage.getLayoutParams().height!=h){stage.getLayoutParams().height=h;stage.requestLayout();}
+        }
+        playerLabel(width);updateChrome();
     }
 
     private void chooseFormat(){
@@ -366,76 +660,89 @@ final class ScenePage {
 
     private String projectName(){return a.project.title.isEmpty()?a.t("editeur.sansTitre"):a.project.title;}
 
-    private String emotionLabel(){return a.t(a.forced.isEmpty()?"expr.auto":"expr."+a.forced);}
+    private String characterName(){JSONObject def=a.refs.character(a.project.character);return def==null?a.project.character:def.optString("nom",a.project.character);}
 
-    private void chooseEmotion(){
-        List<String> ids=new ArrayList<>(),names=new ArrayList<>();ids.add("");names.add(a.t("android.studio.auto"));
-        a.refs.expressions().keys().forEachRemaining(id->{if(!id.equals("neutre")){ids.add(id);names.add(a.t("expr."+id));}});
-        int selected=Math.max(0,ids.indexOf(a.forced));
-        a.choose(a.t("android.studio.emotion"),names,selected,i->{a.forced=ids.get(i);stage.refresh();update();});
+    private String emotionLabel(){return a.t(a.forced.isEmpty()?"android.studio.auto":"expr."+a.forced);}
+
+    private TextView disabled(String label,String icon){
+        TextView view=u.button(label,icon,false,true,()->{});view.setEnabled(false);view.setAlpha(.52f);view.setMinimumHeight(u.d(48));
+        view.setContentDescription(label);return view;
     }
 
-    private void setMotion(String motion){
-        a.project.motion=motion;a.stage.updateMotion();a.draft();update();
+    void present(boolean b){
+        stage.present(b);applyPresentationVisibility();layout();
+        if(b&&scroll!=null)scroll.scrollTo(0,0);
     }
 
-    private void applyPresentationVisibility(){
-        boolean hide=stage.presenting;
-        for(View view:new View[]{toolbar,panel,dock,landscapeRail,landscapeScenes,timelineNotice,settingsTray})
-            if(view!=null)view.setVisibility(hide?View.GONE:View.VISIBLE);
-        if(settingsTray!=null&&(!trayOpen||hide))settingsTray.setVisibility(View.GONE);
-        if(!hide&&settingsTray!=null&&landscape&&trayOpen)settingsTray.setVisibility(View.VISIBLE);
-        if(!hide&&estelleRow!=null)estelleRow.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
+    void voice(){
+        String name=a.voiceName();voice.setText("• "+name);if(voiceCardButton!=null)voiceCardButton.setText(name);
+        if(soundVoiceButton!=null)soundVoiceButton.setText(name);syncVolume();updateChrome();
     }
 
-    void layout(){
-        if(root.getWidth()<=0)return;
-        boolean wide=landscapeForWindow();
-        if(wide!=landscape){rebuild(wide);a.root.requestApplyInsets();return;}
-        float width=(scroll==null?root.getWidth():scroll.getWidth())/u.density,height=a.viewportHeight();
-        Configuration frame=a.getResources().getConfiguration();
-        boolean portrait=SceneLayout.closePortrait(width,frame.screenHeightDp,frame.orientation==Configuration.ORIENTATION_PORTRAIT);
-        stage.closePortrait(portrait);
-        if(landscape){
-            int wanted=editorWidth(root.getWidth()/u.density);LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)panel.getLayoutParams();
-            if(p.width!=u.d(wanted)){p.width=u.d(wanted);panel.setLayoutParams(p);}
-            boolean needScenes=root.getWidth()/u.density>=1000;
-            if(needScenes&&landscapeScenes==null&&landscapeMain!=null){landscapeScenes=makeScenesPlaceholder();landscapeMain.addView(landscapeScenes,u.lp(154,Ui.MATCH));}
-            else if(!needScenes&&landscapeScenes!=null){detach(landscapeScenes);landscapeScenes=null;}
-        }
-        if(!landscape&&stage.getLayoutParams()!=null){
-            int h=u.d(SceneLayout.height(Math.min(width,1100),height,stage.presenting,portrait));
-            if(stage.getLayoutParams().height!=h){stage.getLayoutParams().height=h;stage.requestLayout();}
-        }else if(landscape&&stage.getLayoutParams()!=null&&stage.getLayoutParams().height!=Ui.MATCH){
-            stage.getLayoutParams().height=Ui.MATCH;stage.requestLayout();
-        }
-        syncLandscapeSafeHeight();playerLabel(width);updateChrome();
-        if(settingsTray!=null&&workspace!=null&&workspace.getHeight()>0){
-            int h=Math.max(u.d(140),Math.min(u.d(156),Math.round(workspace.getHeight()*.33f)));
-            FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)settingsTray.getLayoutParams();
-            if(lp.height!=h){lp.height=h;settingsTray.setLayoutParams(lp);}
-        }
+    private void syncVolume(){
+        int n=a.estelleVolume();estelle.setProgress(n);estelle.setStateDescription(n+" %");estelleValue.setText(n+" %");
+        estelleRow.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
+        int volumePercent=Math.round(a.volume()*100);volumeValue.setText(volumePercent+" %");u.enable(volMinus,a.volume()>0,.45f);u.enable(volPlus,a.volume()<1,.45f);
+        if(volumeLabel!=null)volumeLabel.setText(a.t("scene.volume")+" · "+volumePercent+" %");
+        if(soundMuteLabel!=null)soundMuteLabel.setText(a.t(a.muted?"scene.sonActif":"scene.muet"));
+        if(volumeSeek!=null){if(volumeSeek.getProgress()!=volumePercent)volumeSeek.setProgress(volumePercent);volumeSeek.setStateDescription(volumePercent+" %");}
+        if(soundEstelleSeek!=null){soundEstelleSeek.setProgress(n);soundEstelleSeek.setStateDescription(n+" %");soundEstelleSeek.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);}
+        if(soundEstelleLabel!=null)soundEstelleLabel.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
+    }
+
+    private void playerLabel(float width){
+        boolean playing=a.reading!=null&&a.reading.playing,paused=a.reading!=null&&!playing&&!a.stopped&&!a.reading.ended;
+        String label=a.t(playing?"scene.pause":paused?"scene.reprendre":"scene.lancer");
+        int mode=landscape?0:width>425?2:width>380?1:0;
+        if(mode==labelMode&&label.equals(playerKey))return;
+        labelMode=mode;playerKey=label;launch.setText(mode>0?label:"");launch.setContentDescription(label);u.pad(launch,mode==2?12:8,0);
+        u.setIcon(launch,playing?"pause":"play",20,0xffffffff,width>380?5:0);
     }
 
     private void updateChrome(){
         if(projectTitle!=null)projectTitle.setText(projectName());
         if(formatButton!=null){formatButton.setText(formatRatio());formatButton.setContentDescription(a.t("scene.format")+" · "+formatRatio());}
+        if(formatInCamera!=null){formatInCamera.setText(a.t("scene.format")+" · "+formatRatio());formatInCamera.setContentDescription(a.t("scene.format")+" · "+formatRatio());}
+        if(characterButton!=null){String name=characterName();characterButton.setText(name);characterButton.setContentDescription(a.t("editeur.personnage")+" · "+name);}
         if(timeLabel!=null){
             Reading r=a.reading;long now=r==null?0:Math.max(0,(long)r.time());
             long duration=r==null?Script.estimate(a.project.text,a.project.speed,a.project.cps):Math.max(0,(long)r.duration);
             timeLabel.setText(Refs.time(now)+" / "+Refs.time(duration));
             timeLabel.setContentDescription(a.t("android.studio.active")+" · "+Refs.time(now)+" / "+Refs.time(duration));
         }
-        if(emotionButton!=null){emotionButton.setText(emotionLabel());emotionButton.setContentDescription(a.t("android.studio.emotion")+" · "+emotionLabel());}
+        if(emotionButton!=null)emotionButton.setContentDescription(a.t("android.studio.emotion")+" · "+emotionLabel());
         if(voiceCardButton!=null){voiceCardButton.setText(a.voiceName());voiceCardButton.setContentDescription(a.t("scene.voix.choisir")+" · "+a.voiceName());}
-        if(holoButton!=null){boolean on=stage.atlasMode;holoButton.setText(a.t(on?"commun.oui":"commun.non"));holoButton.setSelected(on);holoButton.setBackground(u.touch(on?u.fill:u.surface2,12,on?u.violet:u.border,1));
-            u.setIcon(holoButton,"sparkle",18,on?0xffffffff:u.text,6);holoButton.setContentDescription(a.t("android.studio.holoCard")+" · "+a.t(on?"commun.oui":"commun.non"));}
+        if(soundVoiceButton!=null){soundVoiceButton.setText(a.voiceName());soundVoiceButton.setContentDescription(a.t("scene.voix.choisir")+" · "+a.voiceName());}
+        if(holoButton!=null)syncHoloButton(holoButton);
+        if(holoPageButton!=null)syncHoloButton(holoPageButton);
+        if(presentationButton!=null){presentationButton.setSelected(stage.presenting);presentationButton.setText(a.t("scene.presentation"));}
+        if(cameraZoomLabel!=null)cameraZoomLabel.setText(a.t("scene.zoom")+" · "+currentZoom()+" %");
+        if(cameraZoom!=null&&cameraZoom.getProgress()!=currentZoom())cameraZoom.setProgress(currentZoom());
+        if(zoomValue!=null)zoomValue.setText(currentZoom()+" %");
+        if(lightingLabel!=null&&lightingSeek!=null)lightingLabel.setText(a.t("scene.eclairage")+" · "+lightingSeek.getProgress()+" %");
+        syncMotionButtons();syncEmotionChoices();updateTimeline();
+    }
+
+    private void syncHoloButton(TextView button){
+        boolean on=stage.atlasMode;button.setText(a.t(on?"commun.oui":"commun.non"));button.setSelected(on);
+        button.setBackground(u.touch(on?u.fill:u.surface2,12,on?u.violet:u.border,1));u.setIcon(button,"sparkle",18,on?0xffffffff:u.text,6);
+        button.setContentDescription(a.t("android.studio.holoCard")+" · "+a.t(on?"commun.oui":"commun.non"));
+    }
+
+    private void syncEmotionChoices(){for(EmotionChoice choice:emotionChoices)choice.refresh();}
+
+    private void updateTimeline(){
+        if(timelineSeek==null)return;Reading r=a.reading;boolean available=r!=null&&!r.rendering()&&r.duration>0;
+        timelineSeek.setEnabled(available);timelineSeek.setAlpha(available?1:.55f);
+        boolean seekable=r!=null&&(!a.stopped||r.ended)&&!a.preparing&&!r.rendering();
+        if(skipBackButton!=null)u.enable(skipBackButton,seekable,.5f);
+        if(skipForwardButton!=null)u.enable(skipForwardButton,seekable,.5f);
+        if(available&&!seekingTimeline){int progress=(int)Math.max(0,Math.min(1000,Math.round(r.time()/r.duration*1000)));
+            if(timelineSeek.getProgress()!=progress)timelineSeek.setProgress(progress);}
     }
 
     void resumeClock(){
-        if(!clockScheduled&&a.scene==this&&a.isForeground&&a.reading!=null&&a.reading.playing){
-            clockScheduled=true;a.handler.post(clock);
-        }
+        if(!clockScheduled&&a.scene==this&&a.isForeground&&a.reading!=null&&a.reading.playing){clockScheduled=true;a.handler.post(clock);}
     }
 
     private void highlightActive(){
@@ -448,42 +755,13 @@ final class ScenePage {
                 if(end<=start)start=end=-1;
             }
         }
-        if(start==activeStart&&end==activeEnd&&activeSpan!=null
-            &&text.getSpanStart(activeSpan)==start&&text.getSpanEnd(activeSpan)==end)return;
+        if(start==activeStart&&end==activeEnd&&activeSpan!=null&&text.getSpanStart(activeSpan)==start&&text.getSpanEnd(activeSpan)==end)return;
         if(activeSpan!=null&&text.getSpanStart(activeSpan)>=0)text.removeSpan(activeSpan);
         activeSpan=null;activeStart=activeEnd=-1;
-        if(start>=0){
-            activeSpan=new BackgroundColorSpan(0x705c49df);activeStart=start;activeEnd=end;
-            text.setSpan(activeSpan,start,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
+        if(start>=0){activeSpan=new BackgroundColorSpan(0x705c49df);activeStart=start;activeEnd=end;text.setSpan(activeSpan,start,end,Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);}
     }
 
     private void volumeBy(float delta){a.sceneSetting("volume",Math.round(Refs.clamp(a.volume()+delta,0,1)*100)/100.);a.adjustVolume();}
-
-    void present(boolean b){
-        stage.present(b);trayOpen=b?false:trayOpen;applyPresentationVisibility();capture.invalidate();layout();
-        if(b&&scroll!=null)scroll.scrollTo(0,0);
-    }
-
-    void voice(){
-        String name=a.voiceName();voice.setText("• "+name);if(voiceCardButton!=null)voiceCardButton.setText(name);syncVolume();updateChrome();
-    }
-
-    private void syncVolume(){
-        int n=a.estelleVolume();estelle.setProgress(n);estelle.setStateDescription(n+" %");estelleValue.setText(n+" %");
-        estelleRow.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
-        volumeValue.setText(Math.round(a.volume()*100)+" %");
-        u.enable(volMinus,a.volume()>0,.45f);u.enable(volPlus,a.volume()<1,.45f);
-    }
-
-    private void playerLabel(float width){
-        boolean playing=a.reading!=null&&a.reading.playing,paused=a.reading!=null&&!playing&&!a.stopped&&!a.reading.ended;
-        String label=a.t(playing?"scene.pause":paused?"scene.reprendre":"scene.lancer");
-        int mode=width>425?2:width>380?1:0;
-        if(mode==labelMode&&label.equals(playerKey))return;
-        labelMode=mode;playerKey=label;launch.setText(mode>0?label:"");launch.setContentDescription(label);u.pad(launch,mode==2?12:8,0);
-        u.setIcon(launch,playing?"pause":"play",20,0xffffffff,width>380?5:0);
-    }
 
     void update(){
         if(a.reading!=null&&a.reading.playing)resumeClock();
@@ -492,6 +770,9 @@ final class ScenePage {
         if(rendering){String label=a.t(a.reading.buffering()?"android.voice.progressive.wait":"android.voice.progressive.render");
             if(!label.contentEquals(progressiveStatus.getText()))progressiveStatus.setText(label);}
         progressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);
+        if(landscapeProgressiveStatus!=null){landscapeProgressiveStatus.setText(progressiveStatus.getText());
+            landscapeProgressiveStatus.setContentDescription(progressiveStatus.getText());
+            landscapeProgressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);}
         boolean playing=a.reading!=null&&a.reading.playing,paused=a.reading!=null&&!playing&&!a.stopped&&!a.reading.ended;
         syncVolume();u.enable(launch,!a.preparing,.5f);u.enable(stop,playing||paused||a.preparing,.5f);
         mute.setImageDrawable(u.iconDrawable(a.muted?"mute":"volume",20,u.mutedText));mute.setSelected(a.muted);
@@ -501,5 +782,49 @@ final class ScenePage {
         u.enable(back5,seekable,.5f);u.enable(next5,seekable,.5f);
         highlightActive();updateChrome();
         if(scroll!=null&&scroll.getWidth()>0)layout();else playerLabel(400);
+    }
+
+    private final class EmotionChoice extends LinearLayout {
+        final String id;
+        final TextView label;
+        final FaceIcon face;
+        EmotionChoice(String id,String name){
+            super(a);this.id=id;setOrientation(VERTICAL);setGravity(Gravity.CENTER);u.pad(this,2,2,2,2);
+            face=new FaceIcon(id);addView(face,u.lp(26,26));
+            label=u.text(name,10.2f,u.text,500);label.setGravity(Gravity.CENTER);u.one(label);addView(label,u.lp(Ui.MATCH,16));
+            setMinimumHeight(u.d(52));setContentDescription(name);setFocusable(true);setClickable(true);
+            setOnClickListener(v->addEmotion(id));refresh();
+        }
+        @Override public CharSequence getAccessibilityClassName(){return "android.widget.Button";}
+        void refresh(){boolean selected=id.equals(a.forced);setSelected(selected);
+            setBackground(u.touch(selected?u.fill:0,10,selected?u.violet:u.border,selected?1:0));label.setTextColor(selected?u.white:u.text);face.invalidate();}
+    }
+
+    private final class FaceIcon extends View {
+        final String id;
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
+        final Path mouth=new Path();
+        FaceIcon(String id){super(a);this.id=id;setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.43f;
+            paint.setStyle(Paint.Style.FILL);paint.setColor(0xffffd47d);canvas.drawCircle(cx,cy,r,paint);
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(u.f(1.2f));paint.setColor(0xffb77943);canvas.drawCircle(cx,cy,r,paint);
+            paint.setStyle(Paint.Style.FILL);paint.setColor(0xff3d3440);
+            float eyeY=cy-r*.20f,eyeX=r*.34f,eyeR=Math.max(u.f(1.1f),r*.075f);
+            canvas.drawCircle(cx-eyeX,eyeY,eyeR,paint);canvas.drawCircle(cx+eyeX,eyeY,eyeR,paint);
+            boolean surprised=id.equals("surpris")||id.equals("peur")||id.equals("confus");
+            boolean sad=id.equals("triste")||id.equals("fatigue")||id.equals("resigne")||id.equals("gene");
+            boolean happy=id.equals("content")||id.equals("enthousiaste")||id.equals("rire")||id.equals("fier")||id.equals("tendre")
+                ||id.equals("excite")||id.equals("apaise")||id.equals("amuse")||id.equals("reconnaissant")||id.equals("rassurant");
+            if(surprised){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(u.f(1.6f));canvas.drawOval(new RectF(cx-r*.22f,cy+r*.10f,cx+r*.22f,cy+r*.50f),paint);}
+            else{
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(u.f(1.6f));paint.setStrokeCap(Paint.Cap.ROUND);mouth.reset();
+                if(happy){mouth.moveTo(cx-r*.45f,cy+r*.08f);mouth.quadTo(cx,cy+r*.70f,cx+r*.45f,cy+r*.08f);}
+                else if(sad){mouth.moveTo(cx-r*.42f,cy+r*.42f);mouth.quadTo(cx,cy-r*.05f,cx+r*.42f,cy+r*.42f);}
+                else{mouth.moveTo(cx-r*.32f,cy+r*.25f);mouth.lineTo(cx+r*.32f,cy+r*.25f);}
+                canvas.drawPath(mouth,paint);
+            }
+            if(id.equals("colere")||id.equals("sceptique")){paint.setStrokeWidth(u.f(1.4f));canvas.drawLine(cx-eyeX-r*.12f,eyeY-r*.28f,cx-eyeX+r*.1f,eyeY-r*.12f,paint);}
+        }
     }
 }

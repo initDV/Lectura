@@ -130,7 +130,7 @@ final class Ui {
         LinearLayout.LayoutParams size=lp(MATCH,16);size.topMargin=d(14);size.bottomMargin=d(bottom);p.addView(h,size);
     }
     View choice(String name,String id,boolean selected,Runnable action){
-        LinearLayout r=row();r.setMinimumHeight(d(44));r.setBackground(touch(0,12,selected?violet:0,selected?1:0));pad(r,11,5);
+        LinearLayout r=row();r.setMinimumHeight(d(48));r.setBackground(touch(0,12,selected?violet:0,selected?1:0));pad(r,11,5);
         r.setClipChildren(false);if(id!=null){r.addView(icon(id,20,selected?white:text),lp(20,20));gap(r,10);}
         TextView t=text(name,15,selected?white:text,400);line(t,22.5f);
         Paint.FontMetricsInt m=t.getPaint().getFontMetricsInt();int extra=Math.max(0,d(22.5f)-(m.descent-m.ascent));

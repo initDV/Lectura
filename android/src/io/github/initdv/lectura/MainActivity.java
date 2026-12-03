@@ -89,7 +89,11 @@ public final class MainActivity extends Activity {
             boolean extendedStudio=route.equals("scene")&&scene!=null&&scene.isLandscape()&&!imeVisible;
             int bottom=imeVisible?Math.max(bars.bottom,keyboard.bottom):extendedStudio?0:bars.bottom;
             root.setPadding(bars.left,bars.top,bars.right,bottom);
-            if(scene!=null)scene.landscapeBottomInset(extendedStudio?bars.bottom:0);
+            if(scene!=null){
+                scene.landscapeBottomInset(extendedStudio?bars.bottom:0);
+                android.view.DisplayCutout cutout=i.getDisplayCutout();
+                scene.landscapeCutout(cutout==null?0:cutout.getSafeInsetLeft(),cutout==null?0:cutout.getSafeInsetRight());
+            }
             return WindowInsets.CONSUMED;
         });
         content=new FrameLayout(this);content.setFocusableInTouchMode(true);root.addView(content,new FrameLayout.LayoutParams(-1,-1));
@@ -158,7 +162,7 @@ public final class MainActivity extends Activity {
         root.requestApplyInsets();content.requestFocus();
     }
     private void disposeScene(){exports.abandon();clearOverlay();cancelPrewarm();stopHdExample();cancelPreparation();
-        if(reading!=null)reading.close();reading=null;sig="";forced="";stopped=true;muted=false;scene=null;stage=null;screens=null;
+        if(scene!=null)scene.dispose();if(reading!=null)reading.close();reading=null;sig="";forced="";stopped=true;muted=false;scene=null;stage=null;screens=null;
         downloadProgress=null;if(talk!=null)talk.cancel();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
     void draft(){if(project==null)return;String key=project.json().toString();if(key.equals(lastDraft))return;
         try{db.draft(project);lastDraft=key;}catch(IOException ex){log("brouillon",ex);}}
@@ -348,7 +352,7 @@ public final class MainActivity extends Activity {
                         if(stage.sprite!=null&&stage.sprite.robotStage!=null&&!stage.sprite.reduced&&cfg.emotions)
                             reading.choreograph(RobotChoreo.plan(prepared.segments,reading.mediaDuration));
                         preparing=false;preparingVideo=false;sig=signature;clearOverlay();applyVolume();reading.speed(project.speed);
-                        if(silent)note(t("scene.apercuActif"),"info");
+                        if(silent&&scene!=null)scene.showSilentPreviewNotice(t("scene.apercuActif"));
                         if(video){
                             // Record from the beginning only after the complete audio is ready.
                             // The encoder, not the audio worker, starts the playback clock.
@@ -587,6 +591,7 @@ public final class MainActivity extends Activity {
         choice(r,t("scene.apercuSansSon"),"eye",false,()->{dismiss();launch(true);});
         choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
         choice(r,t("scene.pleinEcran"),"fullscreen",false,()->{dismiss();fullscreen();});
+        choice(r,t("android.studio.export"),"download",false,()->{dismiss();record();});
         ui.menuGroup(r,t("menu.avance"),2);
         choice(r,t("menu.mesVideos"),"video",false,()->{dismiss();movies();});
         ui.add(r,ui.small("● "+t(online()?"net.enLigne":"net.horsLigne")),14);
