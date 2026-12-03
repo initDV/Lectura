@@ -3,7 +3,9 @@ package io.github.initdv.lectura;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.graphics.Insets;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.HorizontalScrollView;
 import java.io.File;
 import org.json.JSONObject;
@@ -52,7 +54,12 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.formatButton.getHeight()/a.ui.density>=48&&a.scene.launch.getHeight()/a.ui.density>=48,
                     "Cibles tactiles du format et de Lire d’au moins 48 dp");
                 require(a.scene.root.getHeight()==a.content.getHeight(),"Le studio remplit toute la hauteur sûre disponible");
-                require(a.scene.workspace.getHeight()>=a.ui.d(400),"L’aperçu paysage exploite la hauteur disponible");
+                WindowInsets insets=a.root.getRootWindowInsets();
+                Insets bars=insets==null?Insets.NONE:insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+                Insets keyboard=insets==null?Insets.NONE:insets.getInsets(WindowInsets.Type.ime());
+                float density=a.ui.density;
+                String space="workspace="+a.scene.workspace.getHeight()+"px/"+(a.scene.workspace.getHeight()/density)+"dp, racine="+a.root.getWidth()+"×"+a.root.getHeight()+", contenu="+a.content.getWidth()+"×"+a.content.getHeight()+", padding="+a.root.getPaddingTop()+"/"+a.root.getPaddingBottom()+", barres="+bars.top+"/"+bars.bottom+", IME="+(insets!=null&&insets.isVisible(WindowInsets.Type.ime()))+":"+keyboard.bottom+", toolbar="+a.scene.toolbar.getHeight()+", timeline="+a.scene.timelineNotice.getHeight()+", dock="+a.scene.dock.getHeight()+", densité="+density;
+                require(a.scene.workspace.getHeight()>=a.ui.d(400),"L’aperçu paysage exploite la hauteur disponible ("+space+")");
                 require(a.scene.landscapeScenes!=null&&!a.scene.landscapeScenes.isEnabled(),"Aperçu Scènes visible mais désactivé");
                 CharSequence timeline=a.scene.timelineNotice.getContentDescription();
                 String timelineLabel=a.t("android.studio.timelineSoon");
