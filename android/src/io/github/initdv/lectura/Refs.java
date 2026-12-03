@@ -21,6 +21,7 @@ import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /** Immutable drawings, dictionaries and tokens from the audited web source. */
 final class Refs {
@@ -80,6 +81,11 @@ final class Refs {
             return atlasDirectory;
         }
     }
+    void readAtlasDirectory(Consumer<JSONObject> entry){
+        AtlasPacks.read(nativeAtlasIndex(),this::atlasAsset,"repertoire",entry);
+    }
+    void releaseAtlasDirectory(){synchronized(directoryLock){atlasDirectory=null;}}
+    synchronized void releaseAtlasPlanner(){atlas=null;atlasSvgReferences.clear();atlasSvgCache.clear();}
     private synchronized JSONObject nativeAtlasIndex(){
         if(atlasMergedIndex!=null)return atlasMergedIndex;
         JSONObject base=json("atlas/index.json"),extra=json("atlas-hologrammes/index.json");

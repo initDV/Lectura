@@ -21,7 +21,6 @@ import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -36,57 +35,76 @@ final class AtlasChecks {
     static String run(DeviceChecks d,Context ctx,Refs refs,JSONObject fixture)throws Exception{
         require(Settings.Global.getInt(ctx.getContentResolver(),Settings.Global.AIRPLANE_MODE_ON,0)==1,"Atlas testé en mode avion");
         String directory=directory(d,ctx,fixture.getInt("totalAttendu"));
-        JSONArray recognition=reconnaissance(fixture,d::fixtureAsset);
         AtlasPlan.Catalogue catalogue=refs.atlas();
         long verificationStart=SystemClock.elapsedRealtime();
-        int segments=parity(catalogue,refs.atlasDirectory(),fixture,recognition);
+        int segments=parity(refs,catalogue,fixture,d::fixtureAsset);
         int aliases=parityAlias(catalogue,fixture,d::fixtureAsset);
         long calageMs=SystemClock.elapsedRealtime()-verificationStart;
         long drawingStart=SystemClock.elapsedRealtime();
-        int animated=drawings(refs,catalogue,recognition,fixture.getInt("animationsMin"));
+        int animated=drawings(refs,catalogue,fixture,d::fixtureAsset,fixture.getInt("animationsMin"));
         long dessinMs=SystemClock.elapsedRealtime()-drawingStart;
         String video=stage(d,ctx);
         return catalogue.cards.size()+" planches embarquées rendues hors ligne ("+animated+" animations contrôlées) ; calage Web vérifié ("+aliases+" alias Atelier et "+segments+" segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; "+directory+" ; calage="+calageMs+" ms, dessins="+dessinMs+" ms ; "+video;
     }
-    private static int parity(AtlasPlan.Catalogue catalogue,List<AtlasPacks.Entry> directory,JSONObject fixture,JSONArray recognition)throws Exception{
-        require(catalogue.cards.size()==recognition.length()&&recognition.length()==fixture.getInt("totalAttendu"),"Catalogue Atlas incomplet");
-        Set<String> ids=new HashSet<>();
-        HashMap<String,AtlasPacks.Entry> entries=new HashMap<>();
-        for(AtlasPacks.Entry e:directory)entries.put(e.id,e);
-        require(entries.size()==recognition.length(),"Répertoire Atlas incomplet");
-        AtlasPacks.Entry reference=entries.get("atelier-web-idl-window-match-media");
-        require(reference!=null&&reference.source.startsWith("MDN CC BY-SA")&&reference.sourceUrl.contains("/mdn/translated-content/blob/"),
-            "Crédit et page de source de la fiche MDN");
-        for(int i=0;i<recognition.length();i++){
-            JSONArray x=recognition.getJSONArray(i);String text=x.isNull(0)?null:x.getString(0),id=x.getString(1);
-            require(ids.add(id),"Doublon Atlas : "+id);
-            JSONArray path=x.getJSONArray(2);AtlasPacks.Entry entry=entries.get(id);JSONObject svgRef=x.optJSONObject(3);
-            require(entry!=null&&entry.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
-            require((entry.svgRef==null&&svgRef==null)||(entry.svgRef!=null&&svgRef!=null&&entry.svgRef.optInt("catalogue")==svgRef.optInt("catalogue")&&entry.svgRef.optString("id").equals(svgRef.optString("id"))),"Référence de dessin "+id);
-            if(text==null){require(svgRef!=null,"Déclencheur manquant pour "+id);continue;}
-            AtlasPlan plan=compile(catalogue,text);
-            require(plan.windows.size()==1,"Reconnaissance de "+id+" : "+text);
-            AtlasPlan.Window window=plan.windows.get(0);
-            require(plan.at(window.from)==window&&window.card.id.equals(id)&&plan.at(window.from-.01)==null,"Début du sujet "+id);
-            require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
-        }
+    private static int parity(Refs refs,AtlasPlan.Catalogue catalogue,JSONObject fixture,AssetTemoin lire)throws Exception{
+        int total=fixture.getInt("totalAttendu");
+        require(catalogue.cards.size()==total,"Catalogue Atlas incomplet");
+        RecognitionCursor recognition=new RecognitionCursor(fixture,lire);
+        int[] count={0};boolean[] cited={false};
+        refs.readAtlasDirectory(raw->{
+            try{
+                JSONArray x=recognition.next();require(x!=null&&count[0]<catalogue.cards.size(),"Répertoire Atlas plus long que ses témoins");
+                String text=x.isNull(0)?null:x.getString(0),id=x.getString(1);
+                JSONArray path=x.getJSONArray(2);JSONObject svgRef=x.optJSONObject(3);AtlasPacks.Entry entry=new AtlasPacks.Entry(raw);
+                AtlasPlan.Card card=catalogue.cards.get(count[0]);
+                require(entry.id.equals(id)&&card.id.equals(id),"Ordre ou identifiant du répertoire Atlas : "+id);
+                require(entry.name.equals(card.name)&&entry.description.equals(card.description),"Fiche du répertoire Atlas : "+id);
+                require(entry.classement.equals(List.of(path.getString(0),path.getString(1),path.getString(2))),"Classement de "+id);
+                require(sameReference(entry.svgRef,svgRef)&&sameReference(card.svgRef,svgRef),"Référence de dessin "+id);
+                if(id.equals("atelier-web-idl-window-match-media")){
+                    require(entry.source.startsWith("MDN CC BY-SA")&&entry.sourceUrl.contains("/mdn/translated-content/blob/"),
+                        "Crédit et page de source de la fiche MDN");
+                    cited[0]=true;
+                }
+                if(text==null)require(svgRef!=null,"Déclencheur manquant pour "+id);
+                else{
+                    AtlasPlan plan=compile(catalogue,text);
+                    require(plan.windows.size()==1,"Reconnaissance de "+id+" : "+text);
+                    AtlasPlan.Window window=plan.windows.get(0);
+                    require(plan.at(window.from)==window&&window.card.id.equals(id)&&plan.at(window.from-.01)==null,"Début du sujet "+id);
+                    require(plan.at(-1)==null&&plan.at(7000)==null,"Bornes de "+id);
+                }
+                count[0]++;
+            }catch(Exception e){throw new IllegalStateException(e);}
+        });
+        require(count[0]==total&&recognition.next()==null,"Répertoire Atlas ou témoins incomplets");
+        require(cited[0],"Crédit et page de source de la fiche MDN");
         compareCases(catalogue,fixture.getJSONArray("cases"));
         int lectures=compareCases(catalogue,fixture.getJSONArray("lectures"))+compareCases(catalogue,fixture.getJSONArray("recits"));
         JSONArray atelier=fixture.getJSONArray("atelier");
         return lectures+compareCases(catalogue,atelier);
     }
     @FunctionalInterface interface AssetTemoin { JSONObject lire(String nom)throws Exception; }
-    private static JSONArray reconnaissance(JSONObject fixture,AssetTemoin lire)throws Exception{
-        int nombre=fixture.getInt("nombreLotsFiches"), attendu=fixture.getInt("totalAttendu");
-        require(nombre>0&&nombre<=attendu,"Manifeste de reconnaissance Atlas");
-        JSONArray tout=new JSONArray();
-        for(int i=1;i<=nombre;i++){
-            JSONArray lot=lire.lire("atlas-reconnaissance-"+i+".json").getJSONArray("fiches");
-            require(lot.length()>0&&lot.length()<=attendu-tout.length(),"Taille du lot de reconnaissance Atlas");
-            for(int j=0;j<lot.length();j++)tout.put(lot.getJSONArray(j));
+    private static final class RecognitionCursor{
+        private final int lots,total;private final AssetTemoin lire;
+        private int numero,position,consommes;private JSONArray fiches;
+        RecognitionCursor(JSONObject fixture,AssetTemoin lire)throws Exception{
+            this.lire=lire;lots=fixture.getInt("nombreLotsFiches");total=fixture.getInt("totalAttendu");
+            require(lots>0&&lots<=total,"Manifeste de reconnaissance Atlas");
         }
-        require(tout.length()==attendu,"Recette de reconnaissance Atlas incomplète");
-        return tout;
+        JSONArray next()throws Exception{
+            if(fiches==null||position>=fiches.length()){
+                fiches=null;position=0;
+                if(numero>=lots){require(consommes==total,"Recette de reconnaissance Atlas incomplète");return null;}
+                JSONArray next=lire.lire("atlas-reconnaissance-"+(++numero)+".json").optJSONArray("fiches");
+                require(next!=null&&next.length()>0&&next.length()<=total-consommes,"Taille du lot de reconnaissance Atlas");
+                fiches=next;consommes+=next.length();
+            }
+            return fiches.getJSONArray(position++);
+        }
+    }
+    private static boolean sameReference(JSONObject a,JSONObject b){
+        return a==null?b==null:b!=null&&a.optInt("catalogue")==b.optInt("catalogue")&&a.optString("id").equals(b.optString("id"));
     }
     static int parityAlias(AtlasPlan.Catalogue catalogue,JSONObject fixture,AssetTemoin lire)throws Exception{
         int controles=0, nombre=fixture.getInt("nombreLotsAlias"), attendu=fixture.getInt("nombreAlias");
@@ -143,14 +161,17 @@ final class AtlasChecks {
         Script.Segment s=new Script.Segment(text,0,text.length(),Script.SPOKEN);s.to=7000;
         return catalogue.compile(List.of(s));
     }
-    private static int drawings(Refs refs,AtlasPlan.Catalogue catalogue,JSONArray list,int animationMinimum)throws Exception{
+    private static int drawings(Refs refs,AtlasPlan.Catalogue catalogue,JSONObject fixture,AssetTemoin lire,int animationMinimum)throws Exception{
+        RecognitionCursor recognition=new RecognitionCursor(fixture,lire);
         AtlasProjection projection=new AtlasProjection(refs);Bitmap b=Bitmap.createBitmap(295,272,Bitmap.Config.ARGB_8888);Canvas c=new Canvas(b);
         Set<Long> distinct=new HashSet<>();int[] pixels=new int[b.getWidth()*b.getHeight()];
         int animated=0;
         b.eraseColor(AtlasProjection.BACKGROUND);long blank=checksum(b,pixels,0,b.getHeight());
         try{
-            for(int i=0;i<list.length();i++){
-                JSONArray row=list.getJSONArray(i);String id=row.getString(1);JSONObject svgRef=row.optJSONObject(3);
+            for(int i=0;i<catalogue.cards.size();i++){
+                JSONArray row=recognition.next();require(row!=null,"Témoin de dessin Atlas manquant à "+i);
+                AtlasPlan.Card card=catalogue.cards.get(i);String id=row.getString(1);JSONObject svgRef=row.optJSONObject(3);
+                require(card.id.equals(id)&&sameReference(card.svgRef,svgRef),"Ordre des dessins Atlas : "+id);
                 if(svgRef!=null&&i%40!=0)continue; // 25 dessins répartis dans chaque catalogue composite.
                 try(InputStream in=refs.openAtlasSvg(id,svgRef)){
                     Svg drawing=new Svg(in,true);require(drawing.box[2]==420&&drawing.box[3]==248,"Format de "+id);
@@ -173,6 +194,7 @@ final class AtlasChecks {
                 if(i<1200||id.startsWith("android-holo-"))require(distinct.add(frame(projection,plan,b,c,pixels,2800,true)),"Dessin pilote en double : "+id);
                 projection.update(plan,7000,true);require(!projection.draw(c,0,0,b.getWidth(),b.getHeight()),"Cadre encore projeté : "+id);
             }
+            require(recognition.next()==null,"Témoin de dessin Atlas en trop");
         }finally{b.recycle();}
         require(animated>=animationMinimum,"Échantillon d’animations Atlas incomplet");return animated;
     }

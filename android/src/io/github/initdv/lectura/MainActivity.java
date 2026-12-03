@@ -114,7 +114,7 @@ public final class MainActivity extends Activity {
         if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
     }
     @Override protected void onPause(){isForeground=false;exports.background();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
-    @Override protected void onDestroy(){dismiss();disposeScene();exports.close();pcmDelivery.close();handler.removeCallbacksAndMessages(null);
+    @Override protected void onDestroy(){dismiss();disposeScene();refs.releaseAtlasDirectory();refs.releaseAtlasPlanner();exports.close();pcmDelivery.close();handler.removeCallbacksAndMessages(null);
         if(hdDownload!=null)hdDownload.cancel(true);if(int8Task!=null)int8Task.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();super.onDestroy();}
     @Override public void onBackPressed(){
         if(modal!=null){Runnable r=backModal;dismiss();if(r!=null)r.run();}
@@ -133,8 +133,10 @@ public final class MainActivity extends Activity {
     void go(String name){if(name.equals("reglages"))settingsSection="voix";draft();render(name);}
     void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
-        dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen();disposeScene();ui.theme(db.settings.optString("themeApp","actuel"));
-        root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
+        dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen();disposeScene();
+        if(name.equals("atlas")){refs.releaseAtlasPlanner();}
+        else{refs.releaseAtlasDirectory();if(!name.equals("scene"))refs.releaseAtlasPlanner();}
+        ui.theme(db.settings.optString("themeApp","actuel"));root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
         int light=android.graphics.Color.luminance(ui.bg)>.5?WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS:0;
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsAppearance(light,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
