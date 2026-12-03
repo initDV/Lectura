@@ -85,9 +85,12 @@ public final class MainActivity extends Activity {
         getWindow().setNavigationBarContrastEnforced(false);getWindow().setStatusBarContrastEnforced(false);
         root=new FrameLayout(this);root.setOnApplyWindowInsetsListener((v,i)->{
             Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            Insets keyboard=i.getInsets(WindowInsets.Type.ime());
-            int bottom=i.isVisible(WindowInsets.Type.ime())?Math.max(bars.bottom,keyboard.bottom):bars.bottom;
-            root.setPadding(bars.left,bars.top,bars.right,bottom);return WindowInsets.CONSUMED;
+            Insets keyboard=i.getInsets(WindowInsets.Type.ime());boolean imeVisible=i.isVisible(WindowInsets.Type.ime());
+            boolean extendedStudio=route.equals("scene")&&scene!=null&&scene.isLandscape()&&!imeVisible;
+            int bottom=imeVisible?Math.max(bars.bottom,keyboard.bottom):extendedStudio?0:bars.bottom;
+            root.setPadding(bars.left,bars.top,bars.right,bottom);
+            if(scene!=null)scene.landscapeBottomInset(extendedStudio?bars.bottom:0);
+            return WindowInsets.CONSUMED;
         });
         content=new FrameLayout(this);content.setFocusableInTouchMode(true);root.addView(content,new FrameLayout.LayoutParams(-1,-1));
         toasts=ui.col();FrameLayout.LayoutParams tp=ui.fp(Ui.MATCH,Ui.WRAP,Gravity.TOP|Gravity.CENTER_HORIZONTAL);tp.topMargin=ui.d(10);tp.leftMargin=tp.rightMargin=ui.d(12);root.addView(toasts,tp);
@@ -152,7 +155,7 @@ public final class MainActivity extends Activity {
             if(db.settings.optBoolean("modePresentation"))presentation(true);
             if(firstFrame){stage.loadIdleMotions();preloadVoice();}
         }else renderRoute(name);
-        content.requestFocus();
+        root.requestApplyInsets();content.requestFocus();
     }
     private void disposeScene(){exports.abandon();clearOverlay();cancelPrewarm();stopHdExample();cancelPreparation();
         if(reading!=null)reading.close();reading=null;sig="";forced="";stopped=true;muted=false;scene=null;stage=null;screens=null;

@@ -36,10 +36,11 @@ final class ScenePage {
     final View capture;
     final TextView back5, next5, progressiveStatus;
     TextView projectTitle, formatButton, timeLabel, voiceCardButton, emotionButton, holoButton;
-    LinearLayout settingsTray, settingsHeader, landscapeScenes, timelineNotice, landscapeMain;
+    LinearLayout settingsTray, settingsHeader, landscapeScenes, timelineNotice, landscapeMain, landscapeControls;
     View landscapeRail;
     FrameLayout workspace;
     private boolean landscape, trayOpen, clockScheduled;
+    private int landscapeBottomInset;
     private BackgroundColorSpan activeSpan;
     private int activeStart=-1,activeEnd=-1;
     private int labelMode=-1;
@@ -134,13 +135,23 @@ final class ScenePage {
     }
 
     private void rebuild(boolean wide){
-        landscape=wide;root.removeAllViews();
+        landscape=wide;if(!wide)landscapeBottomInset=0;root.removeAllViews();
         for(View view:new View[]{stage,panel,dock,launch,settingsTray,timelineNotice,landscapeScenes,landscapeRail})detach(view);
-        workspace=null;landscapeMain=null;landscapeScenes=null;landscapeRail=null;
-        LinearLayout base=u.col();root.addView(base,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
-        toolbar=wide?landscapeToolbar():portraitToolbar();
-        base.addView(toolbar,u.lp(Ui.MATCH,wide?54:52));
-        if(wide)buildLandscape(base);else buildPortrait(base);
+        workspace=null;landscapeMain=null;landscapeScenes=null;landscapeRail=null;landscapeControls=null;
+        if(wide){
+            toolbar=landscapeToolbar();buildLandscape();
+            root.addView(toolbar,u.fp(Ui.MATCH,54,Gravity.TOP));
+            landscapeControls=u.col();landscapeControls.setElevation(u.f(3));
+            landscapeControls.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->syncLandscapeSafeHeight());
+            landscapeControls.addView(timelineNotice,u.lp(Ui.MATCH,30));
+            dock.setLayoutParams(u.lp(Ui.MATCH,Ui.WRAP));landscapeControls.addView(dock);
+            FrameLayout.LayoutParams controls=u.fp(Ui.MATCH,Ui.WRAP,Gravity.BOTTOM);controls.bottomMargin=landscapeBottomInset;
+            root.addView(landscapeControls,controls);
+            syncLandscapeSafeHeight();
+        }else{
+            LinearLayout base=u.col();root.addView(base,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
+            toolbar=portraitToolbar();base.addView(toolbar,u.lp(Ui.MATCH,52));buildPortrait(base);
+        }
         applyPresentationVisibility();root.requestLayout();
     }
 
@@ -185,9 +196,10 @@ final class ScenePage {
         edit.setMinLines(2);setEditWeight(false);
     }
 
-    private void buildLandscape(LinearLayout base){
-        workspace=new FrameLayout(a);base.addView(workspace,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
-        landscapeMain=u.row();workspace.addView(landscapeMain,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
+    private void buildLandscape(){
+        workspace=new FrameLayout(a);FrameLayout.LayoutParams wp=u.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP);wp.topMargin=u.d(54);root.addView(workspace,wp);
+        workspace.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->syncLandscapeSafeHeight());
+        landscapeMain=u.row();landscapeMain.setGravity(Gravity.TOP);workspace.addView(landscapeMain,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
         landscapeRail=makeRail();landscapeMain.addView(landscapeRail,u.lp(68,Ui.MATCH));
         int width=Math.round(root.getWidth()/u.density);if(width<=0)width=a.getResources().getConfiguration().screenWidthDp;
         detach(panel);panel.setLayoutParams(u.lp(editorWidth(width),Ui.MATCH));
@@ -198,13 +210,36 @@ final class ScenePage {
         if(width>=1000){
             landscapeScenes=makeScenesPlaceholder();landscapeMain.addView(landscapeScenes,u.lp(154,Ui.MATCH));
         }
-        detach(timelineNotice);timelineNotice.setLayoutParams(u.lp(Ui.MATCH,30));base.addView(timelineNotice);
-        detach(dock);dock.setLayoutParams(u.lp(Ui.MATCH,Ui.WRAP));base.addView(dock);
         estelleRow.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
         edit.setMinLines(4);setEditWeight(true);
         detach(settingsTray);FrameLayout.LayoutParams tray=new FrameLayout.LayoutParams(Ui.MATCH,u.d(148),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
-        tray.leftMargin=tray.rightMargin=u.d(8);tray.bottomMargin=u.d(6);workspace.addView(settingsTray,tray);
+        tray.leftMargin=tray.rightMargin=u.d(8);tray.bottomMargin=u.d(6)+landscapeBottomInset;workspace.addView(settingsTray,tray);
         settingsTray.setVisibility(trayOpen&&!stage.presenting?View.VISIBLE:View.GONE);
+    }
+
+    boolean isLandscape(){return landscape;}
+
+    void landscapeBottomInset(int inset){
+        int next=landscape?Math.max(0,inset):0;
+        if(landscapeBottomInset!=next)landscapeBottomInset=next;
+        if(landscapeControls!=null&&landscapeControls.getLayoutParams() instanceof FrameLayout.LayoutParams){
+            FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)landscapeControls.getLayoutParams();
+            if(p.bottomMargin!=landscapeBottomInset){p.bottomMargin=landscapeBottomInset;landscapeControls.setLayoutParams(p);}
+        }
+        syncLandscapeSafeHeight();
+    }
+
+    private void syncLandscapeSafeHeight(){
+        if(!landscape||landscapeMain==null)return;
+        int controlsHeight=landscapeControls==null?0:landscapeControls.getHeight();
+        int safeHeight=Math.max(0,landscapeMain.getHeight()-landscapeBottomInset-controlsHeight);
+        if(settingsTray!=null&&settingsTray.getLayoutParams() instanceof FrameLayout.LayoutParams){
+            FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)settingsTray.getLayoutParams();int margin=u.d(6)+landscapeBottomInset+controlsHeight;
+            if(p.bottomMargin!=margin){p.bottomMargin=margin;settingsTray.setLayoutParams(p);}
+        }
+        for(View v:new View[]{landscapeRail,panel,landscapeScenes})if(v!=null&&v.getParent()==landscapeMain){
+            ViewGroup.LayoutParams p=v.getLayoutParams();if(p.height!=safeHeight){p.height=safeHeight;v.setLayoutParams(p);}
+        }
     }
 
     private int editorWidth(float width){
@@ -356,7 +391,7 @@ final class ScenePage {
     void layout(){
         if(root.getWidth()<=0)return;
         boolean wide=landscapeForWindow();
-        if(wide!=landscape){rebuild(wide);return;}
+        if(wide!=landscape){rebuild(wide);a.root.requestApplyInsets();return;}
         float width=(scroll==null?root.getWidth():scroll.getWidth())/u.density,height=a.viewportHeight();
         Configuration frame=a.getResources().getConfiguration();
         boolean portrait=SceneLayout.closePortrait(width,frame.screenHeightDp,frame.orientation==Configuration.ORIENTATION_PORTRAIT);
@@ -374,7 +409,7 @@ final class ScenePage {
         }else if(landscape&&stage.getLayoutParams()!=null&&stage.getLayoutParams().height!=Ui.MATCH){
             stage.getLayoutParams().height=Ui.MATCH;stage.requestLayout();
         }
-        playerLabel(width);updateChrome();
+        syncLandscapeSafeHeight();playerLabel(width);updateChrome();
         if(settingsTray!=null&&workspace!=null&&workspace.getHeight()>0){
             int h=Math.max(u.d(140),Math.min(u.d(156),Math.round(workspace.getHeight()*.33f)));
             FrameLayout.LayoutParams lp=(FrameLayout.LayoutParams)settingsTray.getLayoutParams();

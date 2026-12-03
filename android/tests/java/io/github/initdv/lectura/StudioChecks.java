@@ -48,6 +48,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             });
             d.waitFor("Studio paysage avec personnage original",()->a.scene!=null&&a.stage!=null&&a.stage.aicha!=null
                 &&a.scene.formatButton!=null&&a.scene.scroll.getWidth()>0&&FramingChecks.onScreen(a.stage),10000);
+            d.waitFor("Mesure du workspace paysage",()->a.scene!=null&&a.scene.workspace!=null
+                &&a.scene.workspace.getHeight()>0&&a.scene.landscapeControls!=null&&a.scene.landscapeControls.getHeight()>0,5000);
+            d.main(()->a.root.requestApplyInsets());Thread.sleep(250);
 
             d.main(()->{
                 require(a.scene.launch.getParent()==a.scene.toolbar,"Lire intégré à la barre supérieure du studio");
@@ -60,6 +63,14 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 float density=a.ui.density;
                 String space="workspace="+a.scene.workspace.getHeight()+"px/"+(a.scene.workspace.getHeight()/density)+"dp, racine="+a.root.getWidth()+"×"+a.root.getHeight()+", contenu="+a.content.getWidth()+"×"+a.content.getHeight()+", padding="+a.root.getPaddingTop()+"/"+a.root.getPaddingBottom()+", barres="+bars.top+"/"+bars.bottom+", IME="+(insets!=null&&insets.isVisible(WindowInsets.Type.ime()))+":"+keyboard.bottom+", toolbar="+a.scene.toolbar.getHeight()+", timeline="+a.scene.timelineNotice.getHeight()+", dock="+a.scene.dock.getHeight()+", densité="+density;
                 require(a.scene.workspace.getHeight()>=a.ui.d(400),"L’aperçu paysage exploite la hauteur disponible ("+space+")");
+                int[] rootOrigin=new int[2],dockOrigin=new int[2],panelOrigin=new int[2],sceneOrigin=new int[2];
+                a.root.getLocationOnScreen(rootOrigin);a.scene.dock.getLocationOnScreen(dockOrigin);
+                a.scene.panel.getLocationOnScreen(panelOrigin);a.scene.root.getLocationOnScreen(sceneOrigin);
+                int dockBottom=dockOrigin[1]-rootOrigin[1]+a.scene.dock.getHeight();
+                int panelBottom=panelOrigin[1]-sceneOrigin[1]+a.scene.panel.getHeight();
+                int panelLimit=a.scene.root.getHeight()-bars.bottom-a.scene.landscapeControls.getHeight();
+                require(dockBottom<=a.root.getHeight()-bars.bottom&&panelBottom<=panelLimit,
+                    "Commandes du studio au-dessus des barres système (dock="+dockBottom+", panneau="+panelBottom+", limite panneau="+panelLimit+", bas sûr="+(a.root.getHeight()-bars.bottom)+")");
                 require(a.scene.landscapeScenes!=null&&!a.scene.landscapeScenes.isEnabled(),"Aperçu Scènes visible mais désactivé");
                 CharSequence timeline=a.scene.timelineNotice.getContentDescription();
                 String timelineLabel=a.t("android.studio.timelineSoon");
@@ -153,7 +164,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 "Le bouton Plus ouvre le menu existant avec son titre"));
             d.screenRoot(a,proofs,"studio-plus",1200,675);
             d.main(a::dismiss);
-            return "1200×675 : édition, lecture et phrase active ; formats export 9:16/1:1/16:9 conservés à la rotation ; réglages réels voix/émotion/geste/Atlas/cadrage ; commandes futures désactivées ; racine "+a.root.getHeight()+"px, contenu "+a.content.getHeight()+"px, aperçu "+a.scene.workspace.getHeight()+"px ; captures studio-edition, studio-reglages et studio-plus";
+            WindowInsets finalInsets=a.root.getRootWindowInsets();
+            Insets finalBars=finalInsets==null?Insets.NONE:finalInsets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            return "1200×675 : édition, lecture et phrase active ; formats export 9:16/1:1/16:9 conservés à la rotation ; réglages réels voix/émotion/geste/Atlas/cadrage ; commandes futures désactivées ; racine "+a.root.getWidth()+"×"+a.root.getHeight()+"px, contenu "+a.content.getHeight()+"px, aperçu "+a.scene.workspace.getHeight()+"px ("+(a.scene.workspace.getHeight()/a.ui.density)+" dp), commandes au-dessus des "+finalBars.bottom+"px d’inset bas ; captures studio-edition, studio-reglages et studio-plus";
         }finally{
             d.main(()->{
                 if(a.modal!=null)a.dismiss();
