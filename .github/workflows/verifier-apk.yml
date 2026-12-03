@@ -1,0 +1,45 @@
+name: Vérifier APK temporaire
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Run Lectura Android à contrôler'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  verifier:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Télécharger l’artefact du run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          gh run download "$RUN_ID" -n Lectura-Android-API31+ -D "$RUNNER_TEMP/apk"
+          find "$RUNNER_TEMP/apk" -type f | sed 's#^#Fichier : #'
+      - name: Taille de l’artefact zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+            --jq '.artifacts[] | select(.name=="Lectura-Android-API31+") | "Artefact zip : " + (.size_in_bytes|tostring) + " octets"'
+      - name: Contrôler l’APK
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          apk=$(find "$RUNNER_TEMP/apk" -name 'Lectura.apk' -type f | head -n 1)
+          test -n "$apk"
+          size=$(stat -c '%s' "$apk")
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          echo "::notice title=APK extrait::Taille : ${size} octets ; SHA-256 : ${sha}"
+          echo "::notice title=Attendu::Taille 123943714 octets ; SHA-256 88ed9d07788f30281d57fc42f8ce9b82619025850b04d13cd08d8fde87dcaa5e"
+          if unzip -tq "$apk" >/tmp/zip-test.txt 2>&1; then echo "::notice title=Archive::APK zip valide"; else echo "::error title=Archive::APK zip invalide"; cat /tmp/zip-test.txt; fi
+          echo "::notice title=Entrées::$(unzip -l "$apk" | tail -n 1)"
+          if unzip -l "$apk" | grep -q 'classes.dex'; then echo "::notice title=Dex::classes.dex présent"; fi
