@@ -320,9 +320,11 @@ final class ScenePage {
     private void buildProjectPanel(){
         projectPanel=u.scroll();projectPanel.setFillViewport(true);projectPanel.setBackground(u.shape(u.surface,10,u.border,1));projectPanel.setClipToOutline(true);
         projectPanelBody=u.col();u.pad(projectPanelBody,8,6,8,8);
-        projectPanel.addView(projectPanelBody,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
+        projectPanel.addView(projectPanelBody,new ScrollView.LayoutParams(Ui.MATCH,Ui.MATCH));
 
-        LinearLayout header=u.row();projectPanelBody.addView(header,u.lp(Ui.MATCH,48));
+        // Bloc Projet : placé en haut de la colonne de droite, au-dessus de la zone Texte.
+        LinearLayout summary=u.col();
+        LinearLayout header=u.row();summary.addView(header,u.lp(Ui.MATCH,44));
         TextView title=u.heading(a.t("menu.projet"),2);u.one(title);u.grow(header,title);
         projectMoreButton=u.button(a.t("android.studio.plus"),null,false,true,a::plusMenu);
         u.style((TextView)projectMoreButton,11.4f,u.text,550);u.pad((TextView)projectMoreButton,3,0);u.one((TextView)projectMoreButton);
@@ -336,12 +338,12 @@ final class ScenePage {
 
         projectTitle=u.field(a.project.title,a.t("editeur.sansTitre"),false,200,value->{a.project.title=value;a.draft();});
         projectTitle.setContentDescription(a.t("editeur.titreProjet"));u.style(projectTitle,13.4f,u.white,550);u.one(projectTitle);
-        projectPanelBody.addView(projectTitle,u.lp(Ui.MATCH,48));
+        summary.addView(projectTitle,u.lp(Ui.MATCH,44));
 
         TextView formatLabel=u.small(a.t("scene.format"));formatLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.f(11.8f));
-        u.add(projectPanelBody,formatLabel,5);
+        u.add(summary,formatLabel,5);
         LinearLayout formats=u.row();formats.setBackground(u.shape(u.surface2,7,u.border,1));u.pad(formats,2,1);
-        projectPanelBody.addView(formats,u.lp(Ui.MATCH,48));
+        summary.addView(formats,u.lp(Ui.MATCH,44));
         String[] ratios={"16:9","9:16","1:1"};
         for(int i=0;i<ratios.length;i++){
             String ratio=ratios[i];TextView option=u.button(ratio,null,false,true,()->selectFormat(ratio));
@@ -350,7 +352,7 @@ final class ScenePage {
             formats.addView(option,new LinearLayout.LayoutParams(0,u.d(44),1));formatOptions[i]=option;
         }
 
-        LinearLayout meta=u.row();projectPanelBody.addView(meta,u.lp(Ui.MATCH,48));
+        LinearLayout meta=u.row();summary.addView(meta,u.lp(Ui.MATCH,48));
         durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         meta.addView(durationLabel,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(meta,4);
         projectExportButton=u.button(a.t("android.studio.exportShort"),"download",true,false,a::record);
@@ -364,8 +366,10 @@ final class ScenePage {
         projectVolMinus=u.iconButton("minus",a.t("scene.volume.moins"),u.mutedText,20,()->volumeBy(-.05f));
         projectVolPlus=u.iconButton("plus",a.t("scene.volume.plus"),u.mutedText,20,()->volumeBy(.05f));
         projectVolumeValue=u.text("",13.2f,u.white,700);projectVolumeValue.setGravity(Gravity.CENTER);
-        projectPanelBody.addView(stepperRow(a.t("scene.vitesseCourt"),projectSpeedMinus,projectSpeedValue,projectSpeedPlus),u.lp(Ui.MATCH,44));
-        projectPanelBody.addView(stepperRow(a.t("scene.volume"),projectVolMinus,projectVolumeValue,projectVolPlus),u.lp(Ui.MATCH,44));
+        summary.addView(stepperRow(a.t("scene.vitesseCourt"),projectSpeedMinus,projectSpeedValue,projectSpeedPlus),u.lp(Ui.MATCH,44));
+        summary.addView(stepperRow(a.t("scene.volume"),projectVolMinus,projectVolumeValue,projectVolPlus),u.lp(Ui.MATCH,44));
+        LinearLayout.LayoutParams summaryParams=u.lp(Ui.MATCH,Ui.WRAP);summaryParams.bottomMargin=u.d(8);
+        landscapePanel.addView(summary,0,summaryParams);
 
         TextView studio=u.small(a.t("android.studio.title"));studio.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.f(11.8f));
         u.add(projectPanelBody,studio,8);
@@ -375,7 +379,8 @@ final class ScenePage {
             TextView button=u.button(a.t("android.studio."+TAB_KEYS[index]),TAB_ICONS[index],false,true,()->selectStudioTab(index));
             u.style(button,11.5f,u.text,550);u.pad(button,3,0);u.setIcon(button,TAB_ICONS[index],16,u.text,4);
             button.setMinimumHeight(u.d(42));button.setMaxLines(1);button.setContentDescription(a.t("android.studio."+TAB_KEYS[index]));
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Ui.MATCH,u.d(42));if(index>0)lp.topMargin=u.d(3);
+            // Six onglets empilés qui remplissent la colonne sous le titre Studio.
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(Ui.MATCH,0,1);if(index>0)lp.topMargin=u.d(4);
             projectPanelBody.addView(button,lp);studioTabs[index]=button;
         }
         syncFormatControls();updateProjectSummary();

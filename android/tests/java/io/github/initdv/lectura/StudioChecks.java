@@ -115,8 +115,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     "Titre, durée estimée et véritable commande d’export visibles dans Projet");
                 for(TextView option:a.scene.formatOptions)require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
                     "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()));
-                require(DeviceChecks.named(a.scene.projectPanel,a.t("android.studio.plus"))!=null
-                    &&DeviceChecks.named(a.scene.projectPanel,a.t("android.studio.settings"))!=null,
+                require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.plus"))!=null
+                    &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.settings"))!=null,
                     "Menu Plus et réglages accessibles sans barre supérieure");
                 require(a.scene.launch.getParent()==a.scene.timelineBar&&a.scene.timelineStop.getParent()==a.scene.timelineBar
                     &&a.scene.skipBackButton.getParent()==a.scene.timelineBar&&a.scene.skipForwardButton.getParent()==a.scene.timelineBar
@@ -288,7 +288,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.click(a,a.t("android.studio.framing"));
             d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
             d.main(()->{
-                View settings=DeviceChecks.named(a.scene.projectPanel,a.t("android.studio.settings"));
+                View settings=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.settings"));
                 require(settings!=null&&settings.performClick(),"Réglages globaux accessibles depuis Projet");
                 for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","scene.avance","nav.apropos"})
                     require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));
