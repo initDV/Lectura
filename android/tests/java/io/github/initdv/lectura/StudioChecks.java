@@ -52,8 +52,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.formatButton.getHeight()/a.ui.density>=48&&a.scene.launch.getHeight()/a.ui.density>=48,
                     "Cibles tactiles du format et de Lire d’au moins 48 dp");
                 require(a.scene.landscapeScenes!=null&&!a.scene.landscapeScenes.isEnabled(),"Aperçu Scènes visible mais désactivé");
-                require(!a.scene.timelineNotice.isEnabled()&&a.scene.timelineNotice.getContentDescription()!=null
-                    &&a.scene.timelineNotice.getContentDescription().toString().contains(a.t("android.studio.soon")),
+                CharSequence timeline=a.scene.timelineNotice.getContentDescription();
+                String timelineLabel=a.t("android.studio.timelineSoon");
+                String soon=a.t("android.studio.soon").toLowerCase(java.util.Locale.ROOT);
+                require(!a.scene.timelineNotice.isEnabled()&&timeline!=null&&timeline.toString().equals(timelineLabel)
+                    &&timeline.toString().toLowerCase(java.util.Locale.ROOT).contains(soon),
                     "Chronologie future annoncée bientôt et désactivée");
                 require(DeviceChecks.named(a.content,a.t("android.studio.decor")+" · "+a.t("android.studio.soon"))!=null,
                     "Décor explicitement désactivé dans le rail");
