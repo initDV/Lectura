@@ -1,6 +1,9 @@
 package io.github.initdv.lectura;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Picture;
+import android.media.MediaMetadataRetriever;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Insets;
@@ -14,6 +17,8 @@ import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Locale;
 import org.json.JSONObject;
 import static io.github.initdv.lectura.DeviceChecks.require;
 
@@ -388,9 +393,10 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             });
             d.screenRoot(a,proofs,"studio-plus-export",1200,675);d.main(a::dismiss);
 
+            String formats=exportFormats(d,a,proofs);
             WindowInsets finalInsets=a.root.getRootWindowInsets();
             Insets finalBars=finalInsets==null?Insets.NONE:finalInsets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            return "1200×675 : scène native bord à bord, panneau Projet à gauche et contrôles à droite jusqu’à la timeline ; titre éditable, durée recalculée, formats 9:16/1:1/16:9 et export testés ; onglets visibles et interactions Lectura conservés ; insets latéraux, rotations, lecture et menu Plus/export vérifiés ; cinq captures du studio ; inset bas final "+finalBars.bottom+" px";
+            return formats+" ; 1200×675 : scène native bord à bord, panneau Projet à gauche et contrôles à droite jusqu’à la timeline ; titre éditable, durée recalculée, formats 9:16/1:1/16:9 et export testés ; onglets visibles et interactions Lectura conservés ; insets latéraux, rotations, lecture et menu Plus/export vérifiés ; cinq captures du studio ; inset bas final "+finalBars.bottom+" px";
         }finally{
             d.main(()->{
                 if(a.modal!=null)a.dismiss();
@@ -407,6 +413,60 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             });
         }
     }
+
+    /** Même texte, même instant, trois formats : aperçu au cadre exact, vraies vidéos et images extraites. */
+    private static String exportFormats(DeviceChecks d,MainActivity a,File proofs)throws Exception{
+        String[][] cases={{"9:16","720","1280","vertical"},{"1:1","720","720","carre"},{"16:9","1280","720","paysage"}};
+        StringBuilder out=new StringBuilder();
+        d.main(()->a.reading.seek(1050));
+        for(String[] c:cases){
+            String ratio=c[0],tag=c[3];int w=Integer.parseInt(c[1]),h=Integer.parseInt(c[2]);float expected=w/(float)h;
+            d.main(()->{a.db.set("formatVideo",ratio);a.stage.formatChanged();});
+            d.waitFor("Cadre "+ratio+" affiché",()->{float[] f=a.stage.outputFrame();return f[2]>0&&Math.abs(f[2]/f[3]-expected)<.005f;},8000);
+            d.main(()->{
+                float[] f=a.stage.outputFrame();
+                require(Math.abs(f[2]/f[3]-expected)<.005f,"Aperçu au ratio de sortie "+ratio+" : "+f[2]+"×"+f[3]);
+                require(Math.abs((f[0]+f[2]/2)-a.stage.getWidth()/2f)<=1&&Math.abs((f[1]+f[3]/2)-a.stage.getHeight()/2f)<=1,"Cadre centré dans la scène pour "+ratio);
+            });
+            d.screenRoot(a,proofs,"apercu-"+tag,1200,675);
+            MediaExport.Recording r=new MediaExport.Recording(w,h,proofs,null);
+            File[] movie={null};Exception[] failure={null};
+            Thread encoder=new Thread(()->{try{movie[0]=r.run("mp4",()->{});}catch(Exception e){failure[0]=e;}},"export-"+tag);
+            encoder.start();
+            int frames=45;
+            for(int i=0;i<frames;i++){
+                long us=i*1_000_000L/MediaExport.FPS;double ms=i*1000.0/MediaExport.FPS;
+                boolean[] sent={false};
+                for(int tries=0;!sent[0]&&tries<2000&&failure[0]==null;tries++){
+                    d.main(()->{Picture p=r.buffer();if(p!=null){a.stage.recordVideoFrame(p,w,h,ms);r.offer(p,us);sent[0]=true;}});
+                    if(!sent[0])Thread.sleep(5);
+                }
+                require(sent[0]&&failure[0]==null,"Export "+ratio+" : image "+i+" non acceptée"+(failure[0]==null?"":" ("+failure[0].getMessage()+")"));
+            }
+            d.main(()->r.end(frames*1_000_000L/MediaExport.FPS));
+            encoder.join(60000);
+            require(failure[0]==null&&movie[0]!=null,"Export "+ratio+" : "+(failure[0]==null?"délai dépassé":failure[0].getMessage()));
+            MediaMetadataRetriever metadata=new MediaMetadataRetriever();
+            Bitmap image;
+            try{metadata.setDataSource(movie[0].getPath());image=metadata.getFrameAtTime(500_000,MediaMetadataRetriever.OPTION_CLOSEST);}
+            finally{metadata.release();}
+            require(image!=null,"Image extraite de la vidéo "+ratio);
+            try(FileOutputStream fos=new FileOutputStream(new File(proofs,"export-"+tag+".png"))){image.compress(Bitmap.CompressFormat.PNG,100,fos);}
+            int iw=image.getWidth(),ih=image.getHeight();
+            require(iw==w&&ih==h,"Dimensions de la vidéo "+ratio+" : "+iw+"×"+ih);
+            int[] px=new int[iw*ih];image.getPixels(px,0,iw,0,0,iw,ih);
+            int background=px[(ih-1)*iw+iw-1];int left=iw,top=ih,right=-1,bottom=-1;
+            for(int y=0;y<ih;y++)for(int x=0;x<iw;x++)if(colorDistance(px[y*iw+x],background)>40){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}
+            require(right>=0,"Image vide pour "+ratio);
+            float bw=(right-left+1)/(float)iw,bh=(bottom-top+1)/(float)ih;
+            if(ratio.equals("9:16"))require(bw>=.9f&&bh>=.7f&&bottom/(float)ih<=.82f,"9:16 : contenu en hauteur, texte dans la zone sûre basse");
+            else require(bw>=.9f&&bh>=.9f,ratio+" : cadre rempli sans bande");
+            out.append(String.format(Locale.ROOT,"%s %d×%d : contenu %.0f %% × %.0f %%, bas du contenu à %.0f %% ; ",ratio,iw,ih,bw*100,bh*100,bottom*100f/ih));
+            image.recycle();
+        }
+        return "Export des trois formats avec le même texte : "+out;
+    }
+    private static int colorDistance(int a,int b){return Math.abs(((a>>16)&255)-((b>>16)&255))+Math.abs(((a>>8)&255)-((b>>8)&255))+Math.abs((a&255)-(b&255));}
 
     private static void selectRatio(DeviceChecks d,MainActivity a,String ratio)throws Exception{
         int index=ratio.equals("16:9")?0:ratio.equals("9:16")?1:2;

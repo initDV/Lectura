@@ -24,6 +24,15 @@ final class SceneLayout {
             return Math.max(min,Math.min(max,preferences.optInt(key,fallback)));
         }
     }
+    /** Une composition par format de sortie, dans un repère virtuel au rapport exact du cadre. */
+    enum Composition {
+        LANDSCAPE(960,540), SQUARE(720,720), VERTICAL(540,960);
+        final float width,height;
+        Composition(float width,float height){this.width=width;this.height=height;}
+        static Composition of(String ratio){return "9:16".equals(ratio)?VERTICAL:"1:1".equals(ratio)?SQUARE:LANDSCAPE;}
+        static Composition ofSize(int w,int h){return w>h?LANDSCAPE:w==h?SQUARE:VERTICAL;}
+    }
+    final Composition composition;
     final boolean closePortrait,atlas,actorOnRight;
     final float width,height,termX,termY,termWidth,termHeight;
     final float backdropWidth,backdropHeight;
@@ -35,35 +44,60 @@ final class SceneLayout {
     static float height(float viewportWidth,float viewportHeight,boolean presenting,boolean closePortrait){
         return presenting?Math.max(80,viewportHeight-20):Math.max(245,Math.min(.55f*viewportHeight,720));
     }
-    SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered){
-        this(width,height,closePortrait,options,box,centered,false);
+    /** Même mise en page pour l’aperçu et pour l’export : seul le facteur d’échelle change. */
+    static SceneLayout forComposition(Composition composition,JSONObject options,float[] box,boolean centered,boolean atlas){
+        return new SceneLayout(composition.width,composition.height,false,options,box,centered,atlas,composition);
     }
-    SceneLayout(float width,float height,boolean portrait,JSONObject options,float[] box,boolean centered,boolean atlas){
-        this.width=width;this.height=height;closePortrait=portrait;this.atlas=atlas;
-        float tw=Control.WIDTH.value(options,portrait,atlas)/100f,th=Control.HEIGHT.value(options,portrait,atlas)/100f;
-        actorOnRight=atlas&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
-        termWidth=width*tw;termHeight=height*th;termX=actorOnRight?0:width-termWidth;termY=0;
-        backdropWidth=atlas||portrait?width:width*.38f;backdropHeight=height;
+    /** Réglage de cadrage en pourcentage ; sans réglage de l’utilisateur, la valeur propre au format. */
+    private static float share(Control control,JSONObject options,boolean atlas,int fallbackPercent){
+        return (options!=null&&options.has(control.key)?control.value(options,false,atlas):fallbackPercent)/100f;
+    }
+    private SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas,Composition composition){
+        this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;this.composition=composition;
+        float x=Control.X.value(options,closePortrait,atlas)/100f,y=Control.Y.value(options,closePortrait,atlas)/100f;
+        actorOnRight=atlas&&composition==Composition.LANDSCAPE&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
+        switch(composition){
+            case VERTICAL: { // Personnage et hologramme en haut ; texte dans la zone sûre basse, au-dessus des 20 % réservés.
+                float tw=share(Control.WIDTH,options,atlas,88),th=share(Control.HEIGHT,options,atlas,100);
+                backdropWidth=width;backdropHeight=height*.60f;
+                termWidth=width*tw;termHeight=height*.20f*th;termX=(width-termWidth)/2;termY=height*.80f-termHeight;
+                break;
+            }
+            case SQUARE: { // Personnage à gauche, texte à droite.
+                float tw=share(Control.WIDTH,options,atlas,46),th=share(Control.HEIGHT,options,atlas,88);
+                termWidth=width*tw;termHeight=height*th;termX=width-termWidth;termY=(height-termHeight)/2;
+                backdropWidth=termX;backdropHeight=height;
+                break;
+            }
+            default: { // Paysage : répartition de l’écran paysage, réglages de cadrage conservés.
+                float tw=Control.WIDTH.value(options,false,atlas)/100f,th=Control.HEIGHT.value(options,false,atlas)/100f;
+                termWidth=width*tw;termHeight=height*th;termX=actorOnRight?0:width-termWidth;termY=0;
+                backdropWidth=atlas?width:width*.38f;backdropHeight=height;
+            }
+        }
         float w=backdropWidth,h=backdropHeight,my=h*.045f;
-        float x=Control.X.value(options,portrait,atlas)/100f,y=Control.Y.value(options,portrait,atlas)/100f;
-        float actorWidth=atlas?width-termWidth:w;
-        float fit=atlas?actorWidth:portrait?w*.80f:w;
+        float fit=atlas?actorLaneRight()-actorLaneLeft():w;
         float maximum=Math.min(fit*.92f/box[2],(h-2*my)/box[3]);
-        actorScale=maximum*(Control.SIZE.value(options,portrait,atlas)/400f)*(Control.ZOOM.value(options,portrait,atlas)/100f);
+        actorScale=maximum*(Control.SIZE.value(options,closePortrait,atlas)/400f)*(Control.ZOOM.value(options,closePortrait,atlas)/100f);
         float aw=box[2]*actorScale,ah=box[3]*actorScale;
         if(atlas){
-            // Fit the entire rig (hand travel included) in the other column.
+            // Fit the entire rig (hand travel included) in its lane.
             // Horizontal position uses the available travel, so both ends still work at 400%.
-            float mx=actorWidth*.02f,travel=Math.max(0,actorWidth-aw-2*mx);
-            actorX=actorLaneLeft()+mx+travel*(.5f+x/.70f);
+            float left=actorLaneLeft(),laneWidth=actorLaneRight()-left;
+            float mx=laneWidth*.02f,travel=Math.max(0,laneWidth-aw-2*mx);
+            actorX=left+mx+travel*(.5f+x/.70f);
         }else{
             float mx=w*.04f;
-            actorX=Refs.clamp(w*((portrait?.40f:.50f)+x)-aw/2,mx,w-mx-aw);
+            actorX=Refs.clamp(w*(.50f+x)-aw/2,mx,w-mx-aw);
         }
-        actorY=Refs.clamp((atlas||centered||portrait?(h-ah)/2:h-my-ah)+h*y,my,h-my-ah);
+        actorY=Refs.clamp((atlas||centered?(h-ah)/2:h-my-ah)+h*y,my,h-my-ah);
     }
-    float actorLaneLeft(){return actorOnRight?termWidth:0;}
-    float actorLaneRight(){return actorOnRight?width:termX;}
+    float actorLaneLeft(){return composition==Composition.LANDSCAPE&&actorOnRight?termWidth:0;}
+    float actorLaneRight(){
+        if(composition==Composition.VERTICAL)return width;
+        return composition==Composition.LANDSCAPE&&actorOnRight?width:termX;
+    }
+    float actorLaneBottom(){return composition==Composition.VERTICAL?backdropHeight:height;}
     float bodyTop(){return termY+(atlas?Math.min(34,termHeight*.075f):TERMINAL_HEADER);}
     float bodyBottom(){return termY+termHeight-(atlas?Math.min(54,termHeight*.13f):0);}
     private float edgePadding(){return atlas?Math.min(30,width*.038f):0;}

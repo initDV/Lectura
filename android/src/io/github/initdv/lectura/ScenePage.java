@@ -791,6 +791,7 @@ final class ScenePage {
     }
 
     private void updateChrome(){
+        if(stage!=null)stage.formatChanged();
         updateProjectSummary();
         if(formatInCamera!=null){formatInCamera.setText(a.t("scene.format")+" · "+formatRatio());formatInCamera.setContentDescription(a.t("scene.format")+" · "+formatRatio());}
         if(characterButton!=null){String name=characterName();characterButton.setText(name);characterButton.setContentDescription(a.t("editeur.personnage")+" · "+name);}

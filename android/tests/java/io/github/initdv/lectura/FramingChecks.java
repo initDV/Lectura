@@ -25,12 +25,12 @@ final class FramingChecks {
     static void defaults(MainActivity a){
         SceneLayout frame=a.stage.screenLayout();
         require(a.scene.scroll.getHeight()>0&&a.stage.getGlobalVisibleRect(new Rect()),"Le plateau doit occuper une zone visible entre les deux barres");
-        require(!frame.atlas&&frame.closePortrait&&near(frame.termWidth,frame.width*.48f)&&near(frame.termHeight,frame.height*.78f),
-            "Cadre Classic portrait : terminal à droite ; "+geometry(a));
-        require(frame.terminalBodyAt(frame.termX+8,80)&&!frame.terminalBodyAt(frame.termX-8,80)
-            &&!frame.terminalBodyAt(frame.termX+8,frame.termHeight+1),"Défilement limité à la fenêtre du terminal");
+        require(!frame.atlas&&frame.composition==SceneLayout.Composition.VERTICAL&&near(frame.termWidth,frame.width*.88f)&&near(frame.termHeight,frame.height*.20f),
+            "Cadre 9:16 : texte en bas dans la zone sûre ; "+geometry(a));
+        require(frame.terminalBodyAt(frame.termX+8,frame.termY+8)&&!frame.terminalBodyAt(frame.termX-8,frame.termY+8)
+            &&!frame.terminalBodyAt(frame.termX+8,frame.termY+frame.termHeight+1),"Défilement limité à la fenêtre du terminal");
         View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"));
-        require(eye!=null&&eye.getX()>=a.ui.f(frame.termX)&&eye.getBottom()<a.ui.f(SceneLayout.TERMINAL_HEADER),"Œil dans la barre du terminal");
+        require(eye!=null&&eye.getRight()<=a.stage.viewX(frame.termX+frame.termWidth)+a.ui.d(2),"Œil dans le coin du terminal");
         Rect bounds=new Rect();
         require(button!=null&&button.getGlobalVisibleRect(bounds)&&bounds.height()==button.getHeight(),
             "Accès Scène en dehors du terminal ; hauteur visible "+bounds.height()+" / "+(button==null?0:button.getHeight())+" px");
@@ -46,28 +46,28 @@ final class FramingChecks {
             for(int[] viewport:new int[][]{{320,568},{390,780},{430,932},{600,1243},{720,1200}}){
                 float w=viewport[0]-2*SceneLayout.SIDE_PADDING;
                 float h=SceneLayout.height(viewport[0],viewport[1],false,true);
-                SceneLayout portrait=new SceneLayout(w,h,true,null,box,centered);
+                SceneLayout portrait=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,null,box,centered,false);
                 require(portrait.actorScale>0&&portrait.actorY>0,"Personnage visible en portrait");
                 for(boolean atlas:new boolean[]{false,true})for(int sign:new int[]{-1,1}){
                     JSONObject values=new JSONObject();Refs.put(values,"echelle",400);Refs.put(values,"horizontal",35*sign);Refs.put(values,"vertical",35*sign);
-                    SceneLayout ext=new SceneLayout(w,h,true,values,box,centered,atlas);
+                    SceneLayout ext=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,values,box,centered,atlas);
                     require(ext.actorX>=0&&ext.actorY>=0&&ext.actorX+box[2]*ext.actorScale<=w+.01f
                         &&ext.actorY+box[3]*ext.actorScale<=h+.01f,"Personnage hors cadre à taille maximale : "+def.optString("id"));
                     if(atlas){
                         separated(ext,box);
                         Refs.put(values,SceneLayout.ACTOR_SIDE,"droite");
-                        SceneLayout other=new SceneLayout(w,h,true,values,box,centered,true);
+                        SceneLayout other=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,values,box,centered,true);
                         separated(other,box);
                         require(other.actorOnRight&&near(other.actorScale,ext.actorScale)&&near(other.termX,0),"Permutation Atlas à taille constante");
                     }
-                    Refs.put(values,"zoom",65);SceneLayout zoom=new SceneLayout(w,h,true,values,box,centered,atlas);
+                    Refs.put(values,"zoom",65);SceneLayout zoom=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,values,box,centered,atlas);
                     require(near(zoom.actorScale,ext.actorScale*.65f),"Zoom du personnage");
-                    Refs.put(values,"echelle",55);SceneLayout mini=new SceneLayout(w,h,true,values,box,centered,atlas);
+                    Refs.put(values,"echelle",55);SceneLayout mini=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,values,box,centered,atlas);
                     require(mini.actorScale<zoom.actorScale,"Échelle sans plateau à taille maximale");
                 }
             }
-            SceneLayout landscape=new SceneLayout(820,330,false,null,box,centered);
-            require(near(landscape.termX,820*.38f)&&near(landscape.termHeight,330),"Cadrage par défaut en paysage");
+            SceneLayout landscape=SceneLayout.forComposition(SceneLayout.Composition.LANDSCAPE,null,box,centered,false);
+            require(near(landscape.termX,960*.38f)&&near(landscape.termHeight,540),"Cadrage par défaut en paysage");
         }
     }
 
@@ -415,11 +415,12 @@ final class FramingChecks {
     private static void videoMatchesPreview(Stage stage,int w,int h){
         Bitmap expected=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888),actual=Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
         try{
-            SceneLayout scene=stage.screenLayout();float scale=Math.min(w/scene.width,h/scene.height);
+            SceneLayout scene=SceneLayout.forComposition(SceneLayout.Composition.ofSize(w,h),stage.a.db.settings.optJSONObject(SceneLayout.preference(stage.atlasMode)),stage.artwork.box,stage.aicha!=null,stage.atlasMode);
+            float scale=Math.min(w/scene.width,h/scene.height);
             Canvas preview=new Canvas(expected);preview.drawColor(scene.atlas&&!stage.a.db.settings.optBoolean("fondUni")
                 ?AtlasProjection.BACKGROUND:Refs.color(stage.project.background)|0xff000000);
             preview.translate((w-scene.width*scale)/2,(h-scene.height*scale)/2);preview.scale(scale,scale);
-            stage.drawScreen(preview,0);
+            stage.drawScreen(preview,scene,0);
             Picture picture=new Picture();stage.recordVideoFrame(picture,w,h,0);new Canvas(actual).drawPicture(picture);
             int sampled=0,different=0;
             for(int y=2;y<h;y+=5)for(int x=2;x<w;x+=5){
@@ -431,13 +432,13 @@ final class FramingChecks {
 
     private static void scrollTerminal(MainActivity a){
         Stage stage=a.stage;SceneLayout f=stage.screenLayout();
-        float y=f.termHeight*.38f;
+        float y=f.termY+f.termHeight*.38f;
         Bitmap original=screen(stage),outside=null,scrolled=null;
         try{
-            require(!swipe(stage,a.ui.f(f.termX-10),a.ui.f(y),a.ui.f(y+70)),"Un geste hors terminal ne doit pas être intercepté");
+            require(!swipe(stage,stage.viewX(f.termX-10),stage.viewY(y),stage.viewY(y)+a.ui.f(70)),"Un geste hors terminal ne doit pas être intercepté");
             outside=screen(stage);
             require(outside.sameAs(original),"Un geste hors terminal ne doit pas le faire défiler");
-            require(swipe(stage,a.ui.f(f.width-30),a.ui.f(y),a.ui.f(y+70)),"Glisser dans un terminal avec du texte hors cadre");
+            require(swipe(stage,stage.viewX(f.termX+f.termWidth-10),stage.viewY(y),stage.viewY(y)+a.ui.f(70)),"Glisser dans un terminal avec du texte hors cadre");
             scrolled=screen(stage);
             require(!scrolled.sameAs(original),"Le texte doit défiler dans la fenêtre du terminal");
             videoMatchesPreview(stage,360,640);
@@ -448,7 +449,7 @@ final class FramingChecks {
     private static Bitmap screen(Stage stage){
         SceneLayout f=stage.screenLayout();
         Bitmap b=Bitmap.createBitmap((int)Math.ceil(f.width),(int)Math.ceil(f.height),Bitmap.Config.ARGB_8888);
-        stage.drawScreen(new Canvas(b),0);return b;
+        stage.drawScreen(new Canvas(b),f,0);return b;
     }
     private static boolean swipe(Stage v,float x,float from,float to){
         long t=SystemClock.uptimeMillis();boolean down=false;

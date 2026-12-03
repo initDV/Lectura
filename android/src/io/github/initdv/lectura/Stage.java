@@ -53,6 +53,8 @@ final class Stage extends FrameLayout {
     private final int radius;
     private Reading lastReading;
     private SceneLayout screen;
+    private String screenRatio="";
+    private float frameLeft,frameTop,frameScale=1;
     private boolean closePortrait;
     boolean atlasMode;
     private AtlasProjection projection;
@@ -100,14 +102,31 @@ final class Stage extends FrameLayout {
     void updateMotion(){if(aicha!=null)aicha.gain(motionGain());else sprite.gain=motionGain();refresh();}
     boolean motionReduced(){return aicha!=null?aicha.reduced:sprite.reduced;}
     void updateFraming(){
-        screen=new SceneLayout(getWidth()/ui.density,getHeight()/ui.density,closePortrait,
+        screenRatio=outputRatio();
+        screen=SceneLayout.forComposition(SceneLayout.Composition.of(screenRatio),
             a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode);
+        placeFrame();
         face.invalidate();
         if(eye.getVisibility()==VISIBLE&&getWidth()>0){
-            int r=ui.d(screen.termX+screen.termWidth)-ui.d(7),t=ui.d(screen.termY+2),hit=ui.d(44);
+            int r=Math.round(frameLeft+(screen.termX+screen.termWidth)*frameScale)-ui.d(7),t=Math.round(frameTop+(screen.termY+2)*frameScale),hit=ui.d(44);
             eye.layout(r-hit,t,r,t+hit);
         }
     }
+    /** Cadre de sortie centré dans la scène, au rapport exact du format choisi. */
+    private void placeFrame(){
+        float pw=getWidth(),ph=getHeight();
+        if(pw<=0||ph<=0){frameScale=ui.density;frameLeft=0;frameTop=0;return;}
+        frameScale=Math.min(pw/screen.width,ph/screen.height);
+        frameLeft=(pw-screen.width*frameScale)/2;frameTop=(ph-screen.height*frameScale)/2;
+    }
+    String outputRatio(){String r=a.db.settings.optString("formatVideo","9:16");return r.equals("16:9")||r.equals("1:1")?r:"9:16";}
+    /** Conversion d’une coordonnée de la composition vers la vue, en pixels. */
+    float viewX(float x){return frameLeft+x*frameScale;}
+    float viewY(float y){return frameTop+y*frameScale;}
+    /** Rectangle du cadre de sortie en pixels : gauche, haut, largeur, hauteur. */
+    float[] outputFrame(){return new float[]{frameLeft,frameTop,screen.width*frameScale,screen.height*frameScale};}
+    /** Appelé quand le format change : le cadre et la composition suivent immédiatement. */
+    void formatChanged(){if(!outputRatio().equals(screenRatio))updateFraming();}
     SceneLayout screenLayout(){return screen;}
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         super.onLayout(changed,left,top,right,bottom);
@@ -193,11 +212,13 @@ final class Stage extends FrameLayout {
         @Override protected void onDraw(Canvas c){
             removeCallbacks(redraw);
             long start=SystemClock.uptimeMillis(),now=start-initial;Stage.this.updatePose(now);
-            c.save();c.scale(ui.density,ui.density);
-            drawScreen(c,now);
-            if(recording){round(c,50,10,111,36,99,0xcc0d0d12);paint.setColor(ui.danger);c.drawCircle(65,23,5,paint);
-                style(ui.font(700),12.8f,0xffff8a8a);c.drawText("REC",76,baseline(paint,23),paint);}
+            if(!outputRatio().equals(screenRatio))updateFraming();
+            c.drawColor(ui.bg);  // Hors du cadre de sortie, rien de l’ancien format ne doit rester.
+            c.save();c.translate(frameLeft,frameTop);c.scale(frameScale,frameScale);
+            drawScreen(c,screen,now);
             c.restore();
+            if(recording){c.save();c.scale(ui.density,ui.density);round(c,50,10,111,36,99,0xcc0d0d12);paint.setColor(ui.danger);c.drawCircle(65,23,5,paint);
+                style(ui.font(700),12.8f,0xffff8a8a);c.drawText("REC",76,baseline(paint,23),paint);c.restore();}
             a.firstSceneFrame();
             if(getWindowVisibility()!=VISIBLE||!a.isForeground)return;
             a.recordFrame(now);
@@ -217,10 +238,10 @@ final class Stage extends FrameLayout {
         @Override public boolean onTouchEvent(MotionEvent e){
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN: startY=e.getY();origin=screenText.scroll;dragged=false;
-                    terminalTouch=(atlasMode?atlasCard()==null:!masked)&&screenText.maxScroll>0&&screen.terminalBodyAt(e.getX()/ui.density,startY/ui.density);
+                    terminalTouch=(atlasMode?atlasCard()==null:!masked)&&screenText.maxScroll>0&&screen.terminalBodyAt((e.getX()-frameLeft)/frameScale,(startY-frameTop)/frameScale);
                     if(terminalTouch)getParent().requestDisallowInterceptTouchEvent(true);return terminalTouch||presenting;
                 case MotionEvent.ACTION_MOVE: if(Math.abs(e.getY()-startY)>ui.f(5))dragged=true;
-                    if(terminalTouch){screenText.scroll=Refs.clamp(origin+(startY-e.getY())/ui.density,0,screenText.maxScroll);invalidate();}return true;
+                    if(terminalTouch){screenText.scroll=Refs.clamp(origin+(startY-e.getY())/frameScale,0,screenText.maxScroll);invalidate();}return true;
                 case MotionEvent.ACTION_UP: if(!dragged&&presenting)performClick();return true;
                 case MotionEvent.ACTION_CANCEL:return true;
                 default:return super.onTouchEvent(e);
@@ -228,8 +249,7 @@ final class Stage extends FrameLayout {
         }
     }
     void refresh(){face.invalidate();}
-    void drawScreen(Canvas c,double now){
-        SceneLayout frame=screen;
+    void drawScreen(Canvas c,SceneLayout frame,double now){
         if(frame.width<=0||frame.height<=0)return;
         c.save();clip.rewind();clip.addRoundRect(0,0,frame.width,frame.height,radius,radius,Path.Direction.CW);
         c.clipPath(clip);
@@ -250,7 +270,7 @@ final class Stage extends FrameLayout {
         if(!frame.atlas)drawWindow(c,frame.termX,frame.termY,frame.termWidth,frame.termHeight,now);
         if(frame.actorScale>0){
             c.save();
-            if(frame.atlas)c.clipRect(frame.actorLaneLeft(),0,frame.actorLaneRight(),frame.height);
+            if(frame.atlas)c.clipRect(frame.actorLaneLeft(),0,frame.actorLaneRight(),frame.actorLaneBottom());
             artwork.draw(c,frame.actorX,frame.actorY,frame.actorScale);
             c.restore();
         }
@@ -291,14 +311,15 @@ final class Stage extends FrameLayout {
         try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
     }
     void drawVideoFrame(Canvas c,int w,int h,double now){
-        // Fit the live scene, not the surrounding Android controls. One uniform scale
-        // preserves the crop, terminal layout and proportions even in a different ratio.
+        // Each output size has its own composition. The frame has exactly the output ratio,
+        // so one uniform scale fills it without bands.
         c.drawColor(atlasMode&&!a.db.settings.optBoolean("fondUni")?AtlasProjection.BACKGROUND:color(project.background));
-        SceneLayout frame=screen;
+        SceneLayout frame=SceneLayout.forComposition(SceneLayout.Composition.ofSize(w,h),
+            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode);
         if(frame.width<=0||frame.height<=0)return;
         float scale=Math.min(w/frame.width,h/frame.height);
         c.save();c.translate((w-frame.width*scale)/2,(h-frame.height*scale)/2);c.scale(scale,scale);
-        drawScreen(c,now);c.restore();
+        drawScreen(c,frame,now);c.restore();
     }
     void drawPng(Canvas c,int w,int h){drawVideoFrame(c,w,h,SystemClock.uptimeMillis()-initial);}
     private int ink(String cat,Script.Terminal data){

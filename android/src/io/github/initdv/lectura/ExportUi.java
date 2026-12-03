@@ -54,7 +54,7 @@ final class ExportUi implements AutoCloseable {
         var qualities=MediaExport.Quality.values();var labels=new java.util.ArrayList<String>();
         for(var q:qualities)labels.add(q.label(ratio));
         int selectedFormat=ratio.equals("16:9")?0:ratio.equals("1:1")?1:2;
-        videoChoice(panel,"scene.format",formats,selectedFormat,i->a.db.set("formatVideo",i==0?"16:9":i==1?"1:1":"9:16"));
+        videoChoice(panel,"scene.format",formats,selectedFormat,i->{a.db.set("formatVideo",i==0?"16:9":i==1?"1:1":"9:16");if(a.stage!=null)a.stage.formatChanged();});
         videoChoice(panel,"android.video.resolution",labels,selected.ordinal(),i->a.db.set(MediaExport.Quality.KEY,qualities[i].id));
         u.add(panel,u.small(t("android.video.scene")),4);
     }
