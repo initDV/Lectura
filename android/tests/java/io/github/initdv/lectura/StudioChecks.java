@@ -295,6 +295,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->require(a.scene.studioTabs[2].performClick(),"Retour à Caméra"));
             d.click(a,a.t("android.studio.framing"));
             d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
+            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
             d.main(()->{
                 View settings=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.settings"));
                 require(settings!=null&&settings.performClick(),"Réglages globaux accessibles depuis Projet");
@@ -356,6 +357,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 a.db.set("formatVideo","9:16");a.db.set("modeAtlas",false);a.setAtlas(false);a.forced="";a.scene.update();
                 a.scene.layout();a.scene.studioTabs[0].performClick();
             });
+            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
             d.screenRoot(a,proofs,"studio-projet-texte",1200,675);
             d.main(()->{a.scene.studioTabs[1].performClick();((ScrollView)a.scene.studioPages[1]).scrollTo(0,0);});
             d.screenRoot(a,proofs,"studio-perso",1200,675);
@@ -365,6 +367,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.formatOptions[0].performClick()&&a.db.settings.optString("formatVideo").equals("16:9"),
                     "Capture du choix de format dans Projet");a.scene.studioTabs[0].performClick();
             });
+            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
             d.screenRoot(a,proofs,"studio-projet-format",1200,675);
             d.main(()->{
                 require(a.scene.projectMoreButton.performClick(),"Capture du menu Plus depuis Projet");
