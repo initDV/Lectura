@@ -146,7 +146,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 "Le bouton Plus ouvre le menu existant avec son titre"));
             d.screenRoot(a,proofs,"studio-plus",1200,675);
             d.main(a::dismiss);
-            return "1200×675 : édition, lecture et phrase active ; formats export 9:16/1:1/16:9 conservés à la rotation ; réglages réels voix/émotion/geste/Atlas/cadrage ; commandes futures désactivées ; captures studio-edition, studio-reglages et studio-plus";
+            return "1200×675 : édition, lecture et phrase active ; formats export 9:16/1:1/16:9 conservés à la rotation ; réglages réels voix/émotion/geste/Atlas/cadrage ; commandes futures désactivées ; racine "+a.root.getHeight()+"px, contenu "+a.content.getHeight()+"px, aperçu "+a.scene.workspace.getHeight()+"px ; captures studio-edition, studio-reglages et studio-plus";
         }finally{
             d.main(()->{
                 if(a.modal!=null)a.dismiss();
