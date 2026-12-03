@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.RadioButton;
 import android.widget.SeekBar;
@@ -336,6 +337,11 @@ final class FramingChecks {
         d.screen(a,dir,"rotation-paysage",2400,1080,false);
         d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
         d.waitFor("Retour en portrait",()->a.root.getWidth()==1080&&a.root.getHeight()==2400&&a.stage.screenLayout().closePortrait,10000);
+        d.waitFor("Barres sûres restaurées en portrait",()->{
+            WindowInsets insets=a.root.getRootWindowInsets();
+            return a.scene!=null&&!a.scene.isLandscape()&&insets!=null&&!insets.isVisible(WindowInsets.Type.ime())
+                &&a.root.getPaddingBottom()>=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()).bottom;
+        },5000);
         d.main(()->{defaults(a);samePause(a,previous[0],time[0]);});
         d.screen(a,dir,"rotation-retour-portrait",1080,2400,false);
         d.click(a,a.t("scene.reprendre"));
@@ -343,8 +349,10 @@ final class FramingChecks {
     }
 
     private static void samePause(MainActivity a,Reading r,double position){
-        require(a.reading==r&&!r.playing&&!a.stopped&&Math.abs(r.time()-position)<1&&onScreen(a.scene.launch),
-            "La rotation doit conserver la lecture, sa position et le contrôle Reprendre");
+        boolean same=a.reading==r,paused=!r.playing,notStopped=!a.stopped;
+        double delta=Math.abs(r.time()-position);boolean visible=a.scene!=null&&onScreen(a.scene.launch);
+        require(same&&paused&&notStopped&&delta<1&&visible,
+            "La rotation doit conserver la lecture, sa position et le contrôle Reprendre (même lecture="+same+", pause="+paused+", non arrêtée="+notStopped+", écart="+delta+" ms, Reprendre visible="+visible+", padding bas="+a.root.getPaddingBottom()+", fenêtre="+a.root.getWidth()+"×"+a.root.getHeight()+", contenu="+a.content.getHeight()+")");
     }
     private static String geometry(MainActivity a){
         var c=a.getResources().getConfiguration();SceneLayout f=a.stage.screenLayout();
