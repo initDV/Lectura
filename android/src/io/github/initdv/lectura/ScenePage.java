@@ -24,9 +24,8 @@ import org.json.JSONObject;
 
 /** Native writing and playback surface, with a landscape-first studio and the compact portrait layout. */
 final class ScenePage {
-    static final String PANEL_SIDE_KEY="studioPanneauCote";
     private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_SOUND=4,TAB_HOLO=5;
-    private static final int TOOLBAR_HEIGHT=54,TIMELINE_HEIGHT=56;
+    private static final int TIMELINE_HEIGHT=56,TIMELINE_GAP=4;
     private static final String[] TAB_KEYS={"text","person","camera","decor","sound","holo"};
     private static final String[] TAB_ICONS={"captions","smile","camera","sparkle","volume","sparkle"};
 
@@ -34,19 +33,22 @@ final class ScenePage {
     final Ui u;
     final Stage stage;
     final FrameLayout root;
-    ScrollView scroll;
-    LinearLayout panel,dock,toolbar,actions,atlasSeeks,estelleRow,portraitTools,speedControls;
+    ScrollView scroll,projectPanel;
+    LinearLayout panel,dock,toolbar,actions,atlasSeeks,estelleRow,portraitTools,speedControls,projectPanelBody;
     final EditText edit;
     final TextView minus,plus,speed,voice,launch,estelleValue,volumeValue;
     final View stop,volMinus,volPlus;
+    View timelineStop;
     final SeekBar estelle;
     final android.widget.ImageView mute;
     final View capture;
     final TextView back5,next5,progressiveStatus;
-    TextView projectTitle,formatButton,timeLabel,voiceCardButton,emotionButton,holoButton;
+    TextView projectTitle,formatButton,timeLabel,durationLabel,voiceCardButton,emotionButton,holoButton;
+    TextView[] formatOptions=new TextView[3];
+    View projectExportButton;
     LinearLayout landscapePanel,landscapeMain,timelineBar,soundPageBody,soundMuteRow,speedGroup;
     FrameLayout workspace,panelContent;
-    View landscapeSideButton,zoomOutButton,zoomInButton,skipBackButton,skipForwardButton;
+    View projectMoreButton,projectSettingsButton,zoomOutButton,zoomInButton,skipBackButton,skipForwardButton;
     TextView presentationButton;
     TextView panelHeading,formatInCamera,soundVoiceButton,soundSettingsButton,soundEstelleLabel,holoPageButton,zoomValue,characterButton,volumeLabel,soundMuteLabel,landscapeProgressiveStatus;
     android.widget.Switch automaticEmotionsSwitch,progressivePlaybackSwitch;
@@ -57,7 +59,7 @@ final class ScenePage {
     private final List<EmotionChoice> emotionChoices=new ArrayList<>();
     private final List<TextView> motionButtons=new ArrayList<>();
     private boolean landscape,clockScheduled,seekingTimeline;
-    private int landscapeBottomInset,cutoutSide,activeTab=TAB_TEXT;
+    private int landscapeBottomInset,activeTab=TAB_TEXT;
     private BackgroundColorSpan activeSpan;
     private int activeStart=-1,activeEnd=-1;
     private int labelMode=-1;
@@ -94,7 +96,7 @@ final class ScenePage {
         pick.setContentDescription(a.t("scene.voix.choisir"));u.click(pick,a::chooseVoice);
         line.addView(u.iconButton("upload",a.t("scene.voix.fichier"),u.mutedText,20,a::pickAudio),u.lp(48,48));
 
-        edit=u.field(a.project.text,a.t("scene.texte.placeholder"),true,0,s->{a.project.text=s;a.changedText();highlightActive();});
+        edit=u.field(a.project.text,a.t("scene.texte.placeholder"),true,0,s->{a.project.text=s;a.changedText();highlightActive();updateProjectSummary();});
         edit.setContentDescription(a.t("scene.texte.label"));edit.setBackground(u.shape(u.bg,u.radius,0xff5a5a68,1));u.pad(edit,12,10);u.line(edit,21.75f);
         panel.addView(edit,u.lp(Ui.MATCH,64));
         panel.addView(disabled(a.t("android.studio.replySoon"),"plus"),u.lp(Ui.MATCH,48));
@@ -139,7 +141,7 @@ final class ScenePage {
         actions.addView(volMinus,u.lp(48,48));actions.addView(mute,u.lp(48,48));actions.addView(volPlus,u.lp(48,48));
         actions.addView(volumeValue,u.lp(50,48));actions.addView(u.iconButton("fullscreen",a.t("scene.pleinEcran"),u.mutedText,20,a::fullscreen),u.lp(48,48));
 
-        buildLandscapePanel();makePreviewNotice();
+        buildLandscapePanel();buildProjectPanel();makePreviewNotice();
         landscape=landscapeForWindow();rebuild(landscape);
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->layout());
         update();resumeClock();if(a.firstFrame)voice();
@@ -163,11 +165,10 @@ final class ScenePage {
     private void rebuild(boolean wide){
         landscape=wide;if(!wide)landscapeBottomInset=0;
         root.removeAllViews();
-        detach(stage);detach(scroll);detach(panel);detach(dock);detach(launch);detach(mute);detach(landscapePanel);detach(timelineBar);
+        detach(stage);detach(scroll);detach(panel);detach(dock);detach(launch);detach(mute);detach(projectPanel);detach(landscapePanel);detach(timelineBar);
         workspace=null;landscapeMain=null;scroll=null;toolbar=null;
-        if(wide){
-            buildLandscape();root.addView(toolbar,u.fp(Ui.MATCH,TOOLBAR_HEIGHT,Gravity.TOP));
-        }else{
+        if(wide)buildLandscape();
+        else{
             LinearLayout base=u.col();root.addView(base,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
             toolbar=portraitToolbar();base.addView(toolbar,u.lp(Ui.MATCH,52));buildPortrait(base);
         }
@@ -175,29 +176,13 @@ final class ScenePage {
     }
 
     private LinearLayout portraitToolbar(){
-        projectTitle=null;formatButton=null;timeLabel=null;
+        timeLabel=null;
         LinearLayout bar=u.row();u.pad(bar,12,2);bar.setBackgroundColor(u.surface);
         bar.addView(u.button(a.t("nav.scene"),"present",a::framing),u.lp(Ui.WRAP,48));u.gap(bar,6);
         bar.addView(u.button(a.t("scene.parametres"),"settings",a::settingsDrawer),u.lp(Ui.WRAP,48));
         bar.addView(new android.widget.Space(a),new LinearLayout.LayoutParams(0,0,1));
         bar.addView(u.iconButton("menu",a.t("scene.menu"),u.mutedText,20,a::menu),u.lp(48,48));
         return bar;
-    }
-
-    private LinearLayout landscapeToolbar(){
-        LinearLayout bar=u.row();u.pad(bar,10,2);bar.setBackgroundColor(u.surface);
-        projectTitle=u.text(projectName(),15,u.white,650);u.one(projectTitle);projectTitle.setContentDescription(a.t("editeur.titreProjet"));
-        bar.addView(projectTitle,new LinearLayout.LayoutParams(0,Ui.MATCH,1));u.gap(bar,4);
-        formatButton=u.button(formatRatio(),"chevron",this::chooseFormat);formatButton.setMinimumWidth(u.d(58));u.pad(formatButton,8,0);
-        formatButton.setContentDescription(a.t("scene.format"));bar.addView(formatButton,u.lp(Ui.WRAP,48));u.gap(bar,3);
-        View undo=u.iconButton("undo",a.t("android.studio.undo"),u.mutedText,19,()->{});undo.setEnabled(false);undo.setAlpha(.42f);bar.addView(undo,u.lp(48,48));
-        View redo=u.iconButton("redo",a.t("android.studio.redo"),u.mutedText,19,()->{});redo.setEnabled(false);redo.setAlpha(.42f);bar.addView(redo,u.lp(48,48));
-        u.gap(bar,2);bar.addView(u.iconButton("sliders",a.t("android.studio.framing"),u.mutedText,20,a::framing),u.lp(48,48));
-        bar.addView(u.iconButton("fullscreen",a.t("scene.pleinEcran"),u.mutedText,20,a::fullscreen),u.lp(48,48));
-        bar.addView(u.iconButton("download",a.t("android.studio.export"),u.accentText,20,a::record),u.lp(48,48));
-        bar.addView(u.iconButton("menu",a.t("android.studio.plus"),u.accentText,20,a::plusMenu),u.lp(48,48));
-        bar.addView(u.iconButton("settings",a.t("android.studio.settings"),u.accentText,20,a::settingsDrawer),u.lp(48,48));
-        bar.setContentDescription(a.t("android.studio.title"));return bar;
     }
 
     private void buildPortrait(LinearLayout base){
@@ -236,33 +221,38 @@ final class ScenePage {
     }
 
     private void buildLandscape(){
-        toolbar=landscapeToolbar();
+        toolbar=null;
         workspace=new FrameLayout(a);
-        FrameLayout.LayoutParams wp=u.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP);wp.topMargin=u.d(TOOLBAR_HEIGHT);wp.bottomMargin=landscapeBottomInset;
+        FrameLayout.LayoutParams wp=u.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP);wp.bottomMargin=landscapeBottomInset;
         root.addView(workspace,wp);
         workspace.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->syncLandscapeSafeHeight());
-        landscapeMain=u.row();landscapeMain.setGravity(Gravity.TOP);workspace.addView(landscapeMain,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH));
+        landscapeMain=u.row();landscapeMain.setGravity(Gravity.TOP);
+        workspace.addView(landscapeMain,new FrameLayout.LayoutParams(Ui.MATCH,Ui.MATCH,Gravity.TOP));
         int width=Math.round(root.getWidth()/u.density);if(width<=0)width=a.getResources().getConfiguration().screenWidthDp;
-        landscapePanel.setLayoutParams(u.lp(editorWidth(width),Ui.MATCH));landscapePanel.setElevation(u.f(2));
+        landscapePanel.setLayoutParams(u.lp(inspectorWidth(width),Ui.MATCH));landscapePanel.setElevation(u.f(2));
+        projectPanel.setLayoutParams(u.lp(projectWidth(width),Ui.MATCH));projectPanel.setElevation(u.f(2));
         scroll=u.scroll();scroll.setFillViewport(true);scroll.setBackgroundColor(u.bg);scroll.setClipToPadding(false);
         stage.setLayoutParams(new ScrollView.LayoutParams(Ui.MATCH,Ui.MATCH));scroll.addView(stage);
         ensureLandscapeControls();selectStudioTab(activeTab);
         reorderLandscape();
         timelineBar=makeTimelineBar();
         FrameLayout.LayoutParams controls=u.fp(Ui.MATCH,TIMELINE_HEIGHT,Gravity.BOTTOM|Gravity.LEFT);
-        controls.bottomMargin=u.d(4);workspace.addView(timelineBar,controls);
-        if(workspace.getLayoutParams() instanceof FrameLayout.LayoutParams){FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)workspace.getLayoutParams();p.bottomMargin=landscapeBottomInset;workspace.setLayoutParams(p);}
+        controls.bottomMargin=u.d(TIMELINE_GAP);workspace.addView(timelineBar,controls);
         syncLandscapeSafeHeight();syncNoticePosition();
     }
 
     private LinearLayout makeTimelineBar(){
         LinearLayout bar=u.row();bar.setGravity(Gravity.CENTER_VERTICAL);u.pad(bar,8,3,8,3);
-        bar.setBackground(u.shape(0xf21a1b23,12,u.border,1));bar.setElevation(u.f(5));
-        detach(launch);launch.setMinimumWidth(u.d(48));bar.addView(launch,u.lp(48,48));u.gap(bar,3);
-        detach(stop);bar.addView(stop,u.lp(48,48));u.gap(bar,3);
-        skipBackButton=u.iconButton("rewind",a.t("android.studio.skipBack"),u.mutedText,20,()->a.seek(-5000));bar.addView(skipBackButton,u.lp(48,48));u.gap(bar,3);
+        bar.setBackground(u.shape(0xf21a1b23,8,u.border,1));
+        detach(launch);launch.setMinimumWidth(u.d(64));bar.addView(launch,u.lp(Ui.WRAP,48));u.gap(bar,4);
+        timelineStop=u.button(a.t("scene.arreter"),"stop",false,true,a::stop);timelineStop.setContentDescription(a.t("scene.arreter"));
+        u.style((TextView)timelineStop,12.5f,u.text,550);u.pad(timelineStop,8,0);u.one((TextView)timelineStop);
+        bar.addView(timelineStop,u.lp(Ui.WRAP,48));u.gap(bar,4);
+        skipBackButton=u.button("−5 s",null,false,true,()->a.seek(-5000));skipBackButton.setContentDescription(a.t("android.studio.skipBack"));
+        u.style((TextView)skipBackButton,12.5f,u.text,550);u.pad((TextView)skipBackButton,8,0);
+        bar.addView(skipBackButton,u.lp(Ui.WRAP,48));u.gap(bar,4);
         timeLabel=u.text("0:00 / 0:00",11.8f,u.mutedText,550);u.one(timeLabel);timeLabel.setGravity(Gravity.CENTER);
-        timeLabel.setContentDescription(a.t("android.studio.active"));bar.addView(timeLabel,u.lp(66,48));u.gap(bar,3);
+        timeLabel.setContentDescription(a.t("android.studio.active"));bar.addView(timeLabel,u.lp(84,48));u.gap(bar,4);
         timelineSeek=u.range(0,1000,0,u.accent,value->{});timelineSeek.setContentDescription(a.t("android.studio.timeline"));
         timelineSeek.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);bar.addView(timelineSeek,new LinearLayout.LayoutParams(0,u.d(48),1));
         timelineSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
@@ -270,8 +260,10 @@ final class ScenePage {
             @Override public void onStopTrackingTouch(SeekBar seekBar){seekingTimeline=false;if(a.scene==ScenePage.this)a.playState();}
             @Override public void onProgressChanged(SeekBar seekBar,int value,boolean fromUser){if(fromUser)seekTimeline(value);}
         });
-        u.gap(bar,3);skipForwardButton=u.iconButton("forward",a.t("android.studio.skipForward"),u.mutedText,20,()->a.seek(5000));
-        bar.addView(skipForwardButton,u.lp(48,48));
+        u.gap(bar,4);skipForwardButton=u.button("+5 s",null,false,true,()->a.seek(5000));
+        skipForwardButton.setContentDescription(a.t("android.studio.skipForward"));
+        u.style((TextView)skipForwardButton,12.5f,u.text,550);u.pad((TextView)skipForwardButton,8,0);
+        bar.addView(skipForwardButton,u.lp(Ui.WRAP,48));
         return bar;
     }
 
@@ -285,22 +277,6 @@ final class ScenePage {
         landscapePanel=u.col();landscapePanel.setBackground(u.shape(u.surface,10,u.border,1));u.pad(landscapePanel,8,6,8,6);
         LinearLayout header=u.row();landscapePanel.addView(header,u.lp(Ui.MATCH,48));
         panelHeading=u.heading(a.t("android.studio.text"),2);u.one(panelHeading);u.grow(header,panelHeading);
-        landscapeSideButton=u.button("⇄",null,this::togglePanelSide);u.style((TextView)landscapeSideButton,18,u.text,700);
-        landscapeSideButton.setMinimumHeight(u.d(48));landscapeSideButton.setContentDescription(a.t("android.studio.panelSide"));header.addView(landscapeSideButton,u.lp(48,48));
-        updatePanelSideButton();
-
-        LinearLayout grid=u.col();landscapePanel.addView(grid,u.lp(Ui.MATCH,Ui.WRAP));
-        for(int row=0;row<2;row++){
-            LinearLayout line=u.row();grid.addView(line,u.lp(Ui.MATCH,48));
-            for(int col=0;col<3;col++){
-                int index=row*3+col;if(col>0)u.gap(line,3);
-                TextView button=u.button(a.t("android.studio."+TAB_KEYS[index]),TAB_ICONS[index],false,true,()->selectStudioTab(index));
-                u.style(button,11.5f,u.text,550);u.pad(button,3,0);u.setIcon(button,TAB_ICONS[index],16,u.text,4);
-                button.setMinimumHeight(u.d(48));button.setMaxLines(1);button.setContentDescription(a.t("android.studio."+TAB_KEYS[index]));
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,u.d(48),1);line.addView(button,lp);studioTabs[index]=button;
-            }
-        }
-        u.gap(landscapePanel,5);
         panelContent=new FrameLayout(a);panelContent.setBackgroundColor(u.bg);
         landscapePanel.addView(panelContent,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         landscapeProgressiveStatus=u.small("");landscapeProgressiveStatus.setMaxLines(2);
@@ -316,6 +292,63 @@ final class ScenePage {
         studioPages[TAB_DECOR]=buildDecorPage();
         studioPages[TAB_SOUND]=buildSoundPage();
         studioPages[TAB_HOLO]=buildHoloPage();
+    }
+
+    private void buildProjectPanel(){
+        projectPanel=u.scroll();projectPanel.setFillViewport(true);projectPanel.setBackground(u.shape(u.surface,10,u.border,1));projectPanel.setClipToOutline(true);
+        projectPanelBody=u.col();u.pad(projectPanelBody,8,6,8,8);
+        projectPanel.addView(projectPanelBody,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
+
+        LinearLayout header=u.row();projectPanelBody.addView(header,u.lp(Ui.MATCH,48));
+        TextView title=u.heading(a.t("menu.projet"),2);u.one(title);u.grow(header,title);
+        projectMoreButton=u.button(a.t("android.studio.plus"),null,false,true,a::plusMenu);
+        u.style((TextView)projectMoreButton,11.4f,u.text,550);u.pad((TextView)projectMoreButton,3,0);u.one((TextView)projectMoreButton);
+        projectMoreButton.setMinimumHeight(u.d(44));projectMoreButton.setContentDescription(a.t("android.studio.plus"));
+        header.addView(projectMoreButton,u.lp(Ui.WRAP,44));
+        u.gap(header,2);
+        projectSettingsButton=u.button(a.t("android.studio.settings"),null,false,true,a::settingsDrawer);
+        u.style((TextView)projectSettingsButton,11.4f,u.text,550);u.pad((TextView)projectSettingsButton,3,0);u.one((TextView)projectSettingsButton);
+        projectSettingsButton.setMinimumHeight(u.d(44));projectSettingsButton.setContentDescription(a.t("android.studio.settings"));
+        header.addView(projectSettingsButton,u.lp(Ui.WRAP,44));
+
+        projectTitle=u.field(a.project.title,a.t("editeur.sansTitre"),false,200,value->{a.project.title=value;a.draft();});
+        projectTitle.setContentDescription(a.t("editeur.titreProjet"));u.style(projectTitle,13.4f,u.white,550);u.one(projectTitle);
+        projectPanelBody.addView(projectTitle,u.lp(Ui.MATCH,48));
+
+        TextView formatLabel=u.small(a.t("scene.format"));formatLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.f(11.8f));
+        u.add(projectPanelBody,formatLabel,5);
+        LinearLayout formats=u.row();formats.setBackground(u.shape(u.surface2,7,u.border,1));u.pad(formats,2,1);
+        projectPanelBody.addView(formats,u.lp(Ui.MATCH,48));
+        String[] ratios={"16:9","9:16","1:1"};
+        for(int i=0;i<ratios.length;i++){
+            String ratio=ratios[i];TextView option=u.button(ratio,null,false,true,()->selectFormat(ratio));
+            u.style(option,12.6f,u.text,600);u.pad(option,2,0);option.setMaxLines(1);option.setMinimumHeight(u.d(44));
+            option.setContentDescription(a.t("scene.format")+" · "+ratio);
+            formats.addView(option,new LinearLayout.LayoutParams(0,u.d(44),1));formatOptions[i]=option;
+        }
+
+        LinearLayout meta=u.row();projectPanelBody.addView(meta,u.lp(Ui.MATCH,48));
+        durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        meta.addView(durationLabel,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(meta,4);
+        projectExportButton=u.button(a.t("android.studio.exportShort"),"download",true,false,a::record);
+        u.style((TextView)projectExportButton,12.2f,0xffffffff,700);u.pad((TextView)projectExportButton,7,0);
+        u.one((TextView)projectExportButton);projectExportButton.setMinimumHeight(u.d(48));
+        projectExportButton.setContentDescription(a.t("android.studio.export"));meta.addView(projectExportButton,u.lp(Ui.WRAP,48));
+
+        TextView studio=u.small(a.t("android.studio.title"));studio.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.f(11.8f));
+        u.add(projectPanelBody,studio,8);
+        LinearLayout grid=u.col();projectPanelBody.addView(grid,u.lp(Ui.MATCH,Ui.WRAP));
+        for(int row=0;row<2;row++){
+            LinearLayout line=u.row();grid.addView(line,u.lp(Ui.MATCH,48));
+            for(int col=0;col<3;col++){
+                int index=row*3+col;if(col>0)u.gap(line,3);
+                TextView button=u.button(a.t("android.studio."+TAB_KEYS[index]),TAB_ICONS[index],false,true,()->selectStudioTab(index));
+                u.style(button,11.5f,u.text,550);u.pad(button,3,0);u.setIcon(button,TAB_ICONS[index],16,u.text,4);
+                button.setMinimumHeight(u.d(48));button.setMaxLines(1);button.setContentDescription(a.t("android.studio."+TAB_KEYS[index]));
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,u.d(48),1);line.addView(button,lp);studioTabs[index]=button;
+            }
+        }
+        syncFormatControls();updateProjectSummary();
     }
 
     private ScrollView pageScroll(LinearLayout body){
@@ -473,33 +506,35 @@ final class ScenePage {
         updateChrome();
     }
 
-    private void togglePanelSide(){
-        String next=preferredPanelSide().equals("droite")?"gauche":"droite";
-        a.sceneSetting(PANEL_SIDE_KEY,next);reorderLandscape();syncLandscapeSafeHeight();updatePanelSideButton();
+    private void selectFormat(String ratio){
+        if(!ratio.equals("9:16")&&!ratio.equals("16:9")&&!ratio.equals("1:1"))return;
+        if(!formatRatio().equals(ratio))a.db.set("formatVideo",ratio);
+        updateChrome();
     }
 
-    private String preferredPanelSide(){return a.db.settings.optString(PANEL_SIDE_KEY,"droite").equals("gauche")?"gauche":"droite";}
-
-    String effectivePanelSide(){
-        if(cutoutSide<0)return "droite";
-        if(cutoutSide>0)return "gauche";
-        return preferredPanelSide();
+    private void syncFormatControls(){
+        String[] ratios={"16:9","9:16","1:1"};formatButton=null;
+        for(int i=0;i<formatOptions.length;i++){
+            TextView option=formatOptions[i];if(option==null)continue;
+            boolean selected=ratios[i].equals(formatRatio());option.setSelected(selected);
+            option.setTextColor(selected?u.accentText:u.text);
+            option.setBackground(u.touch(selected?u.accent:u.surface2,6,selected?u.accent:u.border,1));
+            option.setContentDescription(a.t("scene.format")+" · "+ratios[i]);
+            if(selected&&landscape)formatButton=option;
+        }
     }
 
-    private void updatePanelSideButton(){
-        if(landscapeSideButton==null)return;
-        String side=effectivePanelSide();
-        String key=side.equals("gauche")?"android.studio.panelSideLeft":"android.studio.panelSideRight";
-        String description=a.t(key)+" · "+a.t("android.studio.panelSide");
-        if(cutoutSide!=0)description+=" · "+a.t("android.studio.cutoutSafe");
-        ((TextView)landscapeSideButton).setText(side.equals("gauche")?"⇦":"⇨");
-        landscapeSideButton.setContentDescription(description);landscapeSideButton.setSelected(side.equals("gauche"));
-    }
-
-    void landscapeCutout(int left,int right){
-        int next=left>right&&left>u.d(4)?-1:right>left&&right>u.d(4)?1:0;
-        if(cutoutSide==next)return;cutoutSide=next;
-        if(landscape){reorderLandscape();syncLandscapeSafeHeight();updatePanelSideButton();}
+    private void updateProjectSummary(){
+        if(projectTitle!=null&&!projectTitle.getText().toString().equals(a.project.title))projectTitle.setText(a.project.title);
+        syncFormatControls();
+        if(durationLabel==null)return;
+        long duration;
+        Reading current=a.reading;
+        if(a.project.fileAudio&&a.project.duration>0)duration=a.project.duration;
+        else if(current!=null&&!current.rendering()&&current.text.equals(a.project.text)&&Double.isFinite(current.duration))duration=Math.max(0,(long)current.duration);
+        else duration=Script.estimate(a.project.text,a.project.speed,a.project.cps);
+        String value=Refs.time(duration);durationLabel.setText(value);
+        durationLabel.setContentDescription(a.t("android.studio.duration")+" · "+value);
     }
 
     void landscapeBottomInset(int inset){
@@ -514,35 +549,42 @@ final class ScenePage {
             FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)workspace.getLayoutParams();
             if(p.bottomMargin!=landscapeBottomInset){p.bottomMargin=landscapeBottomInset;workspace.setLayoutParams(p);}
         }
+        if(landscapeMain!=null&&landscapeMain.getLayoutParams() instanceof FrameLayout.LayoutParams){
+            FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)landscapeMain.getLayoutParams();
+            int bottom=stage.presenting?0:u.d(TIMELINE_HEIGHT+TIMELINE_GAP);
+            if(p.bottomMargin!=bottom){p.bottomMargin=bottom;landscapeMain.setLayoutParams(p);}
+        }
         if(timelineBar!=null&&timelineBar.getParent()==workspace&&timelineBar.getLayoutParams() instanceof FrameLayout.LayoutParams){
-            int panelWidth=landscapePanel.getWidth();
-            if(panelWidth<=0){int dp=Math.round(root.getWidth()/u.density);if(dp<=0)dp=a.getResources().getConfiguration().screenWidthDp;panelWidth=u.d(editorWidth(dp));}
-            int full=workspace.getWidth()>0?workspace.getWidth():root.getWidth();boolean left=effectivePanelSide().equals("gauche");
+            int full=workspace.getWidth()>0?workspace.getWidth():root.getWidth();
             FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)timelineBar.getLayoutParams();
-            int width=Math.max(1,full-panelWidth),leftMargin=left?panelWidth:0,rightMargin=left?0:panelWidth;
-            if(p.width!=width||p.height!=u.d(TIMELINE_HEIGHT)||p.leftMargin!=leftMargin||p.rightMargin!=rightMargin||p.bottomMargin!=u.d(4)){
-                p.width=width;p.height=u.d(TIMELINE_HEIGHT);p.gravity=Gravity.BOTTOM|Gravity.LEFT;
-                p.leftMargin=leftMargin;p.rightMargin=rightMargin;p.bottomMargin=u.d(4);timelineBar.setLayoutParams(p);
+            if(p.width!=full||p.height!=u.d(TIMELINE_HEIGHT)||p.leftMargin!=0||p.rightMargin!=0||p.bottomMargin!=u.d(TIMELINE_GAP)){
+                p.width=Math.max(1,full);p.height=u.d(TIMELINE_HEIGHT);p.gravity=Gravity.BOTTOM|Gravity.LEFT;
+                p.leftMargin=0;p.rightMargin=0;p.bottomMargin=u.d(TIMELINE_GAP);timelineBar.setLayoutParams(p);
             }
         }
         syncNoticePosition();
     }
 
-    private int editorWidth(float width){return Math.max(220,Math.min(320,Math.round(width*.25f)));}
+    private int projectWidth(float width){return Math.max(168,Math.min(280,Math.round(width*.20f)));}
+    private int inspectorWidth(float width){return Math.max(190,Math.min(320,Math.round(width*.25f)));}
 
     private void reorderLandscape(){
-        if(landscapeMain==null||scroll==null||landscapePanel==null)return;
+        if(landscapeMain==null||projectPanel==null||scroll==null||landscapePanel==null)return;
         int dp=Math.round(root.getWidth()/u.density);if(dp<=0)dp=a.getResources().getConfiguration().screenWidthDp;
-        int width=editorWidth(dp);boolean left=effectivePanelSide().equals("gauche");
-        boolean already=landscapeMain.getChildCount()==2&&landscapeMain.getChildAt(left?0:1)==landscapePanel
-            &&landscapeMain.getChildAt(left?1:0)==scroll;
-        if(!already){detach(landscapePanel);detach(scroll);
-            if(left){landscapeMain.addView(landscapePanel,u.lp(width,Ui.MATCH));landscapeMain.addView(scroll,new LinearLayout.LayoutParams(0,Ui.MATCH,1));}
-            else{landscapeMain.addView(scroll,new LinearLayout.LayoutParams(0,Ui.MATCH,1));landscapeMain.addView(landscapePanel,u.lp(width,Ui.MATCH));}
-        }else if(landscapePanel.getLayoutParams() instanceof LinearLayout.LayoutParams){
-            LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)landscapePanel.getLayoutParams();if(p.width!=u.d(width)){p.width=u.d(width);landscapePanel.setLayoutParams(p);}
+        int left=projectWidth(dp),right=inspectorWidth(dp),maxSides=Math.max(0,dp-300);
+        if(left+right>maxSides&&maxSides>0){int sum=left+right;left=Math.max(150,Math.round(maxSides*left/(float)sum));right=Math.max(170,maxSides-left);}
+        boolean already=landscapeMain.getChildCount()==3&&landscapeMain.getChildAt(0)==projectPanel
+            &&landscapeMain.getChildAt(1)==scroll&&landscapeMain.getChildAt(2)==landscapePanel;
+        if(!already){detach(projectPanel);detach(scroll);detach(landscapePanel);
+            landscapeMain.addView(projectPanel,u.lp(left,Ui.MATCH));
+            landscapeMain.addView(scroll,new LinearLayout.LayoutParams(0,Ui.MATCH,1));
+            landscapeMain.addView(landscapePanel,u.lp(right,Ui.MATCH));
+        }else{
+            LinearLayout.LayoutParams project=(LinearLayout.LayoutParams)projectPanel.getLayoutParams();
+            if(project.width!=u.d(left)){project.width=u.d(left);projectPanel.setLayoutParams(project);}
+            LinearLayout.LayoutParams inspector=(LinearLayout.LayoutParams)landscapePanel.getLayoutParams();
+            if(inspector.width!=u.d(right)){inspector.width=u.d(right);landscapePanel.setLayoutParams(inspector);}
         }
-        updatePanelSideButton();
     }
 
     private void addEmotion(String id){
@@ -607,7 +649,7 @@ final class ScenePage {
 
     private void syncNoticePosition(){
         if(previewNotice==null||!(previewNotice.getLayoutParams() instanceof FrameLayout.LayoutParams))return;
-        FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)previewNotice.getLayoutParams();int bottom=u.d(landscape?TIMELINE_HEIGHT+10:12);
+        FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)previewNotice.getLayoutParams();int bottom=u.d(landscape&&!stage.presenting?TIMELINE_HEIGHT+10:12);
         if(p.bottomMargin!=bottom){p.bottomMargin=bottom;previewNotice.setLayoutParams(p);}
     }
 
@@ -626,8 +668,7 @@ final class ScenePage {
 
     private void applyPresentationVisibility(){
         boolean hide=stage.presenting;
-        for(View view:new View[]{toolbar,panel,landscapePanel,dock,timelineBar})if(view!=null)view.setVisibility(hide?View.GONE:View.VISIBLE);
-        if(!hide&&landscapeSideButton!=null)updatePanelSideButton();
+        for(View view:new View[]{toolbar,panel,projectPanel,landscapePanel,dock,timelineBar})if(view!=null)view.setVisibility(hide?View.GONE:View.VISIBLE);
         if(capture!=null)capture.invalidate();if(presentationButton!=null)presentationButton.setSelected(hide);
     }
 
@@ -640,10 +681,8 @@ final class ScenePage {
         boolean portrait=SceneLayout.closePortrait(width,frame.screenHeightDp,frame.orientation==Configuration.ORIENTATION_PORTRAIT);
         stage.closePortrait(portrait);
         if(landscape){
-            int wanted=editorWidth(root.getWidth()/u.density);LinearLayout.LayoutParams p=(LinearLayout.LayoutParams)landscapePanel.getLayoutParams();
-            if(p.width!=u.d(wanted)){p.width=u.d(wanted);landscapePanel.setLayoutParams(p);}
             reorderLandscape();syncLandscapeSafeHeight();
-        }else if(!landscape&&stage.getLayoutParams()!=null){
+        }else if(stage.getLayoutParams()!=null){
             int h=u.d(SceneLayout.height(Math.min(width,1100),height,stage.presenting,portrait));
             if(stage.getLayoutParams().height!=h){stage.getLayoutParams().height=h;stage.requestLayout();}
         }
@@ -661,8 +700,6 @@ final class ScenePage {
     private String formatRatio(){
         String ratio=a.db.settings.optString("formatVideo","9:16");return ratio.equals("16:9")||ratio.equals("1:1")?ratio:"9:16";
     }
-
-    private String projectName(){return a.project.title.isEmpty()?a.t("editeur.sansTitre"):a.project.title;}
 
     private String characterName(){JSONObject def=a.refs.character(a.project.character);return def==null?a.project.character:def.optString("nom",a.project.character);}
 
@@ -697,15 +734,14 @@ final class ScenePage {
     private void playerLabel(float width){
         boolean playing=a.reading!=null&&a.reading.playing,paused=a.reading!=null&&!playing&&!a.stopped&&!a.reading.ended;
         String label=a.t(playing?"scene.pause":paused?"scene.reprendre":"scene.lancer");
-        int mode=landscape?0:width>425?2:width>380?1:0;
+        int mode=landscape?1:width>425?2:width>380?1:0;
         if(mode==labelMode&&label.equals(playerKey))return;
         labelMode=mode;playerKey=label;launch.setText(mode>0?label:"");launch.setContentDescription(label);u.pad(launch,mode==2?12:8,0);
         u.setIcon(launch,playing?"pause":"play",20,0xffffffff,width>380?5:0);
     }
 
     private void updateChrome(){
-        if(projectTitle!=null)projectTitle.setText(projectName());
-        if(formatButton!=null){formatButton.setText(formatRatio());formatButton.setContentDescription(a.t("scene.format")+" · "+formatRatio());}
+        updateProjectSummary();
         if(formatInCamera!=null){formatInCamera.setText(a.t("scene.format")+" · "+formatRatio());formatInCamera.setContentDescription(a.t("scene.format")+" · "+formatRatio());}
         if(characterButton!=null){String name=characterName();characterButton.setText(name);characterButton.setContentDescription(a.t("editeur.personnage")+" · "+name);}
         if(timeLabel!=null){
@@ -779,6 +815,7 @@ final class ScenePage {
             landscapeProgressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);}
         boolean playing=a.reading!=null&&a.reading.playing,paused=a.reading!=null&&!playing&&!a.stopped&&!a.reading.ended;
         syncVolume();u.enable(launch,!a.preparing,.5f);u.enable(stop,playing||paused||a.preparing,.5f);
+        if(timelineStop!=null)u.enable(timelineStop,playing||paused||a.preparing,.5f);
         mute.setImageDrawable(u.iconDrawable(a.muted?"mute":"volume",20,u.mutedText));mute.setSelected(a.muted);
         mute.setContentDescription(a.t(a.muted?"scene.sonActif":"scene.muet"));
         atlasSeeks.setVisibility(stage.atlasMode?View.VISIBLE:View.GONE);

@@ -86,14 +86,11 @@ public final class MainActivity extends Activity {
         root=new FrameLayout(this);root.setOnApplyWindowInsetsListener((v,i)->{
             Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
             Insets keyboard=i.getInsets(WindowInsets.Type.ime());boolean imeVisible=i.isVisible(WindowInsets.Type.ime());
-            boolean extendedStudio=route.equals("scene")&&scene!=null&&scene.isLandscape()&&!imeVisible;
+            boolean landscapeStudio=route.equals("scene")&&scene!=null&&scene.isLandscape();
+            boolean extendedStudio=landscapeStudio&&!imeVisible;
             int bottom=imeVisible?Math.max(bars.bottom,keyboard.bottom):extendedStudio?0:bars.bottom;
-            root.setPadding(bars.left,bars.top,bars.right,bottom);
-            if(scene!=null){
-                scene.landscapeBottomInset(extendedStudio?bars.bottom:0);
-                android.view.DisplayCutout cutout=i.getDisplayCutout();
-                scene.landscapeCutout(cutout==null?0:cutout.getSafeInsetLeft(),cutout==null?0:cutout.getSafeInsetRight());
-            }
+            root.setPadding(bars.left,landscapeStudio?0:bars.top,bars.right,bottom);
+            if(scene!=null)scene.landscapeBottomInset(extendedStudio?bars.bottom:0);
             return WindowInsets.CONSUMED;
         });
         content=new FrameLayout(this);content.setFocusableInTouchMode(true);root.addView(content,new FrameLayout.LayoutParams(-1,-1));
