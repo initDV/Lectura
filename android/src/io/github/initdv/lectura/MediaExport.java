@@ -41,14 +41,17 @@ final class MediaExport {
     private static final String AVC=MediaFormat.MIMETYPE_VIDEO_AVC,HEVC=MediaFormat.MIMETYPE_VIDEO_HEVC,
         VP8=MediaFormat.MIMETYPE_VIDEO_VP8,VP9=MediaFormat.MIMETYPE_VIDEO_VP9,AAC=MediaFormat.MIMETYPE_AUDIO_AAC,OPUS=MediaFormat.MIMETYPE_AUDIO_OPUS;
     enum Quality {
-        HD("720p",1280,720),UHD("4k",3840,2160);
+        HD("720p",1280,720,720),UHD("4k",3840,2160,2160);
         static final String KEY="qualiteVideo";
-        final String id;private final int large,small;
-        Quality(String id,int large,int small){this.id=id;this.large=large;this.small=small;}
+        final String id;private final int large,small,square;
+        Quality(String id,int large,int small,int square){this.id=id;this.large=large;this.small=small;this.square=square;}
         static Quality from(String id){return UHD.id.equals(id)?UHD:HD;}
         int width(boolean portrait){return portrait?small:large;}
         int height(boolean portrait){return portrait?large:small;}
-        String label(boolean portrait){return (this==UHD?"4K UHD":"HD")+" · "+dimensions(width(portrait),height(portrait));}
+        int width(String ratio){return "1:1".equals(ratio)?square:"9:16".equals(ratio)?small:large;}
+        int height(String ratio){return "1:1".equals(ratio)?square:"9:16".equals(ratio)?large:small;}
+        String label(boolean portrait){return label(portrait?"9:16":"16:9");}
+        String label(String ratio){return (this==UHD?"4K UHD":"HD")+" · "+dimensions(width(ratio),height(ratio));}
     }
     static String dimensions(int w,int h){return w+" × "+h;}
     /** Facts from the muxed file, not its requested resolution or the codec's nominal rate. */
@@ -76,7 +79,7 @@ final class MediaExport {
             return new VideoInfo(w,h,ms,v,a,n,span);
         }
     }
-    private static boolean uhd(int w,int h){return Math.max(w,h)>=3840;}
+    private static boolean uhd(int w,int h){return Math.max(w,h)>=3840||(long)w*h>1920L*1080;}
     static final class Unavailable extends IOException {
         Unavailable(int w,int h,Exception cause){super("Aucun encodeur vidéo utilisable en "+dimensions(w,h)+" à "+FPS+" i/s.",cause);}
     }

@@ -133,6 +133,9 @@ public final class DeviceChecks extends Instrumentation {
             case "portrait-court":
                 check("portrait-court",()->FramingChecks.shortPortrait(this,ctx));
                 break;
+            case "studio-paysage":
+                feature("studio-paysage","StudioChecks",ctx);
+                break;
             case "parcours-hors-ligne":
                 check("avion-parcours",()->airplane(ctx));
                 check("catalogue-et-reglages",()->fullAccess(ctx));

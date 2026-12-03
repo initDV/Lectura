@@ -49,7 +49,7 @@ instrument() {
     done < <(grep -E '^LECTURA_(OK|ERROR|SKIP)' "$check_log" || true)
     # Relever les mesures de cadrage, les preuves Atlas et les mises à jour.
     # Les autres succès sont déjà écrits par tee dans le journal et le rapport.
-    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* ) ]]; then
+    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
     if ((rc)) || grep -q 'LECTURA_ERROR' "$check_log" || ! grep -q '^LECTURA_COMPLETE' "$check_log"; then
@@ -172,6 +172,26 @@ for ((i=0;i<150;i++)); do
             adb install "$2" | tee -a "$log"
         fi
         verification="/storage/emulated/0/Android/media/$package/verification"
+        phase=studio-paysage
+        adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
+        adb shell am force-stop "$package"
+        # Android/media can survive pm clear; remove prior proofs so this run cannot
+        # accidentally report stale captures if PixelCopy or the instrumentation fails.
+        adb shell rm -f "$verification/android-studio-edition.png" \
+            "$verification/android-studio-reglages.png" "$verification/android-studio-plus.png"
+        adb shell wm density 160
+        adb shell wm size 1200x675
+        if ! instrument studio-paysage DeviceChecks -e mode studio-paysage; then failures=1; fi
+        mkdir -p "$LECTURA_REPORT/studio-paysage"
+        for image in android-studio-edition.png android-studio-reglages.png android-studio-plus.png; do
+            if ! pull_proof "$verification/$image" "$LECTURA_REPORT/studio-paysage/$image" ||
+                ! test -s "$LECTURA_REPORT/studio-paysage/$image"; then
+                failures=1
+            fi
+        done
+        adb shell am force-stop "$package"
+        adb shell wm size 390x780
+        adb shell wm density 160
         phase=atlas-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         if instrument atlas-en-avion DeviceChecks -e mode atlas; then
@@ -241,6 +261,12 @@ for ((i=0;i<150;i++)); do
         if ! pull_proof "$verification" "$LECTURA_REPORT/device"; then
             failures=1
         fi
+        mkdir -p "$LECTURA_REPORT/studio-paysage"
+        for image in android-studio-edition.png android-studio-reglages.png android-studio-plus.png; do
+            if [[ -s "$LECTURA_REPORT/device/$image" ]]; then
+                mv -f "$LECTURA_REPORT/device/$image" "$LECTURA_REPORT/studio-paysage/$image"
+            fi
+        done
         mv "$LECTURA_REPORT"/device/android-*.png "$LECTURA_REPORT/" 2>/dev/null || true
         if ((!failures)); then
             mkdir -p "$LECTURA_REPORT/voix"

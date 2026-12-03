@@ -42,15 +42,19 @@ final class ExportUi implements AutoCloseable {
     boolean active(){return recording!=null&&!finishing;}
     boolean capturing(){return active()&&origin>0;}
     boolean busy(){return recording!=null;}
-    private boolean portrait(){return !a.db.settings.optString("formatVideo").equals("16:9");}
+    private String ratio(){
+        String value=a.db.settings.optString("formatVideo","9:16");
+        return value.equals("16:9")||value.equals("1:1")?value:"9:16";
+    }
     private MediaExport.Quality quality(){return MediaExport.Quality.from(a.db.settings.optString(MediaExport.Quality.KEY));}
     void videoSettings(LinearLayout panel){
-        boolean portrait=portrait();MediaExport.Quality selected=quality();
-        var formats=a.db.locale().equals("en")?java.util.List.of("Landscape 16:9 (YouTube)","Portrait 9:16 (TikTok)"):
-            java.util.List.of("Paysage 16:9 (YouTube)","Vertical 9:16 (TikTok)");
+        String ratio=ratio();MediaExport.Quality selected=quality();
+        var formats=a.db.locale().equals("en")?java.util.List.of("Landscape 16:9 (YouTube)",t("android.studio.formatSquare"),"Portrait 9:16 (TikTok)"):
+            java.util.List.of("Paysage 16:9 (YouTube)",t("android.studio.formatSquare"),"Vertical 9:16 (TikTok)");
         var qualities=MediaExport.Quality.values();var labels=new java.util.ArrayList<String>();
-        for(var q:qualities)labels.add(q.label(portrait));
-        videoChoice(panel,"scene.format",formats,portrait?1:0,i->a.db.set("formatVideo",i==0?"16:9":"9:16"));
+        for(var q:qualities)labels.add(q.label(ratio));
+        int selectedFormat=ratio.equals("16:9")?0:ratio.equals("1:1")?1:2;
+        videoChoice(panel,"scene.format",formats,selectedFormat,i->a.db.set("formatVideo",i==0?"16:9":i==1?"1:1":"9:16"));
         videoChoice(panel,"android.video.resolution",labels,selected.ordinal(),i->a.db.set(MediaExport.Quality.KEY,qualities[i].id));
         u.add(panel,u.small(t("android.video.scene")),4);
     }
@@ -82,10 +86,10 @@ final class ExportUi implements AutoCloseable {
         if(recording!=null){stop();return;}
         if(a.reading==null||a.stage==null||a.preparing){a.note(t("scene.err.rienACapturer"),"info");return;}
         if(a.reading.rendering()){a.note(t("android.voice.progressive.export"),"info");return;}
-        Reading reading=a.reading;Stage stage=a.stage;boolean portrait=portrait();MediaExport.Quality quality=quality();
+        Reading reading=a.reading;Stage stage=a.stage;String ratio=ratio();MediaExport.Quality quality=quality();
         String title=a.project.base();
         try{
-            MediaExport.Recording session=new MediaExport.Recording(quality.width(portrait),quality.height(portrait),temp,reading.pcm);
+            MediaExport.Recording session=new MediaExport.Recording(quality.width(ratio),quality.height(ratio),temp,reading.pcm);
             recording=session;origin=0;lastFrame=-1;markedRate=0;markedPlaying=false;syncControls();
             task=executor.submit(()->{try{
                 File file=session.run(null,()->a.handler.post(()->{

@@ -110,7 +110,7 @@ public final class MainActivity extends Activity {
     private void initTalk(){
         if(talk==null)talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages")&&settingsSection.equals("voix"))screens.refresh();});
     }
-    @Override protected void onResume(){super.onResume();isForeground=true;if(stage!=null)stage.refresh();exports.foreground();
+    @Override protected void onResume(){super.onResume();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
         if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
     }
     @Override protected void onPause(){isForeground=false;exports.background();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
@@ -554,8 +554,10 @@ public final class MainActivity extends Activity {
         if(project.fileAudio||reading==null||reading.silent||!reading.text.equals(project.text)||!sig.equals(signature(false)))return project.recalc();
         return Script.spokenSubtitleTimings(reading.timeline.parts,reading.rate);
     }
-    void menu(){
-        LinearLayout r=sheet(t("scene.menu"));ui.menuGroup(r,t("menu.projet"),6);
+    void menu(){menu(t("scene.menu"));}
+    void plusMenu(){menu(t("android.studio.plus"));}
+    private void menu(String heading){
+        LinearLayout r=sheet(heading);ui.menuGroup(r,t("menu.projet"),6);
         EditText title=ui.field(project.title,t("editeur.sansTitre"),false,200,s->project.title=s);title.setContentDescription(t("editeur.titreProjet"));
         ui.pad(title,13,0);title.setMinHeight(ui.d(44.5f));ui.add(r,title,0);ui.gap(r,10);
         choice(r,t("editeur.enregistrer"),"save",false,()->{dismiss();try{project.recalc();db.save(project);lastDraft=project.json().toString();note(t("editeur.enregistre"),"ok");}catch(IOException e){report("projet",e);}});
