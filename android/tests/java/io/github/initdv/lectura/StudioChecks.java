@@ -346,7 +346,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.waitFor("Menu Plus défilable jusqu’à l’export vidéo",()->{
                 ScrollView menu=DeviceChecks.named(a.modal,"",ScrollView.class);
                 View export=DeviceChecks.named(a.modal,a.t("android.studio.export"));
-                return menu!=null&&menu.getHeight()>0&&menu.getChildCount()>0&&export!=null;
+                return menu!=null&&menu.getHeight()>0&&menu.getChildCount()>0
+                    &&menu.getChildAt(0).getHeight()>menu.getHeight()&&export!=null;
             },5000);
             d.main(()->{
                 ScrollView menu=DeviceChecks.named(a.modal,"",ScrollView.class);
