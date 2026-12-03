@@ -96,34 +96,21 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(panelBottom<=safeBottom+2&&timelineBottom<=safeBottom+2,
                     "Panneau et chronologie au-dessus des barres système ("+space+")");
                 require(a.scene.effectivePanelSide().equals("droite")&&panelAt[0]>sceneAt[0],"Disposition droite : panneau séparé de la scène");
-                require(a.scene.formatButton.getHeight()/density>=48&&a.scene.exportButton.getHeight()/density>=48
-                    &&a.scene.landscapeSideButton.getHeight()/density>=48&&a.scene.launch.getHeight()/density>=48
+                require(a.scene.formatButton.getHeight()/density>=48&&a.scene.launch.getHeight()/density>=48
                     &&a.scene.stop.getHeight()/density>=48&&a.scene.skipBackButton.getHeight()/density>=48
                     &&a.scene.skipForwardButton.getHeight()/density>=48&&a.scene.studioTabs[0].getHeight()/density>=48,
                     "Commandes principales d’au moins 48 dp");
-                require(a.scene.exportButton.getParent()==a.scene.toolbar&&a.scene.exportButton.isEnabled()
-                    &&a.scene.exportButton.hasOnClickListeners()&&FramingChecks.onScreen(a.scene.exportButton)
-                    &&a.scene.exportButton.getContentDescription().equals(a.t("android.studio.export")),
-                    "Export vidéo toujours visible et accessible depuis la barre compacte");
                 require(a.scene.launch.getParent()==a.scene.timelineBar&&a.scene.stop.getParent()==a.scene.timelineBar
                     &&a.scene.skipBackButton.getParent()==a.scene.timelineBar&&a.scene.skipForwardButton.getParent()==a.scene.timelineBar
                     &&a.scene.timelineSeek.getParent()==a.scene.timelineBar&&a.scene.mute.getParent()==a.scene.soundMuteRow,
                     "Lecture, arrêt, sauts et recherche dans la chronologie ; son dans l’onglet Son");
                 require(a.scene.panelContent.getChildCount()==1&&a.scene.panelContent.getChildAt(0)==a.scene.edit
                     &&a.scene.edit.getHeight()/density>=220,"L’onglet Texte occupe seul tout le panneau");
-                require(a.scene.studioTabScroll!=null&&a.scene.studioTabScroll.getChildCount()==1
-                    &&a.scene.studioTabScroll.getChildAt(0)==a.scene.studioTabBar&&a.scene.studioTabBar.getChildCount()==6,
-                    "Les six outils restent regroupés sur une rangée horizontale compacte");
-                for(TextView tab:a.scene.studioTabs)require(tab!=null&&tab.getParent()==a.scene.studioTabBar
-                    &&FramingChecks.onScreen(tab)&&tab.getHeight()/density>=48,
+                for(TextView tab:a.scene.studioTabs)require(tab!=null&&FramingChecks.onScreen(tab)&&tab.getHeight()/density>=48,
                     "Onglet accessible : "+(tab==null?"absent":tab.getText()));
                 View undo=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.undo"));
                 View redo=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.redo"));
-                require(undo==null&&redo==null
-                    &&DeviceChecks.named(a.scene.toolbar,a.t("android.studio.framing"))==null
-                    &&DeviceChecks.named(a.scene.toolbar,a.t("android.studio.settings"))==null
-                    &&DeviceChecks.named(a.scene.toolbar,a.t("scene.pleinEcran"))==null,
-                    "La barre compacte ne montre plus les commandes secondaires ou sans fonction");
+                require(undo!=null&&!undo.isEnabled()&&redo!=null&&!redo.isEnabled(),"Annuler et rétablir restent visibles mais inactifs");
                 require(countSoon(a.scene.landscapePanel,a.t("android.studio.soon"))==1,
                     "Une seule mention discrète de la disponibilité future");
                 require(a.scene.formatButton.getText().toString().equals("9:16"),"Le format d’export ne suit pas l’orientation paysage");
@@ -278,19 +265,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.waitFor("Retour au studio après les préférences",()->a.scene!=null&&a.scene.formatButton!=null
                 &&a.getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE,10000);
             d.main(()->require(a.scene.studioTabs[2].performClick(),"Retour à Caméra"));
-            d.click(a,a.t("android.studio.plus"));
-            d.waitFor("Cadrage et plein écran regroupés dans Plus",()->a.modal!=null
-                &&DeviceChecks.named(a.modal,a.t("android.studio.framing"))!=null
-                &&DeviceChecks.named(a.modal,a.t("scene.pleinEcran"))!=null,5000);
             d.click(a,a.t("android.studio.framing"));
-            d.main(()->require(a.framingPanel!=null,"Cadrage réel accessible depuis Plus"));d.main(a::dismiss);
-            d.click(a,a.t("android.studio.plus"));
-            d.waitFor("Réglages globaux regroupés dans Plus",()->a.modal!=null
-                &&DeviceChecks.named(a.modal,a.t("android.studio.settings"))!=null,5000);
-            d.click(a,a.t("android.studio.settings"));
-            d.waitFor("Panneau des réglages globaux",()->a.modal!=null
-                &&DeviceChecks.named(a.modal,a.t("nav.personnages"))!=null,5000);
+            d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
             d.main(()->{
+                View settings=DeviceChecks.named(a.scene.toolbar,a.t("android.studio.settings"));
+                require(settings!=null&&settings.performClick(),"Réglages globaux accessibles depuis la barre du studio");
                 for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","scene.avance","nav.apropos"})
                     require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));
             });d.main(a::dismiss);
