@@ -343,7 +343,7 @@ final class ScenePage {
         TextView formatLabel=u.small(a.t("scene.format"));formatLabel.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,u.f(11.8f));
         u.add(summary,formatLabel,5);
         LinearLayout formats=u.row();formats.setBackground(u.shape(u.surface2,7,u.border,1));u.pad(formats,2,1);
-        summary.addView(formats,u.lp(Ui.MATCH,44));
+        summary.addView(formats,u.lp(Ui.MATCH,48));  // 44 px de boutons + marge de 1 px haut et bas
         String[] ratios={"16:9","9:16","1:1"};
         for(int i=0;i<ratios.length;i++){
             String ratio=ratios[i];TextView option=u.button(ratio,null,false,true,()->selectFormat(ratio));
