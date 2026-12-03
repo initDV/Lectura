@@ -103,6 +103,7 @@ jobs:
         run: |
           total=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; console.log(totalAttendu)")
           python3 - "$RUNNER_TEMP/Lectura.apk" "$total" <<'PY'
+          import gzip
           import hashlib
           import json
           import os
@@ -131,12 +132,36 @@ jobs:
               cards = json.loads((atlas / 'planches.json').read_bytes())
               for collection in manifest['collections']:
                   cards.extend(json.loads((atlas / 'collections' / collection).read_bytes()))
-              wanted = [card['id'] for card in cards]
+              editorial_ids = [card['id'] for card in cards]
+              svg_directory = atlas / 'catalogues-svg'
+              svg_index = json.loads((svg_directory / 'index.json').read_bytes())
+              svg_metadata = json.loads(gzip.decompress((svg_directory / 'fiches.json.gz').read_bytes()))
+              catalogues = svg_index.get('catalogues', [])
+              metadata_catalogues = svg_metadata.get('catalogues', [])
+              if svg_index.get('format') != 1 or svg_index.get('total') != 70000 or svg_index.get('parCatalogue') != 1000 or \
+                      len(catalogues) != 70 or svg_metadata.get('format') != 1 or len(metadata_catalogues) != 70:
+                  raise SystemExit('Atlas SVG : index source ou métadonnées invalides.')
+              svg_ids = []
+              for i, (catalogue, rows) in enumerate(zip(catalogues, metadata_catalogues)):
+                  if catalogue.get('numero') != i + 1 or catalogue.get('debut') != i * 1000 + 1 or \
+                          catalogue.get('fin') != (i + 1) * 1000 or catalogue.get('fichier') != f'catalogue-{i + 1:03d}.svg' or \
+                          not isinstance(catalogue.get('octets'), int) or catalogue['octets'] <= 0 or \
+                          not isinstance(catalogue.get('sha256'), str) or len(catalogue['sha256']) != 64 or \
+                          any(c not in '0123456789abcdef' for c in catalogue['sha256']) or len(rows) != 1000 or \
+                          any(not isinstance(row, list) or len(row) != 3 or not all(isinstance(v, str) and v.strip() for v in row) for row in rows):
+                      raise SystemExit(f'Atlas SVG : catalogue source invalide ({i + 1}).')
+                  svg_ids.extend(row[0] for row in rows)
+              wanted = editorial_ids + svg_ids
               root = 'assets/atlas/'
               index = json.loads(apk.read(root + 'index.json'))
               listed = {root + 'index.json'}
               total = int(sys.argv[2])
-              if len(cards) != total or len(set(wanted)) != len(cards) or index['total'] != total or index['format'] != 1:
+              expected_svg_refs = [{key: catalogue[key] for key in ('numero', 'debut', 'fin', 'fichier', 'octets', 'sha256')}
+                                   for catalogue in catalogues]
+              if len(cards) != manifest.get('total') or len(editorial_ids) != len(set(editorial_ids)) or \
+                      len(svg_ids) != 70000 or len(svg_ids) != len(set(svg_ids)) or set(editorial_ids) & set(svg_ids) or \
+                      len(wanted) != total or len(set(wanted)) != total or index['total'] != total or index['format'] != 1 or \
+                      index.get('cataloguesSvg') != expected_svg_refs:
                   raise SystemExit('Atlas : manifeste de l’APK et catalogue source différents.')
               for kind in ('calage', 'repertoire'):
                   ids = []
@@ -155,13 +180,31 @@ jobs:
                       ids.extend(row['id'] for row in rows)
                   if ids != wanted:
                       raise SystemExit(f'Atlas : ordre ou identifiants modifiés dans {kind}.')
+              legacy_drawings = {f'{root}{ident}.svg' for ident in editorial_ids}
+              catalogue_drawings = {f'{root}catalogues-svg/{catalogue["fichier"]}' for catalogue in catalogues}
               atlas_assets = {n for n in apk.namelist() if n.startswith(root) and not n.endswith('/')}
-              if atlas_assets != listed | {f'{root}{ident}.svg' for ident in wanted}:
+              if atlas_assets != listed | legacy_drawings | catalogue_drawings:
                   raise SystemExit('Atlas : dessin ou lot manquant, ou fichier inattendu.')
               for card in cards:
                   fromstring(card['svg'])  # Une racine SVG unique, sans dessin perdu après </svg>.
                   if apk.read(f"assets/atlas/{card['id']}.svg") != card['svg'].encode():
                       raise SystemExit(f"Atlas : dessin différent dans l’APK : {card['id']}")
+              svg_namespace = '{http://www.w3.org/2000/svg}'
+              for catalogue, rows in zip(catalogues, metadata_catalogues):
+                  filename = root + 'catalogues-svg/' + catalogue['fichier']
+                  raw = apk.read(filename)
+                  if len(raw) != catalogue['octets'] or hashlib.sha256(raw).hexdigest() != catalogue['sha256'] or \
+                          raw != (svg_directory / catalogue['fichier']).read_bytes():
+                      raise SystemExit(f'Atlas SVG : fichier ou empreinte différente : {filename}')
+                  svg_root = fromstring(raw)
+                  drawings = [node for node in svg_root.iter(svg_namespace + 'g') if node.attrib.get('data-drawing') == '1']
+                  if svg_root.tag != svg_namespace + 'svg' or len(drawings) != len(rows):
+                      raise SystemExit(f'Atlas SVG : racine ou nombre de dessins invalide : {filename}')
+                  for drawing, row in zip(drawings, rows):
+                      details = {child.tag[len(svg_namespace):]: child.text or '' for child in drawing
+                                 if child.tag in (svg_namespace + 'title', svg_namespace + 'desc')}
+                      if drawing.attrib.get('id') != row[0] or details.get('title') != row[1] or details.get('desc') != row[2]:
+                          raise SystemExit(f'Atlas SVG : dessin ou métadonnées différentes : {drawing.attrib.get("id")}')
               if apk.read('assets/THIRD_PARTY_LICENSES.md') != Path('THIRD_PARTY_LICENSES.md').read_bytes():
                   raise SystemExit('Atlas : avis de licence manquants ou différents.')
               if any(n.endswith(('.geojson', '/PeriodicTableJSON.json')) for n in apk.namelist()):
