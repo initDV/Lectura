@@ -113,8 +113,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     &&a.scene.projectExportButton.getContentDescription().equals(a.t("android.studio.export"))
                     &&a.scene.durationLabel.getContentDescription().toString().startsWith(a.t("android.studio.duration")),
                     "Titre, durée estimée et véritable commande d’export visibles dans Projet");
-                for(TextView option:a.scene.formatOptions)require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
-                    "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()));
+                for(TextView option:a.scene.formatOptions){
+                    android.graphics.Rect visible=new android.graphics.Rect();boolean shown=option!=null&&option.getGlobalVisibleRect(visible);
+                    require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
+                        "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight()+" densité="+density+" parent="+option.getParent().getClass().getSimpleName()+" panneau="+a.scene.landscapePanel.getHeight()+" résumé="+a.scene.landscapePanel.getChildAt(0).getHeight()+" enfants="+a.scene.landscapePanel.getChildCount()));
+                }
                 require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.plus"))!=null
                     &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.settings"))!=null,
                     "Menu Plus et réglages accessibles sans barre supérieure");
