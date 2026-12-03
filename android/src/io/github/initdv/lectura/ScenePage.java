@@ -63,12 +63,7 @@ final class ScenePage {
     private int labelMode=-1;
     private String playerKey="";
     TextView previewNotice;
-    private final Runnable hidePreviewNotice=()->{
-        if(a.scene!=ScenePage.this||previewNotice==null)return;
-        previewNotice.animate().alpha(0).setDuration(300).withEndAction(()->{
-            if(previewNotice!=null)previewNotice.setVisibility(View.GONE);
-        }).start();
-    };
+    private final Runnable hidePreviewNotice;
 
     private final Runnable clock=new Runnable(){
         @Override public void run(){
@@ -80,7 +75,14 @@ final class ScenePage {
     };
 
     ScenePage(MainActivity a,Stage stage){
-        this.a=a;u=a.ui;this.stage=stage;root=new FrameLayout(a);root.setBackgroundColor(u.bg);
+        this.a=a;u=a.ui;this.stage=stage;
+        hidePreviewNotice=()->{
+            if(a.scene!=ScenePage.this||previewNotice==null)return;
+            previewNotice.animate().alpha(0).setDuration(300).withEndAction(()->{
+                if(previewNotice!=null)previewNotice.setVisibility(View.GONE);
+            }).start();
+        };
+        root=new FrameLayout(a);root.setBackgroundColor(u.bg);
         panel=u.col();panel.setBackground(u.shape(u.surface,14,u.border,1));u.pad(panel,10,8,10,8);
         TextView editorTitle=u.heading(a.t("android.studio.text"),2);u.add(panel,editorTitle,0);
 
