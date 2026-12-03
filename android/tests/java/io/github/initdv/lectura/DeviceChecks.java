@@ -296,7 +296,6 @@ public final class DeviceChecks extends Instrumentation {
                 ViewGroup body=(ViewGroup)sheet.getChildAt(0);
                 boxes.put("dialog",bounds(sheet));boxes.put("title",bounds(body.getChildAt(0)));
                 boxes.put("name",bounds(named(sheet,a.t("editeur.titreProjet"))));
-                boxes.put("Plein écran",bounds(named(a.scene.dock,a.t("scene.pleinEcran"))));
                 for(String label:new String[]{"Enregistrer","Projets","Importer .txt / .md","Aperçu sans son"})boxes.put(label,bounds(named(sheet,label)));
                 Library.writeJson(new File(dir,"android-menu-boxes.json"),boxes);
             });

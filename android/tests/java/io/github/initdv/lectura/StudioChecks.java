@@ -123,8 +123,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     &&a.scene.timelineSeek.getParent()==a.scene.timelineBar&&a.scene.mute.getParent()==a.scene.soundMuteRow,
                     "Lecture, arrêt, libellés de saut et recherche dans la chronologie ; son dans l’onglet Son");
                 require(a.scene.panelContent.getChildCount()==1&&a.scene.panelContent.getChildAt(0)==a.scene.edit
-                    &&a.scene.edit.getHeight()/density>=220,"L’onglet Texte occupe seul le panneau natif de droite");
-                for(TextView tab:a.scene.studioTabs)require(tab!=null&&FramingChecks.onScreen(tab)&&tab.getHeight()/density>=48,
+                    &&a.scene.edit.getHeight()/density>=60&&a.scene.edit.getHeight()/density<=200,"Zone de texte réduite en haut du panneau natif de droite");
+                for(TextView tab:a.scene.studioTabs)require(tab!=null&&FramingChecks.onScreen(tab)&&tab.getHeight()/density>=42,
                     "Onglet visible du panneau Projet : "+(tab==null?"absent":tab.getText()));
                 require(countSoon(a.scene.landscapePanel,a.t("android.studio.soon"))==1,
                     "Une seule mention discrète de la disponibilité future");

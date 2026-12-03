@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
     ScenePage scene;Stage stage;FramingPanel framingPanel;Screens screens;Reading reading;Talk talk;Hd hd;ExportUi exports;
     String settingsSection="voix";
     String route="scene",forced="",sig="",lastDraft="";
-    boolean muted,preparing,preparingVideo,stopped=true,isForeground,fullscreen,dimmedScene;
+    boolean muted,preparing,preparingVideo,stopped=true,isForeground,dimmedScene;
     boolean firstFrame;
     long sceneDrawMs;
     private long createdAt;
@@ -99,7 +99,7 @@ public final class MainActivity extends Activity {
         // On API 31, the DecorView does not exist until the activity's content is installed.
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        render("scene");handler.postDelayed(draftTimer,5000);
+        hideSystemBars();render("scene");handler.postDelayed(draftTimer,5000);
     }
     void firstSceneFrame(){
         if(firstFrame)return;
@@ -116,7 +116,8 @@ public final class MainActivity extends Activity {
     private void initTalk(){
         if(talk==null)talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages")&&settingsSection.equals("voix"))screens.refresh();});
     }
-    @Override protected void onResume(){super.onResume();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)hideSystemBars();}
+    @Override protected void onResume(){super.onResume();hideSystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
         if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
     }
     @Override protected void onPause(){isForeground=false;exports.background();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
@@ -124,7 +125,7 @@ public final class MainActivity extends Activity {
         if(hdDownload!=null)hdDownload.cancel(true);if(int8Task!=null)int8Task.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();super.onDestroy();}
     @Override public void onBackPressed(){
         if(modal!=null){Runnable r=backModal;dismiss();if(r!=null)r.run();}
-        else if(fullscreen)fullscreen();else if(stage!=null&&stage.presenting)presentation(false);else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
+        else if(stage!=null&&stage.presenting)presentation(false);else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
     }
     boolean reduced(){return !android.animation.ValueAnimator.areAnimatorsEnabled();}
     boolean online(){ConnectivityManager cm=getSystemService(ConnectivityManager.class);return cm.getActiveNetwork()!=null;}
@@ -139,7 +140,7 @@ public final class MainActivity extends Activity {
     void go(String name){if(name.equals("reglages"))settingsSection="voix";draft();render(name);}
     void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
-        dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen();disposeScene();
+        dismiss();hideKeyboard();hideSystemBars();disposeScene();
         if(name.equals("atlas")){refs.releaseAtlasPlanner();}
         else{refs.releaseAtlasDirectory();if(!name.equals("scene"))refs.releaseAtlasPlanner();}
         ui.theme(db.settings.optString("themeApp","actuel"));root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
@@ -206,8 +207,9 @@ public final class MainActivity extends Activity {
         scene.scroll.scrollTo(0,0);
         framingPanel=new FramingPanel(this);
     }
-    void fullscreen(){WindowInsetsController i=getWindow().getInsetsController();if(i==null)return;fullscreen=!fullscreen;
-        if(fullscreen)i.hide(WindowInsets.Type.systemBars());else i.show(WindowInsets.Type.systemBars());}
+    /** Lectura reste en plein écran : les barres système restent masquées (elles ne réapparaissent qu’au balayage). */
+    void fullscreen(){hideSystemBars();}
+    void hideSystemBars(){WindowInsetsController i=getWindow().getInsetsController();if(i!=null)i.hide(WindowInsets.Type.systemBars());}
     void open(Project p){project=p;render("scene");}
     void example(){Project p=new Project(db.settings);p.title=t("accueil.exempleTitre");p.text=refs.text("data/samples/exemple_"+db.locale()+".txt").trim();open(p);}
     void tutorial(int n){
@@ -587,7 +589,6 @@ public final class MainActivity extends Activity {
         choice(r,t("scene.atlas"),"sparkle",stage.atlasMode,()->{dismiss();setAtlas(!stage.atlasMode);});
         choice(r,t("scene.apercuSansSon"),"eye",false,()->{dismiss();launch(true);});
         choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
-        choice(r,t("scene.pleinEcran"),"fullscreen",false,()->{dismiss();fullscreen();});
         choice(r,t("android.studio.export"),"download",false,()->{dismiss();record();});
         ui.menuGroup(r,t("menu.avance"),2);
         choice(r,t("menu.mesVideos"),"video",false,()->{dismiss();movies();});
