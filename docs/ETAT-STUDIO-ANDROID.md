@@ -9,7 +9,7 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 | # | Étape | Statut |
 | --- | --- | --- |
 | 1 | Export vertical : une composition par format (9:16, 1:1, 16:9), aperçu = cadre de sortie | Validée (retouche 9:16 en attente de validation) |
-| 2 | Interface : colonne d’icônes, panneau unique, Plus, Exporter compact, scène agrandie | Implémentée localement, non testée sur émulateur (commit `dfbfd00`) |
+| 2 | Interface : colonne d’icônes, panneau unique, Plus, Exporter compact, scène agrandie | Implémentée, run vert (`47299084208`), **à valider** |
 | 3 | Scènes et chronologie (plusieurs scènes, pistes, tête de lecture, sauvegarde, annuler/rétablir, bibliothèque) | À faire |
 | 4 | Dialogues (plusieurs personnages, voix, émotion et geste par phrase) | À faire |
 | 5 | Décors et caméra (cinq décors, zoom, déplacement, coupe, mise au point, zones sûres) | À faire |
@@ -75,7 +75,7 @@ Statut : **validée par l’utilisateur** (version `4cecc58`, run `47254430019`)
 
 ## Étape 2 — interface
 
-Statut : **implémentée localement, compilée (ECJ), non testée sur émulateur.** Commit `dfbfd00` (local au moment de la rédaction ; poussé avec le run de l’étape 2).
+Statut : **implémentée ; run CI vert (`47299084208`, commit `d29700a`) ; en attente de validation utilisateur.** Captures non relues (non récupérables depuis le bac à sable).
 
 ### Fait
 - Colonne gauche d’icônes seules (`rail`) : Projet, Texte, Perso, Caméra, Décor, Son, HOLO, Plus en bas. Chaque icône a une description d’accessibilité ; cible de 48 px minimum.
@@ -103,5 +103,8 @@ Statut : **implémentée localement, compilée (ECJ), non testée sur émulateur
 ### Tests
 - Compilation locale : `/tmp/lectura-ecj/javac` sur `src/**/*.java` + LAME : 0 erreur ; `tests/java` compilé avec le même classpath : 0 erreur.
 - Génération des assets : `node android/assets.mjs` exit 0.
-- Run de l’étape 2 : à compléter.
-
+- Run `47296944237` (`46d151c`) : **échec d’infrastructure** à l’étape « Dépendances natives et catalogue original » (`curl --fail`, sortie 22 ; cette étape est identique dans les runs verts). Relancé.
+- Run `47297105851` (`46d151c`) : échec à « Test Android 12 ». Cause : les tests de l’étape 2 écrivaient `android-studio-icone-*.png` alors que `emulator.sh` attend `android-studio-projet-texte`, `-perso`, `-son`, `-projet-format`, `-plus-export`. La récupération a échoué, et `emulator.sh` ne lance pas la suite voix quand l’étape studio échoue (d’où l’absence de `estelle-auto-en-avion`, `kokoro-en-avion`, `siwis-piper-en-avion`). Corrigé dans `d29700a`.
+- Run `47299084208` (`d29700a`) : **succès**, 10/10 `LECTURA_OK` (`atlas-natif`, `atlas-personnage`, `estelle-auto-en-avion`, `kokoro-en-avion`, `mise-a-jour`, `portrait-allonge`, `portrait-court`, `rotation-scene`, `siwis-piper-en-avion`, `studio-paysage`). Aucune annotation d’échec. APK 123 943 714 octets (118,20 Mio), SHA-256 `765d0e5ee00151b60050a6aa5702cd823cf62bf5aa6420d20c38be7761356851`, certificat `b6873c0f…`.
+- Journal `logcat` : `MediaExport$Unavailable` « Aucun encodeur vidéo utilisable en 2160 × 3840 » est journalisé en erreur pendant le test de sortie 4K ; l’échec n’est pas remonté, à vérifier si l’exigence 4K change.
+- Non fait : test à 2400×1080 du studio (`studio-paysage` tourne à 1200×675 ; `rotation-scene` contrôle la rotation 1080×2400 ↔ 2400×1080 mais pas la disposition du studio) ; test d’un écran plus petit ; relecture visuelle des captures.
