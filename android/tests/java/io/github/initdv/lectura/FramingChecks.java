@@ -482,6 +482,11 @@ final class FramingChecks {
         float[] point=handPoint(svg,"r");
         int x=Math.round(f.actorX+(point[0]-svg.box[0])*f.actorScale);
         int y=Math.round(f.actorY+(point[1]-svg.box[1])*f.actorScale);
+        if(f.composition==SceneLayout.Composition.VERTICAL){
+            // 9:16 : le personnage est au-dessus du texte ; la main reste dans sa bande, visible, sans traverser le texte.
+            require(x>=0&&x<f.width&&y>=0&&y<f.actorLaneBottom(),"Main visible dans la bande du personnage : "+x+", "+y);
+            return 0;
+        }
         require(f.terminalBodyAt(x-4,y-4)&&f.terminalBodyAt(x+4,y+4),"La main doit traverser le terminal pour ce contrôle : "+x+", "+y);
         Bitmap composite=screen(stage),reference=null;
         try{
