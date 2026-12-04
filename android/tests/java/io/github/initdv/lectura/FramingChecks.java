@@ -396,7 +396,7 @@ final class FramingChecks {
                 require(near(f.actorScale,320f/240*old.actorScale)&&near(f.termHeight,tall.termHeight)&&near(f.termWidth,tall.termWidth),"Taille indépendante du personnage");
                 float[] box=stage.artwork.box;
                 require(near(f.actorX+(box[2]*f.actorScale-old.width*.24f)/2,old.actorX+box[2]*old.actorScale/2)
-                    &&near(f.actorY+(box[3]*f.actorScale+old.height*.14f)/2,old.actorY+box[3]*old.actorScale/2),"Déplacements horizontal et vertical");
+                    &&near(f.actorY+(box[3]*f.actorScale+old.actorLaneBottom()*.14f)/2,old.actorY+box[3]*old.actorScale/2),"Déplacements horizontal et vertical");
                 changedPng(stage,portrait);changedPng(stage,landscape);
                 videoMatchesPreview(stage,360,640);videoMatchesPreview(stage,640,360);
                 a.flushSceneSettings();

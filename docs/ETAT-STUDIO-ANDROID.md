@@ -64,6 +64,10 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 - Build : « Taille réelle de l’APK signé » = 123 943 714 octets (118,20 Mio) pour ce run. L’empreinte `b6873c…` affichée dans le journal est celle du **certificat** de signature, pas celle de l’APK. APK non publié (téléversement après réussite des tests) : empreinte du fichier APK non disponible.
 - Artefacts `Lectura-comparaison` et `Lectura-Android-sources` publiés ; téléchargement depuis le bac à sable impossible (EOF).
 
+### Run 47240480186 (commit de8ec6f) : un seul échec restant
+- `portrait-allonge` : « Déplacements horizontal et vertical » : l’assertion mesurait le décalage vertical sur la hauteur de scène (960) alors que le curseur Hauteur/Y se règle sur la bande du personnage (576 en 9:16). Corrigé : `actorLaneBottom()`. Identique en 16:9.
+- `rotation-scene`, `atlas-natif`, `studio-paysage`, `mise-a-jour`, `portrait-court` : OK. `tts-local` : OK à ce run (échec précédent instable).
+
 ### Partiellement fait
 - Mode Atlas en 9:16 : le personnage occupe la bande haute, le texte la zone basse ; les réglages de colonne n’ont pas de sens en 9:16. Pas encore vérifié visuellement ni par test dédié. Reste à faire : vérifications Atlas propres à 9:16 (étape 1, point 3).
 - Captures de l’export : elles existent dans le code (`apercu-*`, `export-*`) mais l’artefact n’est pas récupérable depuis le bac à sable ; vérification visuelle impossible à ce stade.
