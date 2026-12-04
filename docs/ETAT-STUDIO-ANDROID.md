@@ -58,6 +58,12 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 - Cause : le côté Atlas (colonnes) était testé en 9:16 avec des règles de colonnes. Le réglage de côté est affiché dans toutes les compositions Atlas : le masquer en 9:16 retirerait une fonction existante (test `portrait-court` la vérifie en 320×568). Décision : le côté reste, en 9:16 il déplace le personnage dans la bande pleine largeur (positions 35 % / 65 %), taille inchangée. Déplacement plus léger qu’en 16:9 : à valider par l’utilisateur (options : garder, ou colonne latérale avec personnage plus petit).
 - Retrait du texte symétrique en 9:16 (bodyLeft/bodyRight).
 
+### Run 47238824423 (commit 87ea852) : échecs restants
+- `portrait-allonge` : « Retour en portrait » : `closePortrait` forcé à `false` depuis l’étape 1. Corrigé : le drapeau est transmis à la composition (aperçu et export), il ne change que les réglages de repli portrait. Décision : la composition ne dépend que du format choisi.
+- `tts-local` : « eSpeak NG installé mais aucune voix française locale » (voix absente sur l’émulateur ; déjà vu au run 47210720236, vert au run 47212930341). Hors studio, non modifié.
+- Build : « Taille réelle de l’APK signé » = 123 943 714 octets (118,20 Mio) pour ce run. L’empreinte `b6873c…` affichée dans le journal est celle du **certificat** de signature, pas celle de l’APK. APK non publié (téléversement après réussite des tests) : empreinte du fichier APK non disponible.
+- Artefacts `Lectura-comparaison` et `Lectura-Android-sources` publiés ; téléchargement depuis le bac à sable impossible (EOF).
+
 ### Partiellement fait
 - Mode Atlas en 9:16 : le personnage occupe la bande haute, le texte la zone basse ; les réglages de colonne n’ont pas de sens en 9:16. Pas encore vérifié visuellement ni par test dédié. Reste à faire : vérifications Atlas propres à 9:16 (étape 1, point 3).
 - Captures de l’export : elles existent dans le code (`apercu-*`, `export-*`) mais l’artefact n’est pas récupérable depuis le bac à sable ; vérification visuelle impossible à ce stade.

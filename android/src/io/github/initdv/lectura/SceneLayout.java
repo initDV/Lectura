@@ -46,7 +46,11 @@ final class SceneLayout {
     }
     /** Même mise en page pour l’aperçu et pour l’export : seul le facteur d’échelle change. */
     static SceneLayout forComposition(Composition composition,JSONObject options,float[] box,boolean centered,boolean atlas){
-        return new SceneLayout(composition.width,composition.height,false,options,box,centered,atlas,composition);
+        return forComposition(composition,options,box,centered,atlas,false);
+    }
+    /** closePortrait : téléphone allongé en portrait (réglages de repli portrait) ; il ne change pas la composition. */
+    static SceneLayout forComposition(Composition composition,JSONObject options,float[] box,boolean centered,boolean atlas,boolean closePortrait){
+        return new SceneLayout(composition.width,composition.height,closePortrait,options,box,centered,atlas,composition);
     }
     /** Réglage de cadrage en pourcentage ; sans réglage de l’utilisateur, la valeur propre au format. */
     private static float share(Control control,JSONObject options,boolean atlas,int fallbackPercent){

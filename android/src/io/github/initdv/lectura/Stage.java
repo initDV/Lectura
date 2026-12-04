@@ -104,7 +104,7 @@ final class Stage extends FrameLayout {
     void updateFraming(){
         screenRatio=outputRatio();
         screen=SceneLayout.forComposition(SceneLayout.Composition.of(screenRatio),
-            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode);
+            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode,closePortrait);
         placeFrame();
         face.invalidate();
         if(eye.getVisibility()==VISIBLE&&getWidth()>0){
@@ -315,7 +315,7 @@ final class Stage extends FrameLayout {
         // so one uniform scale fills it without bands.
         c.drawColor(atlasMode&&!a.db.settings.optBoolean("fondUni")?AtlasProjection.BACKGROUND:color(project.background));
         SceneLayout frame=SceneLayout.forComposition(SceneLayout.Composition.ofSize(w,h),
-            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode);
+            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode,closePortrait);
         if(frame.width<=0||frame.height<=0)return;
         float scale=Math.min(w/frame.width,h/frame.height);
         c.save();c.translate((w-frame.width*scale)/2,(h-frame.height*scale)/2);c.scale(scale,scale);
