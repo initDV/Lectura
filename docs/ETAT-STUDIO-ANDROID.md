@@ -121,3 +121,13 @@ Statut : **implémentée ; run CI vert (`47299084208`, commit `d29700a`) ; en at
 - **Unicité** (structures distinctes / part du gabarit le plus répété) : Développement Web 21 / 72,44 % ; Python 19 / 21,53 % ; Cybersécurité défensive 4 / 59,68 % ; Linux/Termux/réseau 8 / 74,76 % ; Java 40 / 28,50 % ; Go 25 / 28,89 % ; Géographie 430 / 33,67 % ; Astronomie 95 / 58,54 % ; Animalier 114 / 31,00 %.
 - **Vingt hologrammes** (`docs/preuves-holo/vingt/`, planche `planche-20.png`) : deux par domaine. Animé et TikTok n'ont qu'une fiche chacun dans le jeu Android, donc 18 fiches Android + 2 tirés dans les groupes Animé et TikTok du catalogue 070 (autre série « candidat »). Les deux vignettes du catalogue apparaissent en noir : limite du moteur de rendu (variables CSS `var(--…)` non résolues), pas un défaut du dessin.
 - **APK** : téléchargement de `Lectura-Android-API31+` (run `47299084208`) impossible : erreur EOF trois fois, l'hôte de stockage des artefacts n'étant pas accessible depuis le bac à sable. Taille imprimée par le workflow : 123 943 714 octets, non vérifiée localement.
+
+## Décisions du 2026-12-04 (après étape 2 partielle)
+
+- Catalogues : arrêt. Aucun des 48 catalogues restants n'est traité. Périmètre : Java, Python, Node.js, Go, bases de données, développement web, cybersécurité, Linux, Termux, réseau, électronique, Git, GitHub et IA sont dans le périmètre ; géographie, astronomie, animaux, mathématiques, sciences, société, récits et vie quotidienne sont hors périmètre (aucun travail).
+- Opérations de masse sur les 70 000 dessins : aucune (ni correction, ni suppression, ni génération) jusqu'à décision.
+- Taille de l'APK : mesure laissée à l'utilisateur.
+- Taille à l'écran des titres corrigés (catalogue 061) : `AtlasSvg` place chaque carte dans un cadre 420 × 248 à l'échelle 1,3778 ; en 9:16, la fenêtre fait 518 px (96 % de 540), soit 1,234 px par unité de cadre, donc 1,701 px par unité de carte. Titre d'origine 10 unités = 17,0 px. Titres réduits (507) : minimum 10,2 px, médiane 15,5 px, maximum 16,8 px ; 42 sont sous 12 px, 12 sont sous 11 px.
+- Conséquence : un commit d'annulation de `eafccd6` (`44c163c`) a été **préparé et poussé par erreur**, sans validation. Décision de l'utilisateur en attente : garder l'annulation, ou rétablir la correction par un commit de plus.
+- Vingt hologrammes : `docs/preuves-holo/vingt/planche-20.png` (commit `e009f99`).
+- Interface : non commencée dans cette passe. Blocage à lever avant les captures : `.github/workflows/android.yml` et `android/tests/emulator.sh` ne doivent pas être modifiés, et ils ne produisent pas de capture 2400×1080 ; il faut un choix de voie pour ces captures.
