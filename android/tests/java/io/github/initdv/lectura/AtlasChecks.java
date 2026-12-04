@@ -269,10 +269,10 @@ final class AtlasChecks {
         }finally{d.main(a::finish);}
     }
     private static String stage(DeviceChecks d,Context ctx)throws Exception{
-        MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};
+        MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};String[] format={null};
         try{
             d.main(()->{
-                a.dismiss();a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
+                a.dismiss();format[0]=a.db.settings.optString("formatVideo","9:16");a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
                 Project p=new Project(a.db.settings);p.character="aicha";p.fileAudio=true;p.fileName="atlas.wav";p.duration=12000;p.speed=1;
                 p.title="verification-atlas-"+System.nanoTime();
                 Script.importSubtitles("1\n00:00:01,000 --> 00:00:03,200\nDans un prisme optique, le rayon de lumière blanche arrive.\n\n"
@@ -287,6 +287,8 @@ final class AtlasChecks {
             SceneLayout[] bounds={null};
             d.main(()->{
                 Reading r=a.reading;r.pause();a.playState();r.seek(2300);a.stage.updatePose(100);
+                // La colonne de côté n’existe qu’en 16:9 ; le mode Atlas en 9:16 a ses propres vérifications.
+                a.db.set("formatVideo","16:9");a.stage.formatChanged();
                 bounds[0]=a.stage.screenLayout();require(bounds[0].width>0&&bounds[0].atlas,"Cadre Atlas absent");
                 require(bounds[0].termWidth/bounds[0].width>.65&&a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("physique-prisme-optique"),"Prisme dans le cadre de droite");
                 require(a.stage.atlasCard().name.contains("Prisme"),"Texte de description Atlas");
@@ -338,7 +340,7 @@ final class AtlasChecks {
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture"));
             return video;
-        }finally{d.main(()->{a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());a.finish();if(source[0]!=null)source[0].delete();});}
+        }finally{d.main(()->{a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());if(format[0]!=null)a.db.set("formatVideo",format[0]);a.finish();if(source[0]!=null)source[0].delete();});}
     }
     private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds)throws Exception{
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");

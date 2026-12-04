@@ -643,7 +643,7 @@ public final class DeviceChecks extends Instrumentation {
                 a.startPlaying();
             });
             waitFor("Fin naturelle après le salut au ralenti",()->a.reading.ended,5000);
-            SceneLayout[] preview={null};main(()->{preview[0]=a.stage.screenLayout();a.db.set("formatVideo","9:16");a.reading.speed(1);a.record();});
+            SceneLayout[] preview={null};main(()->{a.db.set("formatVideo","9:16");a.stage.formatChanged();preview[0]=a.stage.screenLayout();a.reading.speed(1);a.record();});
             waitFor("Export du robot jusqu’au salut",()->a.exports.capturing(),12000);
             waitFor("Lecture audio de la vidéo après le retour au début",()->a.reading!=null&&a.reading.playing&&a.reading.time()>300,5000);
             try{
@@ -682,8 +682,12 @@ public final class DeviceChecks extends Instrumentation {
                     require(begin!=null&&bow!=null&&begin.getHeight()==1280&&begin.getWidth()==720,"Images MP4 du salut portrait");
                     try{
                         SceneLayout f=preview[0];float scale=Math.min(begin.getWidth()/f.width,begin.getHeight()/f.height);
-                        int leftOfTerminal=Math.round((begin.getWidth()-scale*f.width)/2+scale*f.termX);
-                        int changes=0;for(int y=0;y<begin.getHeight();y+=2)for(int x=0;x<leftOfTerminal;x+=2){
+                        // Le robot est hors du terminal : à gauche en paysage, au-dessus en 9:16.
+                        float offX=(begin.getWidth()-scale*f.width)/2,offY=(begin.getHeight()-scale*f.height)/2;
+                        int tl=Math.round(offX+scale*f.termX),tr=Math.round(offX+scale*(f.termX+f.termWidth));
+                        int tt=Math.round(offY+scale*f.termY),tb=Math.round(offY+scale*(f.termY+f.termHeight));
+                        int changes=0;for(int y=0;y<begin.getHeight();y+=2)for(int x=0;x<begin.getWidth();x+=2){
+                            if(x>=tl&&x<tr&&y>=tt&&y<tb)continue;
                             int first=begin.getPixel(x,y),next=bow.getPixel(x,y);
                             if(Math.abs((first>>16&255)-(next>>16&255))+Math.abs((first>>8&255)-(next>>8&255))>45)changes++;
                         }
@@ -1315,11 +1319,11 @@ public final class DeviceChecks extends Instrumentation {
             first=frames.getFrameAtTime(0,MediaMetadataRetriever.OPTION_CLOSEST_SYNC,params);
             last=frames.getFrameAtTime(Math.max(0,duration-300)*1000,MediaMetadataRetriever.OPTION_CLOSEST,params);
             require(first!=null&&last!=null,"Deux images décodées du cadrage en direct");
-            float initialDot=before.termX+1+(before.termWidth<180?12:19.5f);
-            float movedDot=after.termX+1+(after.termWidth<180?12:19.5f);
-            int initial=videoPixel(first,before,initialDot,27.5f),changed=videoPixel(last,after,movedDot,27.5f);
-            require(videoRed(initial)&&videoRed(changed)&&!videoRed(videoPixel(first,after,movedDot,27.5f))
-                &&!videoRed(videoPixel(last,before,initialDot,27.5f)),"Le terminal doit changer de largeur dans le fichier : "
+            float initialDot=before.termX+1+(before.termWidth<180?12:19.5f),initialY=before.termY+27.5f;
+            float movedDot=after.termX+1+(after.termWidth<180?12:19.5f),movedY=after.termY+27.5f;
+            int initial=videoPixel(first,before,initialDot,initialY),changed=videoPixel(last,after,movedDot,movedY);
+            require(videoRed(initial)&&videoRed(changed)&&!videoRed(videoPixel(first,after,movedDot,movedY))
+                &&!videoRed(videoPixel(last,before,initialDot,initialY)),"Le terminal doit changer de largeur dans le fichier : "
                 +Integer.toHexString(initial)+" puis "+Integer.toHexString(changed));
             require(!videoRed(videoPixel(first,before,65,23))&&!videoRed(videoPixel(last,after,65,23)),"Le voyant REC ne doit pas être filmé");
             verifyVideoMargins(first,before,background);verifyVideoMargins(last,after,background);

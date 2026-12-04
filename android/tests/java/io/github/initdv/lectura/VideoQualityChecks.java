@@ -183,7 +183,9 @@ final class VideoQualityChecks {
             SceneLayout f=a.stage.screenLayout();float scale=Math.min(w/f.width,h/f.height);
             float x=(w-f.width*scale)/2,y=(h-f.height*scale)/2;
             int background=Refs.color(a.stage.project.background)|0xff000000;
-            require(!f.atlas&&b.getPixel((int)(x+(f.width-11)*scale),(int)(y+70*scale))==Refs.color(a.stage.term,"bg"),
+            // Le texte d’une composition 9:16 est en bas : le point de contrôle suit le terminal de la composition.
+            float probeX=f.termX+f.termWidth-11,probeY=f.composition==SceneLayout.Composition.VERTICAL?f.bodyTop()+6:70;
+            require(!f.atlas&&b.getPixel((int)(x+probeX*scale),(int)(y+probeY*scale))==Refs.color(a.stage.term,"bg"),
                 "Terminal Classic à droite dans le rendu UHD (Atlas : "+f.atlas+", scène : "+f.width+" × "+f.height+")");
             if(x>1)require(b.getPixel(0,h/2)==background&&b.getPixel(w-1,h/2)==background,"Marges UHD latérales");
             if(y>1)require(b.getPixel(w/2,0)==background&&b.getPixel(w/2,h-1)==background,"Marges UHD verticales");

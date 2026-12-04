@@ -25,9 +25,12 @@ final class FramingChecks {
     static void defaults(MainActivity a){
         SceneLayout frame=a.stage.screenLayout();
         require(a.scene.scroll.getHeight()>0&&a.stage.getGlobalVisibleRect(new Rect()),"Le plateau doit occuper une zone visible entre les deux barres");
-        require(!frame.atlas&&frame.composition==SceneLayout.Composition.VERTICAL&&near(frame.termWidth,frame.width*.88f)&&near(frame.termHeight,frame.height*.20f),
-            "Cadre 9:16 : texte en bas dans la zone sûre ; "+geometry(a));
-        require(frame.terminalBodyAt(frame.termX+8,frame.termY+8)&&!frame.terminalBodyAt(frame.termX-8,frame.termY+8)
+        SceneLayout.Composition expected=SceneLayout.Composition.of(a.stage.outputRatio());
+        require(!frame.atlas&&frame.composition==expected,"Composition du format "+a.stage.outputRatio()+" ; "+geometry(a));
+        if(expected==SceneLayout.Composition.VERTICAL)require(near(frame.termWidth,frame.width*.88f)&&near(frame.termHeight,frame.height*.20f)&&near(frame.termY+frame.termHeight,frame.height*.80f),
+            "9:16 : texte en bas, dans la zone sûre ; "+geometry(a));
+        else require(near(frame.termX+frame.termWidth,frame.width),"Texte à droite du personnage ; "+geometry(a));
+        require(frame.terminalBodyAt(frame.termX+8,frame.bodyTop()+8)&&!frame.terminalBodyAt(frame.termX-8,frame.bodyTop()+8)
             &&!frame.terminalBodyAt(frame.termX+8,frame.termY+frame.termHeight+1),"Défilement limité à la fenêtre du terminal");
         View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"));
         require(eye!=null&&eye.getRight()<=a.stage.viewX(frame.termX+frame.termWidth)+a.ui.d(2),"Œil dans le coin du terminal");
