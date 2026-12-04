@@ -341,7 +341,10 @@ final class FramingChecks {
         d.waitFor("Rotation en paysage",()->a.root.getWidth()==2400&&a.root.getHeight()==1080&&!a.stage.screenLayout().closePortrait,10000);
         d.main(()->{
             SceneLayout frame=a.stage.screenLayout();
-            require(near(frame.termWidth,.62f*frame.width)&&near(frame.termHeight,frame.height),"Terminal à droite en paysage ; "+geometry(a));
+            // Un téléphone couché affiche le cadre du format choisi, centré ; en 16:9 le terminal reste à droite.
+            SceneLayout.Composition expected=SceneLayout.Composition.of(a.stage.outputRatio());
+            require(frame.composition==expected&&(expected!=SceneLayout.Composition.LANDSCAPE
+                ||(near(frame.termWidth,.62f*frame.width)&&near(frame.termHeight,frame.height))),"Cadre du format "+a.stage.outputRatio()+" en paysage ; "+geometry(a));
             samePause(a,previous[0],time[0]);
         });
         d.screen(a,dir,"rotation-paysage",2400,1080,false);

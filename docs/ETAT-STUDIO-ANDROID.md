@@ -80,6 +80,10 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 - Le contrôle est passé en 9:16 seulement si le format l’est. Le format de `portrait-allonge` était 16:9 (laissé par un test précédent) : la main était à gauche du terminal, composition paysage.
 - Corrigé : `portrait-allonge` fixe 9:16 en précondition et restaure le format d’origine à la fin.
 
+### Run 47248954929 (commit a94674d) : « Terminal à droite en paysage » (portrait-allonge)
+- Téléphone couché avec format 9:16 : l’aperçu affiche le cadre 9:16 centré (voulu). L’assertion « 62 % à droite » ne vaut qu’en 16:9. Corrigée : composition attendue = format courant ; le 62 % reste exigé en 16:9.
+- Premier run de ce commit : échec d’infrastructure (sortie 22 au démarrage, aucune étape exécutée) ; relancé sans modification.
+
 ### Partiellement fait
 - Mode Atlas en 9:16 : le personnage occupe la bande haute, le texte la zone basse ; les réglages de colonne n’ont pas de sens en 9:16. Pas encore vérifié visuellement ni par test dédié. Reste à faire : vérifications Atlas propres à 9:16 (étape 1, point 3).
 - Captures de l’export : elles existent dans le code (`apercu-*`, `export-*`) mais l’artefact n’est pas récupérable depuis le bac à sable ; vérification visuelle impossible à ce stade.
