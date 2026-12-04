@@ -8,8 +8,8 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 
 | # | Étape | Statut |
 | --- | --- | --- |
-| 1 | Export vertical : une composition par format (9:16, 1:1, 16:9), aperçu = cadre de sortie | En cours |
-| 2 | Interface désencombrée (barre haute, Plus, six onglets, aperçu, barre de lecture) | À faire |
+| 1 | Export vertical : une composition par format (9:16, 1:1, 16:9), aperçu = cadre de sortie | Validée (retouche 9:16 en attente de validation) |
+| 2 | Interface : colonne d’icônes, panneau unique, Plus, Exporter compact, scène agrandie | Implémentée localement, non testée sur émulateur (commit `dfbfd00`) |
 | 3 | Scènes et chronologie (plusieurs scènes, pistes, tête de lecture, sauvegarde, annuler/rétablir, bibliothèque) | À faire |
 | 4 | Dialogues (plusieurs personnages, voix, émotion et geste par phrase) | À faire |
 | 5 | Décors et caméra (cinq décors, zoom, déplacement, coupe, mise au point, zones sûres) | À faire |
@@ -21,7 +21,7 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 
 ## Étape 1 — export vertical
 
-Statut : **compilé et signé, tests verts ; en attente de validation utilisateur.** Aucune fonction de l’étape 2 n’a été commencée.
+Statut : **validée par l’utilisateur** (version `4cecc58`, run `47254430019`). Retouche 9:16 demandée (carte hologramme presque pleine largeur, sous-titres au-dessus de la zone TikTok) : commit `d7641f0`, run `47295020674` **succès** (10/10 `LECTURA_OK`) ; **à valider**, non vérifiée visuellement (captures non récupérables).
 
 ### Fait
 - Une composition par format : 9:16 = 540×960, 1:1 = 720×720, 16:9 = 960×540 (`SceneLayout.Composition`). Le cadre de sortie est mis à l’échelle uniformément vers HD ou UHD : aucune bande.
@@ -35,7 +35,7 @@ Statut : **compilé et signé, tests verts ; en attente de validation utilisateu
 
 ### Partiellement fait
 - Mode Atlas en 9:16 : fonctionne dans les tests (`atlas-natif`, `atlas-personnage`, `portrait-court`, `portrait-allonge`) ; vérification visuelle non faite (captures non récupérables).
-- Côté Atlas en 9:16 : le personnage se déplace dans la bande pleine largeur, taille inchangée, déplacement plus léger qu’en 16:9 (grand personnage). **À valider.**
+- Côté Atlas en 9:16 : le personnage se déplace dans la bande pleine largeur, taille inchangée, déplacement plus léger qu’en 16:9 (grand personnage). Validé.
 - Côté Atlas en 1:1 : implémenté, non couvert par un test dédié.
 
 ### Non fait (et pourquoi)
@@ -49,7 +49,7 @@ Statut : **compilé et signé, tests verts ; en attente de validation utilisateu
 - Curseurs de cadrage Largeur/Hauteur actifs dans chaque format. Valeurs par défaut propres au format : 9:16 = 88 % / 100 % ; 1:1 = 46 % / 88 % ; 16:9 = 62 % / 100 %.
 - `closePortrait` (téléphone allongé) est transmis à la composition : il ne change que les réglages de repli portrait ; la composition ne dépend que du format choisi.
 - Côté Atlas conservé dans tous les formats (retirer le réglage en 9:16 aurait supprimé une fonction existante, vérifiée par `portrait-court`).
-- Geste de présentation en 9:16 : la main reste dans la bande du personnage (pas de traversée du texte). **À valider.**
+- Geste de présentation en 9:16 : la main reste dans la bande du personnage (pas de traversée du texte). Validé.
 
 ### Tests
 - Run `47254430019` (commit `4cecc58`) : **succès**. Étape `Test Android 12` : succès. Tests de fonctionnalité visibles dans les annotations (`LECTURA_OK`) : `atlas-natif`, `atlas-personnage`, `estelle-auto-en-avion`, `kokoro-en-avion`, `mise-a-jour`, `portrait-allonge`, `portrait-court`, `rotation-scene`, `siwis-piper-en-avion`, `studio-paysage`.
@@ -58,8 +58,50 @@ Statut : **compilé et signé, tests verts ; en attente de validation utilisateu
 - Instabilité connue hors studio : `tts-local` (voix eSpeak absente sur l’émulateur) échoue un run sur deux environ ; non modifié.
 
 ### Dernière version signée
-- Run : https://github.com/initDV/Lectura/actions/runs/47254430019 — commit `4cecc58`.
+- Run : https://github.com/initDV/Lectura/actions/runs/47295020674 — commit `d7641f0` (retouche 9:16). Taille APK identique à `4cecc58` (123 943 714 octets) ; SHA-256 non relevé pour ce run (artefact non téléchargeable).
+- Run précédent validé : https://github.com/initDV/Lectura/actions/runs/47254430019 — commit `4cecc58`.
 - Artefact : `Lectura-Android-API31+` (ID 15801774708, archive 118 755 864 octets).
 - APK : `Lectura.apk`, **123 943 714 octets (118,20 Mio)**, SHA-256 `bbade0767e377a604e1945c5915952b9f966b4fd0d13b2df4c5f74641f68bad6`.
 - Certificat : même empreinte qu’aux versions précédentes (`b6873c0f…`, vérifiée par le workflow) ; versionCode = numéro du run (`GITHUB_RUN_NUMBER`).
 - Précédente version signée de référence : v1.1.6 publique (`versionCode` 67).
+
+## Réponses demandées avant l’étape 2
+
+**1. Pourquoi l’APK passe d’environ 112 à 124 Mo.** APK de référence `10d1980` : 111 830 506 octets (106,6 Mio). Version actuelle : 123 943 714 octets (118,2 Mio), soit +12,1 Mo. Cause : les catalogues SVG (70 fichiers, 99,4 Mio bruts, 4,63 Mio compressés) et les JSON de calage et de répertoire (113,3 Mio bruts contre 33,7 ; 10,29 Mio compressés contre 3,69). Les dessins SVG individuels (25 005 fichiers, 134,5 Mio bruts, 27,89 Mio compressés) ne changent pas.
+
+**2. Atlas.** Compressé (deflate sans en-têtes zip, estimation locale) : 31,6 Mio → 42,8 Mio (+11,2 Mio). Archive complète des assets : 35,9 → 47,4 Mio. Sujets distincts : 95 005 identifiants uniques dans les paquets de calage (25 005 éditoriaux + 70 000 SVG), plus 40 hologrammes Android locaux, soit 95 045 planches embarquées (contre 25 045 avant). 743 lots dans `atlas/index.json`.
+
+**3. Dix hologrammes tirés au hasard** (un par domaine, graine 20261118), dans `docs/preuves-holo/` : 01 Animé (`01-android-holo-anime-exposure-sheet.png`), 02 Assistants IA (`02-…chatgpt-tool-cycle`), 03 Bureau et logiciels (`03-…wayland-frame-cycle`), 04 Cybersécurité (`04-…pentest-scope-evidence`), 05 Linux (`05-…linux-user-namespace-map`), 06 Matériel (`06-…ddr5-subchannels`), 07 Réseaux (`07-…dhcpv4-dora`), 08 Scripting (`08-…asyncio-backpressure`), 09 TikTok (`09-…tiktok-vertical-edit`), 10 Web (`10-…http-cache-vary-304`). Planche : `planche-10-domaines.png`. Défauts visibles sur la planche, non corrigés : étiquettes coupées ou superposées dans 05 (« UID 0 »), 06 (« trc »), 09 (« SOUS-TITRES », « AUDIO / COUPS »). Les PNG ne sont pas committés (binaires, 1,2 Mo).
+
+## Étape 2 — interface
+
+Statut : **implémentée localement, compilée (ECJ), non testée sur émulateur.** Commit `dfbfd00` (local au moment de la rédaction ; poussé avec le run de l’étape 2).
+
+### Fait
+- Colonne gauche d’icônes seules (`rail`) : Projet, Texte, Perso, Caméra, Décor, Son, HOLO, Plus en bas. Chaque icône a une description d’accessibilité ; cible de 48 px minimum.
+- Panneau unique : l’icône touchée remplace tout le contenu, de haut en bas, avec défilement (`pageScroll`). Plus de panneau coupé en deux ni de section Projet repliable.
+- Projet : nom, durée, choix du format, enregistrement, projets (`buildProjectPage`).
+- Son : vitesse et volume (`buildSoundPage`).
+- HOLO : panneau au titre unique (`buildHoloPage`).
+- Plus : réglages généraux, côté du panneau (gauche ou droite, réglage `panneauCote`, défaut « gauche »), rubrique unique « À venir », « Autres actions » (projets, import, export, aperçu sans son, plein écran, capture, export vidéo, mes vidéos). L’enregistrement passe par `MainActivity.saveProject()`.
+- Bouton Exporter compact à droite de la barre de lecture (`projectExportButton`), visible en permanence.
+- Barre de lecture conservée : pause, arrêt, −5 s, temps, progression, +5 s.
+- Pied « Options en préparation · bientôt » supprimé, titres en double supprimés.
+- Icône `captions` ajoutée à `Ui.EXTRA_ICONS` : elle manquait dans `src/ui/icons.js` (aussi à HEAD, onglet Texte et bouton « expressions »).
+- Clés `android.studio.projectToggle` et `android.studio.soon` retirées de `assets.mjs` (plus référencées). `android.studio.future` retirée plus tôt.
+
+### Partiel
+- Portrait : inchangé en intention, non vérifié. `panel` et `dock` restent attachés en portrait ; les références `scene.panel` et `scene.dock` des tests sont cohérentes avec ce chemin.
+- Tests `StudioChecks` : compilés (ECJ, 0 erreur), jamais exécutés. Le `||true` placeholder est supprimé, un bloc `d.main` mal fermé est corrigé, l’ordre d’ouverture de Plus est corrigé avant la recherche de « Réglages généraux ».
+
+### Non fait
+- Test 2400×1080 : `tests/emulator.sh` fixe `wm size` à 1200×675 et ne peut pas être modifié. Aucune voie de test définie pour ce format.
+- Test d’un écran plus petit : non fait.
+- Captures de chaque icône : prévues par le test (`studio-icone-*`, `studio-projet-format`, `studio-plus-export`), non récupérables depuis le bac à sable.
+- Tests exécutés : aucun local ; le run CI de l’étape 2 est le premier.
+
+### Tests
+- Compilation locale : `/tmp/lectura-ecj/javac` sur `src/**/*.java` + LAME : 0 erreur ; `tests/java` compilé avec le même classpath : 0 erreur.
+- Génération des assets : `node android/assets.mjs` exit 0.
+- Run de l’étape 2 : à compléter.
+
