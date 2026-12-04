@@ -84,6 +84,10 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 - Téléphone couché avec format 9:16 : l’aperçu affiche le cadre 9:16 centré (voulu). L’assertion « 62 % à droite » ne vaut qu’en 16:9. Corrigée : composition attendue = format courant ; le 62 % reste exigé en 16:9.
 - Premier run de ce commit : échec d’infrastructure (sortie 22 au démarrage, aucune étape exécutée) ; relancé sans modification.
 
+### Run 47250756006 (commit 41c14b5) : « On peut agrandir Aïcha en réduisant l’espace HOLO » (portrait-allonge, Atlas)
+- En 9:16 la largeur du terminal n’influe pas sur la place du personnage : la limite est la hauteur de sa bande (480 unités en Atlas). Seuil adapté en 9:16 : 75 % de la bande ; 16:9 inchangé.
+- Le test `Test Android 12` n’était qu’un libellé de suivi du même run.
+
 ### Partiellement fait
 - Mode Atlas en 9:16 : le personnage occupe la bande haute, le texte la zone basse ; les réglages de colonne n’ont pas de sens en 9:16. Pas encore vérifié visuellement ni par test dédié. Reste à faire : vérifications Atlas propres à 9:16 (étape 1, point 3).
 - Captures de l’export : elles existent dans le code (`apercu-*`, `export-*`) mais l’artefact n’est pas récupérable depuis le bac à sable ; vérification visuelle impossible à ce stade.

@@ -266,7 +266,9 @@ final class FramingChecks {
         d.click(a,a.t("nav.scene"));
         d.main(()->{
             set(a,Control.WIDTH,30);SceneLayout f=a.stage.screenLayout();
-            require(silhouette(a.stage.artwork,f.actorScale)>f.height*.65,"On peut agrandir Aïcha en réduisant l’espace HOLO");
+            // En 9:16 la limite est la hauteur de la bande du personnage (le texte est en bas) ; en 16:9, la colonne.
+            float need=f.composition==SceneLayout.Composition.VERTICAL?f.actorLaneBottom()*.75f:f.height*.65f;
+            require(silhouette(a.stage.artwork,f.actorScale)>need,"On peut agrandir Aïcha en réduisant l’espace HOLO");
             actorPixels(a.stage);
         });
         d.click(a,a.t("commun.fermer"));
