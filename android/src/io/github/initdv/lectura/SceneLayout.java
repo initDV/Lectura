@@ -59,8 +59,9 @@ final class SceneLayout {
         switch(composition){
             case VERTICAL: { // Personnage et hologramme en haut ; texte dans la zone sûre basse, au-dessus des 20 % réservés.
                 float tw=share(Control.WIDTH,options,atlas,88),th=share(Control.HEIGHT,options,atlas,100);
-                backdropWidth=width;backdropHeight=height*.60f;
-                termWidth=width*tw;termHeight=height*.20f*th;termX=(width-termWidth)/2;termY=height*.80f-termHeight;
+                // Atlas : la planche a besoin de plus de hauteur (30 %) pour rester lisible ; personnage à 50 %.
+                backdropWidth=width;backdropHeight=height*(atlas?.50f:.60f);
+                termWidth=width*tw;termHeight=height*(atlas?.30f:.20f)*th;termX=(width-termWidth)/2;termY=height*.80f-termHeight;
                 break;
             }
             case SQUARE: { // Personnage à gauche, texte à droite.

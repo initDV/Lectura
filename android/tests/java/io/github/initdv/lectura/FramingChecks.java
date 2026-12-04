@@ -283,7 +283,9 @@ final class FramingChecks {
     private static void separated(SceneLayout f,float[] box){
         require(f.actorX>=f.actorLaneLeft()&&f.actorX+f.actorScale*box[2]<=f.actorLaneRight()+.01f,"Le personnage doit tenir dans sa colonne Atlas");
         float x=(f.bodyLeft()+f.bodyRight())*.5f,y=(f.bodyTop()+f.bodyBottom())*.5f;
-        require(f.terminalBodyAt(x,y)&&!f.terminalBodyAt((f.actorLaneLeft()+f.actorLaneRight())*.5f,y),"Zone tactile distincte du personnage");
+        // En 9:16, le personnage est dans la bande haute et le texte dans la bande basse : on compare ces bandes.
+        float actorY=f.composition==SceneLayout.Composition.VERTICAL?f.actorLaneBottom()*.5f:y;
+        require(f.terminalBodyAt(x,y)&&!f.terminalBodyAt((f.actorLaneLeft()+f.actorLaneRight())*.5f,actorY),"Zone tactile distincte du personnage");
     }
     private static void actorPixels(Stage stage){
         SceneLayout f=stage.screenLayout();separated(f,stage.artwork.box);

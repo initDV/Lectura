@@ -49,6 +49,11 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 - `stockage-voix` : « Contrôle absent ou inactif : Oui » (boîte de confirmation après « effacer partiel »). Le test était vert au run 47212930341 ; sans lien direct avec le cadrage. À surveiller, non modifié.
 - Correction dans le commit suivant (tests seulement) : contrôle de cadrage en dimensions de composition ; mesure du prisme dans la bande du terminal de la composition ; format 9:16 appliqué avant la mesure de la mise en page.
 
+### Run 47235071748 (commit a06ef76) : échecs restants, corrigés dans le commit suivant
+- `portrait-allonge`, `surfaces` : « Zone tactile distincte du personnage » : `separated` comparait les points des deux zones dans la même bande. Corrigé (personnage comparé dans la bande haute en 9:16).
+- `atlas-natif` : « Deux lignes dans la sortie grep » : la planche Atlas tenait dans 20 % de hauteur et était trop petite pour être détectée. Décision : en mode Atlas seulement, 9:16 réserve 30 % à la planche et 50 % au personnage (Classic inchangé : 20 % / 60 %). Lisibilité à vérifier sur le run.
+- Test `stockage-voix` : vert à ce run.
+
 ### Partiellement fait
 - Mode Atlas en 9:16 : le personnage occupe la bande haute, le texte la zone basse ; les réglages de colonne n’ont pas de sens en 9:16. Pas encore vérifié visuellement ni par test dédié. Reste à faire : vérifications Atlas propres à 9:16 (étape 1, point 3).
 - Captures de l’export : elles existent dans le code (`apercu-*`, `export-*`) mais l’artefact n’est pas récupérable depuis le bac à sable ; vérification visuelle impossible à ce stade.
