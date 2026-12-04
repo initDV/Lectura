@@ -390,12 +390,16 @@ final class FramingChecks {
                 require(near(wide.termWidth,old.width*.63f)&&near(wide.termHeight,old.termHeight)&&sameActor(wide,old),"Largeur indépendante du terminal");
                 set(a,Control.HEIGHT,88);
                 SceneLayout tall=stage.screenLayout();
-                require(near(tall.termWidth,wide.termWidth)&&near(tall.termHeight,old.height*.88f)&&sameActor(tall,old),"Hauteur indépendante du terminal");
+                float band=old.composition==SceneLayout.Composition.VERTICAL?old.height*.20f:old.height;// 9:16 : le texte a sa propre bande
+                require(near(tall.termWidth,wide.termWidth)&&near(tall.termHeight,band*.88f)&&sameActor(tall,old),"Hauteur indépendante du terminal");
                 set(a,Control.SIZE,320);set(a,Control.X,12);set(a,Control.Y,-7);
                 SceneLayout f=stage.screenLayout();
                 require(near(f.actorScale,320f/240*old.actorScale)&&near(f.termHeight,tall.termHeight)&&near(f.termWidth,tall.termWidth),"Taille indépendante du personnage");
                 float[] box=stage.artwork.box;
-                require(near(f.actorX+(box[2]*f.actorScale-old.width*.24f)/2,old.actorX+box[2]*old.actorScale/2)
+                // Horizontal : position X dans la bande du personnage, bornée à ses bords (grande silhouette).
+                float bw=f.backdropWidth,aw=box[2]*f.actorScale,mx=bw*.04f;
+                float expectedX=Refs.clamp(bw*(.50f+.12f)-aw/2,mx,bw-mx-aw);
+                require(near(f.actorX,expectedX)
                     &&near(f.actorY+(box[3]*f.actorScale+old.actorLaneBottom()*.14f)/2,old.actorY+box[3]*old.actorScale/2),"Déplacements horizontal et vertical");
                 changedPng(stage,portrait);changedPng(stage,landscape);
                 videoMatchesPreview(stage,360,640);videoMatchesPreview(stage,640,360);
