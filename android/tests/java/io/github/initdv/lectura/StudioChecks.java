@@ -369,7 +369,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 a.db.set("formatVideo","9:16");a.db.set("modeAtlas",false);a.setAtlas(false);a.forced="";a.scene.update();
                 a.scene.layout();
             });
+            // emulator.sh attend ces noms exacts (android-studio-*.png) ; les autres icônes ont leur propre nom.
             String[] iconNames={"projet","texte","perso","camera","decor","son","holo","plus"};
+            String[] proofNames={"studio-icone-projet","studio-projet-texte","studio-perso","studio-icone-camera","studio-icone-decor","studio-son","studio-icone-holo","studio-icone-plus"};
             for(int tab=0;tab<iconNames.length;tab++){
                 int index=tab;
                 d.main(()->{
@@ -377,7 +379,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     ((ScrollView)a.scene.studioPages[index]).scrollTo(0,0);
                 });
                 Thread.sleep(250);
-                d.screenRoot(a,proofs,"studio-icone-"+iconNames[tab],1200,675);
+                d.screenRoot(a,proofs,proofNames[tab],1200,675);
             }
             d.main(()->{
                 require(a.scene.studioTabs[6].performClick()&&a.scene.formatOptions[0].performClick()&&a.db.settings.optString("formatVideo").equals("16:9"),
