@@ -62,7 +62,8 @@ final class FramingChecks {
                         Refs.put(values,SceneLayout.ACTOR_SIDE,"droite");
                         SceneLayout other=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,values,box,centered,true);
                         separated(other,box);
-                        require(other.actorOnRight&&near(other.actorScale,ext.actorScale)&&near(other.termX,0),"Permutation Atlas à taille constante");
+                        // En 9:16 le côté déplace le personnage dans la bande pleine largeur ; taille et texte inchangés.
+                        require(other.actorOnRight&&!ext.actorOnRight&&near(other.actorScale,ext.actorScale)&&near(other.termX,ext.termX)&&other.actorX>ext.actorX,"Atlas 9:16 : le côté doit déplacer le personnage sans changer sa taille");
                     }
                     Refs.put(values,"zoom",65);SceneLayout zoom=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,values,box,centered,atlas);
                     require(near(zoom.actorScale,ext.actorScale*.65f),"Zoom du personnage");
@@ -111,7 +112,7 @@ final class FramingChecks {
                     if(atlas){
                         float before=a.stage.screenLayout().actorX;
                         chooseSide(a,true);SceneLayout after=a.stage.screenLayout();
-                        require(after.actorOnRight&&after.actorX>before+after.width*.60f,"Le choix déplace et sépare réellement l’acteur");
+                        require(after.actorOnRight&&after.actorX>before+(after.composition==SceneLayout.Composition.VERTICAL?0:after.width*.60f),"Le choix déplace et sépare réellement l’acteur");
                         separated(after,a.stage.artwork.box);
                         chooseSide(a,false);require(!a.stage.screenLayout().actorOnRight,"Retour à gauche sans défilement");
                     }
@@ -248,7 +249,7 @@ final class FramingChecks {
         d.waitFor("Commande de côté du personnage",()->onScreen(side(a,true)),5000);
         d.main(()->{
             SceneLayout left=a.stage.screenLayout();chooseSide(a,true);SceneLayout right=a.stage.screenLayout();
-            require(right.actorOnRight&&right.actorX-left.actorX>left.width*.58f&&near(left.actorScale,right.actorScale),"Permutation visible, taille inchangée à 400 %");
+            require(right.actorOnRight&&right.actorX-left.actorX>(left.composition==SceneLayout.Composition.VERTICAL?0:left.width*.58f)&&near(left.actorScale,right.actorScale),"Permutation visible, taille inchangée à 400 %");
             a.stage.updatePose(1000);actorPixels(a.stage);videoMatchesPreview(a.stage,360,640);
         });
         d.click(a,a.t("commun.fermer"));

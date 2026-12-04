@@ -54,6 +54,10 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 - `atlas-natif` : « Deux lignes dans la sortie grep » : la planche Atlas tenait dans 20 % de hauteur et était trop petite pour être détectée. Décision : en mode Atlas seulement, 9:16 réserve 30 % à la planche et 50 % au personnage (Classic inchangé : 20 % / 60 %). Lisibilité à vérifier sur le run.
 - Test `stockage-voix` : vert à ce run.
 
+### Run 47236978348 (commit c33efbe) : atlas-natif OK ; reste « Permutation Atlas à taille constante »
+- Cause : le côté Atlas (colonnes) était testé en 9:16 avec des règles de colonnes. Le réglage de côté est affiché dans toutes les compositions Atlas : le masquer en 9:16 retirerait une fonction existante (test `portrait-court` la vérifie en 320×568). Décision : le côté reste, en 9:16 il déplace le personnage dans la bande pleine largeur (positions 35 % / 65 %), taille inchangée. Déplacement plus léger qu’en 16:9 : à valider par l’utilisateur (options : garder, ou colonne latérale avec personnage plus petit).
+- Retrait du texte symétrique en 9:16 (bodyLeft/bodyRight).
+
 ### Partiellement fait
 - Mode Atlas en 9:16 : le personnage occupe la bande haute, le texte la zone basse ; les réglages de colonne n’ont pas de sens en 9:16. Pas encore vérifié visuellement ni par test dédié. Reste à faire : vérifications Atlas propres à 9:16 (étape 1, point 3).
 - Captures de l’export : elles existent dans le code (`apercu-*`, `export-*`) mais l’artefact n’est pas récupérable depuis le bac à sable ; vérification visuelle impossible à ce stade.

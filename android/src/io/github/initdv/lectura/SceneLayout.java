@@ -55,7 +55,7 @@ final class SceneLayout {
     private SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas,Composition composition){
         this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;this.composition=composition;
         float x=Control.X.value(options,closePortrait,atlas)/100f,y=Control.Y.value(options,closePortrait,atlas)/100f;
-        actorOnRight=atlas&&composition==Composition.LANDSCAPE&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
+        actorOnRight=atlas&&composition!=Composition.SQUARE&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
         switch(composition){
             case VERTICAL: { // Personnage et hologramme en haut ; texte dans la zone sûre basse, au-dessus des 20 % réservés.
                 float tw=share(Control.WIDTH,options,atlas,88),th=share(Control.HEIGHT,options,atlas,100);
@@ -86,7 +86,9 @@ final class SceneLayout {
             // Horizontal position uses the available travel, so both ends still work at 400%.
             float left=actorLaneLeft(),laneWidth=actorLaneRight()-left;
             float mx=laneWidth*.02f,travel=Math.max(0,laneWidth-aw-2*mx);
-            actorX=left+mx+travel*(.5f+x/.70f);
+            // En 9:16 la bande du personnage est pleine largeur : le côté déplace le personnage vers sa moitié.
+            float home=composition==Composition.VERTICAL?(actorOnRight?.65f:.35f):.5f;
+            actorX=left+mx+travel*Refs.clamp(home+x/.70f,0,1);
         }else{
             float mx=w*.04f;
             actorX=Refs.clamp(w*(.50f+x)-aw/2,mx,w-mx-aw);
@@ -102,7 +104,8 @@ final class SceneLayout {
     float bodyTop(){return termY+(atlas?Math.min(34,termHeight*.075f):TERMINAL_HEADER);}
     float bodyBottom(){return termY+termHeight-(atlas?Math.min(54,termHeight*.13f):0);}
     private float edgePadding(){return atlas?Math.min(30,width*.038f):0;}
-    float bodyLeft(){return termX+(actorOnRight?edgePadding():0);}
-    float bodyRight(){return termX+termWidth-(actorOnRight?0:edgePadding());}
+    // En 9:16 le terminal est centré : le retrait du texte est symétrique. En 16:9 il suit le côté du personnage.
+    float bodyLeft(){return termX+(composition==Composition.VERTICAL||actorOnRight?edgePadding():0);}
+    float bodyRight(){return termX+termWidth-(composition==Composition.VERTICAL||!actorOnRight?edgePadding():0);}
     boolean terminalBodyAt(float x,float y){return x>=bodyLeft()&&x<bodyRight()&&y>bodyTop()&&y<bodyBottom();}
 }
