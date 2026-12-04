@@ -17,9 +17,9 @@ final class ScenePacingChecks {
 
     static String run(DeviceChecks d,Context ctx)throws Exception{
         opacity();
-        long opened=SystemClock.uptimeMillis();MainActivity a=d.open(ctx);Project previous=a.project;
+        long opened=SystemClock.uptimeMillis();MainActivity a=d.openResumed(ctx);Project previous=a.project;
         try{
-            d.waitFor("Première scène visible",()->a.isForeground&&a.stage!=null&&a.stage.getWidth()>0,6000);
+            d.waitFor("Première scène visible",()->a.isForeground&&a.firstFrame&&a.talk!=null&&FramingChecks.onScreen(a.stage),10000);
             long opening=SystemClock.uptimeMillis()-opened;
             String text=("Bonjour, voici le réseau local et le serveur. Je t’explique la suite.\n"
                 +"$ ping lecteur\n# Vérification du terminal et des mots-clés\n").repeat(80);

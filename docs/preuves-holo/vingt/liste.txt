@@ -1,0 +1,20 @@
+1	Animé	Animé : feuille d’exposition à poses clés	Android 40 fiches
+2	Assistants IA	ChatGPT : cycle d’appel d’outil	Android 40 fiches
+3	Assistants IA	Claude : documents, conversation et artefact	Android 40 fiches
+4	Bureau et logiciels	Wayland : cycle d’un buffer et d’une frame	Android 40 fiches
+5	Bureau et logiciels	Wayland : transfert du presse-papiers par MIME	Android 40 fiches
+6	Cybersécurité	WebAuthn : défi, origine et signature	Android 40 fiches
+7	Cybersécurité	CSP : nonce lié à chaque réponse HTTP	Android 40 fiches
+8	Linux	ext4 : données ordonnées et journal de métadonnées	Android 40 fiches
+9	Linux	epoll : lire jusqu’à EAGAIN	Android 40 fiches
+10	Matériel	PCI Express : entraînement et largeur négociée	Android 40 fiches
+11	Matériel	DDR5 : deux sous-canaux indépendants	Android 40 fiches
+12	Réseaux	Wi-Fi : nœud caché et réservation RTS/CTS	Android 40 fiches
+13	Réseaux	RJ45 : brochage Ethernet T568B	Android 40 fiches
+14	Scripting	Reconstruction minimale par GNU Make	Android 40 fiches
+15	Scripting	FD_CLOEXEC : le descripteur à travers exec	Android 40 fiches
+16	TikTok	TikTok : montage vertical et zones sûres	Android 40 fiches
+17	Web	HTTP/3 : flux QUIC indépendants	Android 40 fiches
+18	Web	Navigateur : du DOM à la composition	Android 40 fiches
+19	Animé	h-holo-candidat-parallaxe-s-69987	catalogue 070
+20	Création de contenu TikTok	h-holo-candidat-serie-editoriale-s-69997	catalogue 070

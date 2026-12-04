@@ -1,5 +1,6 @@
 package io.github.initdv.lectura;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -51,5 +52,34 @@ final class AichaMouth {
             p.end-ms<out?blend(p.form,after==null?REST_MOUTH:after.form,smooth(p.end-out,p.end+out,ms)):p.form;
         double edge=min(37,(phrase.end-phrase.start)*.22),k=bound(gain)*smooth(phrase.start,phrase.start+edge,ms)*(1-smooth(phrase.end-edge,phrase.end,ms));
         return blend(REST_MOUTH,form,k);
+    }
+
+    /** A small, deterministic PCM window for long files and for Estelle's growing prefix.
+     * Unlike the robot's viseme/FFT, the gain depends neither on a previous peak nor on render cadence. */
+    static final class PcmLevel {
+        private final Pcm pcm;
+        private final int window;
+        private final short[] samples;
+        private long last=-1;
+        private double level;
+        PcmLevel(Pcm pcm){
+            this.pcm=pcm;window=max(1,pcm.rate*20/1000);samples=new short[window*pcm.channels];
+        }
+        double at(double ms){
+            long end=min(pcm.frames,(long)(ms*pcm.rate/1000));
+            if(end<=0)return 0;
+            if(end==last)return level;
+            long start=max(0,end-window);int n;
+            try{n=pcm.read(start,samples,(int)(end-start));}catch(IOException ignored){return 0;}
+            if(n<=0)return 0;
+            double rms=0;
+            for(int c=0;c<pcm.channels;c++){
+                double sum=0;for(int i=c;i<n*pcm.channels;i+=pcm.channels)sum+=square(samples[i]/32768.);
+                rms=max(rms,sqrt(sum/n));
+            }
+            // Soft syllables still read visibly; true silence and the noise floor don't drive the rig.
+            level=.33*smooth(.0018,.016,rms)+.67*smooth(.014,.15,rms);last=end;
+            return level;
+        }
     }
 }

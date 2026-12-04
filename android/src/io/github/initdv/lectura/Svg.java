@@ -17,6 +17,7 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,8 +28,10 @@ final class Svg {
     private static final Pattern NUM = Pattern.compile(NUMBER);
     private static final Pattern TOKEN = Pattern.compile(NUMBER+"|[A-Za-z]");
     private static final Pattern TRANSFORM = Pattern.compile("([A-Za-z]+)\\(([^)]*)\\)");
-    private static final Set<String> SHAPES = Set.of("svg","g","rect","line","circle","ellipse","path","polyline","polygon","defs","clipPath","use");
+    private static final Set<String> SHAPES = Set.of("svg","g","rect","line","circle","ellipse","path","polyline","polygon","defs","clipPath","use","style");
     private static final Set<String> ATLAS_SHAPES = Set.of("text","tspan","linearGradient","radialGradient","stop");
+    private static final Pattern CSS_RULE = Pattern.compile("([^{}]+)\\{([^{}]*)\\}");
+    private static final Pattern CSS_VAR = Pattern.compile("var\\((--[\\w-]+)\\)");
     private static final Pattern LOCAL_CLIP = Pattern.compile("url\\(#([\\w-]+)\\)");
     private static final Pattern INLINE_HIDDEN = Pattern.compile("display\\s*:\\s*none");
     final Node root;
@@ -44,10 +47,25 @@ final class Svg {
             XmlPullParser xml = Xml.newPullParser();
             xml.setInput(in,"UTF-8"); xml.nextTag();
             root = read(xml);
+            if(diagram)applyStyles(root);
             connect(root);
             float[] vb = numbers(root.attr("viewBox"));
             box = vb.length == 4 ? vb : new float[]{0,0,240,600};
         } catch (Exception e) { throw new IllegalArgumentException("Dessin SVG invalide",e); }
+    }
+    /** A loaded template is never rigged. Share immutable geometry, not transforms or styles. */
+    Svg fresh(){return new Svg(this);}
+    private Svg(Svg template){
+        diagram=template.diagram;box=template.box.clone();root=copy(template.root);
+        connect(root);
+    }
+    private Node copy(Node source){
+        Node n=new Node(source.kind);n.a.putAll(source.a);n.label=source.label;
+        n.staticTransform=source.staticTransform;n.original=source.original;
+        n.opacity=source.opacity;n.inlineHidden=source.inlineHidden;
+        if(!n.attr("id").isEmpty())ids.put(n.attr("id"),n);
+        for(Node child:source.children)n.add(copy(child));
+        return n;
     }
     private Node read(XmlPullParser x) throws Exception {
         String kind = x.getName();
@@ -61,6 +79,7 @@ final class Svg {
         int evt;
         while ((evt=x.next())!=XmlPullParser.END_TAG && evt!=XmlPullParser.END_DOCUMENT) {
             if (evt==XmlPullParser.START_TAG) { Node child=read(x); if (child!=null) n.add(child); }
+            else if(evt==XmlPullParser.TEXT&&kind.equals("style"))n.label=(n.label==null?"":n.label)+x.getText();
             else if(evt==XmlPullParser.TEXT&&(kind.equals("text")||kind.equals("tspan"))){
                 Node run=new Node("literal");run.label=x.getText();n.add(run);
             }
@@ -71,12 +90,55 @@ final class Svg {
         n.original=n.geometry();
         return n;
     }
+    private void applyStyles(Node root){
+        Node sheet=root.find("style");if(sheet==null||sheet.label==null)return;
+        HashMap<String,Map<String,String>> rules=new HashMap<>();Matcher matcher=CSS_RULE.matcher(sheet.label);
+        while(matcher.find()){
+            String selector=matcher.group(1).trim();
+            if(!selector.equals("text")&&!selector.matches("\\.[A-Za-z0-9_-]+"))continue;
+            rules.put(selector,declarations(matcher.group(2)));
+        }
+        applyStyles(root,Map.of(),rules);
+    }
+    private static Map<String,String> declarations(String source){
+        HashMap<String,String> result=new HashMap<>();
+        for(String declaration:source.split(";")){
+            int split=declaration.indexOf(':');if(split<1)continue;
+            String key=declaration.substring(0,split).trim(),value=declaration.substring(split+1).trim();
+            if(!key.isEmpty()&&!value.isEmpty())result.put(key,value);
+        }
+        return result;
+    }
+    private static void applyStyles(Node node,Map<String,String> parent,Map<String,Map<String,String>> rules){
+        HashMap<String,String> variables=new HashMap<>(parent);ArrayList<String> selectors=new ArrayList<>();
+        Map<String,String> tag=rules.get(node.kind);if(tag!=null)selectors.add(node.kind);
+        String classes=node.attr("class");
+        for(String name:classes.split("\\s+"))if(!name.isEmpty()&&rules.containsKey("."+name))selectors.add("."+name);
+        Map<String,String> inline=declarations(node.attr("style"));
+        for(String selector:selectors)for(Map.Entry<String,String> item:rules.get(selector).entrySet())
+            if(item.getKey().startsWith("--"))variables.put(item.getKey(),item.getValue());
+        for(Map.Entry<String,String> item:inline.entrySet())if(item.getKey().startsWith("--"))variables.put(item.getKey(),item.getValue());
+        for(String selector:selectors)for(Map.Entry<String,String> item:rules.get(selector).entrySet())
+            if(!item.getKey().startsWith("--")&&!node.a.containsKey(item.getKey()))node.a.put(item.getKey(),resolve(item.getValue(),variables));
+        for(Map.Entry<String,String> item:inline.entrySet())if(!item.getKey().startsWith("--"))node.a.put(item.getKey(),resolve(item.getValue(),variables));
+        for(Map.Entry<String,String> item:new HashMap<>(node.a).entrySet())
+            if(item.getValue().contains("var("))node.a.put(item.getKey(),resolve(item.getValue(),variables));
+        for(Node child:node.children)applyStyles(child,variables,rules);
+    }
+    private static String resolve(String source,Map<String,String> variables){
+        Matcher matcher=CSS_VAR.matcher(source);StringBuffer result=new StringBuffer();
+        while(matcher.find()){
+            String value=variables.get(matcher.group(1));
+            matcher.appendReplacement(result,Matcher.quoteReplacement(value==null?matcher.group():value));
+        }
+        matcher.appendTail(result);return result.toString();
+    }
     private void connect(Node n) {
         // The bundled rigs use local shape references only; no URI is ever opened.
         if (n.kind.equals("use")) {
             String href=n.attr("href");
             Node ref=href.startsWith("#")?get(href.substring(1)):null;
-            if(ref==null||ref.parent==null||!ref.parent.kind.equals("defs")||!ref.kind.equals("g"))
+            if(ref==null||ref.parent==null||!ref.parent.kind.equals("defs")||!(ref.kind.equals("g")||ref.kind.equals("rect")))
                 throw new IllegalArgumentException("Référence SVG invalide : "+href);
             n.reference=ref;
         }

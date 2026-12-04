@@ -46,15 +46,22 @@ public final class MainActivity extends Activity {
     Refs refs;Ui ui;Library db;Project project;
     FrameLayout root,content,modal;
     LinearLayout toasts;
-    ScenePage scene;Stage stage;Screens screens;Reading reading;Talk talk;Hd hd;ExportUi exports;
+    ScenePage scene;Stage stage;FramingPanel framingPanel;Screens screens;Reading reading;Talk talk;Hd hd;ExportUi exports;
+    String settingsSection="voix";
     String route="scene",forced="",sig="",lastDraft="";
-    boolean muted,preparing,stopped=true,isForeground,fullscreen,dimmedScene;
+    boolean muted,preparing,preparingVideo,stopped=true,isForeground,fullscreen,dimmedScene;
+    boolean firstFrame;
+    long sceneDrawMs;
+    private long createdAt;
+    private final Runnable saveSceneSettings=()->db.saveSettings();
+    private View focusBeforeModal;
     final Handler handler=new Handler(Looper.getMainLooper());
     private final PcmDelivery pcmDelivery=new PcmDelivery(handler::post);
     final ExecutorService queue=Executors.newSingleThreadExecutor();
     final ArrayDeque<String> journal=new ArrayDeque<>();
     final Runnable draftTimer=new Runnable(){@Override public void run(){draft();handler.postDelayed(this,5000);}};
-    Future<?> preparation,prewarm,hdDownload,hdListening;
+    Future<?> preparation,prewarm,hdDownload,hdListening,int8Task;
+    private ProgressivePlayback preparingStream;
     Runnable prewarmTimer;
     WarmText warming;
     // The main thread owns the request; only its two hand-off flags are shared with the voice worker.
@@ -64,6 +71,7 @@ public final class MainActivity extends Activity {
         WarmText(String text,String id,int cps){this.text=text;this.id=id;this.cps=cps;}
     }
     android.media.MediaPlayer hdPlayer;
+    ProgressivePlayback hdEstelle;
     String hdChoice="",synthesisVoice="",hdDownloading="";
     int generation,hdDemoGen,downloadGen;
     long hdDownloaded,hdDownloadTotal;
@@ -72,12 +80,18 @@ public final class MainActivity extends Activity {
     Runnable backModal,modalCleanup;
 
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);refs=new Refs(this);db=new Library(refs);hd=new Hd(refs);project=db.draft();ui=new Ui(this,refs);exports=new ExportUi(this);
+        createdAt=android.os.SystemClock.elapsedRealtime();super.onCreate(state);refs=new Refs(this);db=new Library(refs);hd=new Hd(refs);project=db.draft();ui=new Ui(this,refs);exports=new ExportUi(this);
         getWindow().setDecorFitsSystemWindows(false);getWindow().setStatusBarColor(0);getWindow().setNavigationBarColor(0);
         getWindow().setNavigationBarContrastEnforced(false);getWindow().setStatusBarContrastEnforced(false);
         root=new FrameLayout(this);root.setOnApplyWindowInsetsListener((v,i)->{
-            Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());Insets keyboard=i.getInsets(WindowInsets.Type.ime());
-            root.setPadding(bars.left,bars.top,bars.right,Math.max(bars.bottom,keyboard.bottom));return WindowInsets.CONSUMED;
+            Insets bars=i.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
+            Insets keyboard=i.getInsets(WindowInsets.Type.ime());boolean imeVisible=i.isVisible(WindowInsets.Type.ime());
+            boolean landscapeStudio=route.equals("scene")&&scene!=null&&scene.isLandscape();
+            boolean extendedStudio=landscapeStudio&&!imeVisible;
+            int bottom=imeVisible?Math.max(bars.bottom,keyboard.bottom):extendedStudio?0:bars.bottom;
+            root.setPadding(bars.left,landscapeStudio?0:bars.top,bars.right,bottom);
+            if(scene!=null)scene.landscapeBottomInset(extendedStudio?bars.bottom:0);
+            return WindowInsets.CONSUMED;
         });
         content=new FrameLayout(this);content.setFocusableInTouchMode(true);root.addView(content,new FrameLayout.LayoutParams(-1,-1));
         toasts=ui.col();FrameLayout.LayoutParams tp=ui.fp(Ui.MATCH,Ui.WRAP,Gravity.TOP|Gravity.CENTER_HORIZONTAL);tp.topMargin=ui.d(10);tp.leftMargin=tp.rightMargin=ui.d(12);root.addView(toasts,tp);
@@ -85,28 +99,51 @@ public final class MainActivity extends Activity {
         // On API 31, the DecorView does not exist until the activity's content is installed.
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages"))screens.refresh();});
-        render("scene");if(!db.settings.optBoolean("tutorielVu"))tutorial(1);handler.postDelayed(draftTimer,5000);
+        render("scene");handler.postDelayed(draftTimer,5000);
     }
-    @Override protected void onResume(){super.onResume();isForeground=true;if(stage!=null)stage.refresh();exports.foreground();
-        if(scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
+    void firstSceneFrame(){
+        if(firstFrame)return;
+        firstFrame=true;sceneDrawMs=android.os.SystemClock.elapsedRealtime()-createdAt;
+        // No TTS binding, tutorial drawing or model warm-up before the selected scene.
+        handler.post(()->{if(isFinishing()||isDestroyed())return;
+            reportFullyDrawn();
+            initTalk();
+            if(scene!=null){scene.voice();stage.loadIdleMotions();}
+            if(scene!=null&&!db.settings.optBoolean("tutorielVu"))tutorial(1);
+            if(scene!=null&&!preparing&&reading==null)preloadVoice();
+        });
     }
-    @Override protected void onPause(){isForeground=false;exports.background();cancelPrewarm();stopHdExample();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
-    @Override protected void onDestroy(){dismiss();disposeScene();exports.close();pcmDelivery.close();handler.removeCallbacksAndMessages(null);
-        if(hdDownload!=null)hdDownload.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();super.onDestroy();}
+    private void initTalk(){
+        if(talk==null)talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages")&&settingsSection.equals("voix"))screens.refresh();});
+    }
+    @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)applySystemBars();}
+    @Override protected void onResume(){super.onResume();applySystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
+        if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
+    }
+    @Override protected void onPause(){isForeground=false;exports.background();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
+    @Override protected void onDestroy(){dismiss();disposeScene();refs.releaseAtlasDirectory();refs.releaseAtlasPlanner();exports.close();pcmDelivery.close();handler.removeCallbacksAndMessages(null);
+        if(hdDownload!=null)hdDownload.cancel(true);if(int8Task!=null)int8Task.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();super.onDestroy();}
     @Override public void onBackPressed(){
         if(modal!=null){Runnable r=backModal;dismiss();if(r!=null)r.run();}
-        else if(stage!=null&&stage.presenting)presentation(false);else if(fullscreen)fullscreen();else if(!route.equals("scene"))go("scene");else super.onBackPressed();
+        else if(fullscreen)fullscreen();else if(stage!=null&&stage.presenting)presentation(false);else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
     }
     boolean reduced(){return !android.animation.ValueAnimator.areAnimatorsEnabled();}
     boolean online(){ConnectivityManager cm=getSystemService(ConnectivityManager.class);return cm.getActiveNetwork()!=null;}
     float volume(){float v=(float)db.settings.optDouble("volume",1);return Float.isFinite(v)?Refs.clamp(v,0,1):1;}
+    int estelleVolume(){return Math.max(0,Math.min(200,db.settings.optInt(EstelleGain.SETTING,100)));}
+    boolean estelleSelected(){return !project.fileAudio&&(reading!=null&&!stopped&&!reading.silent?synthesisVoice.equals("estelle"):hdId().equals("estelle"));}
+    void estelleVolume(int pct){sceneSetting(EstelleGain.SETTING,Math.max(0,Math.min(200,pct)));adjustVolume();}
+    void sceneSetting(String key,Object value){Refs.put(db.settings,key,value);handler.removeCallbacks(saveSceneSettings);handler.postDelayed(saveSceneSettings,180);}
+    void flushSceneSettings(){if(handler.hasCallbacks(saveSceneSettings)){handler.removeCallbacks(saveSceneSettings);saveSceneSettings.run();}}
     float viewportHeight(){return content.getHeight()>0?content.getHeight()/ui.density:getResources().getDisplayMetrics().heightPixels/ui.density;}
     String t(String key,Object... data){return refs.label(db.locale(),key,data);}
-    void go(String name){draft();render(name);}
+    void go(String name){if(name.equals("reglages"))settingsSection="voix";draft();render(name);}
+    void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
-        dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen();disposeScene();ui.theme(db.settings.optString("themeApp","actuel"));
-        root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
+        dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen=false;disposeScene();applySystemBars();
+        if(name.equals("atlas")){refs.releaseAtlasPlanner();}
+        else{refs.releaseAtlasDirectory();if(!name.equals("scene"))refs.releaseAtlasPlanner();}
+        ui.theme(db.settings.optString("themeApp","actuel"));root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
         int light=android.graphics.Color.luminance(ui.bg)>.5?WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS:0;
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsAppearance(light,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
@@ -116,14 +153,14 @@ public final class MainActivity extends Activity {
                 note(t("scene.persoIntrouvable","id",project.character),"warn");
                 d=refs.character("robot_lectura");
             }
-            stage=new Stage(this,d);scene=new ScenePage(this,stage);content.addView(scene.scroll,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
+            stage=new Stage(this,d);scene=new ScenePage(this,stage);content.addView(scene.root,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));applySystemBars();
             if(db.settings.optBoolean("modePresentation"))presentation(true);
-            preloadVoice();
+            if(firstFrame){stage.loadIdleMotions();preloadVoice();}
         }else renderRoute(name);
-        content.requestFocus();
+        root.requestApplyInsets();content.requestFocus();
     }
-    private void disposeScene(){exports.abandon();clearOverlay();cancelPrewarm();stopHdExample();generation++;if(preparation!=null)preparation.cancel(true);preparation=null;preparing=false;
-        if(reading!=null)reading.close();reading=null;sig="";forced="";stopped=true;muted=false;scene=null;stage=null;screens=null;
+    private void disposeScene(){exports.abandon();clearOverlay();cancelPrewarm();stopHdExample();cancelPreparation();
+        if(scene!=null)scene.dispose();if(reading!=null)reading.close();reading=null;sig="";forced="";stopped=true;muted=false;scene=null;stage=null;screens=null;
         downloadProgress=null;if(talk!=null)talk.cancel();getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
     void draft(){if(project==null)return;String key=project.json().toString();if(key.equals(lastDraft))return;
         try{db.draft(project);lastDraft=key;}catch(IOException ex){log("brouillon",ex);}}
@@ -161,17 +198,21 @@ public final class MainActivity extends Activity {
         };
         handler.postDelayed(prewarmTimer,estelle?(preparePrefix?800:400):preparePrefix?2000:650);
     }
-    void changedText(){if(preparing)stop();scheduleWarm(true);}
+    void changedText(){if(preparing||reading!=null&&reading.rendering())stop();scheduleWarm(true);}
     private void preloadVoice(){scheduleWarm(false);}
     void presentation(boolean yes){if(scene==null)return;hideKeyboard();scene.present(yes);if(yes)note(t("scene.presentationAide"),"info",3500);}
     void framing(){
         if(scene==null)return;
         if(stage.presenting)presentation(false);
         scene.scroll.scrollTo(0,0);
-        new FramingPanel(this);
+        framingPanel=new FramingPanel(this);
     }
-    void fullscreen(){WindowInsetsController i=getWindow().getInsetsController();if(i==null)return;fullscreen=!fullscreen;
-        if(fullscreen)i.hide(WindowInsets.Type.systemBars());else i.show(WindowInsets.Type.systemBars());}
+    /** Studio paysage : plein écran automatique. Ailleurs, le bouton Plein écran garde sa bascule. */
+    void applySystemBars(){
+        WindowInsetsController i=getWindow().getInsetsController();if(i==null)return;
+        if(fullscreen||scene!=null&&scene.isLandscape())i.hide(WindowInsets.Type.systemBars());else i.show(WindowInsets.Type.systemBars());
+    }
+    void fullscreen(){fullscreen=!fullscreen;applySystemBars();}
     void open(Project p){project=p;render("scene");}
     void example(){Project p=new Project(db.settings);p.title=t("accueil.exempleTitre");p.text=refs.text("data/samples/exemple_"+db.locale()+".txt").trim();open(p);}
     void tutorial(int n){
@@ -184,9 +225,9 @@ public final class MainActivity extends Activity {
         row.addView(ui.button(t(n<3?"tuto.suivant":"tuto.commencer"),null,true,false,()->{if(n<3)tutorial(n+1);else {dismiss();db.set("tutorielVu",true);example();}}));
         backModal=()->db.set("tutorielVu",true);
     }
-    Svg svg(String path){try(InputStream in=refs.open("characters/"+path)){return new Svg(in);}catch(IOException e){throw new IllegalArgumentException(e);}}
+    Svg svg(String path){return refs.svg(path);}
     FrameLayout showModal(int shade,boolean dismissOutside){
-        dismiss();hideKeyboard();modal=new FrameLayout(this);modal.setBackgroundColor(shade);ui.pad(modal,16,16);modal.setElevation(ui.f(12));
+        dismiss();focusBeforeModal=getCurrentFocus();hideKeyboard();modal=new FrameLayout(this);modal.setBackgroundColor(shade);ui.pad(modal,16,16);modal.setElevation(ui.f(12));
         modal.setOnClickListener(v->{if(dismissOutside)dismiss();});content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         root.addView(modal,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));return modal;
     }
@@ -195,17 +236,42 @@ public final class MainActivity extends Activity {
         h.addView(ui.iconButton("x",t("commun.fermer"),ui.mutedText,20,this::dismiss),ui.lp(44,44));ui.add(parent,h,0);parent.setAccessibilityPaneTitle(title);
     }
     LinearLayout sheet(String title){return sheet(title,16,true);}
-    LinearLayout sheet(String title,int padding,boolean dismissOutside){
+    LinearLayout sheet(String title,int padding,boolean dismissOutside){return sheet(title,padding,dismissOutside,false);}
+    LinearLayout sheet(String title,int padding,boolean dismissOutside,boolean bottom){
         FrameLayout overlay=showModal(0xd106060a,dismissOutside);
         dimmedScene=true; // Unlike the translucent live framing controls.
         LinearLayout r=ui.col();ui.pad(r,padding+1,padding+1);r.setFocusableInTouchMode(true);r.setClickable(true);
         ScrollView s=ui.scroll();s.setBackground(ui.shape(ui.surface,title==null?18:ui.radiusLg,ui.border,1));s.setClipToOutline(true);s.addView(r,new ScrollView.LayoutParams(-1,-2));
+        if(bottom)sheetHandle(r,s);
         if(title!=null)sheetHeader(r,title);
-        FrameLayout.LayoutParams lp=ui.fp(Math.min(460,Math.max(180,root.getWidth()>0?(root.getWidth()-root.getPaddingLeft()-root.getPaddingRight())/ui.density-32:getResources().getDisplayMetrics().widthPixels/ui.density-32)),Ui.WRAP,Gravity.CENTER);
+        FrameLayout.LayoutParams lp=ui.fp(Math.min(460,Math.max(180,root.getWidth()>0?(root.getWidth()-root.getPaddingLeft()-root.getPaddingRight())/ui.density-32:getResources().getDisplayMetrics().widthPixels/ui.density-32)),Ui.WRAP,bottom?Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL:Gravity.CENTER);
         overlay.addView(s,lp);r.requestFocus();return r;
     }
-    void dismiss(){backModal=null;if(modalCleanup!=null){Runnable clean=modalCleanup;modalCleanup=null;clean.run();}if(modal!=null){
+    void sheetHandle(LinearLayout parent,View sheet){
+        FrameLayout area=new FrameLayout(this);View grip=new View(this);grip.setBackground(ui.shape(ui.muted,99,0,0));
+        area.addView(grip,ui.fp(36,4,Gravity.CENTER));parent.addView(area,ui.lp(Ui.MATCH,24));
+        area.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        final float[] y={0};area.setOnTouchListener((v,e)->{
+            switch(e.getActionMasked()){
+                case android.view.MotionEvent.ACTION_DOWN:y[0]=e.getRawY();v.getParent().requestDisallowInterceptTouchEvent(true);return true;
+                case android.view.MotionEvent.ACTION_MOVE:sheet.setTranslationY(Math.max(0,e.getRawY()-y[0]));return true;
+                case android.view.MotionEvent.ACTION_UP:if(e.getRawY()-y[0]>=ui.f(60))dismiss();
+                case android.view.MotionEvent.ACTION_CANCEL:sheet.setTranslationY(0);return true;
+                default:return false;
+            }
+        });
+    }
+    void settingsDrawer(){
+        LinearLayout r=sheet(t("scene.parametres"),14,true,true);
+        choice(r,t("nav.personnages"),"smile",false,()->go("personnages"));
+        choice(r,t("scene.voixSection"),"voice",false,()->settings("voix"));
+        choice(r,t("scene.application"),"settings",false,()->settings("application"));
+        choice(r,t("scene.avance"),"sliders",false,()->settings("avance"));
+        choice(r,t("nav.apropos"),"info",false,()->go("apropos"));
+    }
+    void dismiss(){flushSceneSettings();backModal=null;if(modalCleanup!=null){Runnable clean=modalCleanup;modalCleanup=null;clean.run();}if(modal!=null){
         root.removeView(modal);modal=null;dimmedScene=false;content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        if(focusBeforeModal!=null&&focusBeforeModal.isAttachedToWindow())focusBeforeModal.requestFocus();focusBeforeModal=null;
         if(stage!=null)stage.refresh();}
         if(isForeground&&exports!=null)handler.post(exports::foreground);
     }
@@ -226,47 +292,98 @@ public final class MainActivity extends Activity {
     void copy(String desc,String text){getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(desc,text));note(t("commun.copie"),"ok");}
     void hideKeyboard(){if(getCurrentFocus()!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);}
 
-    private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps;}
-    void launch(boolean silent){
-        if(scene==null||preparing)return;if(reading!=null&&reading.playing&&!silent){reading.pause();playState();return;}
+    boolean progressiveEnabled(){return db.settings.optBoolean(ProgressivePlayback.SETTING,false);}
+    private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps+"|"+progressiveEnabled();}
+    void launch(boolean silent){launch(silent,false);}
+    private void launch(boolean silent,boolean video){
+        if(scene==null||preparing)return;initTalk();if(!video&&reading!=null&&reading.playing&&!silent){reading.pause();playState();return;}
         String text=project.text;if(text.trim().isEmpty()){note(t("scene.err.texteVide"),"warn");scene.edit.requestFocus();return;}
         String signature=signature(silent);
         if(exports.capturing()&&!silent){startPlaying();return;}
         if(exports.busy())return;
-        if(reading!=null&&(sig.equals(signature)||!silent&&reading.silent&&!stopped&&!reading.ended)){
+        if(!video&&reading!=null&&(sig.equals(signature)||!silent&&reading.silent&&!stopped&&!reading.ended)){
             if(stopped||reading.ended)reading.seek(0);startPlaying();return;}
         if(!silent&&!project.fileAudio&&!Hd.hdEngine(project.engine)&&hdId().isEmpty()&&!talk.ready&&!talk.failure){note(t("scene.prep.ressources"),"info");return;}
-        keepOrCancelPrewarm(silent,text,hdId());hideKeyboard();content.requestFocus();if(reading!=null){reading.close();reading=null;}stopped=true;preparing=true;playState();
+        keepOrCancelPrewarm(silent,text,hdId());if(preparingStream!=null)cancelPreparation();hideKeyboard();content.requestFocus();if(reading!=null){reading.close();reading=null;}stopped=true;preparing=true;preparingVideo=video;playState();
         int ticket=++generation;Project cfg=Project.fromJson(project.json());String lang=db.locale();
         boolean automatic=cfg.engine.equals("auto");List<String> choices=automatic?hd.automatic(lang):Hd.hdEngine(cfg.engine)?List.of(cfg.voice):List.of();
         JSONObject personal=object(db.settings,"motsPerso");Voice v=!silent&&!cfg.fileAudio&&!Hd.hdEngine(cfg.engine)?talk.choose(lang,automatic?"":cfg.voice):null;
         boolean localReady=talk.ready;File audio=db.audio(project),cache=getCacheDir();
-        LinearLayout loading=sceneOverlay(t("scene.prep.titre"));TextView loadingText=ui.small(t("scene.prep.ressources"));ui.add(loading,loadingText,5);
+        LinearLayout loading=sceneOverlay(t(video?"android.video.preparing":"scene.prep.titre"));TextView loadingText=ui.small(t("scene.prep.ressources"));ui.add(loading,loadingText,5);
         android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(1000);ui.add(loading,bar,12);
         ui.add(loading,ui.button(t("commun.annuler"),null,this::stop),8);
         AudioPreparation.Request request=new AudioPreparation.Request(cfg,text,lang,silent,automatic,choices,personal,v,localReady,audio,cache);
         Hd.Progress progress=(n,total)->handler.post(()->{
-            if(ticket!=generation)return;
+            if(ticket!=generation||!preparing)return;
             loadingText.setText(t("voix.hd.synthesePhrase","i",Math.min(n+1,total),"n",total));bar.setProgress((int)(1000*n/Math.max(1,total)));
         });
         boolean withAtlas=stage.atlasMode;
+        boolean progressive=!video&&ProgressivePlayback.eligible(progressiveEnabled(),silent,cfg.fileAudio,choices.isEmpty()?"":choices.get(0),cfg.speed);
+        ProgressivePlayback stream=progressive?new ProgressivePlayback(
+            ()->handler.post(()->{if(ticket==generation&&reading!=null){reading.time();playState();}}),
+            error->handler.post(()->{if(ticket==generation)sceneError(error);})):null;
+        preparingStream=stream;
         preparation=queue.submit(()->new AudioPreparation(refs,hd,talk).run(request,this::t,progress,
             prepared->{
                 AtlasPlan atlas=withAtlas?prepareAtlas(prepared.segments):null;
-                return pcmDelivery.post(()->{if(generation!=ticket||scene==null){prepared.close();return;}try{
-                reading=new Reading(text,prepared.segments,prepared.terminal,silent,prepared.pcm,talk,v,cfg,1,this::readingFinished,this::readingError);
-                String voiceUsed=prepared.voiceUsed;synthesisVoice=voiceUsed;
-                if(!silent&&!cfg.fileAudio&&!choices.isEmpty()&&!choices.get(0).equals(voiceUsed)){
-                    JSONObject fallback=hd.voice(voiceUsed);note(t("android.voice.fallback","nom",fallback==null?voiceUsed:fallback.optString("nom")),"warn",5000);
-                }
-                reading.performance=prepared.performance;reading.aicha=prepared.aicha;reading.atlas=atlas;
-                if(stage.sprite!=null&&stage.sprite.robotStage!=null&&!stage.sprite.reduced&&cfg.emotions)
-                    reading.choreograph(RobotChoreo.plan(prepared.segments,reading.mediaDuration));
-                preparing=false;sig=signature;clearOverlay();reading.volume(volume(),muted);reading.speed(project.speed);
-                if(silent)note(t("scene.apercuActif"),"info");if(isForeground)startPlaying();else playState();
-            }catch(Exception e){if(reading==null)prepared.close();sceneError(e);}},prepared::close);
+                return pcmDelivery.post(()->{
+                    if(generation!=ticket||scene==null){prepared.close();return;}
+                    boolean attached=false;
+                    try{
+                        boolean continued=stream!=null&&reading!=null&&reading.stream==stream;
+                        if(continued){
+                            reading.installPrefix(prepared);attached=true;
+                            stream.expose(prepared.pcm.frames,true);
+                        }else{
+                            if(stream!=null)stream.close();
+                            if(prepared.voiceUsed.equals("estelle")&&prepared.pcm!=null&&!silent&&!cfg.fileAudio){
+                                ProgressivePlayback full=new ProgressivePlayback(
+                                    ()->handler.post(()->{if(ticket==generation&&reading!=null){reading.time();playState();}}),
+                                    error->handler.post(()->{if(ticket==generation)sceneError(error);}));
+                                try{full.openFinal(prepared.pcm);reading=new Reading(text,prepared,full,this::readingFinished);}
+                                catch(Exception error){full.close();throw error;}
+                            }else reading=new Reading(text,prepared.segments,prepared.terminal,silent,prepared.pcm,talk,v,cfg,1,this::readingFinished,this::readingError);
+                            attached=true;
+                        }
+                        preparation=null;preparingStream=null;
+                        String voiceUsed=prepared.voiceUsed;synthesisVoice=voiceUsed;
+                        if(!silent&&!cfg.fileAudio&&!choices.isEmpty()&&!choices.get(0).equals(voiceUsed)){
+                            JSONObject fallback=hd.voice(voiceUsed);note(t("android.voice.fallback","nom",fallback==null?voiceUsed:fallback.optString("nom")),"warn",5000);
+                        }
+                        reading.performance=prepared.performance;reading.aicha=prepared.aicha;reading.atlas=atlas;
+                        if(stage.sprite!=null&&stage.sprite.robotStage!=null&&!stage.sprite.reduced&&cfg.emotions)
+                            reading.choreograph(RobotChoreo.plan(prepared.segments,reading.mediaDuration));
+                        preparing=false;preparingVideo=false;sig=signature;clearOverlay();applyVolume();reading.speed(project.speed);
+                        if(silent&&scene!=null)scene.showSilentPreviewNotice(t("scene.apercuActif"));
+                        if(video){
+                            // Record from the beginning only after the complete audio is ready.
+                            // The encoder, not the audio worker, starts the playback clock.
+                            playState();if(isForeground)exports.toggle();
+                        }else if(!continued&&isForeground)startPlaying();else playState();
+                    }catch(Exception e){if(!attached)prepared.close();sceneError(e);}
+                },prepared::close);
             },
-            e->handler.post(()->{if(ticket==generation)sceneError(e);})));
+            e->handler.post(()->{if(ticket==generation)sceneError(e);}),stream,
+            (part,frames)->{
+                AtlasPlan atlas=withAtlas?prepareAtlas(part.segments):null;
+                handler.post(()->{
+                    if(generation!=ticket||preparingStream!=stream||scene==null)return;
+                    try{
+                        boolean first=reading==null;
+                        if(first){
+                            reading=new Reading(text,part,stream,this::readingFinished);
+                            synthesisVoice="estelle";preparing=false;stopped=false;sig=signature;clearOverlay();
+                            applyVolume();
+                        }else reading.installPrefix(part);
+                        reading.atlas=atlas;stream.expose(frames,false);
+                        if(first&&isForeground)startPlaying();else playState();
+                    }catch(Exception e){sceneError(e);}
+                });
+            }));
+    }
+    private void cancelPreparation(){
+        generation++;if(preparation!=null)preparation.cancel(true);preparation=null;preparing=false;preparingVideo=false;
+        if(preparingStream!=null){preparingStream.close();preparingStream=null;}
     }
     AtlasPlan prepareAtlas(List<Script.Segment> parts){
         try{return refs.atlas().compile(parts);}
@@ -285,7 +402,7 @@ public final class MainActivity extends Activity {
         sceneOverlay.addView(s,ui.fp(Math.max(120,Math.min(440,stage.getWidth()/ui.density-24)),Ui.WRAP,Gravity.CENTER));stage.addView(sceneOverlay,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));return c;
     }
     void clearOverlay(){if(sceneOverlay!=null){if(sceneOverlay.getParent() instanceof FrameLayout)((FrameLayout)sceneOverlay.getParent()).removeView(sceneOverlay);sceneOverlay=null;}}
-    void sceneError(Throwable error){if(stage==null)return;exports.abandon();log("scene",error);if(reading!=null){reading.close();reading=null;}sig="";preparing=false;stopped=true;playState();
+    void sceneError(Throwable error){if(stage==null)return;exports.abandon();log("scene",error);cancelPreparation();if(reading!=null){reading.close();reading=null;}sig="";preparing=false;stopped=true;playState();
         LinearLayout card=sceneOverlay(t("scene.err.titre"));TextView p=ui.p(error.getMessage()==null?error.toString():error.getMessage());p.setGravity(Gravity.CENTER);ui.add(card,p,8);
         ui.add(card,ui.button(t("commun.fermer"),null,this::clearOverlay),8);ui.add(card,ui.button(t("nav.reglages"),null,()->go("reglages")),6);
         ui.add(card,ui.button(t("scene.voix.choisir"),"voice",this::chooseVoice),6);
@@ -294,13 +411,15 @@ public final class MainActivity extends Activity {
     private void readingError(String code){sceneError(new IOException(code.equals("bloquee")?t("voix.err.bloquee"):code.equals("non-demarree")?t("voix.err.nonDemarree"):t("voix.err.lecture","code",code)));}
     void startPlaying(){try{stopped=false;reading.play();playState();}catch(Exception e){sceneError(e);}}
     void adjustRate(){try{if(reading!=null){reading.speed(project.speed);exports.mark(true);}}catch(RuntimeException e){sceneError(e);}}
-    void adjustVolume(){if(reading!=null)reading.volume(volume(),muted);if(scene!=null)scene.update();}
-    void stop(){cancelPrewarm();exports.stop();if(preparing){if(preparation!=null)preparation.cancel(true);generation++;clearOverlay();preparing=false;}
+    private void applyVolume(){if(reading.stream!=null)reading.stream.estelleGain(estelleVolume()/100f);reading.volume(volume(),muted);}
+    void adjustVolume(){if(reading!=null)applyVolume();if(hdEstelle!=null){hdEstelle.estelleGain(estelleVolume()/100f);hdEstelle.volume(muted?0:volume());}if(hdPlayer!=null)hdPlayer.setVolume(muted?0:volume(),muted?0:volume());if(scene!=null)scene.update();}
+    void stop(){cancelPrewarm();exports.stop();if(preparing||preparingStream!=null){cancelPreparation();clearOverlay();
+        if(reading!=null&&reading.rendering()){reading.close();reading=null;sig="";}}
         if(reading!=null)reading.pause();stopped=true;playState();}
     void readingFinished(){stopped=true;playState();exports.naturalEnd();}
-    void playState(){exports.mark(false);if(scene!=null){scene.update();stage.refresh();}if(reading!=null&&reading.playing)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
-    void seek(int ms){if(reading==null)return;double now=reading.time();if(reading.ended)stopped=false;reading.seek(now+ms);playState();exports.mark(true);}
-    void nextExpression(){List<String> ids=new ArrayList<>();ids.add("");refs.expressions.keys().forEachRemaining(id->{if(!id.equals("neutre"))ids.add(id);});
+    void playState(){exports.mark(false);exports.syncControls();if(scene!=null){scene.update();stage.refresh();}if(reading!=null&&reading.playing)getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
+    void seek(int ms){if(reading==null||reading.rendering())return;double now=reading.time();if(reading.ended)stopped=false;reading.seek(now+ms);playState();exports.mark(true);}
+    void nextExpression(){List<String> ids=new ArrayList<>();ids.add("");refs.expressions().keys().forEachRemaining(id->{if(!id.equals("neutre"))ids.add(id);});
         forced=ids.get((ids.indexOf(forced)+1)%ids.size());if(stage!=null)stage.refresh();
         note(t("scene.expression")+" : "+t("expr."+(forced.isEmpty()?"auto":forced)),"info",1800);}
     @Override public boolean dispatchKeyEvent(KeyEvent e){
@@ -323,10 +442,11 @@ public final class MainActivity extends Activity {
         if(!id.isEmpty()||Hd.hdEngine(project.engine)){
             JSONObject v=hd.voice(id);return hd.installed(v)?"Lectura HD · "+v.optString("nom"):t("scene.voix.hdAbsente");
         }
-        Voice v=talk.choose(db.locale(),project.engine.equals("auto")?"":project.voice);
+        Voice v=talk==null?null:talk.choose(db.locale(),project.engine.equals("auto")?"":project.voice);
         if(v!=null)return v.getName();return t("scene.voix.aucune");
     }
     void chooseVoice(){
+        initTalk();
         LinearLayout r=sheet(t("scene.voix.choisir"));ui.group(r,t("android.voice.sources"),true);
         choice(r,t("android.voice.auto"),"sparkle",!project.fileAudio&&project.engine.equals("auto"),()->{dismiss();selectVoice("auto","");});
         ui.add(r,ui.small(t("android.voice.autoHelp")),3);
@@ -341,7 +461,7 @@ public final class MainActivity extends Activity {
         ui.group(r,t("scene.voix.fichierTitre"),false);choice(r,project.fileAudio?voiceName():t("scene.voix.fichier"),"upload",project.fileAudio,()->{dismiss();pickAudio();});
     }
     void selectVoice(String engine,String id){
-        if(preparing||reading!=null&&reading.playing)stop();clearOverlay();
+        if(preparing||reading!=null&&(reading.playing||reading.rendering()))stop();clearOverlay();
         project.fileAudio=false;project.engine=engine;project.voice=id;db.set("moteurVoix",engine);db.set("voixId",id);
         if(scene!=null){scene.voice();preloadVoice();}else if(screens!=null&&route.equals("reglages"))screens.refresh();
     }
@@ -375,18 +495,30 @@ public final class MainActivity extends Activity {
         stage.updatePose(SystemClock.uptimeMillis()-stage.initial);stage.drawPng(new android.graphics.Canvas(b),w,h);
         String name=project.base()+"-"+Instant.now().toString().substring(0,19).replaceAll("[:T]","-")+".png";
         createFile("image/png",name,uri->{try(java.io.OutputStream output=getContentResolver().openOutputStream(uri,"wt")){if(output==null||!b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,output))throw new IOException("Capture impossible.");note(t("scene.captureOk"),"ok");}catch(Exception e){report("capture",e);}finally{b.recycle();}});}
-    void record(){exports.toggle();}
+    void record(){
+        if(scene==null)return;
+        if(preparingVideo){stop();return;}
+        if(exports.offerPending()){exports.foreground();return;}
+        if(exports.busy()||preparing||(reading!=null&&(reading.rendering()||sig.equals(signature(reading.silent))))){exports.toggle();return;}
+        launch(false,true);
+    }
     void recordFrame(double now){exports.frame(now);}
-    void renderRoute(String name){screens=new Screens(this,name);}
+    void renderRoute(String name){if(name.equals("reglages")&&settingsSection.equals("voix"))initTalk();screens=new Screens(this,name);}
     List<JSONObject> installedHd(){return hd.installed();}
     void hdPanel(LinearLayout c){LinearLayout rows=ui.col();ui.add(c,rows,0);new HdPanel(this,rows);}
-    void stopHdExample(){hdDemoGen++;if(hdListening!=null)hdListening.cancel(true);hdListening=null;if(hdPlayer!=null){hdPlayer.release();hdPlayer=null;}}
+    void stopHdExample(){hdDemoGen++;if(hdListening!=null)hdListening.cancel(true);hdListening=null;if(hdEstelle!=null){hdEstelle.close();hdEstelle=null;}if(hdPlayer!=null){hdPlayer.release();hdPlayer=null;}}
     void hdExample(String id,String text,float rate){
         boolean loading=hdListening!=null&&!hdListening.isDone();stopHdExample();if(loading)return;
-        talk.cancel();int ticket=hdDemoGen;note(t("voix.hd.ecoute.chargement"),"info",8000);
+        initTalk();talk.cancel();int ticket=hdDemoGen;note(t("voix.hd.ecoute.chargement"),"info",8000);
         hdListening=queue.submit(()->{try(HdResult r=new HdResult(hd.synth(text,id,28,(now,total)->{}))){
             File wav=r.synthesis.pcm.file;handler.post(()->{if(ticket!=hdDemoGen||!isForeground)return;
-                try{hdPlayer=new android.media.MediaPlayer();hdPlayer.setDataSource(wav.getPath());hdPlayer.setVolume(volume(),volume());
+                try{
+                    if(id.equals("estelle")){
+                        hdEstelle=new ProgressivePlayback(()->handler.post(()->{if(ticket==hdDemoGen&&hdEstelle!=null&&hdEstelle.ended())stopHdExample();}),
+                            e->handler.post(()->{if(ticket==hdDemoGen){stopHdExample();report("voix-hd",e);}}));
+                        hdEstelle.openFinal(r.synthesis.pcm);hdEstelle.speed(rate);hdEstelle.estelleGain(estelleVolume()/100f);hdEstelle.volume(muted?0:volume());hdEstelle.play();return;
+                    }
+                    hdPlayer=new android.media.MediaPlayer();hdPlayer.setDataSource(wav.getPath());hdPlayer.setVolume(muted?0:volume(),muted?0:volume());
                     hdPlayer.setOnCompletionListener(player->{player.release();if(hdPlayer==player)hdPlayer=null;});hdPlayer.setOnPreparedListener(player->{player.start();player.setPlaybackParams(new android.media.PlaybackParams().allowDefaults().setSpeed(rate).setPitch(1));});hdPlayer.prepareAsync();
                 }catch(Exception e){stopHdExample();report("voix-hd",e);}
             });
@@ -410,6 +542,22 @@ public final class MainActivity extends Activity {
     void cancelVoiceDownload(){
         downloadGen++;if(hdDownload!=null)hdDownload.cancel(true);hdDownload=null;hdDownloading="";
     }
+    void pickInt8(){
+        pick("application/zip",uri->changeInt8(uri));
+    }
+    void changeInt8(Uri uri){
+        if(int8Task!=null)return;
+        cancelPrewarm();stopHdExample();
+        if(uri!=null)note(t("android.voice.int8.verify"),"info");
+        int8Task=queue.submit(()->{
+            try{
+                if(uri==null)hd.removeInt8();
+                else try(InputStream in=getContentResolver().openInputStream(uri)){hd.importInt8(in);}
+                handler.post(()->{int8Task=null;sig="";note(t(uri==null?"android.voice.int8.removed":"android.voice.int8.active"),"ok");refreshVoicePanel();});
+            }catch(Exception e){handler.post(()->{int8Task=null;report("estelle-int8",e);refreshVoicePanel();});}
+        });
+        refreshVoicePanel();
+    }
     void refreshVoicePanel(){if(screens!=null&&route.equals("reglages"))screens.refresh();}
     void clearHd(){stopHdExample();cancelVoiceDownload();queue.submit(()->{hd.removeAll();handler.post(()->{
         note(t("reglages.stockage.libere"),"ok");if(screens!=null&&route.equals("reglages"))screens.refresh();});});}
@@ -417,11 +565,15 @@ public final class MainActivity extends Activity {
         if(project.fileAudio||reading==null||reading.silent||!reading.text.equals(project.text)||!sig.equals(signature(false)))return project.recalc();
         return Script.spokenSubtitleTimings(reading.timeline.parts,reading.rate);
     }
-    void menu(){
-        LinearLayout r=sheet(t("scene.menu"));ui.menuGroup(r,t("menu.projet"),6);
+    void menu(){menu(t("scene.menu"));}
+    void plusMenu(){menu(t("android.studio.plus"));}
+    /** Enregistre le projet courant ; utilisé par le menu Plus et par la page Projet du studio. */
+    void saveProject(){try{project.recalc();db.save(project);lastDraft=project.json().toString();note(t("editeur.enregistre"),"ok");}catch(IOException e){report("projet",e);}}
+    private void menu(String heading){
+        LinearLayout r=sheet(heading);ui.menuGroup(r,t("menu.projet"),6);
         EditText title=ui.field(project.title,t("editeur.sansTitre"),false,200,s->project.title=s);title.setContentDescription(t("editeur.titreProjet"));
         ui.pad(title,13,0);title.setMinHeight(ui.d(44.5f));ui.add(r,title,0);ui.gap(r,10);
-        choice(r,t("editeur.enregistrer"),"save",false,()->{dismiss();try{project.recalc();db.save(project);lastDraft=project.json().toString();note(t("editeur.enregistre"),"ok");}catch(IOException e){report("projet",e);}});
+        choice(r,t("editeur.enregistrer"),"save",false,()->{dismiss();saveProject();});
         choice(r,t("nav.projets"),"folder",false,()->go("projets"));
         choice(r,t("editeur.importerTexte"),"upload",false,()->{dismiss();pick("text/*",uri->{try{project.text=fileText(uri,2_000_000);if(project.title.isEmpty())project.title=fileName(uri).replaceFirst("\\.[^.]+$", "");
             project.recalc();scene.edit.setText(project.text);}catch(Exception e){report("import",e);}});});
@@ -434,26 +586,18 @@ public final class MainActivity extends Activity {
             }catch(Exception e){report("sous-titres",e);}});
         });
         for(String format:new String[]{"srt","vtt"})choice(r,t(format.equals("srt")?"menu.exporterSrt":"menu.exporterVtt"),"download",false,()->{
-            dismiss();if(project.text.trim().isEmpty()){note(t("scene.err.texteVide"),"warn");return;}
+            dismiss();if(preparingStream!=null){note(t("android.voice.progressive.export"),"info");return;}
+            if(project.text.trim().isEmpty()){note(t("scene.err.texteVide"),"warn");return;}
             writeDoc(format.equals("srt")?"application/x-subrip":"text/vtt",project.base()+"."+format,Script.subtitles(subtitleTimings(),format.equals("vtt")));
         });
         ui.menuGroup(r,t("menu.scene"),2);
         choice(r,t("scene.atlas"),"sparkle",stage.atlasMode,()->{dismiss();setAtlas(!stage.atlasMode);});
         choice(r,t("scene.apercuSansSon"),"eye",false,()->{dismiss();launch(true);});
-        choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
-        choice(r,t(exports.active()?"scene.arreterEnregistrement":"scene.enregistrer"),exports.active()?"stop":"record",false,()->{dismiss();record();});
         choice(r,t("scene.pleinEcran"),"fullscreen",false,()->{dismiss();fullscreen();});
-        ui.add(r,ui.p(t("scene.format")),8);
-        List<String> formats=db.locale().equals("en")?List.of("Landscape 16:9 (YouTube)","Portrait 9:16 (TikTok)"):
-            List.of("Paysage 16:9 (YouTube)","Vertical 9:16 (TikTok)");
-        int format=db.settings.optString("formatVideo").equals("16:9")?0:1;
-        ui.add(r,ui.button(formats.get(format),"chevron",()->choose(t("scene.format"),formats,format,i->{db.set("formatVideo",i==0?"16:9":"9:16");menu();})),6);
-        ui.add(r,ui.small(t("android.video.scene")),4);
-        exports.resolutionMenu(r);
+        choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
+        choice(r,t("android.studio.export"),"download",false,()->{dismiss();record();});
         ui.menuGroup(r,t("menu.avance"),2);
         choice(r,t("menu.mesVideos"),"video",false,()->{dismiss();movies();});
-        String[] ids={"personnages","reglages","apropos"},icons={"smile","settings","info"};
-        for(int i=0;i<ids.length;i++){String id=ids[i];choice(r,t("nav."+id),icons[i],false,()->go(id));}
         ui.add(r,ui.small("● "+t(online()?"net.enLigne":"net.horsLigne")),14);
     }
     void movies(){exports.library();}

@@ -16,7 +16,7 @@ Aucune bibliothèque JavaScript tierce n'est chargée au démarrage.
 
 ### Données géographiques et célestes de l’Atlas
 
-- **Natural Earth**, données géographiques 1:50m, domaine public :
+- **Natural Earth**, données géographiques 1:50m et 1:10m, domaine public :
   [instantané des couches vectorielles](https://github.com/nvkelso/natural-earth-vector/tree/ca96624a56bd078437bca8184e78163e5039ad19).
   Lectura projette et simplifie les contours ; les cartes n’ont pas valeur de référence légale.
 - **d3-celestial**, Olaf Frohn, BSD-3-Clause :
@@ -37,6 +37,13 @@ Redistribution and use in source and binary forms, with or without modification,
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+### Mesures animalières et exoplanètes
+
+- **AnimalTraits** : M. E. Herberstein et al., *AnimalTraits – a curated animal trait database for body mass, metabolic rate and brain size*, Scientific Data 9, 265 (2022), [DOI 10.1038/s41597-022-01364-9](https://doi.org/10.1038/s41597-022-01364-9). La base est dédiée au domaine public sous [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). [Instantané `observations.csv`](https://github.com/animaltraits/animaltraits.github.io/blob/06c872793e83d448538a12f6f98dbad389a86703/docs/observations.csv). Les SVG Lectura montrent des synthèses des relevés et citent les observations dans les descriptions ; ce ne sont pas des portraits des espèces.
+- **NASA Exoplanet Archive**, [données publiées et réutilisables avec attribution](https://exoplanetarchive.ipac.caltech.edu/docs/faq.html), valeurs de la table historique des planètes confirmées, [instantané InterImm](https://github.com/InterImm/nasa-exoplanet-archive/blob/006156f5fe9af6f9c2978115afe38d2d2b150789/dataset/confirmed_exoplanets.csv). Lectura reprend des mesures et en trace de nouveaux graphiques ; ce n’est pas un inventaire de découvertes à jour. [Citation demandée](https://exoplanetarchive.ipac.caltech.edu/docs/acknowledge.html) :
+
+  > This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space Administration under the Exoplanet Exploration Program.
+
 ### Éléments chimiques de l’Atlas — CC BY-SA 3.0
 
 Les 118 fiches de `src/modules/atlas/collections/elements.json` et leurs SVG dans l’APK
@@ -51,7 +58,17 @@ répartitions par couche de l’atome neutre. Aucun résumé, visuel ou modèle 
 redistribué. Ces **fiches et illustrations** restent sous **CC BY-SA 3.0** : conserver le crédit,
 le lien de licence et signaler les adaptations ; redistribuer les adaptations sous la même licence
 ou une licence compatible. Cette licence ne remplace pas la licence MIT du code Lectura.
-Les dessins mathématiques de la collection voisine sont des créations Lectura, sans données tierces.
+Les dessins mathématiques et le pilote Animalier et Tech sont des créations Lectura sous MIT.
+Le pilote ne redistribue ni photos, ni illustrations, ni jeux de données externes.
+
+### Références de l’Atlas Atelier
+
+- **MDN Web Docs**, auteurs et contributeurs indiqués dans l’historique de chaque page : courts extraits anglais et français, reproduits avec leur crédit, sous [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/). Les extraits sont raccourcis et le balisage est retiré. https://github.com/mdn/content/blob/e21e38d7e664b58b5ff6f050dc4f43e247d98d11/LICENSE.md
+- **tldr-pages**, auteurs et contributeurs du projet, sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) pour les courts extraits d’aide-mémoire : adaptation des emplacements à substituer et de la mise en forme. https://github.com/tldr-pages/tldr/blob/be87019246c3e2839b725be4a7b30359ff2463a1/LICENSE.md
+- **W3C/WHATWG et auteurs des spécifications**, fragments de contrats et types liés à leur spécification via [Webref](https://github.com/w3c/webref) 3.88.0 ; **MDN**, métadonnées `mdn-data` et `@mdn/browser-compat-data` sous [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **NIST**, SP 800-53 révision 5, catalogue OSCAL 5.2.0 sous [CC0](https://creativecommons.org/publicdomain/zero/1.0/), extraits de critères défensifs non assimilables à un audit. **Linux man-pages**, signatures C et brefs intitulés, auteurs et notices par page. **PostgreSQL**, signatures et courts exemples de la documentation 17, [PostgreSQL License](https://www.postgresql.org/about/licence/).
+
+Le répertoire affiche les crédits et la référence épinglée ; la galerie et son inventaire reprennent les liens d’origine. Les extraits conservent leur licence. Les figures et exercices originaux ne redistribuent aucun visuel ni média d’amont.
 
 ## 2. Chargé seulement si l'utilisateur télécharge la voix « Lectura HD »
 

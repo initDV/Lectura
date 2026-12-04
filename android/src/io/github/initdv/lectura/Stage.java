@@ -36,15 +36,14 @@ final class Stage extends FrameLayout {
     private final int termBg,termBar,termBorder,termFg,termComment,termPrompt,termCommand;
     final String title;
     final boolean reduced;
-    final int background;
     boolean masked, presenting, recording;
     final long initial=SystemClock.uptimeMillis();
     long clickAt;
     final Runnable singleClick=()->{clickAt=0;onSingle();};
-    private final View menu,settings,eye;
+    private final View eye;
     private final Face face;
     final Typeface termFont;
-    private final Typeface terminalBold,terminalMedium;
+    private final Typeface terminalBold;
     final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
     final Path clip=new Path();
     final ScreenText screenText;
@@ -54,6 +53,8 @@ final class Stage extends FrameLayout {
     private final int radius;
     private Reading lastReading;
     private SceneLayout screen;
+    private String screenRatio="";
+    private float frameLeft,frameTop,frameScale=1;
     private boolean closePortrait;
     boolean atlasMode;
     private AtlasProjection projection;
@@ -63,39 +64,69 @@ final class Stage extends FrameLayout {
 
     Stage(MainActivity a,JSONObject def){
         super(a);this.a=a;ui=a.ui;project=a.project;reduced=a.reduced();
-        decor=new Decor(object(a.db.settings,"decor"));background=color(project.background);
+        decor=new Decor(object(a.db.settings,"decor"));
         JSONObject ts=object(a.refs.themes,"terminal");JSONObject t=ts.optJSONObject(project.terminalTheme);term=t==null?object(ts,"sombre"):t;
         termBg=color(term,"bg");termBar=color(term,"bar");termBorder=color(term,"bord");termFg=color(term,"fg");
         termComment=color(term,"com");termPrompt=color(term,"prompt");termCommand=color(term,"cmd");
         termFont=project.font.equals("Système")?Typeface.MONOSPACE:ui.mono(400);
-        terminalBold=Typeface.create(termFont,700,false);terminalMedium=Typeface.create(termFont,500,false);
+        terminalBold=Typeface.create(termFont,700,false);
         title=a.db.settings.optString("titreTerminal");radius=Math.round(ui.radiusLg);
         titlePaint.setTypeface(ui.mono(500));titlePaint.setColor(termComment);
         boolean reduce=reduced||a.db.settings.optBoolean("reduireAnimations");atlasReduced=reduce;
-        double gain=project.motion.equals("calme")?.6:project.motion.equals("vif")?1.3:1;
+        double gain=motionGain();
         if(AichaTrack.matches(def)){
-            sprite=null;artwork=a.svg(def.optString("svg"));
-            aicha=new AichaStage(artwork,decor,gain,reduce,a.refs.visages,AichaGeometry.HipAnchor.read(def.optJSONArray("appuiHanche")));
+            sprite=null;artwork=a.svg(def.optString("svg"));artwork.box[1]-=8;artwork.box[3]+=8;
+            aicha=new AichaStage(artwork,decor,gain,reduce,a.refs.visages(),AichaGeometry.HipAnchor.read(def.optJSONArray("appuiHanche")));
         }else{
             aicha=null;sprite=new Sprite(a.refs,def,true);artwork=sprite.svg;sprite.reduced=reduce;sprite.gain=gain;
         }
         face=new Face();screenText=new ScreenText();addView(face,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
-        menu=ui.iconButton("menu",a.t("scene.menu"),ui.mutedText,20,a::menu);addView(menu,ui.fp(44,44,Gravity.TOP|Gravity.LEFT));
-        settings=ui.iconButton("settings",a.t("android.cadrage.titre"),ui.bg,22,a::framing);settings.setBackground(ui.touch(ui.accent,99,0,0));settings.setElevation(ui.f(4));
-        FrameLayout.LayoutParams fab=ui.fp(48,48,Gravity.LEFT|Gravity.BOTTOM);fab.leftMargin=fab.bottomMargin=ui.d(12);addView(settings,fab);
         eye=ui.iconButton("eye",a.t("scene.oeil.masquer"),ui.violet,20,()->mask(!masked));FrameLayout.LayoutParams ep=ui.fp(44,44,Gravity.RIGHT|Gravity.TOP);ep.topMargin=ui.d(5);ep.rightMargin=ui.d(7);addView(eye,ep);
         if(a.db.settings.optBoolean("modeAtlas"))setAtlas(true);
         else updateFraming();
+    }
+    void loadIdleMotions(){
+        if(aicha==null||aicha.reduced)return;
+        a.queue.execute(()->{
+            try{
+                MotionBank.Track track=a.refs.motionBank().track(AichaMotion.REST,"repos:"+project.character);
+                a.handler.post(()->{if(a.stage==this){aicha.idle(track);refresh();}});
+            }catch(RuntimeException e){a.handler.post(()->a.log("mouvements",e));}
+        });
     }
     void closePortrait(boolean yes){
         if(closePortrait==yes)return;
         closePortrait=yes;updateFraming();
     }
+    private double motionGain(){return project.motion.equals("calme")?.6:project.motion.equals("vif")?1.3:1;}
+    void updateMotion(){if(aicha!=null)aicha.gain(motionGain());else sprite.gain=motionGain();refresh();}
+    boolean motionReduced(){return aicha!=null?aicha.reduced:sprite.reduced;}
     void updateFraming(){
-        screen=new SceneLayout(getWidth()/ui.density,getHeight()/ui.density,closePortrait,
-            a.db.settings.optJSONObject(SceneLayout.PREFERENCE),artwork.box,aicha!=null,atlasMode);
+        screenRatio=outputRatio();
+        screen=SceneLayout.forComposition(SceneLayout.Composition.of(screenRatio),
+            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode,closePortrait);
+        placeFrame();
         face.invalidate();
+        if(eye.getVisibility()==VISIBLE&&getWidth()>0){
+            int r=Math.round(frameLeft+(screen.termX+screen.termWidth)*frameScale)-ui.d(7),t=Math.round(frameTop+(screen.termY+2)*frameScale),hit=ui.d(44);
+            eye.layout(r-hit,t,r,t+hit);
+        }
     }
+    /** Cadre de sortie centré dans la scène, au rapport exact du format choisi. */
+    private void placeFrame(){
+        float pw=getWidth(),ph=getHeight();
+        if(pw<=0||ph<=0){frameScale=ui.density;frameLeft=0;frameTop=0;return;}
+        frameScale=Math.min(pw/screen.width,ph/screen.height);
+        frameLeft=(pw-screen.width*frameScale)/2;frameTop=(ph-screen.height*frameScale)/2;
+    }
+    String outputRatio(){String r=a.db.settings.optString("formatVideo","9:16");return r.equals("16:9")||r.equals("1:1")?r:"9:16";}
+    /** Conversion d’une coordonnée de la composition vers la vue, en pixels. */
+    float viewX(float x){return frameLeft+x*frameScale;}
+    float viewY(float y){return frameTop+y*frameScale;}
+    /** Rectangle du cadre de sortie en pixels : gauche, haut, largeur, hauteur. */
+    float[] outputFrame(){return new float[]{frameLeft,frameTop,screen.width*frameScale,screen.height*frameScale};}
+    /** Appelé quand le format change : le cadre et la composition suivent immédiatement. */
+    void formatChanged(){if(!outputRatio().equals(screenRatio))updateFraming();}
     SceneLayout screenLayout(){return screen;}
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         super.onLayout(changed,left,top,right,bottom);
@@ -112,12 +143,11 @@ final class Stage extends FrameLayout {
         face.setContentDescription(a.t(yes?"scene.texte.label":"scene.terminal"));
     }
     private void updateChrome(){
-        menu.setVisibility(presenting?GONE:VISIBLE);settings.setVisibility(presenting||atlasMode?GONE:VISIBLE);
         eye.setVisibility(atlasMode?GONE:VISIBLE);
     }
-    void present(boolean yes){presenting=yes;removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}
+    void present(boolean yes){presenting=yes;face.removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}
     private void onSingle(){if(presenting)a.launch(false);}
-    @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();removeCallbacks(singleClick);cancelAtlasPlan();}
+    @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();face.removeCallbacks(singleClick);cancelAtlasPlan();}
     private void cancelAtlasPlan(){
         if(atlasTask!=null)atlasTask.cancel(true);
         atlasTask=null;atlasRequested=null;
@@ -125,7 +155,7 @@ final class Stage extends FrameLayout {
     private void atlasPose(Reading r,double ms){
         if(!atlasMode)return;
         if(atlasRequested!=null&&atlasRequested!=r)cancelAtlasPlan();
-        if(r!=null&&r.atlas==null&&atlasRequested==null){
+        if(r!=null&&!r.rendering()&&r.atlas==null&&atlasRequested==null){
             atlasRequested=r;
             // Enabled in the middle of a reading: keep the text visible while the worker compiles its plan.
             atlasTask=a.queue.submit(()->{
@@ -153,7 +183,7 @@ final class Stage extends FrameLayout {
             }
             Script.Segment seg=r.timeline.at(ms);
             long end=seg==null?0:seg.speechEnd<0?seg.to:seg.speechEnd;
-            boolean voicing=r.playing&&seg!=null&&seg.type==Script.SPOKEN&&ms<end;
+            boolean voicing=r.playing&&!r.buffering()&&seg!=null&&seg.type==Script.SPOKEN&&ms<end;
             sprite.choreography=a.stopped&&!r.ended?null:r.choreography;
             sprite.direct(a.stopped?null:r.performance,ms,a.forced);
             sprite.viseme=voicing?r.viseme(ms,ms,cursor):0;sprite.shape=voicing?r.shape():48;
@@ -182,11 +212,14 @@ final class Stage extends FrameLayout {
         @Override protected void onDraw(Canvas c){
             removeCallbacks(redraw);
             long start=SystemClock.uptimeMillis(),now=start-initial;Stage.this.updatePose(now);
-            c.save();c.scale(ui.density,ui.density);
-            drawScreen(c,now);
-            if(recording){round(c,50,10,111,36,99,0xcc0d0d12);paint.setColor(ui.danger);c.drawCircle(65,23,5,paint);
-                style(ui.font(700),12.8f,0xffff8a8a);c.drawText("REC",76,baseline(paint,23),paint);}
+            if(!outputRatio().equals(screenRatio))updateFraming();
+            c.drawColor(ui.bg);  // Hors du cadre de sortie, rien de l’ancien format ne doit rester.
+            c.save();c.translate(frameLeft,frameTop);c.scale(frameScale,frameScale);
+            drawScreen(c,screen,now);
             c.restore();
+            if(recording){c.save();c.scale(ui.density,ui.density);round(c,50,10,111,36,99,0xcc0d0d12);paint.setColor(ui.danger);c.drawCircle(65,23,5,paint);
+                style(ui.font(700),12.8f,0xffff8a8a);c.drawText("REC",76,baseline(paint,23),paint);c.restore();}
+            a.firstSceneFrame();
             if(getWindowVisibility()!=VISIBLE||!a.isForeground)return;
             a.recordFrame(now);
             Reading r=a.reading;boolean playing=r!=null&&r.playing;
@@ -205,10 +238,10 @@ final class Stage extends FrameLayout {
         @Override public boolean onTouchEvent(MotionEvent e){
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN: startY=e.getY();origin=screenText.scroll;dragged=false;
-                    terminalTouch=(atlasMode?atlasCard()==null:!masked)&&screenText.maxScroll>0&&screen.terminalBodyAt(e.getX()/ui.density,startY/ui.density);
+                    terminalTouch=(atlasMode?atlasCard()==null:!masked)&&screenText.maxScroll>0&&screen.terminalBodyAt((e.getX()-frameLeft)/frameScale,(startY-frameTop)/frameScale);
                     if(terminalTouch)getParent().requestDisallowInterceptTouchEvent(true);return terminalTouch||presenting;
                 case MotionEvent.ACTION_MOVE: if(Math.abs(e.getY()-startY)>ui.f(5))dragged=true;
-                    if(terminalTouch){screenText.scroll=Refs.clamp(origin+(startY-e.getY())/ui.density,0,screenText.maxScroll);invalidate();}return true;
+                    if(terminalTouch){screenText.scroll=Refs.clamp(origin+(startY-e.getY())/frameScale,0,screenText.maxScroll);invalidate();}return true;
                 case MotionEvent.ACTION_UP: if(!dragged&&presenting)performClick();return true;
                 case MotionEvent.ACTION_CANCEL:return true;
                 default:return super.onTouchEvent(e);
@@ -216,30 +249,41 @@ final class Stage extends FrameLayout {
         }
     }
     void refresh(){face.invalidate();}
-    void drawScreen(Canvas c,double now){
-        SceneLayout frame=screen;
+    void drawScreen(Canvas c,SceneLayout frame,double now){
         if(frame.width<=0||frame.height<=0)return;
         c.save();clip.rewind();clip.addRoundRect(0,0,frame.width,frame.height,radius,radius,Path.Direction.CW);
         c.clipPath(clip);
-        if(frame.atlas){
-            projection.background(c,frame.width,frame.height);
-            drawAtlasWindow(c,frame,now);
-        }else{
-            c.drawColor(background);
-            if(aicha!=null)aicha.paintBackdrop(c,frame.width,frame.height,frame.baseX,frame.baseY,frame.baseScale);
-            else decor.screen(c,frame.backdropWidth,frame.height,frame.closePortrait);
-            drawWindow(c,frame.termX,0,frame.termWidth,frame.termHeight,now);
+        boolean uni=a.db.settings.optBoolean("fondUni");
+        c.drawColor(frame.atlas&&!uni?AtlasProjection.BACKGROUND:color(project.background));
+        if(!uni){
+            if(frame.atlas)projection.background(c,frame.width,frame.height);
+            else if(frame.backdropWidth>0&&frame.backdropHeight>0){
+                c.save();c.clipRect(0,0,frame.backdropWidth,frame.backdropHeight);
+                if(aicha!=null)aicha.paintBackdrop(c,frame.backdropWidth,frame.backdropHeight,frame.actorX,frame.actorY,frame.actorScale);
+                else decor.screen(c,frame.backdropWidth,frame.backdropHeight,frame.closePortrait);
+                c.restore();
+            }
         }
-        // Compose the entire animated figure last, without a clip at the terminal's left edge.
-        if(frame.actorScale>0)artwork.draw(c,frame.actorX,frame.actorY,frame.actorScale);
+        int light=Math.max(70,Math.min(130,a.db.settings.optInt("lumiereScene",100)))-100;
+        if(light!=0)rect(c,0,0,frame.backdropWidth,frame.backdropHeight,
+            (Math.round(Math.abs(light)*2.55f)<<24)|(light>0?0xffffff:0));
+        if(!frame.atlas)drawWindow(c,frame.termX,frame.termY,frame.termWidth,frame.termHeight,now);
+        if(frame.actorScale>0){
+            c.save();
+            if(frame.atlas)c.clipRect(frame.actorLaneLeft(),0,frame.actorLaneRight(),frame.actorLaneBottom());
+            artwork.draw(c,frame.actorX,frame.actorY,frame.actorScale);
+            c.restore();
+        }
+        if(frame.atlas)drawAtlasWindow(c,frame,now);
         c.restore();
     }
     private void drawAtlasWindow(Canvas c,SceneLayout frame,double now){
-        float l=frame.termX,t=frame.bodyTop(),r=frame.bodyRight(),b=frame.bodyBottom();
+        float l=frame.bodyLeft(),t=frame.bodyTop(),r=frame.bodyRight(),b=frame.bodyBottom();
         c.save();c.clipRect(l,t,r,b);
-        rect(c,l,t,l+1,b,AtlasProjection.RULE);
+        if(frame.actorOnRight){rect(c,r-1,t,r,b,AtlasProjection.RULE);r-=1;}
+        else{rect(c,l,t,l+1,b,AtlasProjection.RULE);l+=1;}
         // Exactly one content rectangle: no texture or overlay remains on top of the text.
-        if(!projection.draw(c,l+1,t,r-l-1,b-t)&&a.reading!=null){
+        if(!projection.draw(c,l,t,r-l,b-t)&&a.reading!=null){
             float pad=clamp((r-l)*.035f,10,22);
             screenText.draw(c,a.reading.terminal,l+pad,t,r-pad,b,clamp((r-l)*.075f,11,project.fontSize),now);
         }
@@ -267,63 +311,17 @@ final class Stage extends FrameLayout {
         try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
     }
     void drawVideoFrame(Canvas c,int w,int h,double now){
-        // Fit the live scene, not the surrounding Android controls. One uniform scale
-        // preserves the crop, terminal layout and proportions even in a different ratio.
-        c.drawColor(atlasMode?AtlasProjection.BACKGROUND:background|0xff000000);
-        SceneLayout frame=screen;
+        // Each output size has its own composition. The frame has exactly the output ratio,
+        // so one uniform scale fills it without bands.
+        c.drawColor(atlasMode&&!a.db.settings.optBoolean("fondUni")?AtlasProjection.BACKGROUND:color(project.background));
+        SceneLayout frame=SceneLayout.forComposition(SceneLayout.Composition.ofSize(w,h),
+            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode,closePortrait);
         if(frame.width<=0||frame.height<=0)return;
         float scale=Math.min(w/frame.width,h/frame.height);
         c.save();c.translate((w-frame.width*scale)/2,(h-frame.height*scale)/2);c.scale(scale,scale);
-        drawScreen(c,now);c.restore();
+        drawScreen(c,frame,now);c.restore();
     }
-    void drawPng(Canvas c,int w,int h){
-        if(atlasMode){drawVideoFrame(c,w,h,SystemClock.uptimeMillis()-initial);return;}
-        // Still images keep their independent 38/62 composition.
-        float s=Math.min(w,h)/720f,left=w*.38f;
-        float[] box=artwork.box;
-        float factor=Math.min(left*.92f/box[2],h*.94f/box[3]);
-        float x=(left-box[2]*factor)/2,y=h-box[3]*factor;
-        c.drawColor(background);
-        if(aicha!=null){
-            y/=2;
-            c.save();c.clipRect(0,0,left,h);aicha.paintBackdrop(c,left,h,x,y,factor);c.restore();
-        }else{
-            x+=6*s;y-=10*s;
-            decor.export(c,w,h);
-        }
-        Reading r=a.reading;
-        if(r!=null)pngTerminal(c,r.terminal,left,0,w-left,h,s);
-        artwork.draw(c,x,y,factor);
-    }
-    private void pngTerminal(Canvas c,Script.Terminal text,float bx,float by,float bw,float bh,float s){
-        float pad=14*s,r=20*s,bar=38*s,x=bx+pad*.4f,y=by+pad,w=bw-pad*1.4f,h=bh-2*pad;
-        round(c,x,y,x+w,y+h,r,termBg);clip.rewind();clip.addRoundRect(x,y,x+w,y+h,r,r,Path.Direction.CW);c.save();c.clipPath(clip);
-        rect(c,x,y,x+w,y+bar,termBar);rect(c,x,y+bar,x+w,y+bar+Math.max(1,s),termBorder);dots(c,x+20*s,y+bar/2,20*s,6*s);
-        style(terminalMedium,Math.round(Math.min(13*s,w*.036f)),termComment);
-        String label=title.isEmpty()?"lectura":title;float width=paint.measureText(label);c.save();c.translate(x+82*s,y+bar/2);c.scale(Math.min(1,(w-100*s)/Math.max(1,width)),1);c.drawText(label,0,baseline(paint,0),paint);c.restore();
-        float fpx=Math.round(Math.min(project.fontSize*s*1.15f,w*.052f)),ipad=16*s,lh=fpx*1.55f;
-        style(termFont,fpx,termFg);float cw=paint.measureText("M");
-        int cols=Math.max(8,(int)((w-2*ipad)/cw)),maxRows=Math.max(1,(int)((h-bar-2*ipad)/lh));
-        final List<int[]> rows=new ArrayList<>();
-        for(int i=masked?-1:text.lineAt(text.shown);i>=0&&rows.size()<maxRows;i--){
-            Script.Line line=text.lines.get(i);int vis=Math.min(line.end,text.shown)-line.start;
-            ArrayList<int[]> parts=new ArrayList<>();int a=0;
-            while(line.text.length()-a>cols){int b=line.text.lastIndexOf(' ',a+cols);b=b<=a?a+cols:b+1;parts.add(new int[]{i,a,Math.min(b,vis)});a=b;if(a>=vis)break;}
-            if(a==0||a<vis)parts.add(new int[]{i,a,vis});
-            for(int j=parts.size()-1;j>=0&&rows.size()<maxRows;j--)rows.add(parts.get(j));
-        }
-        float yy=y+bar+ipad+lh/2,cx=x+ipad,cy=yy;
-        for(int j=rows.size()-1;j>=0;j--){int[] part=rows.get(j);Script.Line line=text.lines.get(part[0]);int pos=part[1];
-            for(Script.Token token:line.tokens){int a=Math.max(pos,token.start),b=Math.min(part[2],token.end);if(b<=a)continue;
-                drawRun(c,line,pos,a,x+ipad+(pos-part[1])*cw,yy,fpx,null,text);drawRun(c,line,a,b,x+ipad+(a-part[1])*cw,yy,fpx,token.cat,text);pos=b;}
-            drawRun(c,line,pos,part[2],x+ipad+(pos-part[1])*cw,yy,fpx,null,text);cx=x+ipad+(part[2]-part[1])*cw;cy=yy;yy+=lh;
-        }
-        if(!masked)rect(c,cx+1,cy-fpx*.55f,cx+1+cw*.6f,cy+fpx*.55f,termFg);
-        c.restore();paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,s));paint.setColor(termBorder);c.drawRoundRect(x,y,x+w,y+h,r,r,paint);paint.setStyle(Paint.Style.FILL);
-    }
-    private void drawRun(Canvas c,Script.Line line,int a,int b,float x,float y,float size,String cat,Script.Terminal terminal){
-        if(b<=a)return;style(cat!=null&&!cat.startsWith("__")?terminalBold:termFont,size,ink(cat,terminal));c.drawText(line.text,a,b,x,baseline(paint,y),paint);
-    }
+    void drawPng(Canvas c,int w,int h){drawVideoFrame(c,w,h,SystemClock.uptimeMillis()-initial);}
     private int ink(String cat,Script.Terminal data){
         if(cat==null)return atlasMode?AtlasProjection.TEXT:termFg;
         switch(cat){

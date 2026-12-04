@@ -24,6 +24,30 @@ Tailles en millions d’octets, hors caches. Pendant l’installation, il faut e
 
 Le terminal garde le texte exact. Une préparation locale génère l’audio à 1×, y compris pour les voix système compatibles avec `synthesizeToFile`. Estelle et Kokoro lisent les propositions d’une phrase ensemble, sans redémarrer la synthèse à chaque virgule. Siwis douce (Piper) conserve sa diction et son rythme. La vitesse du lecteur change aussi la durée des silences. Un fichier audio importé n’est pas retouché. Voir [la recette de diction et les voix à comparer](../docs/VOIX-FR.md#estelle-et-kokoro-sur-android).
 
+### Choisir quand Estelle commence à lire
+
+Dans **Réglages → Voix → Lecture progressive avec Estelle**, active ou désactive
+le départ anticipé. Le choix est mémorisé sur cet appareil. **Désactivé par défaut** :
+la préparation complète reste le comportement habituel. Activé, à **1×**, Estelle
+peut commencer dès qu’au moins trois phrases et six secondes d’audio sont prêtes,
+si le rythme de synthèse le permet. Le lecteur attend une nouvelle avance s’il
+rattrape la synthèse. Un texte trop court, un audio déjà préparé ou une autre vitesse
+utilise la préparation habituelle. Les autres voix et les fichiers audio importés
+ne sont pas concernés. La pause et l’arrêt fonctionnent pendant la préparation ;
+la recherche, le changement de vitesse en cours de lecture et les exports attendent
+le fichier complet. Les lèvres d’Aïcha suivent la position du PCM, avec la même
+ouverture avant et après cette finalisation. Un silence réel n’entraîne pas de
+mouvement de parole ; réduire le gain d’écoute ne réduit pas l’ouverture des lèvres.
+
+L’interrupteur fonctionne avec **Estelle standard**, sans téléchargement supplémentaire.
+Dans **Voix Lectura HD hors ligne → Estelle**, le bouton **Importer la variante INT8 (ZIP)**
+permet aussi d’essayer le [graphe expérimental testé dans le banc](https://github.com/initDV/Lectura/actions/runs/46504970968/artifacts/15420231252).
+Extrais le ZIP d’artefact Actions, puis sélectionne son fichier `Estelle-banc-int8.zip`
+sans l’ouvrir. L’application vérifie l’archive et le graphe ; elle conserve les poids
+standard. Les deux modes utilisent la même variante installée ; **Revenir à Estelle
+standard** ne retire que le graphe INT8. Kyutai Pocket TTS et Estelle (CC BY 4.0),
+conversion ONNX par Okuvia, quantification dynamique INT8 par Lectura.
+
 En **Auto**, les expressions prennent en compte le contexte (par ex. « Bravo ! » → enthousiasme), la ponctuation et les négations. Inclinaisons, gestes de bras et de regard, anticipation avant la fin d’une question, retours au calme : les gestes sont lus sur la même horloge que l’audio. Les limites de fragments sont mesurées ; les positions des mots sont estimées lorsque le moteur n’en fournit pas. Les poses manuelles, le réglage d’expressivité et le mode d’animations réduites gardent la priorité.
 
 ## Installer un APK de test
@@ -84,25 +108,20 @@ Décompresser `Lectura-Android-sources`, puis les archives `lectura.tar.gz` et
 et `mpg/`), conserver les notices de licence et lancer le build ci-dessus. Sans
 cette variable, le script télécharge la révision LAME épinglée. Le build est à partir
 des sources, sans dépendance à une clé privée de l’auteur pour relier le cœur.
-Voir [les notices Android](licenses/COMPOSANTS.md) et [l’audit](../docs/ANDROID_PARITE.md).
+Pour reconstruire uniquement **Essai vidéo**, les deux archives sont dans
+`sources/` du kit. Utiliser `bash android/build.sh --video-qa` avec une clé
+locale de test, pas celle de distribution. Voir [le workflow du kit](../.github/workflows/android-video-telephone.yml),
+[les notices Android](licenses/COMPOSANTS.md) et [l’audit](../docs/ANDROID_PARITE.md).
 
 ## Cadrer la scène
 
-En portrait, Aïcha et les autres personnages restent grands. La fenêtre du
-terminal est ancrée en haut à droite, derrière le personnage, y compris lors des
-gestes qui passent devant le texte.
+En Classic, le terminal reste à droite, derrière le personnage, même en portrait. Atlas garde sa disposition propre. Le dock reste visible avec les commandes Lire/Pause, Arrêter, volume, muet et plein écran. Quand Estelle est utilisée, son gain d’écoute est aussi réglable ici et dans **Paramètres → Voix**.
 
-Ouvre le bouton **Cadrage de la scène** (icône de curseurs en bas à gauche de la
-scène), ou **Réglages → Cadrage de la scène → Ajuster sur la scène**. Tu peux
-régler la largeur et la hauteur du terminal, puis la taille et les positions
-horizontale et verticale du personnage, sans interrompre la lecture. Le cadrage
-est conservé sur l’appareil, indépendamment du projet. **Réinitialiser le cadrage**
-rétablit les valeurs adaptées à l’écran courant. En mode capture, un double
-appui sur la scène réaffiche les commandes.
+Ouvre **Scène** pour régler la **Taille du personnage** (55 à 400 %), le zoom du cadre, ses positions X/Y, les dimensions du terminal ou de l’espace HOLO, le fond et la lumière. Le cadrage est conservé sur l’appareil, indépendamment du projet. **Réinitialiser le cadrage** revient aux valeurs adaptées à l’écran et au mode. **Avancé → Capturer l’écran** masque les commandes ; un double appui sur le plateau les réaffiche. Le plein écran est indépendant de cette présentation.
 
-La vidéo reprend ces réglages, y compris si tu ajustes la scène pendant
-l’enregistrement. Seule la scène est filmée : ni les curseurs, ni les menus, ni
-le voyant REC n’apparaissent. La capture PNG garde son propre cadrage.
+Dans Atlas, les commandes **Personnage à gauche** et **Personnage à droite**, en haut du panneau **Scène**, permutent le personnage et le cadre du texte/HOLO. À 400 %, la figure reste dans sa colonne ; pour l’agrandir, réduis la largeur de l’espace HOLO. Dans **Scène → Mouvements du personnage**, choisis **Calmes**, **Normaux** ou **Vifs**. Le choix est conservé dans le projet et s’applique sans redémarrer la lecture. Avec Aïcha, essaie « Voici le chemin. D’abord, regarde devant toi. Deux options s’offrent à nous. Bravo, on a trouvé ! ». Les gestes s’appuient sur les phrases et les émotions automatiques ; l’app respecte les animations réduites de Lectura et du téléphone.
+
+Le PNG et la vidéo reprennent le plateau, sans menus ni voyant REC. Si le format est différent, la scène est centrée sans étirement. La vidéo suit les ajustements en cours de prise.
 
 ## Vérifier
 
@@ -116,31 +135,40 @@ Le workflow produit, séparément de l’APK distribué, un APK d’instrumentat
 avec la même clé. Il installe puis exerce l’APK réel sur une image Android API 31
 KVM. Le rapport `Lectura-comparaison` contient les résultats, les certificats publics,
 l’empreinte de l’APK et `atlas/lectura-atlas.mp4`, contrôlé par SHA-256 après transfert.
-Les images `device/atlas-mp4-prisme.png` et `device/atlas-mp4-texte.png` sont extraites
-sur l’émulateur. La recette `atlas-en-avion` doit rendre les 1 000 fiches, retrouver le
+Les images `atlas/atlas-mp4-prisme.png` et `atlas/atlas-mp4-texte.png` sont extraites
+sur l’émulateur. La recette `atlas-en-avion` doit rendre les 10 117 fiches du candidat (10 000 historiques et 117 Atelier), retrouver le
 texte après la planche et décoder une piste audio non muette du MP4. Seule
 l’instrumentation écrit ses preuves dans `Android/media`, lisible par ADB sans root.
+Le [format par paquets](../docs/ATLAS-PAQUETS.md) sépare les données du répertoire
+et du calage. Les fichiers JSON restent sous 500 000 octets, sans relever la limite
+de lecture native de 4 000 000 octets.
+Une fois ces preuves récupérées, les données de l’émulateur sont remises à zéro
+pour la recette distincte d’une installation vierge en mode avion.
 Les tests de codecs utilisent un son synthétique connu ; ils ne prétendent pas
 vérifier une app tierce ou tous les codecs de tous les téléphones. Les vérifications
 visuelles ne sont pas un test d’égalité : consulter les captures et les métriques.
 
 La CI teste aussi une installation vierge en mode avion et un redémarrage après
 un téléchargement réel des voix. Dans l’app, **À propos → Licences · Atlas**
-affiche les crédits du catalogue sans connexion.
+affiche les crédits sans connexion ; **À propos → Catalogue Atlas** ouvre le classement et les dessins embarqués.
 
-Sur un téléphone : télécharge une voix dans **Réglages → Lectura HD**, puis coupe
+Pour valider l’Atlas sur un vrai appareil sans télécharger de voix, suivre la
+[recette sur téléphone](../docs/ATLAS-RECETTE-TELEPHONE.md) et son témoin WAV/SRT.
+
+Pour les voix, sur un téléphone : télécharge une voix dans **Réglages → Lectura HD**, puis coupe
 le Wi‑Fi et les données en activant le mode avion. Relance Lectura, sélectionne
 la voix HD dans la scène et lis un nouveau texte. Essaie aussi une voix système
 locale et un fichier audio.
 
 ### Enregistrer en HD ou en 4K (Android)
 
-Dans **Menu**, choisis le format **16:9** ou **9:16**, puis la **Résolution de la
+Dans **Scène → Vidéo**, choisis le format **16:9** ou **9:16**, puis la **Résolution de la
 vidéo**. La **HD** (720p) reste le réglage initial ; la **4K UHD** donne
 **3840 × 2160** en paysage ou **2160 × 3840** en portrait. Le choix est mémorisé
-et ne change ni l’aperçu ni le PNG. Lance la scène, puis utilise **Enregistrer
-la vidéo**. La vidéo repart du début de la lecture et dessine la scène à sa
-résolution de sortie. Si les proportions du format choisi et de la scène
+et ne change ni l’aperçu ni le PNG. Appuie sur **Enregistrer la vidéo** en haut du
+panneau **Scène**. Si nécessaire, Lectura prépare l’audio complet (annulable)
+avant de démarrer. Si tu as lancé explicitement l’aperçu sans son, la prise peut
+rester muette. La vidéo repart du début et dessine la scène à sa résolution de sortie. Si les proportions du format choisi et de la scène
 à l’écran diffèrent, des marges de la couleur du fond préservent le cadrage
 sans étirer l’image. L’enregistrement vise 30 i/s selon les performances de
 l’appareil.
@@ -149,10 +177,18 @@ La 4K nécessite un encodeur qui accepte la résolution dans l’orientation
 choisie. Lectura essaie les codecs du téléphone à la même résolution, en
 privilégiant les encodeurs matériels en 4K (AVC ou HEVC pour MP4, VPx pour WebM).
 Si aucun ne démarre, un message indique la résolution refusée et permet de
-sélectionner la HD. Il n’y a pas de retour automatique en HD. Si l’enregistrement
-aboutit, la résolution est vérifiée puis affichée au téléchargement.
+sélectionner la HD. Il n’y a pas de retour automatique en HD. Après **Scène → Arrêter l’enregistrement**, le panneau indique la
+finalisation au lieu de proposer une nouvelle prise. Au téléchargement et dans
+**Mes vidéos**, les nouvelles prises affichent dimensions, durée et codecs
+vérifiés, ainsi qu’une cadence moyenne calculée sur les horodatages du fichier
+si au moins une seconde est mesurable. Ce chiffre ne garantit pas une cadence
+régulière à 30 i/s. Les anciens exports restent lisibles sans ces détails.
 
 Le son d’un fichier importé ou d’une voix Lectura HD, le téléchargement, le
 partage et **Mes vidéos** restent disponibles. Prévois plus d’espace en 4K :
 le téléchargement de la vidéo et la copie facultative dans **Mes vidéos**
 sont distincts (la médiathèque garde sa limite totale de 150 Mio).
+
+Pour vérifier la résolution, le son et la cadence sur un appareil réel sans
+remplacer Lectura, utiliser le [kit vidéo pour téléphone](../docs/VIDEO-RECETTE-TELEPHONE.md).
+L’APK d’essai est une installation séparée, pas une mise à jour de distribution.

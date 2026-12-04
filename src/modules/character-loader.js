@@ -2,6 +2,9 @@
 // Chargement des personnages : characters/index.json → fiches JSON → SVG nettoyé et vérifié.
 // Ajouter un personnage = déposer un SVG + un JSON (voir docs/ADD_CHARACTER.md), sans toucher au code.
 import { piecesSvg, RIG_AICHA } from './character-spec.js';
+import { PERSO_DEFAUT } from './project.js';
+import { notify } from './errors.js';
+import { t } from './i18n.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const BALISES = new Set(['svg', 'g', 'defs', 'rect', 'circle', 'ellipse', 'line', 'path', 'polygon', 'polyline', 'use', 'title', 'desc', 'clipPath']);
@@ -9,7 +12,17 @@ const ATTRIBUTS = new Set(['id', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 
   'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity', 'stroke-opacity', 'transform', 'viewBox',
   'role', 'aria-label', 'display']);
 const BASE = 'characters/';
-let cache = null;
+let index;
+const fiches = new Map(), dessins = new Map();
+// Never cache a failed fetch or a live, mutable articulated drawing.
+function retenir(cache, cle, charger, max) {
+  let v = cache.get(cle);
+  if (v) cache.delete(cle);
+  else v = charger().catch(err => { if (cache.get(cle) === v) cache.delete(cle); throw err; });
+  cache.set(cle, v);
+  if (cache.size > max) cache.delete(cache.keys().next().value);
+  return v;
+}
 
 async function fetchOk(url, quoi) {
   let res;
@@ -22,25 +35,21 @@ async function fetchOk(url, quoi) {
   return res;
 }
 
-/** Liste des fiches de personnages (mise en mémoire après le premier appel). */
+async function fiche(id) {
+  if (typeof id !== 'string' || !/^[a-z0-9][a-z0-9_-]*$/.test(id)) throw Error('Identifiant de personnage invalide.');
+  return retenir(fiches, id, async () => {
+    const def = await (await fetchOk(`${BASE}${id}.json`, `le personnage « ${id} »`)).json();
+    const nomSvg = /^[a-z0-9][a-z0-9_-]*\.svg$/;
+    if (def.id !== id || !nomSvg.test(def.svg) || (def.svgScene && !nomSvg.test(def.svgScene))) throw Error(`Fiche ${id}.json invalide.`);
+    return { nom: id, ...def };
+  }, 16);
+}
+
+/** Only the picker reads the index and the entire catalogue. */
 export async function loadCharacters() {
-  if (cache) return cache;
-  const index = await (await fetchOk(`${BASE}index.json`, 'la liste des personnages')).json();
-  const ids = Array.isArray(index.personnages) ? index.personnages : [];
-  const fiches = await Promise.all(
-    ids.map(async (id) => {
-      try {
-        const def = await (await fetchOk(`${BASE}${id}.json`, `le personnage « ${id} »`)).json();
-        if (!def.id || !def.svg) throw new Error(`Fiche ${id}.json incomplète : "id" et "svg" sont obligatoires.`);
-        return { nom: def.id, ...def };
-      } catch (err) {
-        console.error(err); // un personnage défectueux n'empêche pas les autres de fonctionner
-        return { id, nom: id, erreur: err.message, svg: '' };
-      }
-    }),
-  );
-  cache = fiches;
-  return fiches;
+  index ??= fetchOk(`${BASE}index.json`, 'la liste des personnages').then(r => r.json()).catch(err => { index = null; throw err; });
+  const { personnages } = await index;
+  return Promise.all((Array.isArray(personnages) ? personnages : []).map(id => fiche(id).catch(err => ({ id, nom: id, erreur: err.message, svg: '' }))));
 }
 
 /** Recopie un arbre SVG en ne gardant que des formes simples (aucun script, lien externe ou style en ligne). */
@@ -88,7 +97,8 @@ async function lireSvg(def, mode) {
 
 /** SVG prêt à être inséré dans la page et animé par Character. */
 export async function loadCharacterSvg(def) {
-  const svg = await lireSvg(def, 'direct');
+  const dessin = await retenir(dessins, def.id, () => lireSvg(def, 'direct'), 5);
+  const svg = dessin.cloneNode(true);
   svg.setAttribute('aria-label', def.nom);
   if (def.rig === RIG_AICHA) {
     // Garder de l’air pour le béret et les coiffures quand la tête tourne.
@@ -107,6 +117,18 @@ export async function thumbnailUrl(def) {
 }
 
 export async function getCharacter(id) {
-  const liste = await loadCharacters();
-  return liste.find((c) => c.id === id) || null;
+  try { return await fiche(id); } catch { return null; }
+}
+
+export async function loadProjectCharacter(projet) {
+  const charger = async id => {
+    const def = await fiche(id);
+    return { def, svg: await loadCharacterSvg(def) };
+  };
+  try { return await charger(projet.personnageId); }
+  catch (err) {
+    if (projet.personnageId === PERSO_DEFAUT) throw err;
+    notify(t('scene.persoIntrouvable', { id: projet.personnageId }), 'warn');
+    return charger(PERSO_DEFAUT);
+  }
 }

@@ -6,7 +6,6 @@ import android.view.View;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -45,28 +44,17 @@ final class Screens {
         top(root,route);
         scroll=u.scroll();root.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));body=u.col();u.pad(body,14,18,14,48);
         scroll.addView(u.centered(body,960),new ScrollView.LayoutParams(-1,-2));
-        uiHeading("nav."+route);
-        switch(route){case "projets":projects();break;case "personnages":characters();break;case "reglages":settings();break;case "apropos":about();break;default:break;}
-        if(!route.equals("apropos"))addButton(body,t("nav.retour"),route.equals("reglages")?null:"back",!route.equals("projets"),()->a.go("scene"),14);
+        uiHeading(route.equals("atlas")?"atlas.catalogue":route.equals("reglages")?
+            a.settingsSection.equals("application")?"scene.application":a.settingsSection.equals("avance")?"scene.avance":"scene.voixSection":"nav."+route);
+        switch(route){case "projets":projects();break;case "personnages":characters();break;case "reglages":settings();break;case "apropos":about();break;case "atlas":new AtlasDirectory(a,body);break;default:break;}
+        if(route.equals("atlas"))addButton(body,t("nav.apropos"),"back",false,()->a.go("apropos"),14);
+        else if(!route.equals("apropos"))addButton(body,t("nav.retour"),route.equals("reglages")?null:"back",!route.equals("projets"),()->a.go("scene"),14);
     }
     private String t(String key,Object... v){return a.t(key,v);}
     private void top(LinearLayout root,String active){
-        LinearLayout bar=u.row();bar.setBackgroundColor(u.surface);u.pad(bar,14,8);root.addView(bar,u.lp(Ui.MATCH,60));
-        LinearLayout brand=u.row();bar.addView(brand,u.lp(Ui.WRAP,44));u.click(brand,()->a.go("scene"));
-        try(InputStream in=a.refs.open("favicon.svg")){brand.addView(u.art(new Svg(in),1),u.lp(24,24));}catch(IOException ignored){}
-        u.gap(brand,8);brand.addView(u.text("Lectura",15,u.white,700));u.gap(bar,12);
-        HorizontalScrollView nav=new HorizontalScrollView(a);nav.setHorizontalScrollBarEnabled(false);nav.setFillViewport(true);bar.addView(nav,new LinearLayout.LayoutParams(0,Ui.MATCH,1));
-        LinearLayout items=u.row();items.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);nav.addView(items,new HorizontalScrollView.LayoutParams(-2,-1));
-        String[] rs={"scene","projets","personnages","reglages","apropos"},ic={"back","folder","smile","settings","info"};
-        boolean large=a.getResources().getDisplayMetrics().widthPixels/u.density>=640;
-        for(int i=0;i<rs.length;i++){String id=rs[i];
-            if(i>0)u.gap(items,2);String label=t(i==0?"nav.retour":"nav."+id);boolean current=id.equals(active);
-            View b;
-            if(large){TextView tb=u.button(label,ic[i],()->a.go(id));u.style(tb,13.6f,current?u.accentText:u.mutedText,400);u.pad(tb,10,0);b=tb;}
-            else b=u.iconButton(ic[i],label,current?u.accentText:u.mutedText,20,()->a.go(id));
-            b.setSelected(current);b.setBackground(u.touch(current?u.surface2:0,12,0,0));items.addView(b,u.lp(large?Ui.WRAP:44,44));
-        }
-        View divider=new View(a);divider.setBackgroundColor(u.border);root.addView(divider,u.lp(Ui.MATCH,1));
+        LinearLayout bar=u.row();bar.setBackgroundColor(u.surface);u.pad(bar,14,4);root.addView(bar,u.lp(Ui.MATCH,54));
+        bar.addView(u.button(t("nav.retour"),"back",()->a.go(active.equals("atlas")?"apropos":"scene")),u.lp(Ui.WRAP,44));u.gap(bar,6);
+        bar.addView(u.iconButton("settings",t("scene.parametres"),u.accentText,20,a::settingsDrawer),u.lp(44,44));
     }
     private void uiHeading(String key){TextView h=u.heading(t(key),1);u.add(body,h,0);u.gap(body,11);}
     private LinearLayout card(String title,float top){
@@ -182,12 +170,12 @@ final class Screens {
     }
     private void movements(LinearLayout c){List<String> ids=List.of("calme","normal","vif");select(c,t("reglages.mouvements"),List.of(t("reglages.mouvements.calme"),t("reglages.mouvements.normal"),t("reglages.mouvements.vif")),ids.indexOf(p.motion),true,i->p.motion=ids.get(i));}
     static List<String> expressions(Refs refs){List<String> out=new ArrayList<>();out.add("auto");
-        refs.expressions.keys().forEachRemaining(out::add);return out;}
+        refs.expressions().keys().forEachRemaining(out::add);return out;}
     private void characters(){
         LinearLayout c=card(t("editeur.personnage"),0);small(c,t("persos.aide"),0);
         Map<String,View> cards=new LinkedHashMap<>();LinearLayout list=u.col();list.setVisibility(View.GONE);
         int width=(int)Math.min(960,a.getResources().getDisplayMetrics().widthPixels/u.density)-62,cols=Math.max(1,(width+10)/102);
-        LinearLayout row=null;int n=0;for(JSONObject d:a.refs.characters){
+        LinearLayout row=null;int n=0;for(JSONObject d:a.refs.characters()){
             if(n%cols==0){row=u.row();row.setGravity(Gravity.TOP);u.add(c,row,10);}else u.gap(row,10);
             String id=d.optString("id"),name=d.optString("nom");
             FrameLayout box=new FrameLayout(a);box.setMinimumHeight(u.d(120));LinearLayout v=u.col();u.pad(v,4,8);v.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -219,7 +207,7 @@ final class Screens {
             String face=auto.expr;
             if(lectrice){
                 face="neutre";
-                if(p.emotions&&seg.type==Script.SPOKEN)face=a.refs.direction.read(seg.text,auto).faces.stream()
+                if(p.emotions&&seg.type==Script.SPOKEN)face=a.refs.direction().read(seg.text,auto).faces.stream()
                     .map(note->note.kind).filter(id->!id.equals("neutre")).findFirst().orElse("neutre");
             }
             List<String> names=new ArrayList<>();names.add(t("expr.auto")+" → "+t("expr."+face)+(lectrice||auto.second.isEmpty()?"":" + "+t("expr."+auto.second)));
@@ -239,27 +227,25 @@ final class Screens {
     private int setting(String key,int def){return settings.optInt(key,def);}
     void refresh(){int y=scroll.getScrollY();a.render(a.route);if(a.screens!=null)a.screens.scroll.post(()->a.screens.scroll.scrollTo(0,y));}
     private void settings(){
-        small(body,t("reglages.projetOuvert","titre",p.title.isEmpty()?t("editeur.sansTitre"):p.title),0);
-        LinearLayout c=card(t("android.cadrage.titre"),14);
-        small(c,t("android.cadrage.aide"),0);
-        addButton(c,t("android.cadrage.ajuster"),"settings",false,()->{a.go("scene");a.framing();},8);
-        c=card(t("reglages.langue"),14);
-        select(c,t("reglages.langue.choix"),List.of("Français","English"),a.db.locale().equals("en")?1:0,true,i->{a.db.set("langue",i==0?"fr":"en");refresh();});
-        c=card(t("reglages.voix"),14);voicePanel(c);
-        c=card(t("voix.hd.titre"),14);small(c,t("voix.hd.aide"),0);a.hdPanel(c);
-        c=card(t("reglages.terminal"),14);
+        if(a.settingsSection.equals("voix")){
+            voicePanel(card(t("reglages.voix"),14));
+            LinearLayout hd=card(t("voix.hd.titre"),14);small(hd,t("voix.hd.aide"),0);a.hdPanel(hd);return;
+        }
+        if(a.settingsSection.equals("application")){
+            LinearLayout c=card(t("reglages.langue"),14);
+            select(c,t("reglages.langue.choix"),List.of("Français","English"),a.db.locale().equals("en")?1:0,true,i->{a.db.set("langue",i==0?"fr":"en");refresh();});
+            c=card(t("reglages.themeApp"),14);
+            u.add(c,selector(t("reglages.themeApp"),THEME_LABELS,THEME_IDS.indexOf(settings.optString("themeApp")),true,i->{a.db.set("themeApp",THEME_IDS.get(i));refresh();}),10);
+            check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));return;
+        }
+        LinearLayout c=card(t("reglages.terminal"),14);
         field(c,t("reglages.titreTerminal"),u.field(settings.optString("titreTerminal"),"",false,60,s->a.db.set("titreTerminal",s)),null);
-        LinearLayout appearance=u.card();u.add(c,appearance,0);u.add(appearance,u.heading(t("reglages.themeApp"),2),0);small(appearance,t("reglages.themeApp.aide"),8);
-        u.add(appearance,selector(t("reglages.themeApp"),THEME_LABELS,THEME_IDS.indexOf(settings.optString("themeApp")),true,i->{a.db.set("themeApp",THEME_IDS.get(i));refresh();}),10);
-        u.gap(c,10);
         List<String> ids=List.of("sombre","matrix","ambre","ocean"),names=List.of("Sombre","Matrix","Ambre","Océan");
         List<String> fonts=List.of("JetBrains Mono","Système"),fontLabels=List.of("JetBrains Mono",t("android.terminal.fontSystem"));
         select(c,t("reglages.theme"),names,ids.indexOf(p.terminalTheme),true,i->{p.terminalTheme=ids.get(i);a.db.set("themeTerminal",p.terminalTheme);});
         select(c,t("reglages.police"),fontLabels,fonts.indexOf(p.font),true,i->{p.font=fonts.get(i);a.db.set("policeTerminal",p.font);});
         slider(c,t("reglages.taille"),12,40,setting("tailleTexte",18),true,n->n+" px",n->{p.fontSize=n;a.db.set("tailleTexte",n);},null);
         slider(c,t("reglages.vitesse"),5,120,p.cps,true,n->n+" "+t("reglages.cps"),n->{p.cps=n;a.db.set("vitesseDefilement",n);},t("reglages.vitesse.aide"));
-        colorField(c,t("reglages.fond"),p.background,s->p.background=s);movements(c);
-        c=card(t("reglages.animations"),14);check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
         check(c,t("reglages.presentation"),settings.optBoolean("modePresentation"),b->a.db.set("modePresentation",b));
         c=card(t("reglages.decor"),14);JSONObject decor=object(settings,"decor"),defaults=object(a.refs.defaults,"decor");
         for(String key:new String[]{"mur","sol","horizon","neon"})colorField(c,t("reglages.decor."+key),decor.optString(key,defaults.optString(key)),s->a.db.set("decor",put(decor,key,s)));
@@ -272,6 +258,12 @@ final class Screens {
         String id=a.hdId();boolean hd=Hd.hdEngine(p.engine)||!id.isEmpty();
         TextView voice=u.button(a.voiceName(),"chevron",a::chooseVoice);voice.setContentDescription(t("scene.voix.choisir"));u.add(c,voice,5);
         if(p.engine.equals("auto"))small(c,t("android.voice.autoHelp"),5);
+        android.widget.Switch progressive=new android.widget.Switch(a);
+        u.style(progressive,15,u.text,500);progressive.setMinimumHeight(u.d(48));
+        progressive.setText(t("android.voice.progressive"));progressive.setChecked(a.progressiveEnabled());
+        progressive.setOnCheckedChangeListener((b,value)->a.db.set(ProgressivePlayback.SETTING,value));u.add(c,progressive,8);
+        small(c,t("android.voice.progressive.help"),2);
+        slider(c,t("android.voice.estelleVolume"),0,200,a.estelleVolume(),true,n->n+" %",a::estelleVolume,t("android.voice.estelleVolume.help"));
         slider(c,t("voix.vitesse"),10,40,Math.round(p.speed*20),true,n->number(n/20.),n->{p.speed=n/20f;a.db.set("vitesseVoix",p.speed);},null);
         if(hd)small(c,t("voix.hauteurIndispo"),0);
         slider(c,t("voix.hauteur"),0,40,Math.round(p.pitch*20),!hd,n->number(n/20.),n->{p.pitch=n/20f;a.db.set("hauteurVoix",p.pitch);},null);
@@ -312,6 +304,11 @@ final class Screens {
     private void about(){
         LinearLayout c=card("Lectura Android "+version(),0);para(c,t("apropos.description"),0);small(c,t("reglages.version")+" : "+version()+" ("+build()+")",12);
         addButton(c,t("apropos.revoirTuto"),null,false,()->{a.db.set("tutorielVu",false);a.tutorial(1);},12);
+        addButton(c,t("atlas.catalogue"),null,false,()->a.go("atlas"),8);
+        addButton(c,t("nav.telechargements"),"download",false,()->{
+            try{a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://initdv.github.io/Lectura/app/")));}
+            catch(android.content.ActivityNotFoundException ex){a.note(t("err.ecranTitre"),"warn");}
+        },8);
         c=card(t("apropos.confidentialite"),14);para(c,t("apropos.confidentialite.texte"),0);
         c=card(t("apropos.raccourcis"),14);String[] names={t("touche.espace"),"← →","P","S","R","M","F","E"},keys={"scene.lecture","aide.pm5","scene.presentation","scene.capture","scene.enregistrer","scene.muet","scene.pleinEcran","aide.expression"};
         for(int i=0;i<names.length;i++){LinearLayout r=u.row();u.add(c,r,6);TextView k=u.text(names[i],13.6f,u.mutedText,400);k.setBackground(u.shape(u.surface2,6,0,0));u.pad(k,6,2);r.addView(k);u.gap(r,14);u.grow(r,u.p(t(keys[i])));}

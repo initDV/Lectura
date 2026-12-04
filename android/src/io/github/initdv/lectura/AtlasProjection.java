@@ -63,7 +63,7 @@ final class AtlasProjection {
                 isGlass=true;
             }else if(!unavailable.contains(id)){
                 current=drawings.get(id);
-                if(current==null)try(InputStream in=refs.open("atlas/"+id+".svg")){
+                if(current==null)try(InputStream in=refs.openAtlasSvg(id,w.card.svgRef)){
                     current=new Svg(in,true);drawings.put(id,current);
                 }
             }

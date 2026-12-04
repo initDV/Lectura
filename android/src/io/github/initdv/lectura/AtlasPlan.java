@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CancellationException;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONArray;
@@ -28,10 +29,12 @@ final class AtlasPlan {
     static double ease(double u){double r=unit(u);return r*r*(3-2*r);}
     static final class Card {
         final String id,name,description;
+        final JSONObject svgRef;
+        final boolean anchored;
         final List<String> reminders=new ArrayList<>();
         final List<Step> steps=new ArrayList<>();
         Card(JSONObject o){
-            id=o.optString("id");name=o.optString("nom");description=o.optString("description");
+            id=o.optString("id");name=o.optString("nom");description=o.optString("description");svgRef=o.optJSONObject("svgRef");anchored=o.optString("ancrage").equals("mention");
             for(String[] r:phrases(o.optJSONArray("rappels")))reminders.add(" "+String.join(" ",r)+" ");
             JSONArray gs=o.optJSONArray("gestes");
             for(int i=0;gs!=null&&i<gs.length();i++)steps.add(new Step(i,gs.optJSONObject(i)));
@@ -131,7 +134,8 @@ final class AtlasPlan {
         final Card card;
         final List<Mark> marks=new ArrayList<>();
         double router=Double.NaN,links=Double.NaN;Span signal;
-        Match(Card card){this.card=card;}
+        final double from;
+        Match(Card card,double from){this.card=card;this.from=from;}
     }
     static final class Catalogue {
         final List<Card> cards=new ArrayList<>();
@@ -139,27 +143,38 @@ final class AtlasPlan {
         final JSONObject networkArt,condensationArt;
         private final HashMap<String,List<Motif>> motifs=new HashMap<>();
         private final List<String[]> routers,devices,links,exchanges,flows;
-        private final Pattern doubt,reference,exclude,quote,join,change;
-        Catalogue(JSONObject index){
+        private final Pattern doubt,reference,exclude,quote,join,change,emphasis;
+        Catalogue(JSONObject index,Function<String,JSONObject> file){
             JSONObject rules=index.optJSONObject("regles"),net=index.optJSONObject("reseau"),glass=index.optJSONObject("condensation");
             doubt=pattern(rules,"doute",0);reference=pattern(rules,"renvoi",0);exclude=pattern(rules,"exclus",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE);
-            quote=pattern(rules,"citations",0);join=pattern(rules,"liaison",0);change=pattern(rules,"rupture",0);
+            quote=pattern(rules,"citations",0);join=pattern(rules,"liaison",0);change=pattern(rules,"rupture",0);emphasis=pattern(rules,"emphase",0);
             networkId=net.optString("id");condensationId=glass.optString("id");networkArt=net.optJSONObject("dessin");condensationArt=glass.optJSONObject("dessin");
             JSONObject terms=net.optJSONObject("mots");
             routers=phrases(terms.optJSONArray("routeur"));devices=phrases(terms.optJSONArray("appareil"));links=phrases(terms.optJSONArray("lien"));
             exchanges=phrases(terms.optJSONArray("echange"));flows=phrases(terms.optJSONArray("flux"));
-            JSONArray list=index.optJSONArray("fiches");
-            for(int i=0;i<list.length();i++){
-                JSONObject o=list.optJSONObject(i);Card c=new Card(o);cards.add(c);
+            AtlasPacks.read(index,file,"calage",o->{
+                Card c=new Card(o);cards.add(c);
                 for(String[] word:phrases(o.optJSONArray("expressions")))add(new Motif(c,word,List.of(),List.of()));
                 JSONArray contextual=o.optJSONArray("contextuelles");
                 for(int j=0;contextual!=null&&j<contextual.length();j++){
                     JSONObject v=contextual.optJSONObject(j);
                     add(new Motif(c,words(v.optJSONArray("mots")),phrases(v.optJSONArray("avant")),phrases(v.optJSONArray("apres"))));
                 }
-            }
+            });
         }
         private void add(Motif motif){if(motif.words.length>0)motifs.computeIfAbsent(motif.words[0],k->new ArrayList<>()).add(motif);}
+        private boolean doubtOutsideExactCue(String line,List<Candidate> candidates){
+            Matcher matcher=doubt.matcher(line);
+            while(matcher.find()){
+                String phrase=matcher.group().trim();int start=matcher.start();
+                if(matcher.group().startsWith(" "))start++;
+                int first=0;for(int i=0;i<start;i++)if(line.charAt(i)==' ')first++;
+                int end=first+phrase.split(" ").length;boolean covered=false;
+                for(Candidate candidate:candidates)if(candidate.start<=first&&candidate.end>=end){covered=true;break;}
+                if(!covered)return true;
+            }
+            return false;
+        }
         private static Pattern pattern(JSONObject o,String key,int flags){
             // JavaScript whitespace includes non-breaking spaces and the BOM. Its word boundaries are ASCII.
             String ws="\\x09-\\x0d \\p{Zs}\\u2028\\u2029\\ufeff";
@@ -176,8 +191,8 @@ final class AtlasPlan {
                 boolean continuous=previous!=null&&previous.to==s.from;
                 Match hit=match(s,continuous?previous.card:null);
                 if(hit==null){previous=null;continue;}
-                if(continuous&&previous.card==hit.card)previous.to=s.to;
-                else{previous=new Window(hit.card,s.from,s.to,hit.card.id.equals(networkId));result.add(previous);}
+                if(continuous&&previous.card==hit.card&&hit.from==s.from)previous.to=s.to;
+                else{previous=new Window(hit.card,hit.from,s.to,hit.card.id.equals(networkId));result.add(previous);}
                 previous.marks.addAll(hit.marks);
                 if(previous.network!=null)previous.network.sample(hit);
             }
@@ -187,7 +202,6 @@ final class AtlasPlan {
         private Match match(Script.Segment s,Card previous){
             if(exclude.matcher(s.text).find())return null;
             Tokens t=new Tokens(s.text);String line=t.line(0,t.size());
-            if(doubt.matcher(line).find())return null;
             List<Candidate> candidates=new ArrayList<>();
             for(int i=0;i<t.size();i++){
                 List<Motif> available=motifs.get(t.words.get(i).key);if(available==null)continue;
@@ -202,19 +216,22 @@ final class AtlasPlan {
                     candidates.add(new Candidate(m.card,i,end));
                 }
             }
+            if(doubt.matcher(line).find()&&doubtOutsideExactCue(line,candidates))return null;
             candidates.sort(Comparator.comparingInt((Candidate c)->c.start).thenComparingInt(c->-c.end));
-            Card chosen=null;int a=-1,b=-1;
+            Card chosen=null;int a=-1,b=-1,first=-1;
             for(Candidate c:candidates){
                 if(c.end<b||c.end==b&&c.start>a)continue;
                 if(chosen!=null&&chosen!=c.card)return null;
+                if(first<0)first=c.start;
                 chosen=c.card;a=c.start;b=c.end;
             }
             Card card=chosen==null?previous:chosen;
             if(card==null)return null;
             boolean continuation=false,reminder=chosen==null&&t.quotes.isEmpty()&&reference.matcher(line).find();
             if(reminder){String padded=" "+line+" ";reminder=card.reminders.stream().anyMatch(padded::contains);}
-            Match hit=new Match(card);
             double spoken=Math.max(0,Math.min(s.to,s.speechEnd<0?s.to:s.speechEnd)-s.from);
+            if(card.anchored&&(chosen==null||spoken<=0))return null;
+            Match hit=new Match(card,card.anchored?dateCue(s,spoken,t.words.get(first).start):s.from);
             if(card.id.equals(networkId)){
                 int[] router=t.find(routers),link=t.find(links),exchange=t.find(exchanges);
                 if(router!=null)hit.router=date(s,spoken,router[0]);
@@ -228,17 +245,26 @@ final class AtlasPlan {
                 for(Step step:card.steps){
                     int[] cue=t.find(step.words);if(cue==null)continue;
                     continuation|=t.find(step.continuations)!=null;
-                    double start=date(s,spoken,cue[0]),end=Math.min(s.to,Math.min(start+1520,Math.max(start+960,date(s,spoken,cue[1])+230)));
+                    double start=card.anchored?dateCue(s,spoken,cue[0]):date(s,spoken,cue[0]);
+                    double cueEnd=card.anchored?dateCue(s,spoken,cue[1]):date(s,spoken,cue[1]);
+                    double end=Math.min(s.to,Math.min(start+1520,Math.max(start+960,cueEnd+230)));
                     if(end>start)hit.marks.add(new Mark(start,end,step,cue[1]-cue[0],false));
                 }
             }
             return chosen!=null||continuation||reminder?hit:null;
         }
         private final class Tokens {
-            final String text;final List<Word> words=new ArrayList<>();final List<int[]> quotes=new ArrayList<>();
+            final String joinText;final List<Word> words=new ArrayList<>();final List<int[]> quotes=new ArrayList<>();
             Tokens(String text){
-                this.text=text;Matcher m=WORD.matcher(text);while(m.find())words.add(new Word(m));
+                Matcher m=WORD.matcher(text);while(m.find())words.add(new Word(m));
                 m=quote.matcher(text);while(m.find())quotes.add(new int[]{m.start(),m.end()});
+                // Keep the exact UTF-16 offsets used by the reading and the exported subtitles.
+                m=emphasis.matcher(text);StringBuilder marked=null;
+                while(m.find()){
+                    if(marked==null)marked=new StringBuilder(text);
+                    marked.replace(m.start(),m.start()+2,"  ");marked.replace(m.end()-2,m.end(),"  ");
+                }
+                joinText=marked==null?text:marked.toString();
             }
             int size(){return words.size();}
             String line(int a,int b){StringBuilder s=new StringBuilder();for(int i=a;i<b;i++){if(i>a)s.append(' ');s.append(words.get(i).key);}return s.toString();}
@@ -247,7 +273,7 @@ final class AtlasPlan {
                 for(int j=0;j<motif.length;j++)if(!motif[j].equals(words.get(i+j).key))return false;
                 int a=words.get(i).start,b=words.get(i+motif.length-1).end;
                 for(int[] q:quotes)if(a<q[1]&&b>q[0])return false;
-                return join.matcher(text).region(a,b).matches();
+                return join.matcher(joinText).region(a,b).matches();
             }
             int index(List<String[]> all,int a,int b){
                 if(all.isEmpty())return -1;
@@ -262,6 +288,13 @@ final class AtlasPlan {
         }
     }
     private static double date(Script.Segment s,double duration,int utf16){return s.from+duration*utf16/s.text.length();}
+    private static double dateCue(Script.Segment s,double duration,int utf16){
+        int[] cursor=s.cursor;
+        if(cursor==null||cursor.length==0)return date(s,duration,utf16);
+        int lo=0,hi=cursor.length,target=s.start+utf16;
+        while(lo<hi){int mid=(lo+hi)>>>1;if(cursor[mid]<target)lo=mid+1;else hi=mid;}
+        return s.from+duration*lo/cursor.length;
+    }
     static float[] floats(JSONArray a){float[] out=new float[a==null?0:a.length()];for(int i=0;i<out.length;i++)out[i]=(float)a.optDouble(i);return out;}
     private static List<String[]> phrases(JSONArray a){
         ArrayList<String[]> out=new ArrayList<>();for(int i=0;a!=null&&i<a.length();i++){String[] p=words(a.optJSONArray(i));if(p.length>0)out.add(p);}return out;

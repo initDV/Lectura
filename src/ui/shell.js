@@ -6,14 +6,15 @@ import { icon } from './icons.js';
 import { t } from '../modules/i18n.js';
 import { applyUpdate } from '../modules/pwa.js';
 
-const LIENS = [['scene', 'back'], ['projets', 'folder'], ['personnages', 'smile'], ['reglages', 'settings'], ['apropos', 'info']];
-
+let config;
 export function renderNav(route = '') {
   const nav = document.getElementById('nav');
   if (!nav) return;
-  clear(nav).append(...LIENS.map(([nom, ic]) =>
-    h('a', { href: `#/${nom}`, 'aria-current': route === nom ? 'page' : null, 'aria-label': t(nom === 'scene' ? 'nav.retour' : `nav.${nom}`), title: t(nom === 'scene' ? 'nav.retour' : `nav.${nom}`) },
-      icon(ic), h('span', { text: t(nom === 'scene' ? 'nav.retour' : `nav.${nom}`) }))));
+  config?.fermer();
+  const retour = route === 'atlas' ? 'apropos' : 'scene';
+  clear(nav).append(h('a', { href: `#/${retour}`, 'aria-label': t('nav.retour'), title: t('nav.retour') }, icon('back'), h('span', { text: t('nav.retour') })),
+    h('button', { type: 'button', class: 'btn-discret', 'aria-label': t('scene.parametres'), title: t('scene.parametres'), 'aria-haspopup': 'dialog',
+      onClick: async e => { const bouton = e.currentTarget; const { ouvrirParametres } = await import('./reglages-tiroir.js'); if (bouton.isConnected && !document.querySelector('.modal-backdrop')) config = ouvrirParametres(); } }, icon('settings')));
 }
 
 function renderPill() {

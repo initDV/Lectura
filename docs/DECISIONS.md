@@ -18,16 +18,12 @@ Les parties B (personnage) et D (interface) du cahier des charges ont été remp
 - **Export (B5)** : le robot n'est plus redessiné à la main. Son SVG vivant est sérialisé puis dessiné sur le canvas,
   une image sur deux, sans jamais lancer deux conversions à la fois. Précaution ajoutée : largeur et hauteur sont
   écrites dans le SVG sérialisé, car Firefox est connu pour ne pas dessiner un SVG sans dimensions (non testé ici).
-- **Écran principal unique** (D2) : scène en deux colonnes même en vertical (robot 38 %, terminal 62 %), puis
-  « Capturer l'écran », « Vitesse », ligne voix, zone de texte, barre d'actions. Les anciens écrans Accueil et
-  Éditeur n'existent plus.
-- **Hauteur de la scène** : 70 % de l'écran au plus, réduite juste assez pour que le bouton « Lancer » reste visible
-  sans faire défiler la page (64 % sur un téléphone de 844 px de haut).
-- **Menu discret** : un bouton « ⋮ » en haut à gauche de la scène. C'est le seul élément ajouté à l'écran de la
-  capture ; sans lui, les réglages avancés seraient inaccessibles. Il ouvre : projet (titre, enregistrer, importer,
-  exporter), aperçu sans son, capture PNG, export vidéo, puis Personnages, Réglages et À propos.
-- **Bouton « Lancer »** : pendant la lecture il devient « Pause », puis « Reprendre ». « Arrêter » coupe la voix,
-  remet le robot au repos et garde le texte affiché ; « Lancer » repart alors du début.
+- **Écran principal unique** : plateau, voix et texte, plus un dock de lecture qui reste accessible sur téléphone.
+  En Classic, le Web empile le plateau et le terminal en portrait étroit ; Android garde le terminal à droite,
+  derrière le personnage. Atlas garde sa disposition propre.
+- **Actions séparées** : Scène pour cadrer sans arrêter la lecture ; Paramètres pour les destinations ; « ⋮ »
+  pour projets, imports/exports et captures. La vitesse et la présentation restent dans Avancé.
+- **Lire** devient **Pause** pendant la lecture, puis **Reprendre**. **Arrêter** coupe la voix et garde le texte.
 - **Lignes « $ » et « # »** : affichées, jamais prononcées. Avec une voix, elles défilent en silence à la vitesse de
   frappe du terminal (28 caractères/s × vitesse) puis la voix reprend. Avec un fichier audio, elles apparaissent d'un
   coup entre deux phrases, car elles ne sont pas dans l'enregistrement. Pendant ces lignes, la bouche reste fermée.
@@ -65,16 +61,17 @@ Chaque échec affiche un message en français avec les boutons pour passer à la
 ## 2. Production sans bundler
 
 - Le JavaScript publié reste en modules ES natifs, sans compilation.
-- `tools/build.mjs` copie les fichiers dans `dist/`, calcule une empreinte, réécrit `VERSION` et `SHELL` dans `sw.js`
+- `tools/build.mjs` copie les fichiers dans `dist/`, calcule une empreinte, réécrit `VERSION`, `SHELL` et la table SHA-256 `REV` dans `sw.js`
   et `BUILD` dans `src/version.js`. Les cinq feuilles CSS du shell sont regroupées dans l’ordre de la cascade, dans le même
   dossier pour garder leurs URL relatives. Seuls les en-têtes documentaires `//` du code maison sont retirés (sans modifier
   les numéros de ligne) ; licences, bibliothèques et police restent intactes. Aucune dépendance npm n'est nécessaire pour construire.
 - `tools/serve.mjs` est un serveur statique sans dépendance : on peut développer sans `npm install`.
-- Budget au build : moins de 300 Kio pour le code, les styles et la police du shell, mesurés en gzip (la police WOFF2 est déjà compressée).
-  Le module optionnel `src/modules/atlas/` et ses planches sont comptés à part : le service worker les précache pour le hors-ligne,
-  mais la scène ne les importe qu’en mode Atlas.
-- Conséquence : ~70 petits fichiers au premier chargement. Sur HTTP/2 (GitHub Pages, Cloudflare) c'est sans effet
-  mesurable, et le service worker les garde ensuite hors ligne.
+- Budget au build : **moins de 320 Kio** pour le HTML, le JS maison, les styles et la police du shell, en gzip
+  (la WOFF2 est déjà compressée). Les modules Atlas sont comptés ; les paquets de données, voix et bibliothèques
+  tierces ne le sont pas. Les fichiers de la page de téléchargement `/app/` restent hors précache.
+- Le SW installe un shell vérifié par build et le sert en priorité. Une mise à jour incomplète n’écrase pas
+  le précédent. Les paquets Atlas sont identifiés par leur contenu et chargés à la demande, ou téléchargés
+  volontairement depuis À propos. Le codec AAC de secours est également mis en cache au premier usage.
 
 ## 3. Voix
 

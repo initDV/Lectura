@@ -53,6 +53,13 @@ final class HdPanel {
         }else if(installed){
             u.add(root,u.button(t("android.voice.use"),"voice",true,false,()->a.selectVoice(Hd.engine(v),id)),8);
             u.add(root,u.button(t("voix.hd.ecouter"),"play",()->a.hdExample(id,"Bonjour, tu veux découvrir cette voix ?",1)),6);
+            if(id.equals("estelle")){
+                boolean int8=a.hd.int8Installed();
+                u.add(root,u.small(t(int8?"android.voice.int8.active":"android.voice.int8.help")),8);
+                TextView variant=u.button(t(int8?"android.voice.int8.remove":"android.voice.int8.import"),int8?"trash":"upload",
+                    int8?()->a.confirm(t("android.voice.int8.removeConfirm"),()->a.changeInt8(null)):a::pickInt8);
+                u.add(root,variant,6);u.enable(variant,a.int8Task==null,.5f);
+            }
             String remove=t("voix.hd.supprimer.confirmer","taille",Refs.size(disk));
             if(selected!=null&&selected.names.size()>1)remove+=" "+t("voix.hd.modelePartage","nom",String.join(" / ",selected.names));
             String confirm=remove;

@@ -1,18 +1,43 @@
-// Control the Java planner against the PWA for each shipped subject and representative edge cases.
+// Control the Java planner against the shared Atlas, Android-only HOLOs and representative edge cases.
 import { readFile } from 'node:fs/promises';
-import { chargerCatalogue } from '../../src/modules/atlas/catalogue.js';
+import { gunzipSync } from 'node:zlib';
+import { chargerCatalogueComplet } from '../../src/modules/atlas/catalogue-svg.js';
+import { totalAttendu, ajoutsAttendus, animationsHistoriquesMin } from '../../tests/fixtures/atlas-inventaire.mjs';
+import { casAtelier02 } from '../../tests/fixtures/atlas-atelier-02.mjs';
+import { casAtelier03 } from '../../tests/fixtures/atlas-atelier-03.mjs';
+import { casAtelier04 } from '../../tests/fixtures/atlas-atelier-04.mjs';
+import { casAtelier05 } from '../../tests/fixtures/atlas-atelier-05.mjs';
+import { ID_RECETTE_LINUX, texteLinux, exclusionsLinux } from '../../tests/fixtures/atlas-linux.mjs';
+import { casGrandAtlas } from '../../tests/fixtures/atlas-grand.mjs';
+import { casPilote } from '../../tests/fixtures/atlas-pilote.mjs';
+import { casWebMobile } from '../../tests/fixtures/atlas-web-mobile.mjs';
+import { lireCorpusAtlas, segmentsLecture } from '../../tests/fixtures/atlas-lectures.mjs';
 import { compilerPlanches } from '../../src/modules/atlas/calage.js';
+import { chargerHologrammesAndroid } from '../atlas-assets.mjs';
+import { casRecits, lireRecit } from '../../tests/fixtures/atlas-recits.mjs';
+import { casPratique, textePratique } from '../../tests/fixtures/atlas-pratique.mjs';
+import { casInformatiqueGenerale, texteInformatiqueGenerale } from '../../tests/fixtures/atlas-informatique-generale.mjs';
 
 export async function atlasFixture() {
   const lire = async (chemin) => JSON.parse(await readFile(new URL(`../../src/modules/atlas/${chemin}`, import.meta.url), 'utf8'));
-  const planches = await chargerCatalogue(lire);
-  const compiler = compilerPlanches(planches);
+  const lireMetadonnees = async () => JSON.parse(gunzipSync(await readFile(new URL('../../src/modules/atlas/catalogues-svg/fiches.json.gz', import.meta.url))).toString('utf8'));
+  const planches = await chargerCatalogueComplet(lire, lireMetadonnees);
+  if (planches.length !== totalAttendu) throw Error(`Atlas : ${totalAttendu} planches attendues`);
+  const hologrammes = await chargerHologrammesAndroid();
+  const ids = new Set(planches.map(({ id }) => id));
+  for (const { id } of hologrammes) {
+    if (ids.has(id)) throw Error(`Atlas HOLO Android : ID déjà présent : ${id}`);
+    ids.add(id);
+  }
+  const catalogue = [...planches, ...hologrammes];
+  const compiler = compilerPlanches(catalogue);
   const segment = (texte, debutMs = 0, finMs = 7000, speechEndMs) => ({ texte, debutMs, finMs, speechEndMs });
-  const recognition = planches.map(({ expressions, id }) => {
+  const reconnaissance = catalogue.map(({ expressions, id, classement, svgRef }) => {
     for (const phrase of expressions) {
       const cue = segment(`Voici ${phrase}.`);
-      if (compiler([cue])[0]?.fiche.id === id) return [cue.texte, id];
+      if (compiler([cue])[0]?.fiche.id === id) return [cue.texte, id, classement, svgRef ?? null];
     }
+    if (svgRef && !expressions.length) return [null, id, classement, svgRef];
     throw Error(`Atlas : aucun déclencheur reconnu pour ${id}`);
   });
   const cases = [
@@ -44,9 +69,29 @@ export async function atlasFixture() {
       'Voici un triangle rectangle.', 'Calculons un pourcentage.', 'Voici le théorème de Pythagore.',
       'Voici un triangle de Pascal.', 'Voici la planète Mercure.', 'Or, on lit la suite.', 'Voici l’élément mercure.',
       'Voici le numéro atomique 118.', 'Voici l’élément numéro 119.'].map(text => [segment(text)]),
-  ].map(segments => ({ segments, windows: compiler(segments).map(({ fiche, debut, fin, gestes, reseau }) => ({
-    id: fiche.id, debut, fin, reseau,
-    gestes: gestes?.map(({ geste, debut, fin, survol }) => [geste.index, debut, fin, survol]),
-  })) }));
-  return { recognition, cases };
+    ...[...casRecits, ...casPilote, ...casWebMobile, ...casGrandAtlas, ...casAtelier02, ...casAtelier03, ...casAtelier04, ...casAtelier05,
+      ...casPratique, ...casInformatiqueGenerale, ...exclusionsLinux.map(texte => [texte])].map(([texte]) => [segment(texte)]),
+    [segment('Le python royal mue.', 0, 3000), segment('J’écris un script en Python.', 3000, 6000), segment('Python.', 6000, 9000)],
+  ].map(segments => cas(segments));
+  // Parity on untouched prose uses Web timings, not the Web result as a relevance label.
+  const lectures = (await lireCorpusAtlas()).map(({ id, texte }) => ({ id, ...cas(segmentsLecture(texte)) }));
+  const recits = [{ id: 'train-minuit', ...cas(segmentsLecture(await lireRecit())) }];
+  const aliasAtelier = planches.filter(f => f.id.startsWith('atelier-')).flatMap(f => f.expressions.map(e => {
+    const temoin = cas([segment(`Voici ${e}.`)]);
+    if (temoin.windows.length !== 1 || temoin.windows[0].id !== f.id) throw Error(`Alias Atelier invalide : ${f.id} · ${e}`);
+    return { id: f.id, ...temoin };
+  }));
+  const atelier = cas(segmentsLecture(texteLinux));
+  return { aliasAtelier, reconnaissance, base: { totalAttendu: catalogue.length,
+    animationsMin: animationsHistoriquesMin + ajoutsAttendus + hologrammes.length,
+    cases, lectures, recits, atelier: [{ id: ID_RECETTE_LINUX, ...atelier },
+      { id: 'atlas-pratique', ...cas(segmentsLecture(textePratique)) },
+      { id: 'informatique-generale', ...cas(segmentsLecture(texteInformatiqueGenerale)) }] } };
+
+  function cas(segments) {
+    return { segments, windows: compiler(segments).map(({ fiche, debut, fin, gestes, reseau }) => ({
+      id: fiche.id, debut, fin, reseau,
+      gestes: gestes?.map(({ geste, debut, fin, survol }) => [geste.index, debut, fin, survol]),
+    })) };
+  }
 }

@@ -44,6 +44,7 @@ export async function naviguer() {
     app.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   } catch (err) {
+    if (moi !== jeton) return;
     report('navigation', err, t('err.ecran'));
     clear(app).append(h('div', { class: 'card' }, h('h1', { text: t('err.ecranTitre') }), h('p', { text: String(err?.message || err) }),
       h('button', { type: 'button', class: 'btn btn-primary', text: t('commun.reessayer'), onClick: naviguer })));

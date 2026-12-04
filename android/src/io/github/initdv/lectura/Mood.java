@@ -37,7 +37,7 @@ final class Mood {
     private int maxWords=1;
     Mood(Refs refs,String lang,Script.Keywords words,boolean automatic){this(refs,lang,words,automatic,false);}
     Mood(Refs refs,String lang,Script.Keywords words,boolean automatic,boolean lectrice){
-        this.expressions=refs.expressions;this.keywords=words;this.automatic=automatic;
+        this.expressions=refs.expressions();this.keywords=words;this.automatic=automatic;
         JSONObject nativeConfig=refs.json("direction.json"),configured=object(nativeConfig,lang);
         gesturesByPose=object(nativeConfig,"poses");questions=object(configured,"questions");
         JSONObject contexts=object(configured,"contexts");
