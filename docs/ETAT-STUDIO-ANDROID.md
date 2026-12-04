@@ -1,0 +1,68 @@
+# État du studio Android
+
+Fichier tenu à jour à chaque étape. Référence : [Inventaire du studio](INVENTAIRE-STUDIO-ANDROID.md).
+
+Règle de travail : une étape à la fois. Passage à l’étape suivante seulement après validation de l’utilisateur. Aucune fonction hors de l’étape en cours.
+
+## Étapes
+
+| # | Étape | Statut |
+| --- | --- | --- |
+| 1 | Export vertical : une composition par format (9:16, 1:1, 16:9), aperçu = cadre de sortie | En cours |
+| 2 | Interface désencombrée (barre haute, Plus, six onglets, aperçu, barre de lecture) | À faire |
+| 3 | Scènes et chronologie (plusieurs scènes, pistes, tête de lecture, sauvegarde, annuler/rétablir, bibliothèque) | À faire |
+| 4 | Dialogues (plusieurs personnages, voix, émotion et geste par phrase) | À faire |
+| 5 | Décors et caméra (cinq décors, zoom, déplacement, coupe, mise au point, zones sûres) | À faire |
+| 6 | Son (musiques libres, ducking, effets, licences dans l’application) | À faire |
+| 7 | Sous-titres mot par mot et hologrammes déclenchés | À faire |
+| 8 | Personnages et comportements (tenues, repos, réfléchir, hésiter, s’étonner, rire) | À faire |
+| 9 | Export avancé (préréglages, HD, 60 i/s, fond transparent, lot, modèles de série) | À faire |
+| 10 | Qualité et taille (voix hors ligne validées, tests téléphone, version finale) | À faire |
+
+## Étape 1 — export vertical
+
+### Fait (code écrit, non compilé localement : pas de JDK ici)
+- Diagnostic : l’export dessinait la scène avec la mise en page de l’écran paysage, puis la réduisait pour tenir dans le cadre. D’où les bandes vides en 9:16.
+- `SceneLayout` : une composition par format (`LANDSCAPE` 960×540, `SQUARE` 720×720, `VERTICAL` 540×960), construite par `forComposition`.
+- Export (`Stage.drawVideoFrame`) : la composition est choisie par la taille de sortie (`Composition.ofSize`), donc le cadre a exactement le ratio de sortie.
+- Aperçu (`Stage`) : cadre de sortie centré et mis à l’échelle dans la scène (`placeFrame`, `outputFrame`). Même fonction de dessin (`drawScreen(canvas, frame, now)`) que l’export. Toucher et bouton de masquage convertis vers le cadre (`viewX`, `viewY`).
+- Changement de format : `Stage.formatChanged()` appelé depuis le menu Caméra et le choix d’export.
+- Atlas (hologramme) : la voie d’actualisation du personnage suit la composition (colonne gauche/droite en paysage, bande haute en 9:16).
+- Test ajouté dans `StudioChecks.exportFormats` : même texte, même instant, trois exports réels HD (720×1280, 720×720, 1280×720), image extraite à 0,5 s, capture de l’aperçu pour chaque format, mesures du contenu.
+- Tests adaptés à la nouvelle API (`FramingChecks`) : compositions au lieu des anciens constructeurs ; coordonnées converties vers la vue.
+
+### Résultat du run 47230475361 (commit 2aa04e1) : échec « Test Android 12 »
+- Compilation et signature : réussies (étape « Compiler et signer », vérifications ABI/Atlas/HOLO et certificats : réussies).
+- Pas d’artefact APK publié : le téléversement n’a lieu qu’après réussite des tests. Journal complet et artefacts « Lectura-comparaison » inaccessibles depuis le bac à sable (EOF) ; diagnostic lu via les annotations du job (API GitHub).
+- Six échecs, tous dus au changement de composition (pas à l’export lui-même) :
+  - `video-uhd` : contrôle du terminal à droite, obsolète en 9:16 (test autorisé à être contourné).
+  - `portrait-allonge` : `defaults` supposait 9:16 sans lire le format courant.
+  - `surfaces` : `terminalBodyAt` évalué dans l’en-tête du terminal (corrigé : `bodyTop()`).
+  - `video-interface` : point rouge du terminal à y=27,5 absolu au lieu de `termY+27,5`.
+  - `quatre-gestes` : zone « à gauche du terminal » sans sens en 9:16 ; mise en page capturée avant le passage en 9:16.
+  - `atlas-natif` : la colonne de côté n’existe qu’en 16:9 (bloc exécuté en 16:9, format restauré).
+- Corrections dans `08adab9` : tests seulement. Aucun changement de workflow ni de `emulator.sh`.
+
+### Run 47232912237 (commit 08adab9) : échec « Test Android 12 », corrections suivantes
+- Résolus : `video-uhd`, `video-interface`, `quatre-gestes`, `portrait-allonge` (défaut vérifié, puis contrôle de cadrage), `surfaces` (même cause).
+- Causes des erreurs restantes, lues dans les annotations : `portrait-allonge`/`surfaces` comparaient des coordonnées de composition (540×960) à des dimensions d’écran en dp ; `atlas-natif` mesurait le prisme dans la bande 30–70 % de l’image, qui n’est pas le terminal en 9:16.
+- `stockage-voix` : « Contrôle absent ou inactif : Oui » (boîte de confirmation après « effacer partiel »). Le test était vert au run 47212930341 ; sans lien direct avec le cadrage. À surveiller, non modifié.
+- Correction dans le commit suivant (tests seulement) : contrôle de cadrage en dimensions de composition ; mesure du prisme dans la bande du terminal de la composition ; format 9:16 appliqué avant la mesure de la mise en page.
+
+### Partiellement fait
+- Mode Atlas en 9:16 : le personnage occupe la bande haute, le texte la zone basse ; les réglages de colonne n’ont pas de sens en 9:16. Pas encore vérifié visuellement ni par test dédié. Reste à faire : vérifications Atlas propres à 9:16 (étape 1, point 3).
+- Captures de l’export : elles existent dans le code (`apercu-*`, `export-*`) mais l’artefact n’est pas récupérable depuis le bac à sable ; vérification visuelle impossible à ce stade.
+
+### Non fait
+- Décor (`Decor.export`, base fixe 380×740) et Aïcha (`paintBackdrop`) : branchement sur la composition pas encore fait (étape 1, point 2 ; à vérifier sur le rendu réel).
+- Vérification visuelle de la zone de texte 9:16 au-dessus des 20 % réservés : seulement mesurée (contenu jusqu’à 80 % de la hauteur dans l’export test).
+
+### En cours
+- Nouveau run sur la branche de travail après correction des tests.
+
+### Reste à faire
+- Relever le résultat du run, son artefact APK (taille, empreinte), les captures.
+- Rapport de fin d’étape 1 ; attendre validation avant l’étape 2.
+
+### Dernière version signée
+- Aucune pour l’étape 1 à ce jour. Dernière APK signée connue : run `47212930341` (artefact `Lectura-Android-API31+`, 118 754 121 o dans l’archive d’artefact ; étape précédente, défaut de mise en page non corrigé).

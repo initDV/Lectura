@@ -345,7 +345,8 @@ final class AtlasChecks {
     private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds)throws Exception{
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");
         try{
-            d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");});
+            SceneLayout[] frame={null};
+            d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");a.stage.formatChanged();frame[0]=a.stage.screenLayout();});
             d.click(a,a.t("nav.scene"));d.click(a,a.t("scene.enregistrer"));
             d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
             // Let the real WAV reach EOF and the recorder finish naturally. Polling for
@@ -383,11 +384,11 @@ final class AtlasChecks {
                 }
                 try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
                     decoder.setDataSource(movie.file.getPath());
-                    projected=pixels(decoder,bounds,4_500_000,new File(dir,"atlas-mp4-prisme.png"))[0];
-                    int[] fond=pixels(decoder,bounds,7_300_000,new File(dir,"atlas-mp4-texte.png"));text=fond[0];
+                    projected=pixels(decoder,frame[0],4_500_000,new File(dir,"atlas-mp4-prisme.png"))[0];
+                    int[] fond=pixels(decoder,frame[0],7_300_000,new File(dir,"atlas-mp4-texte.png"));text=fond[0];
                     long duration=Long.parseLong(decoder.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
                     require(duration>10_200,"Le MP4 ne couvre pas la dernière image demandée : "+duration+" ms");
-                    grep=pixels(decoder,bounds,10_100_000,new File(dir,"atlas-mp4-grep.png"));
+                    grep=pixels(decoder,frame[0],10_100_000,new File(dir,"atlas-mp4-grep.png"));
                     require(projected>12&&text*3<projected,"Le spectre du prisme doit disparaître au retour du texte dans le MP4 : "+projected+" / "+text);
                     require(grep[1]+grep[2]>=18&&grep[1]>=2*fond[1]+4&&grep[2]>=2*fond[2]+4,
                         "Deux lignes dans la sortie grep du MP4 : fond "+fond[1]+"/"+fond[2]+" ; planche "+grep[1]+"/"+grep[2]);
@@ -407,7 +408,10 @@ final class AtlasChecks {
             int left=Math.round(frame.getWidth()/2f+(bounds.termX+bounds.termWidth*.54f-bounds.width/2)*s);
             int right=Math.round(frame.getWidth()/2f+(bounds.bodyRight()-bounds.width/2)*s);
             int red=0;
-            for(int y=frame.getHeight()*3/10;y<frame.getHeight()*7/10;y++)for(int x=left;x<right;x++){
+            // Bande centrale du terminal de la composition (en 9:16, le texte est en bas du cadre).
+            int rowTop=Math.round((frame.getHeight()-s*bounds.height)/2+s*(bounds.termY+bounds.termHeight*.3f));
+            int rowBottom=Math.round((frame.getHeight()-s*bounds.height)/2+s*(bounds.termY+bounds.termHeight*.7f));
+            for(int y=rowTop;y<rowBottom;y++)for(int x=left;x<right;x++){
                 int rgb=frame.getPixel(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
                 if(r>126&&r>g+24&&r>b+24)red++;
             }

@@ -54,8 +54,9 @@ final class FramingChecks {
                 for(boolean atlas:new boolean[]{false,true})for(int sign:new int[]{-1,1}){
                     JSONObject values=new JSONObject();Refs.put(values,"echelle",400);Refs.put(values,"horizontal",35*sign);Refs.put(values,"vertical",35*sign);
                     SceneLayout ext=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,values,box,centered,atlas);
-                    require(ext.actorX>=0&&ext.actorY>=0&&ext.actorX+box[2]*ext.actorScale<=w+.01f
-                        &&ext.actorY+box[3]*ext.actorScale<=h+.01f,"Personnage hors cadre à taille maximale : "+def.optString("id"));
+                    // Coordonnées de la composition (540×960 en 9:16) ; le personnage tient dans sa bande.
+                    require(ext.actorX>=0&&ext.actorY>=0&&ext.actorX+box[2]*ext.actorScale<=ext.width+.01f
+                        &&ext.actorY+box[3]*ext.actorScale<=ext.actorLaneBottom()+.01f,"Personnage hors cadre à taille maximale : "+def.optString("id"));
                     if(atlas){
                         separated(ext,box);
                         Refs.put(values,SceneLayout.ACTOR_SIDE,"droite");
