@@ -62,7 +62,8 @@ final class SceneLayout {
         actorOnRight=atlas&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
         switch(composition){
             case VERTICAL: { // Personnage et hologramme en haut ; texte dans la zone sûre basse, au-dessus des 20 % réservés.
-                float tw=share(Control.WIDTH,options,atlas,88),th=share(Control.HEIGHT,options,atlas,100);
+                // Carte Atlas : presque toute la largeur de la zone basse (sous-titres au-dessus de la zone TikTok).
+                float tw=share(Control.WIDTH,options,atlas,atlas?96:88),th=share(Control.HEIGHT,options,atlas,100);
                 // Atlas : la planche a besoin de plus de hauteur (30 %) pour rester lisible ; personnage à 50 %.
                 backdropWidth=width;backdropHeight=height*(atlas?.50f:.60f);
                 termWidth=width*tw;termHeight=height*(atlas?.30f:.20f)*th;termX=(width-termWidth)/2;termY=height*.80f-termHeight;
