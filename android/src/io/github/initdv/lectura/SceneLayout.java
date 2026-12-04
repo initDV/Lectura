@@ -59,7 +59,7 @@ final class SceneLayout {
     private SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas,Composition composition){
         this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;this.composition=composition;
         float x=Control.X.value(options,closePortrait,atlas)/100f,y=Control.Y.value(options,closePortrait,atlas)/100f;
-        actorOnRight=atlas&&composition!=Composition.SQUARE&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
+        actorOnRight=atlas&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
         switch(composition){
             case VERTICAL: { // Personnage et hologramme en haut ; texte dans la zone sûre basse, au-dessus des 20 % réservés.
                 float tw=share(Control.WIDTH,options,atlas,88),th=share(Control.HEIGHT,options,atlas,100);
@@ -68,10 +68,10 @@ final class SceneLayout {
                 termWidth=width*tw;termHeight=height*(atlas?.30f:.20f)*th;termX=(width-termWidth)/2;termY=height*.80f-termHeight;
                 break;
             }
-            case SQUARE: { // Personnage à gauche, texte à droite.
+            case SQUARE: { // Personnage à gauche, texte à droite ; le côté Atlas les permute.
                 float tw=share(Control.WIDTH,options,atlas,46),th=share(Control.HEIGHT,options,atlas,88);
-                termWidth=width*tw;termHeight=height*th;termX=width-termWidth;termY=(height-termHeight)/2;
-                backdropWidth=termX;backdropHeight=height;
+                termWidth=width*tw;termHeight=height*th;termX=actorOnRight?0:width-termWidth;termY=(height-termHeight)/2;
+                backdropWidth=actorOnRight?width-termWidth:termX;backdropHeight=height;
                 break;
             }
             default: { // Paysage : répartition de l’écran paysage, réglages de cadrage conservés.
@@ -99,10 +99,10 @@ final class SceneLayout {
         }
         actorY=Refs.clamp((atlas||centered?(h-ah)/2:h-my-ah)+h*y,my,h-my-ah);
     }
-    float actorLaneLeft(){return composition==Composition.LANDSCAPE&&actorOnRight?termWidth:0;}
+    float actorLaneLeft(){return composition!=Composition.VERTICAL&&actorOnRight?termWidth:0;}
     float actorLaneRight(){
         if(composition==Composition.VERTICAL)return width;
-        return composition==Composition.LANDSCAPE&&actorOnRight?width:termX;
+        return actorOnRight?width:termX;
     }
     float actorLaneBottom(){return composition==Composition.VERTICAL?backdropHeight:height;}
     float bodyTop(){return termY+(atlas?Math.min(34,termHeight*.075f):TERMINAL_HEADER);}
