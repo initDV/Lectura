@@ -61,60 +61,54 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 a.forced="";a.open(p);if(a.stage.aicha!=null)a.stage.aicha.reduced=false;
             });
             d.waitFor("Studio paysage à trois colonnes",()->a.scene!=null&&a.stage!=null&&a.stage.aicha!=null
-                &&a.scene.formatButton!=null&&a.scene.projectPanel!=null&&a.scene.landscapePanel!=null&&a.scene.timelineBar!=null
+                &&a.scene.formatButton!=null&&a.scene.rail!=null&&a.scene.landscapePanel!=null&&a.scene.timelineBar!=null
                 &&a.scene.scroll.getWidth()>0&&FramingChecks.onScreen(a.stage),10000);
             d.waitFor("Panneau Projet, scène et barre de lecture mesurés",()->a.scene.workspace.getHeight()>0
-                &&a.scene.projectPanel.getHeight()>0&&a.scene.landscapePanel.getHeight()>0&&a.scene.timelineBar.getHeight()>0,5000);
+                &&a.scene.rail.getHeight()>0&&a.scene.landscapePanel.getHeight()>0&&a.scene.timelineBar.getHeight()>0,5000);
             d.main(()->a.root.requestApplyInsets());Thread.sleep(250);
-            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
-            d.main(()->a.scene.setProjectExpanded(false));Thread.sleep(250);
-            d.main(()->require(a.scene.panelContent.getHeight()*2>=a.scene.landscapePanel.getHeight()&&FramingChecks.onScreen(a.scene.projectExpandButton)
-                &&a.scene.projectDetails.getVisibility()==View.GONE,"Projet replié : la zone de contenu occupe au moins la moitié de la colonne droite"));
-            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
-
+            d.main(()->a.scene.studioTabs[6].performClick());Thread.sleep(250);
             d.main(()->{
                 WindowInsets insets=a.root.getRootWindowInsets();
                 Insets bars=insets==null?Insets.NONE:insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
                 Insets keyboard=insets==null?Insets.NONE:insets.getInsets(WindowInsets.Type.ime());
                 float density=a.ui.density;
-                require(a.scene.projectPanel.getParent()==a.scene.landscapeMain&&a.scene.scroll.getParent()==a.scene.landscapeMain
+                require(a.scene.rail.getParent()==a.scene.landscapeMain&&a.scene.scroll.getParent()==a.scene.landscapeMain
                     &&a.scene.landscapePanel.getParent()==a.scene.landscapeMain&&a.scene.landscapeMain.getChildCount()==3,
-                    "Trois colonnes natives : Projet, scène et contrôles");
+                    "Trois colonnes natives : icônes, panneau et scène");
                 require(a.scene.toolbar==null,"Aucune barre supérieure dans le studio paysage");
                 require(a.scene.workspace.getChildCount()==2&&a.scene.timelineBar.getParent()==a.scene.workspace
                     &&a.scene.timelineBar.getHeight()/density<=60&&a.scene.timelineBar.getWidth()==a.scene.workspace.getWidth(),
                     "Chronologie basse pleine largeur, sous les trois colonnes");
                 require(a.scene.dock.getParent()==null,"Pas de seconde barre sous la scène en paysage");
-                require(a.scene.projectPanel.getWidth()/density>=200&&a.scene.projectPanel.getWidth()/density<=280,
-                    "Panneau Projet à gauche, proche de 240 dp : "+a.scene.projectPanel.getWidth()/density);
+                require(a.scene.rail.getWidth()/density>=50&&a.scene.rail.getWidth()/density<=62,
+                    "Colonne d’icônes étroite, proche de 56 dp : "+a.scene.rail.getWidth()/density);
                 require(a.scene.landscapePanel.getWidth()/density>=280&&a.scene.landscapePanel.getWidth()/density<=325,
-                    "Panneau de contrôles à droite, proche de 300 dp : "+a.scene.landscapePanel.getWidth()/density);
+                    "Panneau de contrôles proche de 300 dp : "+a.scene.landscapePanel.getWidth()/density);
                 require(a.scene.stage.getWidth()==a.scene.scroll.getWidth()&&a.scene.stage.getHeight()==a.scene.scroll.getHeight(),
                     "La scène remplit le viewport sans bandes ou rognage vertical");
-                require(a.scene.projectPanel.getHeight()==a.scene.landscapeMain.getHeight()
-                    &&a.scene.landscapePanel.getHeight()==a.scene.landscapeMain.getHeight(),
-                    "Les deux panneaux bordent la scène jusqu’à la chronologie");
+                require(a.scene.rail.getHeight()==a.scene.landscapeMain.getHeight()&&a.scene.landscapePanel.getHeight()==a.scene.landscapeMain.getHeight(),
+                    "La colonne d’icônes et le panneau bordent la scène jusqu’à la chronologie");
                 require(a.scene.workspace.getHeight()/density>=400,"Hauteur utile du studio paysage suffisante : "+a.scene.workspace.getHeight()/density);
-                int[] rootAt=new int[2],projectAt=new int[2],stageAt=new int[2],panelAt=new int[2],timelineAt=new int[2],workspaceAt=new int[2];
-                a.root.getLocationOnScreen(rootAt);a.scene.projectPanel.getLocationOnScreen(projectAt);a.scene.stage.getLocationOnScreen(stageAt);
+                int[] rootAt=new int[2],railAt=new int[2],stageAt=new int[2],panelAt=new int[2],timelineAt=new int[2],workspaceAt=new int[2];
+                a.root.getLocationOnScreen(rootAt);a.scene.rail.getLocationOnScreen(railAt);a.scene.stage.getLocationOnScreen(stageAt);
                 a.scene.landscapePanel.getLocationOnScreen(panelAt);a.scene.timelineBar.getLocationOnScreen(timelineAt);a.scene.workspace.getLocationOnScreen(workspaceAt);
-                int projectBottom=projectAt[1]-rootAt[1]+a.scene.projectPanel.getHeight();
+                int railBottom=railAt[1]-rootAt[1]+a.scene.rail.getHeight();
                 int inspectorBottom=panelAt[1]-rootAt[1]+a.scene.landscapePanel.getHeight();
                 int timelineBottom=timelineAt[1]-rootAt[1]+a.scene.timelineBar.getHeight();
                 int safeBottom=a.root.getHeight()-bars.bottom;
                 String space="racine="+a.root.getWidth()+"×"+a.root.getHeight()+", workspace="+a.scene.workspace.getWidth()+"×"+a.scene.workspace.getHeight()
-                    +" ("+(a.scene.workspace.getHeight()/density)+" dp), Projet="+a.scene.projectPanel.getWidth()+"×"+a.scene.projectPanel.getHeight()
+                    +" ("+(a.scene.workspace.getHeight()/density)+" dp), icônes="+a.scene.rail.getWidth()+"×"+a.scene.rail.getHeight()
                     +", contrôles="+a.scene.landscapePanel.getWidth()+"×"+a.scene.landscapePanel.getHeight()
                     +", scène="+a.scene.stage.getWidth()+"×"+a.scene.stage.getHeight()+", barres système="+bars.left+"/"+bars.top+"/"+bars.right+"/"+bars.bottom
                     +", clavier="+(insets!=null&&insets.isVisible(WindowInsets.Type.ime()))+":"+keyboard.bottom;
                 require(a.root.getPaddingTop()==0&&a.root.getPaddingLeft()==bars.left&&a.root.getPaddingRight()==bars.right,
                     "Scène au bord supérieur, encoches latérales respectées par les insets ("+space+")");
-                require(projectAt[0]<stageAt[0]&&panelAt[0]>stageAt[0]&&timelineAt[0]==workspaceAt[0],
-                    "Projet à gauche, scène au centre, contrôles à droite et chronologie bord à bord");
-                require(projectAt[1]-rootAt[1]==0&&stageAt[1]-rootAt[1]==0&&panelAt[1]-rootAt[1]==0,
+                require(railAt[0]<panelAt[0]&&panelAt[0]<stageAt[0]&&timelineAt[0]==workspaceAt[0],
+                    "Icônes à gauche, panneau, scène au centre et chronologie bord à bord");
+                require(railAt[1]-rootAt[1]==0&&stageAt[1]-rootAt[1]==0&&panelAt[1]-rootAt[1]==0,
                     "La scène commence en haut sans barre ni marge");
-                require(projectBottom<=safeBottom+2&&inspectorBottom<=safeBottom+2&&timelineBottom<=safeBottom+2,
-                    "Panneaux et chronologie au-dessus des barres système ("+space+")");
+                require(railBottom<=safeBottom+2&&inspectorBottom<=safeBottom+2&&timelineBottom<=safeBottom+2,
+                    "Icônes, panneau et chronologie au-dessus des barres système ("+space+")");
                 require(a.scene.formatButton.getHeight()/density>=44&&a.scene.projectExportButton.getHeight()/density>=48
                     &&a.scene.launch.getHeight()/density>=48&&a.scene.timelineStop.getHeight()/density>=48
                     &&a.scene.skipBackButton.getHeight()/density>=48&&a.scene.skipForwardButton.getHeight()/density>=48,
@@ -122,25 +116,21 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.projectTitle instanceof EditText&&a.scene.projectTitle.getContentDescription().equals(a.t("editeur.titreProjet"))
                     &&a.scene.projectExportButton.getContentDescription().equals(a.t("android.studio.export"))
                     &&a.scene.durationLabel.getContentDescription().toString().startsWith(a.t("android.studio.duration")),
-                    "Titre, durée estimée et véritable commande d’export visibles dans Projet");
+                    "Titre, durée estimée et export visibles dans Projet et la chronologie");
                 for(TextView option:a.scene.formatOptions){
                     android.graphics.Rect visible=new android.graphics.Rect();boolean shown=option!=null&&option.getGlobalVisibleRect(visible);
                     require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
-                        "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight()+" densité="+density+" parent="+option.getParent().getClass().getSimpleName()+" panneau="+a.scene.landscapePanel.getHeight()+" résumé="+a.scene.landscapePanel.getChildAt(0).getHeight()+" enfants="+a.scene.landscapePanel.getChildCount()));
+                        "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight()));
                 }
-                require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.plus"))!=null
-                    &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.settings"))!=null,
-                    "Menu Plus et réglages accessibles sans barre supérieure");
+                require(DeviceChecks.named(a.scene.rail,a.t("android.studio.plus"))!=null&&DeviceChecks.named(a.scene.rail,a.t("android.studio.project"))!=null,
+                    "Icônes Projet et Plus accessibles dans la colonne étroite");
                 require(a.scene.launch.getParent()==a.scene.timelineBar&&a.scene.timelineStop.getParent()==a.scene.timelineBar
                     &&a.scene.skipBackButton.getParent()==a.scene.timelineBar&&a.scene.skipForwardButton.getParent()==a.scene.timelineBar
-                    &&a.scene.timelineSeek.getParent()==a.scene.timelineBar&&a.scene.mute.getParent()==a.scene.soundMuteRow,
-                    "Lecture, arrêt, libellés de saut et recherche dans la chronologie ; son dans l’onglet Son");
-                require(a.scene.panelContent.getChildCount()==1&&a.scene.panelContent.getChildAt(0)==a.scene.edit
-                    &&a.scene.edit.getHeight()/density>=60&&a.scene.edit.getHeight()/density<=200,"Zone de texte réduite en haut du panneau natif de droite");
+                    &&a.scene.timelineSeek.getParent()==a.scene.timelineBar&&a.scene.projectExportButton.getParent()==a.scene.timelineBar
+                    &&a.scene.mute.getParent()==a.scene.soundMuteRow,
+                    "Lecture, arrêt, libellés de saut, recherche et export compact dans la chronologie");
                 for(TextView tab:a.scene.studioTabs)require(tab!=null&&FramingChecks.onScreen(tab)&&tab.getHeight()/density>=42,
-                    "Onglet visible du panneau Projet : "+(tab==null?"absent":tab.getText()));
-                require(countSoon(a.scene.landscapePanel,a.t("android.studio.soon"))==1,
-                    "Une seule mention discrète de la disponibilité future");
+                    "Icône visible dans la colonne : "+(tab==null?"absente":tab.getContentDescription()));
                 require(a.scene.formatButton.getText().toString().equals("9:16"),"Le format choisi reste indépendant de l’orientation paysage");
                 String originalTitle=a.project.title;((EditText)a.scene.projectTitle).setText("Titre natif");
                 require(a.project.title.equals("Titre natif"),"Titre éditable directement dans Projet");((EditText)a.scene.projectTitle).setText(originalTitle);
@@ -154,14 +144,15 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     &&new MediaExport.Recording(2160,2160,proofs,null).uhd(),"Qualité carrée HD/UHD classée selon la surface réelle");
             });
 
-            // The six tabs stay visible in the left project column; inspector pages scroll vertically.
+            // Each icon replaces the side panel with its own page; every page scrolls vertically.
             d.main(()->{
                 for(int i=0;i<a.scene.studioTabs.length;i++){
-                    require(a.scene.studioTabs[i].performClick()&&a.scene.studioTabs[i].isSelected(),"Onglet actif : "+i);
-                    if(i>0)require(a.scene.studioPages[i] instanceof ScrollView,"L’onglet "+i+" défile sans encombrer la scène");
+                    require(a.scene.studioTabs[i].performClick()&&a.scene.studioTabs[i].isSelected(),"Icône active : "+i);
+                    require(a.scene.studioPages[i] instanceof ScrollView&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[i],
+                        "L’icône "+i+" remplace le panneau et défile");
                 }
-                require(a.scene.studioTabs[0].performClick()&&a.scene.panelContent.getChildAt(0)==a.scene.edit,
-                    "Retour à l’éditeur Texte dans le panneau droit");
+                require(a.scene.studioTabs[0].performClick()&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[0]&&a.scene.edit.getParent()==a.scene.textBody,
+                    "Retour à l’éditeur Texte dans le panneau");
                 require(a.scene.studioTabs[1].performClick(),"Onglet Perso actif");
                 ScrollView person=(ScrollView)a.scene.studioPages[1];person.scrollTo(0,0);
                 require(DeviceChecks.named(a.scene.landscapePanel,a.t("expr.surpris"))!=null,
@@ -245,10 +236,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(after==Math.max(SceneLayout.Control.ZOOM.min,before-5),"Zoom appliqué au cadrage");
                 require(a.scene.zoomInButton.performClick(),"Zoom restaurable");
                 require(a.scene.studioTabs[3].performClick(),"Décor disponible");
-                View decorLibrary=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.decorLibrary"));
                 Switch solid=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.fondUni"),Switch.class);
-                require(decorLibrary!=null&&!decorLibrary.isEnabled()&&solid!=null&&solid.isEnabled(),
-                    "Décor futur désactivé, fond uni réel disponible");
+                require(solid!=null&&solid.isEnabled(),"Fond uni réel disponible dans Décor");
                 solid.performClick();require(a.db.settings.optBoolean("fondUni"),"Interrupteur de décor fonctionnel");solid.performClick();
                 require(a.scene.studioTabs[4].performClick(),"Son disponible");
             });
@@ -257,18 +246,12 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 &&sound.getHeight()>0&&sound.getChildCount()==1&&sound.getChildAt(0).getHeight()>0
                 &&a.scene.mute.getParent()==a.scene.soundMuteRow&&a.scene.mute.getHeight()>=a.ui.d(48),5000);
             d.main(()->{
-                View soundLibrary=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.soundLibrary"));
                 SeekBar soundVolume=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.volume"),SeekBar.class);
-                require(soundLibrary!=null&&!soundLibrary.isEnabled()&&soundVolume!=null&&soundVolume.isEnabled()
-                    &&a.scene.soundVoiceButton!=null&&a.scene.progressivePlaybackSwitch!=null,
-                    "Son : voix, volume, silence et lecture progressive disponibles ; bibliothèque d’ambiance future désactivée");
+                require(soundVolume!=null&&soundVolume.isEnabled(),"Son : volume réglable");
                 float speedBefore=a.project.speed;
                 require(a.scene.plus.performClick()&&Math.abs(a.project.speed-Math.min(2,speedBefore+.25f))<.001,
                     "Vitesse de lecture réglable dans Son");
                 require(a.scene.minus.performClick()&&Math.abs(a.project.speed-speedBefore)<.001,"Vitesse restaurée");
-                boolean progressiveBefore=a.progressiveEnabled();a.scene.progressivePlaybackSwitch.performClick();
-                require(a.progressiveEnabled()!=progressiveBefore,"Préférence Estelle progressive modifiable dans Son");
-                a.scene.progressivePlaybackSwitch.performClick();require(a.progressiveEnabled()==progressiveBefore,"Préférence progressive restaurée");
                 boolean mutedBefore=a.muted;a.scene.mute.performClick();require(a.muted!=mutedBefore,"Commande de silence accessible dans Son");
                 a.scene.mute.performClick();require(a.muted==mutedBefore,"Son réactivable dans Son");
                 require(a.scene.voiceCardButton!=null,"Choix vocal également accessible depuis Perso");
@@ -277,14 +260,15 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.holoPageButton.performClick()&&a.stage.atlasMode,"Activation HOLO depuis son onglet");
                 require(a.scene.holoPageButton.performClick()&&!a.stage.atlasMode,"Désactivation HOLO depuis son onglet");
             });
-            d.main(()->require(a.scene.studioTabs[4].performClick(),"Retour à Son pour les réglages vocaux"));
-            d.waitFor("Onglet Son prêt pour ses réglages vocaux",()->a.scene!=null&&sound.getParent()==a.scene.panelContent
-                &&sound.getHeight()>0&&sound.getChildCount()==1&&sound.getChildAt(0).getHeight()>0,5000);
+            d.main(()->require(a.scene.studioTabs[7].performClick(),"Retour à Plus pour les réglages vocaux"));
+            ScrollView more=(ScrollView)a.scene.studioPages[7];
+            d.waitFor("Onglet Plus prêt pour les réglages vocaux",()->a.scene!=null&&more.getParent()==a.scene.panelContent
+                &&more.getHeight()>0&&more.getChildCount()==1&&more.getChildAt(0).getHeight()>0,5000);
             d.main(()->{
                 TextView voiceSettings=a.scene.soundSettingsButton;
-                require(sound.getParent()==a.scene.panelContent&&voiceSettings!=null
+                require(more.getParent()==a.scene.panelContent&&voiceSettings!=null
                     &&voiceSettings.getText().toString().equals(a.t("scene.voixSection"))&&voiceSettings.performClick(),
-                    "Réglages vocaux complets accessibles depuis Son");
+                    "Réglages vocaux complets accessibles depuis Plus");
             });
             d.waitFor("Réglages vocaux complets",()->a.route.equals("reglages")&&a.screens!=null,5000);
             d.main(()->{
@@ -300,27 +284,50 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->require(a.scene.studioTabs[2].performClick(),"Retour à Caméra"));
             d.click(a,a.t("android.studio.framing"));
             d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
-            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
+            d.main(()->require(a.scene.studioTabs[7].performClick(),"Plus disponible"));
             d.main(()->{
                 View settings=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.settings"));
-                require(settings!=null&&settings.performClick(),"Réglages globaux accessibles depuis Projet");
+                require(settings!=null&&settings.performClick(),"Réglages généraux accessibles depuis Plus");
                 for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","scene.avance","nav.apropos"})
                     require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));
             });d.main(a::dismiss);
+            d.main(()->{
+                require(a.scene.studioTabs[7].performClick(),"Retour à Plus");
+                boolean progressiveBefore=a.progressiveEnabled();a.scene.progressivePlaybackSwitch.performClick();
+                require(a.progressiveEnabled()!=progressiveBefore,"Préférence Estelle progressive modifiable dans Plus");
+                a.scene.progressivePlaybackSwitch.performClick();require(a.progressiveEnabled()==progressiveBefore,"Préférence progressive restaurée");
+                require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.soonTitle"))!=null
+                    &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.scenesSoon"))!=null
+                    &&!DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.scenesSoon")).isEnabled(),
+                    "Rubrique unique « À venir » avec les fonctions absentes désactivées");
+                require(a.scene.panelLeftButton.isSelected()&&!a.scene.panelRightButton.isSelected(),"Panneau à gauche par défaut");
+            });
+            d.main(()->require(a.scene.panelRightButton.performClick(),"Panneau déplacé à droite"));
+            d.waitFor("Scène à gauche, icônes à droite après réglage du côté",()->{
+                int[] stageAt=new int[2],railAt=new int[2];
+                a.scene.stage.getLocationOnScreen(stageAt);a.scene.rail.getLocationOnScreen(railAt);
+                return a.db.settings.optString("panneauCote").equals("droite")&&stageAt[0]<railAt[0];
+            },5000);
+            d.main(()->require(a.scene.panelLeftButton.performClick(),"Panneau remis à gauche"));
+            d.waitFor("Icônes à gauche après retour au côté par défaut",()->{
+                int[] stageAt=new int[2],railAt=new int[2];
+                a.scene.stage.getLocationOnScreen(stageAt);a.scene.rail.getLocationOnScreen(railAt);
+                return a.db.settings.optString("panneauCote").equals("gauche")&&railAt[0]<stageAt[0];
+            },5000);
 
-            // Real display-cutout insets pad the landscape grid without moving Project off the left.
+            // Real display-cutout insets pad the landscape grid without moving the icon column off the left.
             d.main(()->{
                 WindowInsets insets=a.root.getRootWindowInsets();
                 Insets safe=insets==null?Insets.NONE:insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-                int[] rootAt=new int[2],projectAt=new int[2],stageAt=new int[2],inspectorAt=new int[2];
-                a.root.getLocationOnScreen(rootAt);a.scene.projectPanel.getLocationOnScreen(projectAt);a.scene.stage.getLocationOnScreen(stageAt);
-                a.scene.landscapePanel.getLocationOnScreen(inspectorAt);
+                int[] rootAt=new int[2],railAt=new int[2],stageAt=new int[2],panelAt=new int[2];
+                a.root.getLocationOnScreen(rootAt);a.scene.rail.getLocationOnScreen(railAt);a.scene.stage.getLocationOnScreen(stageAt);
+                a.scene.landscapePanel.getLocationOnScreen(panelAt);
                 require(a.root.getPaddingLeft()==safe.left&&a.root.getPaddingRight()==safe.right&&a.root.getPaddingTop()==0,
                     "Insets sûrs latéraux sans marge supérieure");
-                require(projectAt[0]>=rootAt[0]+safe.left
-                    &&inspectorAt[0]+a.scene.landscapePanel.getWidth()<=rootAt[0]+a.root.getWidth()-safe.right,
-                    "Les deux panneaux restent à l’intérieur des découpes de l’écran");
-                require(projectAt[0]<stageAt[0]&&inspectorAt[0]>stageAt[0],"Projet fixe à gauche, panneau de contrôles fixe à droite");
+                require(railAt[0]>=rootAt[0]+safe.left
+                    &&panelAt[0]+a.scene.landscapePanel.getWidth()<=rootAt[0]+a.root.getWidth()-safe.right,
+                    "Les colonnes restent à l’intérieur des découpes de l’écran");
+                require(railAt[0]<panelAt[0]&&panelAt[0]<stageAt[0],"Icônes à gauche, panneau fixe, scène au centre");
             });
 
             // All export ratios remain independent of portrait/landscape phone rotation.
@@ -328,13 +335,13 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             d.waitFor("Rotation portrait",()->a.root.getWidth()<a.root.getHeight()
                 &&a.getResources().getConfiguration().orientation==Configuration.ORIENTATION_PORTRAIT,10000);
-            d.main(()->require(a.scene.toolbar!=null&&a.scene.panel.getParent()!=null&&a.scene.projectPanel.getParent()==null,
+            d.main(()->require(a.scene.toolbar!=null&&a.scene.panel.getParent()!=null&&a.scene.rail.getParent()==null,
                 "Écran portrait historique conservé comme chemin de repli"));
             d.main(()->require(a.db.settings.optString("formatVideo").equals("1:1"),
                 "La rotation en portrait conserve le format carré choisi pour l’export"));
             d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             d.waitFor("Retour au studio paysage",()->a.root.getWidth()==1200&&a.root.getHeight()==675
-                &&a.scene!=null&&a.scene.formatButton!=null&&a.scene.projectPanel!=null&&FramingChecks.onScreen(a.stage),10000);
+                &&a.scene!=null&&a.scene.formatButton!=null&&a.scene.rail!=null&&FramingChecks.onScreen(a.stage),10000);
             d.main(()->require(a.db.settings.optString("formatVideo").equals("1:1"),
                 "Format carré conservé après rotation et panneau Projet toujours disponible"));
             selectRatio(d,a,"9:16");
@@ -357,27 +364,32 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             });
             d.waitFor("Notification de scène masquée automatiquement",()->a.scene.previewNotice.getVisibility()==View.GONE,6000);
 
-            // Five emulator captures requested for the three-column studio, plus export-menu evidence.
+            // Une capture par icône ouverte, puis le menu Autres actions depuis Plus.
             d.main(()->{
                 a.db.set("formatVideo","9:16");a.db.set("modeAtlas",false);a.setAtlas(false);a.forced="";a.scene.update();
-                a.scene.layout();a.scene.studioTabs[0].performClick();
+                a.scene.layout();
             });
-            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
-            d.screenRoot(a,proofs,"studio-projet-texte",1200,675);
-            d.main(()->{a.scene.studioTabs[1].performClick();((ScrollView)a.scene.studioPages[1]).scrollTo(0,0);});
-            d.screenRoot(a,proofs,"studio-perso",1200,675);
-            d.main(()->{a.scene.studioTabs[4].performClick();((ScrollView)a.scene.studioPages[4]).scrollTo(0,0);});
-            d.screenRoot(a,proofs,"studio-son",1200,675);
+            String[] iconNames={"projet","texte","perso","camera","decor","son","holo","plus"};
+            for(int tab=0;tab<iconNames.length;tab++){
+                int index=tab;
+                d.main(()->{
+                    require(a.scene.studioTabs[index].performClick(),"Icône ouverte : "+iconNames[index]);
+                    ((ScrollView)a.scene.studioPages[index]).scrollTo(0,0);
+                });
+                Thread.sleep(250);
+                d.screenRoot(a,proofs,"studio-icone-"+iconNames[tab],1200,675);
+            }
             d.main(()->{
-                require(a.scene.formatOptions[0].performClick()&&a.db.settings.optString("formatVideo").equals("16:9"),
-                    "Capture du choix de format dans Projet");a.scene.studioTabs[0].performClick();
+                require(a.scene.studioTabs[6].performClick()&&a.scene.formatOptions[0].performClick()&&a.db.settings.optString("formatVideo").equals("16:9"),
+                    "Capture du choix de format dans Projet");
             });
-            d.main(()->a.scene.setProjectExpanded(true));Thread.sleep(250);
+            Thread.sleep(250);
             d.screenRoot(a,proofs,"studio-projet-format",1200,675);
             d.main(()->{
-                require(a.scene.projectMoreButton.performClick(),"Capture du menu Plus depuis Projet");
+                require(a.scene.studioTabs[7].performClick()&&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.moreActions"))!=null
+                    &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.moreActions")).performClick(),"Capture du menu Autres actions depuis Plus");
             });
-            d.waitFor("Menu Plus défilable jusqu’à l’export vidéo",()->{
+            d.waitFor("Menu Autres actions défilable jusqu’à l’export vidéo",()->{
                 ScrollView menu=DeviceChecks.named(a.modal,"",ScrollView.class);
                 View export=DeviceChecks.named(a.modal,a.t("android.studio.export"));
                 return menu!=null&&menu.getHeight()>0&&menu.getChildCount()>0
@@ -387,16 +399,16 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 ScrollView menu=DeviceChecks.named(a.modal,"",ScrollView.class);
                 View export=DeviceChecks.named(a.modal,a.t("android.studio.export"));
                 int contentHeight=menu.getChildAt(0).getHeight();
-                require(contentHeight>menu.getHeight(),"Menu Plus réellement défilable");
+                require(contentHeight>menu.getHeight(),"Menu Autres actions réellement défilable");
                 menu.scrollTo(0,contentHeight-menu.getHeight());
-                require(fullyVisible(export)&&export.isEnabled(),"Action Exporter la vidéo atteignable au bas du menu Plus");
+                require(fullyVisible(export)&&export.isEnabled(),"Action Exporter la vidéo atteignable au bas du menu");
             });
             d.screenRoot(a,proofs,"studio-plus-export",1200,675);d.main(a::dismiss);
 
             String formats=exportFormats(d,a,proofs);
             WindowInsets finalInsets=a.root.getRootWindowInsets();
             Insets finalBars=finalInsets==null?Insets.NONE:finalInsets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-            return formats+" ; 1200×675 : scène native bord à bord, panneau Projet à gauche et contrôles à droite jusqu’à la timeline ; titre éditable, durée recalculée, formats 9:16/1:1/16:9 et export testés ; onglets visibles et interactions Lectura conservés ; insets latéraux, rotations, lecture et menu Plus/export vérifiés ; cinq captures du studio ; inset bas final "+finalBars.bottom+" px";
+            return formats+" ; 1200×675 : colonne d’icônes, panneau et scène bord à bord jusqu’à la timeline, côté du panneau réglable ; titre éditable, durée recalculée, formats 9:16/1:1/16:9 et export testés ; onglets visibles et interactions Lectura conservés ; insets latéraux, rotations, lecture et menu Plus/export vérifiés ; cinq captures du studio ; inset bas final "+finalBars.bottom+" px";
         }finally{
             d.main(()->{
                 if(a.modal!=null)a.dismiss();
@@ -470,6 +482,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
 
     private static void selectRatio(DeviceChecks d,MainActivity a,String ratio)throws Exception{
         int index=ratio.equals("16:9")?0:ratio.equals("9:16")?1:2;
+        d.main(()->a.scene.studioTabs[6].performClick());
         d.main(()->{
             require(a.scene!=null&&a.scene.formatOptions[index]!=null&&a.scene.formatOptions[index].performClick(),
                 "Format de projet sélectionnable : "+ratio);

@@ -80,6 +80,7 @@ final class Ui {
     private static final java.util.Map<String,String> EXTRA_ICONS=new java.util.HashMap<>();
     static{
         EXTRA_ICONS.put("image","M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6 M15.5 8.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z");
+        EXTRA_ICONS.put("captions","M3 5h18v14H3z M7 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M13 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M16 10h3 M16 13h3");
         EXTRA_ICONS.put("hologram","M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9");
     }
     Path path(String id){return paths.computeIfAbsent(id,key->Svg.parsePath(refs.icons.has(id)?refs.icons.optString(id):EXTRA_ICONS.containsKey(id)?EXTRA_ICONS.get(id):refs.icons.optString("info")));}

@@ -567,11 +567,13 @@ public final class MainActivity extends Activity {
     }
     void menu(){menu(t("scene.menu"));}
     void plusMenu(){menu(t("android.studio.plus"));}
+    /** Enregistre le projet courant ; utilisé par le menu Plus et par la page Projet du studio. */
+    void saveProject(){try{project.recalc();db.save(project);lastDraft=project.json().toString();note(t("editeur.enregistre"),"ok");}catch(IOException e){report("projet",e);}}
     private void menu(String heading){
         LinearLayout r=sheet(heading);ui.menuGroup(r,t("menu.projet"),6);
         EditText title=ui.field(project.title,t("editeur.sansTitre"),false,200,s->project.title=s);title.setContentDescription(t("editeur.titreProjet"));
         ui.pad(title,13,0);title.setMinHeight(ui.d(44.5f));ui.add(r,title,0);ui.gap(r,10);
-        choice(r,t("editeur.enregistrer"),"save",false,()->{dismiss();try{project.recalc();db.save(project);lastDraft=project.json().toString();note(t("editeur.enregistre"),"ok");}catch(IOException e){report("projet",e);}});
+        choice(r,t("editeur.enregistrer"),"save",false,()->{dismiss();saveProject();});
         choice(r,t("nav.projets"),"folder",false,()->go("projets"));
         choice(r,t("editeur.importerTexte"),"upload",false,()->{dismiss();pick("text/*",uri->{try{project.text=fileText(uri,2_000_000);if(project.title.isEmpty())project.title=fileName(uri).replaceFirst("\\.[^.]+$", "");
             project.recalc();scene.edit.setText(project.text);}catch(Exception e){report("import",e);}});});
