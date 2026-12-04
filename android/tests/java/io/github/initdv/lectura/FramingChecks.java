@@ -150,13 +150,15 @@ final class FramingChecks {
         Project previous=a.project;
         JSONObject saved=a.db.settings.optJSONObject(SceneLayout.PREFERENCE),savedAtlas=a.db.settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
         boolean atlas=a.db.settings.optBoolean("modeAtlas");
+        String format=a.db.settings.optString("formatVideo","9:16");
         try{
             d.main(()->a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             d.waitFor("Fenêtre du portrait allongé",()->a.isForeground&&a.hasWindowFocus()&&a.firstFrame
                 &&a.root.getWidth()==1080&&a.root.getHeight()==2400,12000);
             d.progress("Portrait allongé : préparation d’Aïcha");
             d.main(()->{
-                a.db.set("modeAtlas",false);a.db.set(SceneLayout.PREFERENCE,new JSONObject());
+                // Précondition du portrait allongé : le format 9:16 (TikTok), indépendamment des tests précédents.
+                a.db.set("formatVideo","9:16");a.db.set("modeAtlas",false);a.db.set(SceneLayout.PREFERENCE,new JSONObject());
                 Project p=new Project(a.db.settings);p.character="aicha";p.emotions=true;
                 p.text="Je te présente le nouveau cadrage de Lectura. Le personnage apparaît devant le terminal.\n".repeat(36);
                 a.open(p);a.stage.aicha.reduced=false;
@@ -202,6 +204,7 @@ final class FramingChecks {
                 +" pixels de la main animée devant le terminal ; cadrage réglable, persistant et réinitialisé, PNG et rendu vidéo 9:16/16:9";
         }finally{d.main(()->{
             a.db.set(SceneLayout.PREFERENCE,saved);a.db.set(SceneLayout.ATLAS_PREFERENCE,savedAtlas);a.db.set("modeAtlas",atlas);
+            a.db.set("formatVideo",format);
             a.open(previous);a.draft();a.finish();
         });}
     }

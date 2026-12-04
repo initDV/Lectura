@@ -76,6 +76,10 @@ Règle de travail : une étape à la fois. Passage à l’étape suivante seulem
 - Corrigé : en 9:16, la paume doit être visible dans la bande du personnage. En 16:9 le contrôle reste inchangé. **Décision de design à valider** : en 9:16 le geste ne traverse pas le texte.
 - `tts-local` : échec « eSpeak NG sans voix française » : alterne d’un run à l’autre (échec aux runs 47210720236, 47232912237, 47244788391 ; vert aux runs 47212930341, 47235071748, 47240480186, 47242497047). Non lié au studio. Non modifié.
 
+### Run 47246792219 (commit 9ec5afc) : même échec « La main doit traverser le terminal » : format non 9:16
+- Le contrôle est passé en 9:16 seulement si le format l’est. Le format de `portrait-allonge` était 16:9 (laissé par un test précédent) : la main était à gauche du terminal, composition paysage.
+- Corrigé : `portrait-allonge` fixe 9:16 en précondition et restaure le format d’origine à la fin.
+
 ### Partiellement fait
 - Mode Atlas en 9:16 : le personnage occupe la bande haute, le texte la zone basse ; les réglages de colonne n’ont pas de sens en 9:16. Pas encore vérifié visuellement ni par test dédié. Reste à faire : vérifications Atlas propres à 9:16 (étape 1, point 3).
 - Captures de l’export : elles existent dans le code (`apercu-*`, `export-*`) mais l’artefact n’est pas récupérable depuis le bac à sable ; vérification visuelle impossible à ce stade.
