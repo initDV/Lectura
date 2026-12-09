@@ -24,14 +24,14 @@ import org.json.JSONObject;
 
 /** Native writing and playback surface, with a landscape-first studio and the compact portrait layout. */
 final class ScenePage {
-    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_SOUND=4,TAB_HOLO=5,TAB_PROJECT=6,TAB_MORE=7;
-    /** Largeur de la colonne d’icônes en dp : chaque cible fait 48 dp de haut et de large. */
-    private static final int RAIL_DP=56;
+    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_SOUND=4,TAB_HOLO=5,TAB_PROJECT=6,TAB_MORE=7,TAB_EXPORT=8,TAB_HELP=9;
+    /** Largeur de la colonne d’icônes en dp : chaque cible fait 48 dp de haut et de large, libellé sous l’icône. */
+    private static final int RAIL_DP=62;
     /** Ordre visuel de la colonne ; Plus est ajouté en bas à part. */
-    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_TEXT,TAB_PERSON,TAB_CAMERA,TAB_DECOR,TAB_SOUND,TAB_HOLO};
+    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_SOUND,TAB_EXPORT,TAB_MORE,TAB_HELP,TAB_HOLO};
     private static final int TIMELINE_HEIGHT=56,TIMELINE_GAP=4;
-    private static final String[] TAB_KEYS={"text","person","camera","decor","sound","holo","project","plus"};
-    private static final String[] TAB_ICONS={"captions","smile","camera","image","volume","hologram","folder","menu"};
+    private static final String[] TAB_KEYS={"text","person","camera","decor","sound","holo","project","settings","export","help"};
+    private static final String[] TAB_ICONS={"captions","smile","camera","image","volume","hologram","folder","settings","download","help"};
 
     final MainActivity a;
     final Ui u;
@@ -57,8 +57,8 @@ final class ScenePage {
     TextView presentationButton;
     TextView formatInCamera,soundSettingsButton,soundEstelleLabel,holoPageButton,zoomValue,characterButton,volumeLabel,soundMuteLabel,landscapeProgressiveStatus;
     android.widget.Switch automaticEmotionsSwitch,progressivePlaybackSwitch;
-    TextView[] studioTabs=new TextView[8];
-    View[] studioPages=new View[8];
+    TextView[] studioTabs=new TextView[10];
+    View[] studioPages=new View[10];
     SeekBar timelineSeek,volumeSeek,soundEstelleSeek,lightingSeek,cameraZoom;
     TextView lightingLabel,cameraZoomLabel;
     private final List<EmotionChoice> emotionChoices=new ArrayList<>();
@@ -301,6 +301,8 @@ final class ScenePage {
         studioPages[TAB_SOUND]=buildSoundPage();
         studioPages[TAB_HOLO]=buildHoloPage();
         studioPages[TAB_MORE]=buildMorePage();
+        studioPages[TAB_EXPORT]=buildExportPage();
+        studioPages[TAB_HELP]=buildHelpPage();
     }
 
     /** Colonne d’icônes étroite : une icône par rubrique, sans texte visible ; Plus reste en bas. */
@@ -310,14 +312,14 @@ final class ScenePage {
         for(int i=0;i<RAIL_ORDER.length;i++)addRailTab(column,RAIL_ORDER[i],i>0);
         ScrollView list=u.scroll();list.setFillViewport(true);list.addView(column,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
         rail.addView(list,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
-        addRailTab(rail,TAB_MORE,false);
         syncStudioTabs(activeTab);
         syncFormatControls();updateProjectSummary();
     }
 
     private void addRailTab(LinearLayout parent,int index,boolean gap){
-        TextView button=u.button("",TAB_ICONS[index],false,true,()->selectStudioTab(index));
-        u.pad(button,0,0);button.setMinHeight(u.d(48));button.setMinimumWidth(u.d(48));button.setGravity(Gravity.CENTER);
+        TextView button=u.button(a.t("android.studio.rail."+TAB_KEYS[index]),null,false,true,()->selectStudioTab(index));
+        u.pad(button,2,4);button.setMinHeight(u.d(56));button.setMinimumWidth(u.d(48));button.setGravity(Gravity.CENTER);
+        button.setMaxLines(1);button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP,9.5f);button.setCompoundDrawablePadding(u.d(2));
         button.setContentDescription(a.t("android.studio."+TAB_KEYS[index]));
         LinearLayout.LayoutParams lp=u.lp(Ui.MATCH,48);if(gap)lp.topMargin=u.d(4);
         parent.addView(button,lp);studioTabs[index]=button;
@@ -346,11 +348,17 @@ final class ScenePage {
         durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         addRow(body,durationLabel,28,4);
         LinearLayout actions=u.row();
+        TextView read=u.button(a.t("android.studio.read"),"play",true,false,()->a.launch(false));u.one(read);read.setMinimumHeight(u.d(48));
+        TextView record=u.button(a.t("android.studio.recordVideo"),"download",false,true,a::record);u.one(record);record.setMinimumHeight(u.d(48));
+        actions.addView(read,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(actions,4);
+        actions.addView(record,new LinearLayout.LayoutParams(0,u.d(48),1));
+        addRow(body,actions,48,10);
+        LinearLayout projectRow=u.row();
         TextView save=u.button(a.t("editeur.enregistrer"),"save",false,true,a::saveProject);u.one(save);save.setMinimumHeight(u.d(48));
         TextView projects=u.button(a.t("nav.projets"),"folder",false,true,()->a.go("projets"));u.one(projects);projects.setMinimumHeight(u.d(48));
-        actions.addView(save,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(actions,4);
-        actions.addView(projects,new LinearLayout.LayoutParams(0,u.d(48),1));
-        addRow(body,actions,48,10);
+        projectRow.addView(save,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(projectRow,4);
+        projectRow.addView(projects,new LinearLayout.LayoutParams(0,u.d(48),1));
+        addRow(body,projectRow,48,6);
         return pageScroll(body);
     }
 
@@ -480,9 +488,24 @@ final class ScenePage {
         return pageScroll(body);
     }
 
+    /** Export : le format se choisit dans Projet ; le bouton lance le même enregistrement que la barre de lecture. */
+    private View buildExportPage(){
+        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.export"));
+        TextView record=u.button(a.t("android.studio.recordVideo"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(48));
+        addRow(body,record,48,6);
+        u.add(body,u.small(a.t("android.studio.exportHelp")),4);
+        return pageScroll(body);
+    }
+
+    private View buildHelpPage(){
+        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.help"));
+        u.add(body,u.small(a.t("android.studio.helpText")),4);
+        return pageScroll(body);
+    }
+
     /** Plus : réglages généraux, côté du panneau, actions existantes et rubrique unique « À venir ». */
     private View buildMorePage(){
-        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.plus"));
+        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.settings"));
         TextView general=u.button(a.t("android.studio.settings"),"settings",false,true,a::settingsDrawer);
         general.setMinimumHeight(u.d(48));u.add(body,general,4);
         soundSettingsButton=u.button(a.t("scene.voixSection"),"voice",false,true,()->a.settings("voix"));
@@ -546,8 +569,14 @@ final class ScenePage {
         for(int i=0;i<studioTabs.length;i++)if(studioTabs[i]!=null){
             boolean selected=i==index;TextView button=studioTabs[i];button.setSelected(selected);
             button.setBackground(u.touch(selected?u.fill:0,10,selected?u.violet:u.border,1));
-            u.setIcon(button,TAB_ICONS[i],22,selected?u.white:u.text,0);
+            railIcon(button,TAB_ICONS[i],selected?u.white:u.text);
         }
+    }
+
+    /** Icône au-dessus du libellé, dans la colonne d’icônes. */
+    private void railIcon(TextView button,String id,int color){
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(null,u.iconDrawable(id,22,color),null,null);
+        button.setTextColor(color);
     }
 
     private void selectFormat(String ratio){
