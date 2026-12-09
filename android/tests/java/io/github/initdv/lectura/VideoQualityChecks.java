@@ -31,7 +31,7 @@ final class VideoQualityChecks {
             d.main(()->require(setup.db.settings.optString(KEY).equals("720p"),"720p doit rester la qualité par défaut"));
             // The previous test may have left the persisted 16:9 choice. Set the
             // starting ratio through Scène instead of assuming a fresh install.
-            d.click(setup,"Scène");
+            d.click(setup,"Réglages de la scène");
             if("16:9".equals(setup.db.settings.optString("formatVideo"))){
                 d.click(setup,HORIZONTAL);d.click(setup,VERTICAL);
             }
@@ -55,7 +55,7 @@ final class VideoQualityChecks {
             d.main(()->{a.reading.pause();a.reading.seek(1050);a.playState();});
             String portrait=check(d,a,dir,true);
             if(portrait.startsWith("hors test"))return portrait;
-            d.click(a,"Scène");d.click(a,VERTICAL);d.click(a,HORIZONTAL);
+            d.click(a,"Réglages de la scène");d.click(a,VERTICAL);d.click(a,HORIZONTAL);
             // If portrait was refused we explicitly selected HD, so re-select UHD in landscape.
             if(a.db.settings.optString(KEY).equals("720p")){d.click(a,"HD · 1280 × 720");d.click(a,LANDSCAPE);}
             d.main(()->{
@@ -89,7 +89,7 @@ final class VideoQualityChecks {
         String drawing=render(d,a,dir,tag,w,h);
         int available=MediaExport.available(w,h,true,a.reading.pcm.channels,a.reading.pcm.rate).size();
         d.main(()->a.project.title=title);
-        d.click(a,"Scène");d.click(a,a.t("scene.enregistrer"));
+        d.click(a,"Réglages de la scène");d.click(a,a.t("scene.enregistrer"));
         d.waitFor("Enregistrement UHD ou refus en "+tag,()->a.exports.capturing()||a.modal!=null,25000);
         if(!a.exports.capturing()){
             String ratio=portrait?"9:16":"16:9";
@@ -117,7 +117,7 @@ final class VideoQualityChecks {
             session[0]=a.exports.recording;
             require(session[0].w==w&&session[0].h==h,"Pas de mise à l’échelle depuis la HD");
         });
-        d.click(a,"Scène");d.click(a,a.t("scene.arreterEnregistrement"));
+        d.click(a,"Réglages de la scène");d.click(a,a.t("scene.arreterEnregistrement"));
         d.waitFor("Téléchargement UHD ou refus de l’encodeur",()->!a.exports.busy()&&(DeviceChecks.named(a.modal,a.t("dl.bouton.telecharger"))!=null||DeviceChecks.named(a.modal,a.t("android.video.uhdUnsupported","detail",size))!=null),35000);
         if(refusedByEncoder(d,a,size))return skippedByEncoder(d,a,size,tag,drawing);
         d.click(a,a.t("dl.bouton.telecharger"));

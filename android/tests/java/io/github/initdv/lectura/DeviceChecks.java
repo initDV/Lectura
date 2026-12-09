@@ -1184,7 +1184,7 @@ public final class DeviceChecks extends Instrumentation {
             });
             waitFor("Import pour enregistrement",()->a.project.fileAudio,10000);
             main(()->a.muted=true);
-            click(a,"Scène");click(a,"Vertical 9:16 (TikTok)");click(a,"Paysage 16:9 (YouTube)");
+            click(a,"Réglages de la scène");click(a,"Vertical 9:16 (TikTok)");click(a,"Paysage 16:9 (YouTube)");
             main(()->require(a.db.settings.optString("formatVideo").equals("16:9"),"Format 16:9 indisponible"));
             if(portrait){click(a,"Paysage 16:9 (YouTube)");click(a,"Vertical 9:16 (TikTok)");}
             main(()->{
@@ -1197,14 +1197,14 @@ public final class DeviceChecks extends Instrumentation {
             AtomicReference<MediaExport.Recording> session=new AtomicReference<>();
             SceneLayout[] layouts=new SceneLayout[2];
             Thread.sleep(650);main(()->{session.set(a.exports.recording);layouts[0]=a.stage.screenLayout();a.project.speed=1.25f;a.adjustRate();});
-            click(a,"Scène");
+            click(a,"Réglages de la scène");
             main(()->{
                 FramingChecks.set(a,SceneLayout.Control.WIDTH,68);FramingChecks.set(a,SceneLayout.Control.SIZE,320);
                 layouts[1]=a.stage.screenLayout();
                 require(a.exports.recording==session.get()&&a.exports.capturing()&&a.reading.playing,"Les changements doivent être pris sans arrêter la vidéo");
             });
             int draws=ScenePacingChecks.countDraws(this,a,1200);
-            click(a,"Fermer");click(a,"Scène");
+            click(a,"Fermer");click(a,"Réglages de la scène");
             main(()->{
                 View stop=action(a.modal,a.t("scene.arreterEnregistrement"));
                 require(stop!=null&&stop.performClick(),"Commande d’arrêt de la vidéo absente");
@@ -1272,9 +1272,9 @@ public final class DeviceChecks extends Instrumentation {
             a.queue.submit(()->{try{release.await(10,TimeUnit.SECONDS);}catch(InterruptedException e){Thread.currentThread().interrupt();}});
             click(a,a.t("scene.enregistrer"));
             main(()->require(a.preparing&&a.preparingVideo&&!a.exports.busy(),"Préparation vidéo annulable avant l’encodeur"));
-            click(a,a.t("nav.scene"));click(a,a.t("android.video.cancelPreparation"));
+            click(a,a.t("scene.reglages"));click(a,a.t("android.video.cancelPreparation"));
             main(()->require(!a.preparing&&!a.preparingVideo&&!a.exports.busy()&&a.reading==null,"Pas de prise ni de lecture après annulation"));
-            click(a,a.t("nav.scene"));click(a,a.t("scene.enregistrer"));
+            click(a,a.t("scene.reglages"));click(a,a.t("scene.enregistrer"));
             main(()->{
                 require(a.preparingVideo,"Deuxième préparation en attente");
                 callActivityOnPause(a);
@@ -1284,7 +1284,7 @@ public final class DeviceChecks extends Instrumentation {
                 }finally{callActivityOnResume(a);}
             });
         }finally{release.countDown();}
-        click(a,a.t("nav.scene"));
+        click(a,a.t("scene.reglages"));
     }
     private static String inspectTimestamps(File movie,MediaExport.VideoInfo saved)throws IOException{
         MediaExtractor extractor=new MediaExtractor();StringBuilder report=new StringBuilder();

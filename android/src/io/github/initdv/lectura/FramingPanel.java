@@ -2,6 +2,7 @@ package io.github.initdv.lectura;
 
 import android.view.Gravity;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -9,7 +10,9 @@ import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.text.InputType;
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.List;
 import org.json.JSONObject;
 
@@ -30,7 +33,7 @@ final class FramingPanel {
         FrameLayout overlay=a.showModal(0x2006060a,true);
         LinearLayout card=u.card();u.pad(card,16,6,16,10);
         card.setFocusableInTouchMode(true);card.setClickable(true);
-        a.sheetHandle(card,card);a.sheetHeader(card,a.t("nav.scene"));
+        a.sheetHandle(card,card);a.sheetHeader(card,a.t("scene.reglages"));
         recordButton=u.button("",null,()->{a.dismiss();a.record();});
         recordButton.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         u.add(card,recordButton,0);syncRecording();
@@ -42,7 +45,7 @@ final class FramingPanel {
         card.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout body=u.col();scroll.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
         movements(body);
-        for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE)rows.add(new Row(body,control));
+        for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE&&!(stage.atlasMode&&control.classicOnly()))rows.add(new Row(body,control));
         u.add(body,u.button(a.t("atlas.cadrage.reset"),null,()->{
             a.db.set(preference,new JSONObject());
             stage.updateFraming();sync();scroll.smoothScrollTo(0,0);
@@ -94,11 +97,18 @@ final class FramingPanel {
         android.widget.Switch control=new android.widget.Switch(a);u.style(control,15,u.text,500);
         control.setText(a.t(label));control.setChecked(checked);body.addView(control,u.lp(Ui.MATCH,44));return control;
     }
-    private int value(SceneLayout.Control control){
-        return control.value(a.db.settings.optJSONObject(preference),stage.screenLayout().closePortrait,stage.atlasMode);
+    private float fvalue(SceneLayout.Control control){
+        return control.fvalue(a.db.settings.optJSONObject(preference),stage.screenLayout().closePortrait,stage.atlasMode);
+    }
+    /** Millimètres physiques d’une unité de composition sur cet écran ; 0 si le cadre n’est pas encore mesuré. */
+    private float mmPerUnit(){
+        float[] frame=stage.outputFrame();SceneLayout layout=stage.screenLayout();
+        if(frame[2]<=0||layout.width<=0)return 0;
+        float xdpi=Math.max(160,a.getResources().getDisplayMetrics().xdpi);
+        return frame[2]/layout.width*25.4f/xdpi;
     }
     private void sync(){
-        for(Row row:rows)row.show(value(row.control));
+        for(Row row:rows)row.show(fvalue(row.control));
         if(sides!=null){
             int wanted=stage.screenLayout().actorOnRight?rightSide:leftSide;
             if(sides.getCheckedRadioButtonId()!=wanted)sides.check(wanted);
@@ -145,7 +155,8 @@ final class FramingPanel {
 
     private final class Row {
         final SceneLayout.Control control;
-        final TextView value;
+        final EditText valueField;
+        final TextView millimetres;
         final SeekBar slider;
         Row(LinearLayout panel,SceneLayout.Control control){
             this.control=control;
@@ -153,21 +164,75 @@ final class FramingPanel {
             panel.addView(line,u.lp(Ui.MATCH,Ui.WRAP));
             line.addView(caption,new LinearLayout.LayoutParams(0,Ui.WRAP,1));
             TextView name=u.text(nameText,13.6f,u.text,550);u.add(caption,name,0);
-            value=u.text("",12.8f,u.accentText,700);u.add(caption,value,2);u.gap(line,8);
-            slider=u.range(control.min,control.max,FramingPanel.this.value(control),u.accent,this::adjust);
+            // Valeur exacte, saisie au clavier (virgule ou point), au dixième de pour cent.
+            LinearLayout valueLine=u.row();u.add(caption,valueLine,2);
+            valueField=u.field("","",false,0,text->{});
+            valueField.setSingleLine(true);valueField.setContentDescription(nameText);
+            valueField.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);
+            valueField.setOnEditorActionListener((v,actionId,event)->{commitText();v.clearFocus();return true;});
+            valueField.setOnFocusChangeListener((v,focused)->{if(!focused)commitText();});
+            valueLine.addView(valueField,new LinearLayout.LayoutParams(u.d(104),u.d(44)));
+            valueLine.addView(u.small("%"),u.lp(Ui.WRAP,Ui.WRAP));
+            millimetres=u.small("");u.add(caption,millimetres,0);
+            caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            slider=u.range(control.min(stage.atlasMode),control.max(stage.atlasMode),Math.round(FramingPanel.this.fvalue(control)),u.accent,this::adjust);
             slider.setContentDescription(nameText);slider.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             line.addView(slider,new LinearLayout.LayoutParams(0,u.d(50),1.1f));
-            caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            // Réglage fin : pas de 0,1 % (la taille grandit son pas avec la valeur).
+            line.addView(u.iconButton("minus",a.t("scene.reglages.moins"),u.mutedText,20,()->step(-1)),u.lp(44,44));
+            line.addView(u.iconButton("plus",a.t("scene.reglages.plus"),u.mutedText,20,()->step(1)),u.lp(44,44));
+            show(FramingPanel.this.fvalue(control));
         }
-        private void adjust(int n){
+        private float stepFor(float current){
+            if(control==SceneLayout.Control.SIZE)return current<100?.1f:current<1000?1:10;
+            return .1f;
+        }
+        private void step(int direction){
+            float current=FramingPanel.this.fvalue(control);
+            setValue(current+direction*stepFor(current));
+        }
+        private void commitText(){
+            String raw=valueField.getText().toString().trim().replace(',','.');
+            try{setValue(Float.parseFloat(raw));}catch(NumberFormatException e){show(FramingPanel.this.fvalue(control));}
+        }
+        /** Curseur : valeur entière. */
+        private void adjust(int n){setValue(n);}
+        private void setValue(float requested){
+            float lo=control.min(stage.atlasMode),hi=control.max(stage.atlasMode);
+            float rounded=Math.round(Math.max(lo,Math.min(hi,requested))*10)/10f;
+            Object stored=rounded==Math.round(rounded)?(Object)Integer.valueOf(Math.round(rounded)):(Object)Double.valueOf(rounded);
             JSONObject settings=Refs.object(a.db.settings,preference);
-            a.sceneSetting(preference,Refs.put(settings,control.key,n));
-            stage.updateFraming();show(n);
+            a.sceneSetting(preference,Refs.put(settings,control.key,stored));
+            stage.updateFraming();show(rounded);
         }
-        void show(int n){
-            slider.setProgress(n);
-            String text=(control.min<0&&n>0?"+":"")+n+" %";
-            value.setText(text);slider.setStateDescription(text);
+        String format(float n){
+            return n==Math.round(n)?String.valueOf(Math.round(n)):String.format(Locale.FRANCE,"%.1f",n);
+        }
+        void show(float n){
+            slider.setProgress(Math.round(n));
+            String text=format(n);
+            if(!valueField.hasFocus())valueField.setText(text);
+            String percent=(control.min(stage.atlasMode)<0&&n>0?"+":"")+text+" %";
+            slider.setStateDescription(percent);
+            millimetres.setText(millimetresText(n));
+        }
+        /** Équivalent physique sur cet écran, en mode Classic : position, taille du personnage et zone de texte. */
+        private String millimetresText(float n){
+            if(stage.atlasMode)return "";
+            float mm=mmPerUnit();
+            if(mm<=0)return "";
+            SceneLayout layout=stage.screenLayout();
+            float[] box=stage.artwork.box;
+            switch(control){
+                case SIZE: return String.format(Locale.FRANCE,"≈ %.1f mm de haut",box[3]*layout.actorScale*mm);
+                case WIDTH: return String.format(Locale.FRANCE,"≈ %.1f mm de large",layout.termWidth*mm);
+                case HEIGHT: return String.format(Locale.FRANCE,"≈ %.1f mm de haut",layout.termHeight*mm);
+                case X: return String.format(Locale.FRANCE,"≈ %+.1f mm",n/100f*layout.backdropWidth*mm);
+                case Y: return String.format(Locale.FRANCE,"≈ %+.1f mm",n/100f*layout.backdropHeight*mm);
+                case TEXT_X: return String.format(Locale.FRANCE,"≈ %+.1f mm",n/100f*layout.width*mm);
+                case TEXT_Y: return String.format(Locale.FRANCE,"≈ %+.1f mm",n/100f*layout.height*mm);
+                default: return "";
+            }
         }
     }
 }

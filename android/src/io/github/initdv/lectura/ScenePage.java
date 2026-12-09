@@ -201,7 +201,7 @@ final class ScenePage {
     private LinearLayout portraitToolbar(){
         timeLabel=null;
         LinearLayout bar=u.row();u.pad(bar,12,2);bar.setBackgroundColor(u.surface);
-        bar.addView(u.button(a.t("nav.scene"),"present",a::framing),u.lp(Ui.WRAP,48));u.gap(bar,6);
+        bar.addView(u.button(a.t("scene.reglages"),"present",a::framing),u.lp(Ui.WRAP,48));u.gap(bar,6);
         bar.addView(u.button(a.t("scene.parametres"),"settings",a::settingsDrawer),u.lp(Ui.WRAP,48));
         bar.addView(new android.widget.Space(a),new LinearLayout.LayoutParams(0,0,1));
         bar.addView(u.iconButton("menu",a.t("scene.menu"),u.mutedText,20,a::menu),u.lp(48,48));
@@ -499,7 +499,7 @@ final class ScenePage {
     private View buildCameraPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.camera"));
         formatInCamera=u.button("","camera",false,true,this::chooseFormat);formatInCamera.setMinimumHeight(u.d(48));u.add(body,formatInCamera,4);
-        TextView framing=u.button(a.t("android.studio.framing"),"camera",false,true,a::framing);framing.setMinimumHeight(u.d(48));u.add(body,framing,5);
+        TextView framing=u.button(a.t("scene.reglages"),"camera",false,true,a::framing);framing.setMinimumHeight(u.d(48));u.add(body,framing,5);
         presentationButton=u.button(a.t("scene.presentation"),"present",false,true,()->a.presentation(!stage.presenting));
         presentationButton.setContentDescription(a.t("scene.presentation"));presentationButton.setMinimumHeight(u.d(48));u.add(body,presentationButton,5);
         cameraZoomLabel=u.small("");u.add(body,cameraZoomLabel,8);

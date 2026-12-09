@@ -288,7 +288,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.waitFor("Retour au studio après les préférences",()->a.scene!=null&&a.scene.formatButton!=null
                 &&a.getResources().getConfiguration().orientation==Configuration.ORIENTATION_LANDSCAPE,10000);
             d.main(()->require(a.scene.studioTabs[2].performClick(),"Retour à Caméra"));
-            d.click(a,a.t("android.studio.framing"));
+            d.click(a,a.t("scene.reglages"));
             d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
             d.main(()->require(a.scene.studioTabs[7].performClick(),"Plus disponible"));
             d.main(()->{

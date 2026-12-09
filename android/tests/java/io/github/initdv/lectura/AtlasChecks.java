@@ -298,7 +298,7 @@ final class AtlasChecks {
                 compareOutputs(a.stage);
                 r.seek(2300);a.stage.updatePose(100);
             });
-            d.click(a,a.t("nav.scene"));
+            d.click(a,a.t("scene.reglages"));
             d.waitFor("Côté Atlas disponible",()->FramingChecks.onScreen(FramingChecks.side(a,true)),5000);
             int size=400; // Exercise the larger silhouette in the decoded video, too.
             d.main(()->{
@@ -347,7 +347,7 @@ final class AtlasChecks {
         try{
             SceneLayout[] frame={null};
             d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");a.stage.formatChanged();frame[0]=a.stage.screenLayout();});
-            d.click(a,a.t("nav.scene"));d.click(a,a.t("scene.enregistrer"));
+            d.click(a,a.t("scene.reglages"));d.click(a,a.t("scene.enregistrer"));
             d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
             // Let the real WAV reach EOF and the recorder finish naturally. Polling for
             // a particular drawing concurrently with a narrow playback window can

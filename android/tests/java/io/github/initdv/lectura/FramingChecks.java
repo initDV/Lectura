@@ -32,7 +32,7 @@ final class FramingChecks {
         else require(near(frame.termX+frame.termWidth,frame.width),"Texte à droite du personnage ; "+geometry(a));
         require(frame.terminalBodyAt(frame.termX+8,frame.bodyTop()+8)&&!frame.terminalBodyAt(frame.termX-8,frame.bodyTop()+8)
             &&!frame.terminalBodyAt(frame.termX+8,frame.termY+frame.termHeight+1),"Défilement limité à la fenêtre du terminal");
-        View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"));
+        View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.scene.toolbar,a.t("scene.reglages"));
         // Terminal masqué en Projet : pas d’œil visible hors lecture et export ; pendant la lecture, il reste dans le coin.
         require(eye==null||eye.getVisibility()!=View.VISIBLE||eye.getRight()<=a.stage.viewX(frame.termX+frame.termWidth)+a.ui.d(2),"Œil dans le coin du terminal");
         Rect bounds=new Rect();
@@ -41,8 +41,8 @@ final class FramingChecks {
         require(SceneLayout.closePortrait(480,720,true)&&SceneLayout.closePortrait(600,1000,true)&&SceneLayout.closePortrait(720,1200,true),"Portrait étroit ou allongé");
         require(!SceneLayout.closePortrait(600,1243,false)&&!SceneLayout.closePortrait(600,999,true)&&!SceneLayout.closePortrait(721,1500,true),"Paysage, tablette et limites du cadrage");
         JSONObject invalid=Library.PrefsJson("{\"largeur\":-1000,\"hauteur\":1000,\"taille\":-1000,\"horizontal\":9999,\"vertical\":\"invalide\"}");
-        require(Control.WIDTH.value(invalid,true,false)==Control.WIDTH.min&&Control.HEIGHT.value(invalid,true,false)==Control.HEIGHT.max
-            &&Control.SIZE.value(invalid,true,false)==Control.SIZE.min&&Control.X.value(invalid,true,false)==Control.X.max&&Control.Y.value(invalid,true,false)==0,"Bornage des préférences");
+        require(Control.WIDTH.value(invalid,true,false)==Control.WIDTH.wideMin&&Control.HEIGHT.value(invalid,true,false)==Control.HEIGHT.wideMax
+            &&Control.SIZE.value(invalid,true,false)==Control.SIZE.wideMin&&Control.X.value(invalid,true,false)==Control.X.wideMax&&Control.Y.value(invalid,true,false)==0,"Bornage des préférences");
         require(a.refs.characters().size()==7,"Sept dessins à vérifier");
         for(JSONObject def:a.refs.characters()){
             float[] box=a.svg(def.optString("svgScene",def.optString("svg"))).box;
@@ -84,7 +84,7 @@ final class FramingChecks {
         View face=DeviceChecks.named(a.stage,a.t(a.stage.atlasMode?"scene.texte.label":"scene.terminal"));
         require(face!=null,"Zone tactile de la scène (Atlas : "+a.stage.atlasMode+")");
         face.performClick();face.performClick();
-        require(!a.stage.presenting&&a.scene.panel.getVisibility()==View.VISIBLE&&DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"))!=null,
+        require(!a.stage.presenting&&a.scene.panel.getVisibility()==View.VISIBLE&&DeviceChecks.named(a.scene.toolbar,a.t("scene.reglages"))!=null,
             "Double appui : commandes et cadrage rétablis");
     }
 
@@ -96,7 +96,7 @@ final class FramingChecks {
             d.main(()->{a.dismiss();a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
                 require(Math.abs(a.scene.scroll.getWidth()/a.ui.density-320)<2,"Portrait court de 320 dp");});
             for(boolean atlas:new boolean[]{false,true}){
-                d.main(()->a.setAtlas(atlas));d.click(a,"Scène");
+                d.main(()->a.setAtlas(atlas));d.click(a,"Réglages de la scène");
                 try{
                     d.waitFor("Commandes Scène accessibles sur petit écran (Atlas : "+atlas+")",()->onScreen(DeviceChecks.named(a.modal,a.t("commun.fermer")))
                         &&onScreen(DeviceChecks.named(a.modal,a.t("scene.enregistrer")))
@@ -138,7 +138,7 @@ final class FramingChecks {
         Reading reading=a.reading;Stage stage=a.stage;
         double[] before=new double[1];
         d.main(()->before[0]=reading.time());
-        d.click(a,"Scène");
+        d.click(a,"Réglages de la scène");
         d.main(()->set(a,Control.WIDTH,61));
         d.waitFor("Lecture et terminal actifs pendant le cadrage",()->a.reading==reading&&a.stage==stage&&reading.playing
             &&reading.time()>before[0]+200&&near(stage.screenLayout().termWidth,stage.screenLayout().width*.61f),5000);
@@ -195,7 +195,7 @@ final class FramingChecks {
             });
             d.screen(a,dir,"portrait-main-premier-plan",1080,2400,false);
             int[] palmPixels=new int[1];d.main(()->palmPixels[0]=front(a.stage));
-            d.main(()->{a.go("reglages");a.go("scene");});d.click(a,"Scène");
+            d.main(()->{a.go("reglages");a.go("scene");});d.click(a,"Réglages de la scène");
             d.waitFor("Retour à la scène avec les curseurs",()->a.modal!=null&&a.stage!=null&&a.stage.screenLayout().width>0,6000);
             d.main(()->require(near(a.stage.screenLayout().termWidth,a.stage.screenLayout().width*.63f),"Cadrage retrouvé après navigation"));
             d.click(a,"Réinitialiser le cadrage");d.click(a,"Fermer");
@@ -225,7 +225,7 @@ final class FramingChecks {
             var cue=r.aicha.plan.cues.stream().filter(c->c.kind.equals("illustre")&&c.hand!=0).findFirst().orElseThrow();
             r.seek(1000*(cue.start+.66*(cue.end-cue.start)));pos[0]=r.time();hand[0]=cue.hand>0?"r":"l";a.playState();
         });
-        d.click(a,a.t("nav.scene"));
+        d.click(a,a.t("scene.reglages"));
         d.main(()->{
             SceneLayout first=a.stage.screenLayout();set(a,Control.SIZE,400);SceneLayout max=a.stage.screenLayout();
             a.stage.updatePose(1000);
@@ -249,7 +249,7 @@ final class FramingChecks {
         d.screen(a,dir,"atlas-commandes-et-taille",1080,2400,false);
         d.click(a,a.t("commun.fermer"));
         d.screen(a,dir,"atlas-aicha-max-gauche",1080,2400,false);
-        d.click(a,a.t("nav.scene"));
+        d.click(a,a.t("scene.reglages"));
         d.waitFor("Commande de côté du personnage",()->onScreen(side(a,true)),5000);
         d.main(()->{
             SceneLayout left=a.stage.screenLayout();chooseSide(a,true);SceneLayout right=a.stage.screenLayout();
@@ -264,7 +264,7 @@ final class FramingChecks {
             JSONObject preferences=new Library(a.refs).settings.optJSONObject(SceneLayout.ATLAS_PREFERENCE);
             require(preferences!=null&&preferences.optInt("echelle")==400&&preferences.optString(SceneLayout.ACTOR_SIDE).equals("droite"),"Côté et taille Atlas conservés après fermeture");
         });
-        d.click(a,a.t("nav.scene"));
+        d.click(a,a.t("scene.reglages"));
         d.main(()->{
             set(a,Control.WIDTH,30);SceneLayout f=a.stage.screenLayout();
             // En 9:16 la limite est la hauteur de la bande du personnage (le texte est en bas) ; en 16:9, la colonne.
@@ -274,7 +274,7 @@ final class FramingChecks {
         });
         d.click(a,a.t("commun.fermer"));
         d.screen(a,dir,"atlas-aicha-max-droite-holo-etroit",1080,2400,false);
-        d.click(a,a.t("nav.scene"));d.click(a,a.t("atlas.cadrage.reset"));
+        d.click(a,a.t("scene.reglages"));d.click(a,a.t("atlas.cadrage.reset"));
         d.main(()->require(!a.stage.screenLayout().actorOnRight&&DeviceChecks.named(a.modal,a.t("android.atlas.actorLeft"),RadioButton.class).isChecked(),"Réinitialisation vers la gauche"));
         d.click(a,a.t("commun.fermer"));
         return String.format(java.util.Locale.ROOT,"Aïcha à 400 %% dans Atlas : silhouette ×%.2f dans la même colonne, %.0f %% du plateau à largeur HOLO 60 %%, puis plus de 65 %% à largeur 30 %% ; déplacement main Calmes → Vifs %.1f dp ; permutation et parité PNG/vidéo sans chevauchement",measured[0],100*measured[1],measured[2]);
@@ -386,7 +386,7 @@ final class FramingChecks {
     }
 
     private static void change(DeviceChecks d,MainActivity a)throws Exception{
-        d.click(a,"Scène");
+        d.click(a,"Réglages de la scène");
         d.main(()->{
             Stage stage=a.stage;Reading r=a.reading;SceneLayout old=stage.screenLayout();
             // Freeze an actual right-arm presentation gesture, not a separate hand prop.
