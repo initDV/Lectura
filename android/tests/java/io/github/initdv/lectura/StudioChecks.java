@@ -128,7 +128,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 for(TextView option:a.scene.formatOptions){
                     android.graphics.Rect visible=new android.graphics.Rect();boolean shown=option!=null&&option.getGlobalVisibleRect(visible);
                     require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
-                        "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight()));
+                        "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight())
+                        +" | chaîne : "+chainDump(option,a.scene.landscapePanel)+" | page : "+childrenDump(a.scene.studioPages[6]));
                 }
                 require(DeviceChecks.named(a.scene.rail,a.t("android.studio.settings"))!=null&&DeviceChecks.named(a.scene.rail,a.t("android.studio.project"))!=null,
                     "Icônes Projet et Plus accessibles dans la colonne étroite");
@@ -531,5 +532,23 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
 
     private static void restoreValue(MainActivity a,String key,boolean present,Object value){
         if(present)a.db.set(key,value);else{a.db.settings.remove(key);a.db.saveSettings();}
+    }
+    /** Diagnostic : taille et position écran de chaque ancêtre, jusqu’au panneau. */
+    static String chainDump(View v,View stop){
+        StringBuilder b=new StringBuilder();
+        for(View c=v;c!=null;c=c.getParent() instanceof View?(View)c.getParent():null){
+            int[] at=new int[2];c.getLocationOnScreen(at);
+            b.append(c.getClass().getSimpleName()).append(' ').append(c.getWidth()).append('x').append(c.getHeight())
+             .append('@').append(at[0]).append(',').append(at[1]).append(c.getVisibility()==View.VISIBLE?"":"(caché)").append(" > ");
+            if(c==stop)break;
+        }
+        return b.toString();
+    }
+    /** Diagnostic : enfants directs d’une page, avec leur largeur et leur hauteur. */
+    static String childrenDump(View page){
+        if(!(page instanceof android.view.ViewGroup))return "aucun";
+        android.view.ViewGroup g=(android.view.ViewGroup)page;StringBuilder b=new StringBuilder(g.getClass().getSimpleName()+" "+g.getWidth()+"x"+g.getHeight()+" [");
+        for(int i=0;i<g.getChildCount();i++){View c=g.getChildAt(i);b.append(c.getClass().getSimpleName()).append(' ').append(c.getWidth()).append('x').append(c.getHeight()).append(i<g.getChildCount()-1?", ":"");}
+        return b.append(']').toString();
     }
 }
