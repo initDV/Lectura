@@ -24,14 +24,14 @@ import org.json.JSONObject;
 
 /** Native writing and playback surface, with a landscape-first studio and the compact portrait layout. */
 final class ScenePage {
-    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_SOUND=4,TAB_HOLO=5,TAB_PROJECT=6,TAB_MORE=7,TAB_EXPORT=8,TAB_HELP=9;
+    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_HOLO=4,TAB_PROJECT=5,TAB_MORE=6,TAB_EXPORT=7,TAB_HELP=8;
     /** Largeur de la colonne d’icônes en dp : chaque cible fait 48 dp de haut et de large, libellé sous l’icône. */
     private static final int RAIL_DP=62;
     /** Ordre visuel de la colonne ; Plus est ajouté en bas à part. */
-    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_SOUND,TAB_EXPORT,TAB_MORE,TAB_HELP,TAB_HOLO};
+    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_HELP,TAB_HOLO};
     private static final int TIMELINE_HEIGHT=56,TIMELINE_GAP=4;
-    private static final String[] TAB_KEYS={"text","person","camera","decor","sound","holo","project","settings","export","help"};
-    private static final String[] TAB_ICONS={"captions","smile","camera","image","volume","hologram","folder","settings","download","help"};
+    private static final String[] TAB_KEYS={"text","person","camera","decor","holo","project","settings","export","help"};
+    private static final String[] TAB_ICONS={"captions","smile","camera","image","hologram","folder","settings","download","help"};
 
     final MainActivity a;
     final Ui u;
@@ -47,22 +47,22 @@ final class ScenePage {
     final android.widget.ImageView mute;
     final View capture;
     final TextView back5,next5,progressiveStatus;
-    TextView projectTitle,formatButton,timeLabel,durationLabel,voiceCardButton,emotionButton,holoButton;
+    TextView projectTitle,formatButton,timeLabel,durationLabel,emotionButton;
     TextView[] formatOptions=new TextView[3];
     /** Texte de la scène dans Projet : même donnée que le champ du menu Texte. */
     EditText projectText;TextView sceneCount,editCount;private boolean syncingSceneText;
     SeekBar projectVolumeSeek,projectSpeedSeek;TextView projectVolumeValue,projectSpeedValue;
     View projectExportButton;
-    LinearLayout landscapePanel,landscapeMain,timelineBar,soundPageBody,soundMuteRow,speedGroup;
+    LinearLayout landscapePanel,landscapeMain,timelineBar;
     FrameLayout workspace,panelContent;
     View zoomOutButton,zoomInButton,skipBackButton,skipForwardButton;
     TextView panelLeftButton,panelRightButton;
     TextView presentationButton;
-    TextView formatInCamera,soundSettingsButton,soundEstelleLabel,holoPageButton,zoomValue,characterButton,volumeLabel,soundMuteLabel,landscapeProgressiveStatus;
-    android.widget.Switch automaticEmotionsSwitch,progressivePlaybackSwitch;
-    TextView[] studioTabs=new TextView[10];
-    View[] studioPages=new View[10];
-    SeekBar timelineSeek,volumeSeek,soundEstelleSeek,lightingSeek,cameraZoom;
+    TextView soundSettingsButton,holoPageButton,zoomValue,characterButton,landscapeProgressiveStatus;
+    android.widget.Switch automaticEmotionsSwitch,startPresentationSwitch;
+    TextView[] studioTabs=new TextView[9];
+    View[] studioPages=new View[9];
+    SeekBar timelineSeek,lightingSeek,cameraZoom;
     TextView lightingLabel,cameraZoomLabel;
     private final List<EmotionChoice> emotionChoices=new ArrayList<>();
     private final List<TextView> motionButtons=new ArrayList<>();
@@ -239,11 +239,6 @@ final class ScenePage {
         if(mute.getParent()!=actions)detach(mute);
     }
 
-    private void ensureLandscapeControls(){
-        if(speedControls.getParent()!=speedGroup){detach(speedControls);speedGroup.addView(speedControls,1,u.lp(Ui.MATCH,48));}
-        if(mute.getParent()!=soundMuteRow){detach(mute);soundMuteRow.addView(mute,u.lp(48,48));}
-    }
-
     private void buildLandscape(){
         toolbar=null;
         workspace=new FrameLayout(a);
@@ -255,7 +250,7 @@ final class ScenePage {
         landscapePanel.setElevation(u.f(2));rail.setElevation(u.f(2));
         scroll=u.scroll();scroll.setFillViewport(true);scroll.setBackgroundColor(u.bg);scroll.setClipToPadding(false);
         stage.setLayoutParams(new ScrollView.LayoutParams(Ui.MATCH,Ui.MATCH));scroll.addView(stage);
-        ensureLandscapeControls();selectStudioTab(activeTab);
+        selectStudioTab(activeTab);
         reorderLandscape();
         timelineBar=makeTimelineBar();
         FrameLayout.LayoutParams controls=u.fp(Ui.MATCH,TIMELINE_HEIGHT,Gravity.BOTTOM|Gravity.LEFT);
@@ -286,6 +281,7 @@ final class ScenePage {
         skipForwardButton.setContentDescription(a.t("android.studio.skipForward"));
         u.style((TextView)skipForwardButton,12.5f,u.text,550);u.pad((TextView)skipForwardButton,8,0);
         bar.addView(skipForwardButton,u.lp(Ui.WRAP,48));u.gap(bar,6);
+        detach(mute);bar.addView(mute,u.lp(48,48));u.gap(bar,4);  // Muet : en paysage, il est dans la barre de lecture (plus de page Son).
         projectExportButton=u.button(a.t("android.studio.exportShort"),"download",true,false,a::record);
         u.style((TextView)projectExportButton,12.2f,0xffffffff,700);u.pad((TextView)projectExportButton,10,0);u.one((TextView)projectExportButton);
         projectExportButton.setMinimumHeight(u.d(48));projectExportButton.setContentDescription(a.t("android.studio.export"));
@@ -314,7 +310,6 @@ final class ScenePage {
         studioPages[TAB_PERSON]=buildPersonPage();
         studioPages[TAB_CAMERA]=buildCameraPage();
         studioPages[TAB_DECOR]=buildDecorPage();
-        studioPages[TAB_SOUND]=buildSoundPage();
         studioPages[TAB_HOLO]=buildHoloPage();
         studioPages[TAB_MORE]=buildMorePage();
         studioPages[TAB_EXPORT]=buildExportPage();
@@ -486,13 +481,6 @@ final class ScenePage {
             u.pad(button,2,0);button.setMinimumHeight(u.d(48));motionButtons.add(button);
             motions.addView(button,new LinearLayout.LayoutParams(0,u.d(48),1));
         }
-        section(body,a.t("android.studio.voice"));
-        voiceCardButton=u.button(a.voiceName(),"voice",false,true,a::chooseVoice);voiceCardButton.setMinimumHeight(u.d(48));
-        u.style(voiceCardButton,12.4f,u.text,500);u.pad(voiceCardButton,7,0);u.one(voiceCardButton);
-        voiceCardButton.setContentDescription(a.t("scene.voix.choisir"));u.add(body,voiceCardButton,3);
-        TextView importAudio=u.button(a.t("scene.voix.fichier"),"upload",false,true,a::pickAudio);importAudio.setMinimumHeight(u.d(48));u.add(body,importAudio,4);
-        section(body,a.t("android.studio.holoCard"));
-        holoButton=u.button("","sparkle",false,true,this::toggleAtlas);holoButton.setMinimumHeight(u.d(48));u.add(body,holoButton,3);
         return pageScroll(body);
     }
 
@@ -516,10 +504,15 @@ final class ScenePage {
 
     private View buildCameraPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.camera"));
-        formatInCamera=u.button("","camera",false,true,this::chooseFormat);formatInCamera.setMinimumHeight(u.d(48));u.add(body,formatInCamera,4);
         TextView framing=u.button(a.t("scene.reglages"),"camera",false,true,a::framing);framing.setMinimumHeight(u.d(48));u.add(body,framing,5);
         presentationButton=u.button(a.t("scene.presentation"),"present",false,true,()->a.presentation(!stage.presenting));
         presentationButton.setContentDescription(a.t("scene.presentation"));presentationButton.setMinimumHeight(u.d(48));u.add(body,presentationButton,5);
+        // Le réglage « au démarrage » vit ici, avec le mode présentation qu’il lance.
+        startPresentationSwitch=new android.widget.Switch(a);startPresentationSwitch.setText(a.t("reglages.presentation"));
+        u.style(startPresentationSwitch,13.2f,u.text,500);startPresentationSwitch.setMinimumHeight(u.d(48));
+        startPresentationSwitch.setChecked(a.db.settings.optBoolean("modePresentation"));
+        startPresentationSwitch.setOnCheckedChangeListener((button,checked)->a.db.set("modePresentation",checked));
+        u.add(body,startPresentationSwitch,5);
         cameraZoomLabel=u.small("");u.add(body,cameraZoomLabel,8);
         cameraZoom=u.range(SceneLayout.Control.ZOOM.min,SceneLayout.Control.ZOOM.max,100,u.accent,value->setZoom(value));
         cameraZoom.setContentDescription(a.t("scene.zoom"));cameraZoom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);body.addView(cameraZoom,u.lp(Ui.MATCH,48));
@@ -546,25 +539,6 @@ final class ScenePage {
         lightingSeek=u.range(70,130,level,u.accent,value->{a.sceneSetting("lumiereScene",value);lightingLabel.setText(a.t("scene.eclairage")+" · "+value+" %");stage.refresh();});
         lightingSeek.setContentDescription(a.t("scene.eclairage"));body.addView(lightingSeek,u.lp(Ui.MATCH,48));
         u.add(body,u.small(a.t("android.studio.decorHelp")),7);
-        return pageScroll(body);
-    }
-
-    private View buildSoundPage(){
-        LinearLayout body=pageBody();soundPageBody=body;pageTitle(body,a.t("android.studio.sound"));
-        speedGroup=u.col();section(speedGroup,a.t("voix.vitesse"));detach(speedControls);u.add(speedGroup,speedControls,0);u.add(body,speedGroup,3);
-        section(body,a.t("scene.volume"));
-        volumeLabel=u.small("");u.add(body,volumeLabel,3);
-        volumeSeek=u.range(0,100,Math.round(a.volume()*100),u.accent,value->{
-            a.sceneSetting("volume",value/100.0);a.adjustVolume();
-        });volumeSeek.setContentDescription(a.t("scene.volume"));body.addView(volumeSeek,u.lp(Ui.MATCH,48));
-        LinearLayout muteRow=u.row();soundMuteRow=muteRow;soundMuteLabel=u.text(a.t(a.muted?"scene.sonActif":"scene.muet"),13.2f,u.text,500);
-        muteRow.addView(soundMuteLabel,new LinearLayout.LayoutParams(0,u.d(48),1));
-        detach(mute);muteRow.addView(mute,u.lp(48,48));body.addView(muteRow,u.lp(Ui.MATCH,48));
-        soundEstelleSeek=u.range(0,200,a.estelleVolume(),u.accent,a::estelleVolume);
-        soundEstelleSeek.setContentDescription(a.t("android.voice.estelleVolume"));
-        soundEstelleLabel=u.small(a.t("android.voice.estelleVolume"));u.add(body,soundEstelleLabel,6);
-        body.addView(soundEstelleSeek,u.lp(Ui.MATCH,48));soundEstelleSeek.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
-        soundEstelleLabel.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
         return pageScroll(body);
     }
 
@@ -597,11 +571,6 @@ final class ScenePage {
         general.setMinimumHeight(u.d(48));u.add(body,general,4);
         soundSettingsButton=u.button(a.t("scene.voixSection"),"voice",false,true,()->a.settings("voix"));
         soundSettingsButton.setMinimumHeight(u.d(48));u.add(body,soundSettingsButton,4);
-        progressivePlaybackSwitch=new android.widget.Switch(a);progressivePlaybackSwitch.setText(a.t("android.voice.progressive"));
-        u.style(progressivePlaybackSwitch,13.2f,u.text,500);progressivePlaybackSwitch.setMinimumHeight(u.d(48));
-        progressivePlaybackSwitch.setChecked(a.progressiveEnabled());
-        progressivePlaybackSwitch.setOnCheckedChangeListener((button,checked)->a.db.set(ProgressivePlayback.SETTING,checked));
-        u.add(body,progressivePlaybackSwitch,5);u.add(body,u.small(a.t("android.voice.progressive.help")),0);
         section(body,a.t("android.studio.panelSideTitle"));
         LinearLayout side=u.row();
         panelLeftButton=u.button(a.t("android.studio.panelSideLeft"),null,false,false,()->setPanelLeft(true));
@@ -853,14 +822,6 @@ final class ScenePage {
         playerLabel(width);updateChrome();
     }
 
-    private void chooseFormat(){
-        String[] ratios={"9:16","1:1","16:9"};String[] names=a.db.locale().equals("en")?
-            new String[]{"Portrait 9:16 (TikTok)",a.t("android.studio.formatSquare"),"Landscape 16:9 (YouTube)"}:
-            new String[]{"Vertical 9:16 (TikTok)",a.t("android.studio.formatSquare"),"Paysage 16:9 (YouTube)"};
-        List<String> options=List.of(names);String current=formatRatio();int selected=current.equals("1:1")?1:current.equals("16:9")?2:0;
-        a.choose(a.t("scene.format"),options,selected,i->{a.db.set("formatVideo",ratios[i]);update();});
-    }
-
     private String formatRatio(){
         String ratio=a.db.settings.optString("formatVideo","9:16");return ratio.equals("16:9")||ratio.equals("1:1")?ratio:"9:16";
     }
@@ -880,7 +841,7 @@ final class ScenePage {
     }
 
     void voice(){
-        String name=a.voiceName();voice.setText("• "+name);if(voiceCardButton!=null)voiceCardButton.setText(name);
+        String name=a.voiceName();voice.setText("• "+name);
 syncVolume();updateChrome();
     }
 
@@ -888,11 +849,6 @@ syncVolume();updateChrome();
         int n=a.estelleVolume();estelle.setProgress(n);estelle.setStateDescription(n+" %");estelleValue.setText(n+" %");
         estelleRow.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
         int volumePercent=Math.round(a.volume()*100);volumeValue.setText(volumePercent+" %");u.enable(volMinus,a.volume()>0,.45f);u.enable(volPlus,a.volume()<1,.45f);
-        if(volumeLabel!=null)volumeLabel.setText(a.t("scene.volume")+" · "+volumePercent+" %");
-        if(soundMuteLabel!=null)soundMuteLabel.setText(a.t(a.muted?"scene.sonActif":"scene.muet"));
-        if(volumeSeek!=null){if(volumeSeek.getProgress()!=volumePercent)volumeSeek.setProgress(volumePercent);volumeSeek.setStateDescription(volumePercent+" %");}
-        if(soundEstelleSeek!=null){soundEstelleSeek.setProgress(n);soundEstelleSeek.setStateDescription(n+" %");soundEstelleSeek.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);}
-        if(soundEstelleLabel!=null)soundEstelleLabel.setVisibility(a.estelleSelected()?View.VISIBLE:View.GONE);
     }
 
     private void playerLabel(float width){
@@ -907,7 +863,6 @@ syncVolume();updateChrome();
     private void updateChrome(){
         if(stage!=null)stage.formatChanged();
         updateProjectSummary();
-        if(formatInCamera!=null){formatInCamera.setText(a.t("scene.format")+" · "+formatRatio());formatInCamera.setContentDescription(a.t("scene.format")+" · "+formatRatio());}
         if(characterButton!=null){String name=characterName();characterButton.setText(name);characterButton.setContentDescription(a.t("editeur.personnage")+" · "+name);}
         if(timeLabel!=null){
             Reading r=a.reading;long now=r==null?0:Math.max(0,(long)r.time());
@@ -916,8 +871,6 @@ syncVolume();updateChrome();
             timeLabel.setContentDescription(a.t("android.studio.active")+" · "+Refs.time(now)+" / "+Refs.time(duration));
         }
         if(emotionButton!=null)emotionButton.setContentDescription(a.t("android.studio.emotion")+" · "+emotionLabel());
-        if(voiceCardButton!=null){voiceCardButton.setText(a.voiceName());voiceCardButton.setContentDescription(a.t("scene.voix.choisir")+" · "+a.voiceName());}
-        if(holoButton!=null)syncHoloButton(holoButton);
         if(holoPageButton!=null)syncHoloButton(holoPageButton);
         if(presentationButton!=null){presentationButton.setSelected(stage.presenting);presentationButton.setText(a.t("scene.presentation"));}
         if(cameraZoomLabel!=null)cameraZoomLabel.setText(a.t("scene.zoom")+" · "+currentZoom()+" %");

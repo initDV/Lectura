@@ -66,7 +66,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.waitFor("Panneau Projet, scène et barre de lecture mesurés",()->a.scene.workspace.getHeight()>0
                 &&a.scene.rail.getHeight()>0&&a.scene.landscapePanel.getHeight()>0&&a.scene.timelineBar.getHeight()>0,5000);
             d.main(()->a.root.requestApplyInsets());Thread.sleep(250);
-            d.main(()->a.scene.studioTabs[6].performClick());Thread.sleep(250);
+            d.main(()->a.scene.studioTabs[5].performClick());Thread.sleep(250);
             d.main(()->{
                 WindowInsets insets=a.root.getRootWindowInsets();
                 Insets bars=insets==null?Insets.NONE:insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
@@ -120,8 +120,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     &&a.scene.durationLabel.getContentDescription().toString().startsWith(a.t("android.studio.duration")),
                     "Titre, durée estimée et export visibles dans Projet et la chronologie");
                 // Projet ne défile pas : tout le contenu tient dans le panneau, sans scrollbar.
-                require(!(a.scene.studioPages[6] instanceof ScrollView),"Projet sans défilement");
-                android.widget.LinearLayout projetBody=(android.widget.LinearLayout)a.scene.studioPages[6];int projetBottom=0;
+                require(!(a.scene.studioPages[5] instanceof ScrollView),"Projet sans défilement");
+                android.widget.LinearLayout projetBody=(android.widget.LinearLayout)a.scene.studioPages[5];int projetBottom=0;
                 for(int c=0;c<projetBody.getChildCount();c++)projetBottom=Math.max(projetBottom,projetBody.getChildAt(c).getBottom());
                 require(projetBottom<=a.scene.panelContent.getHeight(),"Projet tient dans le panneau sans défilement : "+projetBottom+" / "+a.scene.panelContent.getHeight());
                 require(a.scene.projectText.getMinLines()>=5&&a.scene.projectText.getMaxLines()>=5,"Zone de texte de Projet : au moins 5 lignes");
@@ -129,14 +129,14 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     android.graphics.Rect visible=new android.graphics.Rect();boolean shown=option!=null&&option.getGlobalVisibleRect(visible);
                     require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
                         "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight())
-                        +" | chaîne : "+chainDump(option,a.scene.landscapePanel)+" | page : "+childrenDump(a.scene.studioPages[6]));
+                        +" | chaîne : "+chainDump(option,a.scene.landscapePanel)+" | page : "+childrenDump(a.scene.studioPages[5]));
                 }
                 require(DeviceChecks.named(a.scene.rail,a.t("android.studio.settings"))!=null&&DeviceChecks.named(a.scene.rail,a.t("android.studio.project"))!=null,
                     "Icônes Projet et Plus accessibles dans la colonne étroite");
                 require(a.scene.launch.getParent()==a.scene.timelineBar&&a.scene.timelineStop.getParent()==a.scene.timelineBar
                     &&a.scene.skipBackButton.getParent()==a.scene.timelineBar&&a.scene.skipForwardButton.getParent()==a.scene.timelineBar
                     &&a.scene.timelineSeek.getParent()==a.scene.timelineBar&&a.scene.projectExportButton.getParent()==a.scene.timelineBar
-                    &&a.scene.mute.getParent()==a.scene.soundMuteRow,
+                    &&a.scene.mute.getParent()==a.scene.timelineBar,
                     "Lecture, arrêt, libellés de saut, recherche et export compact dans la chronologie");
                 for(TextView tab:a.scene.studioTabs)require(tab!=null&&FramingChecks.onScreen(tab)&&tab.getHeight()/density>=42,
                     "Icône visible dans la colonne : "+(tab==null?"absente":tab.getContentDescription()));
@@ -157,8 +157,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->{
                 for(int i=0;i<a.scene.studioTabs.length;i++){
                     require(a.scene.studioTabs[i].performClick()&&a.scene.studioTabs[i].isSelected(),"Icône active : "+i);
-                    require((i==6?!(a.scene.studioPages[i] instanceof ScrollView):a.scene.studioPages[i] instanceof ScrollView)&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[i],
-                        "L’icône "+i+" remplace le panneau"+(i==6?" sans défiler":" et défile"));
+                    require((i==5?!(a.scene.studioPages[i] instanceof ScrollView):a.scene.studioPages[i] instanceof ScrollView)&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[i],
+                        "L’icône "+i+" remplace le panneau"+(i==5?" sans défiler":" et défile"));
                 }
                 require(a.scene.studioTabs[0].performClick()&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[0]&&a.scene.edit.getParent()==a.scene.textBody,
                     "Retour à l’éditeur Texte dans le panneau");
@@ -187,10 +187,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 &&a.stage!=null&&a.stage.aicha!=null&&a.scene.studioTabs[1].isSelected()
                 &&a.scene.workspace.getWidth()>0&&a.scene.studioPages[1].getHeight()>0,10000);
             d.main(()->((ScrollView)a.scene.studioPages[1]).fullScroll(View.FOCUS_DOWN));
-            d.waitFor("Geste, voix et hologramme accessibles en faisant défiler Perso",()->{
-                View voice=a.scene.voiceCardButton;
-                View holo=a.scene.holoButton;
-                return FramingChecks.onScreen(voice)&&FramingChecks.onScreen(holo);
+            d.waitFor("Geste accessible en faisant défiler Perso",()->{
+                View motion=DeviceChecks.named(a.scene.landscapePanel,a.t("reglages.mouvements.vif"));
+                return FramingChecks.onScreen(motion);
             },5000);
             d.main(()->{
                 ScrollView person=(ScrollView)a.scene.studioPages[1];
@@ -213,7 +212,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             });
             d.main(()->{
                 ScrollView person=(ScrollView)a.scene.studioPages[1];person.fullScroll(View.FOCUS_DOWN);
-                require(a.scene.voiceCardButton.performClick(),"Choix de voix disponible dans Perso");
+                require(DeviceChecks.named(a.scene.landscapePanel,a.t("scene.voix.choisir"))==null,"Le choix de voix n’est plus dans Perso");
+                a.chooseVoice();
             });
             d.waitFor("Sélecteur de voix réel",()->a.modal!=null,5000);
             d.main(()->require(DeviceChecks.named(a.modal,a.t("android.voice.auto"))!=null,"Choix vocal Automatique visible"));
@@ -223,8 +223,6 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.project.motion.equals("normal"),"Geste initial de la scène");
                 dClickMotion(a,a.t("reglages.mouvements.vif"));
                 require(a.project.motion.equals("vif"),"Le geste est appliqué au personnage");
-                require(a.scene.holoButton.performClick()&&a.stage.atlasMode,"Le contrôle HOLO de Perso active l’Atlas réel");
-                require(a.scene.holoButton.performClick()&&!a.stage.atlasMode,"Le contrôle HOLO de Perso le désactive");
             });
 
             // The Camera, Decor, Sound and HOLO tabs expose live settings, not placeholder columns.
@@ -236,8 +234,12 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.waitFor("Commande de zoom de Caméra accessible en défilant",()->a.scene.zoomOutButton.getHeight()>=a.ui.d(48)
                 &&FramingChecks.onScreen(a.scene.zoomOutButton),5000);
             d.main(()->{
-                require(a.scene.formatInCamera.getText().toString().contains("9:16"),"Format d’export visible dans Caméra");
                 require(a.scene.presentationButton.getMinimumHeight()>=a.ui.d(48),"Mode de présentation accessible dans Caméra");
+                boolean startPresent=a.db.settings.optBoolean("modePresentation");
+                require(a.scene.startPresentationSwitch!=null&&a.scene.startPresentationSwitch.performClick()
+                    &&a.db.settings.optBoolean("modePresentation")!=startPresent,"Mode présentation au démarrage réglable dans Caméra");
+                a.scene.startPresentationSwitch.performClick();
+                require(a.db.settings.optBoolean("modePresentation")==startPresent,"Mode présentation au démarrage restauré");
                 int before=Refs.object(a.db.settings,SceneLayout.PREFERENCE).optInt("zoom",100);
                 require(a.scene.zoomOutButton.getHeight()>=a.ui.d(48)&&FramingChecks.onScreen(a.scene.zoomOutButton)
                     &&a.scene.zoomOutButton.performClick(),"Commande de zoom compacte dans Caméra");
@@ -248,29 +250,26 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 Switch solid=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.fondUni"),Switch.class);
                 require(solid!=null&&solid.isEnabled(),"Fond uni réel disponible dans Décor");
                 solid.performClick();require(a.db.settings.optBoolean("fondUni"),"Interrupteur de décor fonctionnel");solid.performClick();
-                require(a.scene.studioTabs[4].performClick(),"Son disponible");
+                require(a.scene.studioTabs[5].performClick(),"Projet disponible pour volume et vitesse");
             });
-            ScrollView sound=(ScrollView)a.scene.studioPages[4];
-            d.waitFor("Commandes de Son disposées",()->a.scene!=null&&a.scene.studioTabs[4].isSelected()
-                &&sound.getHeight()>0&&sound.getChildCount()==1&&sound.getChildAt(0).getHeight()>0
-                &&a.scene.mute.getParent()==a.scene.soundMuteRow&&a.scene.mute.getHeight()>=a.ui.d(48),5000);
             d.main(()->{
-                SeekBar soundVolume=DeviceChecks.named(a.scene.landscapePanel,a.t("scene.volume"),SeekBar.class);
-                require(soundVolume!=null&&soundVolume.isEnabled(),"Son : volume réglable");
+                require(a.scene.projectVolumeSeek!=null&&a.scene.projectVolumeSeek.isEnabled(),"Volume réglable dans Projet");
+                require(a.scene.projectSpeedSeek!=null&&a.scene.projectSpeedSeek.isEnabled()
+                    &&a.scene.projectSpeedSeek.getProgress()==Math.round(a.project.speed*100),"Vitesse de lecture dans la barre de Projet");
                 float speedBefore=a.project.speed;
                 require(a.scene.plus.performClick()&&Math.abs(a.project.speed-Math.min(2,speedBefore+.25f))<.001,
-                    "Vitesse de lecture réglable dans Son");
+                    "Vitesse de lecture réglable par la commande de contrôle");
                 require(a.scene.minus.performClick()&&Math.abs(a.project.speed-speedBefore)<.001,"Vitesse restaurée");
-                boolean mutedBefore=a.muted;a.scene.mute.performClick();require(a.muted!=mutedBefore,"Commande de silence accessible dans Son");
-                a.scene.mute.performClick();require(a.muted==mutedBefore,"Son réactivable dans Son");
-                require(a.scene.voiceCardButton!=null,"Choix vocal également accessible depuis Perso");
-                require(a.scene.studioTabs[5].performClick()&&a.scene.holoPageButton!=null,
+                boolean mutedBefore=a.muted;a.scene.mute.performClick();require(a.muted!=mutedBefore,"Commande de silence accessible dans la barre de lecture");
+                a.scene.mute.performClick();require(a.muted==mutedBefore,"Son réactivable");
+                require(a.scene.mute.getParent()==a.scene.timelineBar,"Muet placé dans la barre de lecture");
+                require(a.scene.studioTabs[4].performClick()&&a.scene.holoPageButton!=null,
                     "Onglet HOLO distinct et accessible");
                 require(a.scene.holoPageButton.performClick()&&a.stage.atlasMode,"Activation HOLO depuis son onglet");
                 require(a.scene.holoPageButton.performClick()&&!a.stage.atlasMode,"Désactivation HOLO depuis son onglet");
             });
-            d.main(()->require(a.scene.studioTabs[7].performClick(),"Retour à Plus pour les réglages vocaux"));
-            ScrollView more=(ScrollView)a.scene.studioPages[7];
+            d.main(()->require(a.scene.studioTabs[6].performClick(),"Retour à Plus pour les réglages vocaux"));
+            ScrollView more=(ScrollView)a.scene.studioPages[6];
             d.waitFor("Onglet Plus prêt pour les réglages vocaux",()->a.scene!=null&&more.getParent()==a.scene.panelContent
                 &&more.getHeight()>0&&more.getChildCount()==1&&more.getChildAt(0).getHeight()>0,5000);
             d.main(()->{
@@ -282,10 +281,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.waitFor("Réglages vocaux complets",()->a.route.equals("reglages")&&a.screens!=null,5000);
             d.main(()->{
                 require(DeviceChecks.named(a.content,a.t("android.voice.progressive"),Switch.class)!=null
-                    &&DeviceChecks.named(a.content,a.t("voix.vitesse"),SeekBar.class)!=null
                     &&DeviceChecks.named(a.content,a.t("voix.hauteur"),SeekBar.class)!=null
-                    &&DeviceChecks.named(a.content,a.t("voix.volume"),SeekBar.class)!=null,
-                    "Préférences voix, lecture progressive, vitesse, hauteur et volume présentes");
+                    &&DeviceChecks.named(a.content,a.t("reglages.stockage"))!=null
+                    &&DeviceChecks.named(a.content,a.t("voix.vitesse"),SeekBar.class)==null
+                    &&DeviceChecks.named(a.content,a.t("voix.volume"),SeekBar.class)==null,
+                    "Voix : lecture progressive, hauteur et stockage présents ; vitesse et volume dans Projet");
             });
             d.main(()->a.go("scene"));
             d.waitFor("Retour au studio après les préférences",()->a.scene!=null&&a.scene.formatButton!=null
@@ -293,7 +293,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->require(a.scene.studioTabs[2].performClick(),"Retour à Caméra"));
             d.click(a,a.t("scene.reglages"));
             d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
-            d.main(()->require(a.scene.studioTabs[7].performClick(),"Plus disponible"));
+            d.main(()->require(a.scene.studioTabs[6].performClick(),"Plus disponible"));
             d.main(()->{
                 View settings=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.generalSettings"));
                 require(settings!=null&&settings.performClick(),"Réglages généraux accessibles depuis Plus");
@@ -301,10 +301,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));
             });d.main(a::dismiss);
             d.main(()->{
-                require(a.scene.studioTabs[7].performClick(),"Retour à Plus");
-                boolean progressiveBefore=a.progressiveEnabled();a.scene.progressivePlaybackSwitch.performClick();
-                require(a.progressiveEnabled()!=progressiveBefore,"Préférence Estelle progressive modifiable dans Plus");
-                a.scene.progressivePlaybackSwitch.performClick();require(a.progressiveEnabled()==progressiveBefore,"Préférence progressive restaurée");
+                require(a.scene.studioTabs[6].performClick(),"Retour à Plus");
+                require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.voice.progressive"))==null,"Lecture progressive n’est plus répétée dans Plus");
                 require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.soonTitle"))!=null
                     &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.scenesSoon"))!=null
                     &&!DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.scenesSoon")).isEnabled(),
@@ -379,8 +377,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 a.scene.layout();
             });
             // emulator.sh attend ces noms exacts (android-studio-*.png) ; les autres icônes ont leur propre nom.
-            String[] iconNames={"projet","texte","perso","camera","decor","son","holo","plus"};
-            String[] proofNames={"studio-icone-projet","studio-projet-texte","studio-perso","studio-icone-camera","studio-icone-decor","studio-son","studio-icone-holo","studio-icone-plus"};
+            String[] iconNames={"texte","perso","camera","decor","holo","projet","plus"};
+            String[] proofNames={"studio-projet-texte","studio-perso","studio-icone-camera","studio-icone-decor","studio-icone-holo","studio-icone-projet","studio-icone-plus"};
             for(int tab=0;tab<iconNames.length;tab++){
                 int index=tab;
                 d.main(()->{
@@ -391,13 +389,13 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 d.screenRoot(a,proofs,proofNames[tab],1200,675);
             }
             d.main(()->{
-                require(a.scene.studioTabs[6].performClick()&&a.scene.formatOptions[0].performClick()&&a.db.settings.optString("formatVideo").equals("16:9"),
+                require(a.scene.studioTabs[5].performClick()&&a.scene.formatOptions[0].performClick()&&a.db.settings.optString("formatVideo").equals("16:9"),
                     "Capture du choix de format dans Projet");
             });
             Thread.sleep(250);
             d.screenRoot(a,proofs,"studio-projet-format",1200,675);
             d.main(()->{
-                require(a.scene.studioTabs[7].performClick()&&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.moreActions"))!=null
+                require(a.scene.studioTabs[6].performClick()&&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.moreActions"))!=null
                     &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.moreActions")).performClick(),"Capture du menu Autres actions depuis Plus");
             });
             d.waitFor("Menu Autres actions défilable jusqu’à l’export vidéo",()->{
@@ -493,7 +491,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
 
     private static void selectRatio(DeviceChecks d,MainActivity a,String ratio)throws Exception{
         int index=ratio.equals("16:9")?0:ratio.equals("9:16")?1:2;
-        d.main(()->a.scene.studioTabs[6].performClick());
+        d.main(()->a.scene.studioTabs[5].performClick());
         d.main(()->{
             require(a.scene!=null&&a.scene.formatOptions[index]!=null&&a.scene.formatOptions[index].performClick(),
                 "Format de projet sélectionnable : "+ratio);

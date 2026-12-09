@@ -229,7 +229,8 @@ final class Screens {
     private void settings(){
         if(a.settingsSection.equals("voix")){
             voicePanel(card(t("reglages.voix"),14));
-            LinearLayout hd=card(t("voix.hd.titre"),14);small(hd,t("voix.hd.aide"),0);a.hdPanel(hd);return;
+            LinearLayout hd=card(t("voix.hd.titre"),14);small(hd,t("voix.hd.aide"),0);a.hdPanel(hd);
+            LinearLayout stockage=card(t("reglages.stockage"),14);storage(stockage);return;
         }
         if(a.settingsSection.equals("application")){
             LinearLayout c=card(t("reglages.langue"),14);
@@ -246,12 +247,10 @@ final class Screens {
         select(c,t("reglages.police"),fontLabels,fonts.indexOf(p.font),true,i->{p.font=fonts.get(i);a.db.set("policeTerminal",p.font);});
         slider(c,t("reglages.taille"),12,40,setting("tailleTexte",18),true,n->n+" px",n->{p.fontSize=n;a.db.set("tailleTexte",n);},null);
         slider(c,t("reglages.vitesse"),5,120,p.cps,true,n->n+" "+t("reglages.cps"),n->{p.cps=n;a.db.set("vitesseDefilement",n);},t("reglages.vitesse.aide"));
-        check(c,t("reglages.presentation"),settings.optBoolean("modePresentation"),b->a.db.set("modePresentation",b));
         c=card(t("reglages.decor"),14);JSONObject decor=object(settings,"decor"),defaults=object(a.refs.defaults,"decor");
         for(String key:new String[]{"mur","sol","horizon","neon"})colorField(c,t("reglages.decor."+key),decor.optString(key,defaults.optString(key)),s->a.db.set("decor",put(decor,key,s)));
         small(c,t("reglages.decor.aide"),0);addButton(c,t("reglages.decor.reset"),null,false,()->{a.db.set("decor",merge(new JSONObject(),defaults));refresh();},12);
         c=card(t("reglages.mots"),14);custom(c);
-        c=card(t("reglages.stockage"),14);storage(c);
         c=card(t("reglages.version"),14);para(c,"Lectura "+version()+" ("+build()+")",0);addButton(c,t("nav.apropos"),null,false,()->a.go("apropos"),12);
     }
     private void voicePanel(LinearLayout c){
@@ -264,10 +263,8 @@ final class Screens {
         progressive.setOnCheckedChangeListener((b,value)->a.db.set(ProgressivePlayback.SETTING,value));u.add(c,progressive,8);
         small(c,t("android.voice.progressive.help"),2);
         slider(c,t("android.voice.estelleVolume"),0,200,a.estelleVolume(),true,n->n+" %",a::estelleVolume,t("android.voice.estelleVolume.help"));
-        slider(c,t("voix.vitesse"),10,40,Math.round(p.speed*20),true,n->number(n/20.),n->{p.speed=n/20f;a.db.set("vitesseVoix",p.speed);},null);
         if(hd)small(c,t("voix.hauteurIndispo"),0);
         slider(c,t("voix.hauteur"),0,40,Math.round(p.pitch*20),!hd,n->number(n/20.),n->{p.pitch=n/20f;a.db.set("hauteurVoix",p.pitch);},null);
-        slider(c,t("voix.volume"),0,20,Math.round(a.volume()*20),true,n->(n*5)+" %",n->a.db.set("volume",n/20f),null);
         TextView b=u.button(t("voix.ecouter"),"volume",()->{
             if(hd){if(a.hd.installed(a.hd.voice(id)))a.hdExample(id,t("voix.exemple"),p.speed);else a.note(t("voix.hd.err.manquant"),"warn");return;}
             android.speech.tts.Voice v=a.talk.choose(a.db.locale(),p.voice);
