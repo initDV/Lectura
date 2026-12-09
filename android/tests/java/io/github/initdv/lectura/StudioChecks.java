@@ -120,6 +120,10 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     &&a.scene.durationLabel.getContentDescription().toString().startsWith(a.t("android.studio.duration")),
                     "Titre, durée estimée et export visibles dans Projet et la chronologie");
                 for(TextView option:a.scene.formatOptions){
+                    // Projet défile : le format est sous les cartes Texte et Actions, on le fait remonter à l’écran.
+                    ScrollView projetPage=(ScrollView)a.scene.studioPages[6];int offset=0;
+                    for(android.view.View v=option;v!=null&&v!=projetPage;v=(android.view.View)v.getParent())offset+=v.getTop();
+                    projetPage.scrollTo(0,Math.max(0,offset-projetPage.getHeight()/3));
                     android.graphics.Rect visible=new android.graphics.Rect();boolean shown=option!=null&&option.getGlobalVisibleRect(visible);
                     require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
                         "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight()));
