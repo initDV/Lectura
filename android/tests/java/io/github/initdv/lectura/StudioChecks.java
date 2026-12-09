@@ -82,8 +82,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.dock.getParent()==null,"Pas de seconde barre sous la scène en paysage");
                 require(a.scene.rail.getWidth()/density>=50&&a.scene.rail.getWidth()/density<=62,
                     "Colonne d’icônes étroite, proche de 56 dp : "+a.scene.rail.getWidth()/density);
-                require(a.scene.landscapePanel.getWidth()/density>=280&&a.scene.landscapePanel.getWidth()/density<=325,
-                    "Panneau de contrôles proche de 300 dp : "+a.scene.landscapePanel.getWidth()/density);
+                require(a.scene.landscapePanel.getWidth()/density>=259&&a.scene.landscapePanel.getWidth()/density<=341,
+                    "Panneau de contrôles entre 260 et 340 dp (40 % de l’écran) : "+a.scene.landscapePanel.getWidth()/density);
                 require(a.scene.stage.getWidth()==a.scene.scroll.getWidth()&&a.scene.stage.getHeight()==a.scene.scroll.getHeight(),
                     "La scène remplit le viewport sans bandes ou rognage vertical");
                 require(a.scene.rail.getHeight()==a.scene.landscapeMain.getHeight()&&a.scene.landscapePanel.getHeight()==a.scene.landscapeMain.getHeight(),
