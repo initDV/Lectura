@@ -46,12 +46,8 @@ final class Decor {
         fill(c,0,0,240,360,wallFill);fill(c,0,360,240,600,floorFill);fill(c,0,40,240,240,halo);fill(c,0,355,240,365,horizonFill);
         line(c,0,360,240,360,.8f,horizon,.7);
         for(int x:new int[]{-80,320,120})line(c,120,360,x,0,x==120?.5f:.7f,0xff5c7fb8,x==120?.18:.30);
-        for(int x:new int[]{-80,0,40,80,120,160,200,240,320})line(c,120,360,x,600,.7f,0xff7a6aa0,.30);
-        int i=0;for(int y:new int[]{380,410,445,485,535,595}){float half=120+250*(y-360)/240f;line(c,120-half,y,120+half,y,.7f,0xff7a6aa0,Math.max(.12,.38-i++*.04));}
-        panel(c,10,horizon);for(int y:new int[]{185,199,213})line(c,18,y,50,y,.6f,horizon,.65);
-        int orange=0xffd99164;panel(c,182,orange);p.setColor(alpha(orange,.75));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.9f);c.drawCircle(206,196,11,p);
-        p.setStyle(Paint.Style.FILL);p.setColor(alpha(orange,.85));c.drawCircle(206,196,4,p);line(c,192,220,220,220,.6f,orange,.6);
-        p.setColor(alpha(neon,.1));c.drawRect(50,78,190,94,p);
-        c.saveLayerAlpha(50,82,190,85,242);fill(c,50,82,190,85,neonFill);c.restore();c.restore();
+        for(int x:new int[]{-80,0,40,80,120,160,200,240,320})line(c,120,360,x,600,.7f,0xff3f8fd9,.30);
+        int i=0;for(int y:new int[]{380,410,445,485,535,595}){float half=120+250*(y-360)/240f;line(c,120-half,y,120+half,y,.7f,0xff3f8fd9,Math.max(.12,.38-i++*.04));}
+        c.restore();
     }
 }

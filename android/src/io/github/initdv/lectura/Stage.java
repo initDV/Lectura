@@ -81,7 +81,7 @@ final class Stage extends FrameLayout {
             aicha=null;sprite=new Sprite(a.refs,def,true);artwork=sprite.svg;sprite.reduced=reduce;sprite.gain=gain;
         }
         face=new Face();screenText=new ScreenText();addView(face,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
-        eye=ui.iconButton("eye",a.t("scene.oeil.masquer"),ui.violet,20,()->mask(!masked));FrameLayout.LayoutParams ep=ui.fp(44,44,Gravity.RIGHT|Gravity.TOP);ep.topMargin=ui.d(5);ep.rightMargin=ui.d(7);addView(eye,ep);
+        eye=ui.iconButton("eye",a.t("scene.oeil.masquer"),ui.violet,20,()->mask(!masked));FrameLayout.LayoutParams ep=ui.fp(44,44,Gravity.RIGHT|Gravity.TOP);ep.topMargin=ui.d(5);ep.rightMargin=ui.d(7);addView(eye,ep);face.setVisibility(GONE);eye.setVisibility(GONE);
         if(a.db.settings.optBoolean("modeAtlas"))setAtlas(true);
         else updateFraming();
     }
@@ -137,6 +137,7 @@ final class Stage extends FrameLayout {
     void setAtlas(boolean yes){
         if(yes==atlasMode)return;
         atlasMode=yes;
+        face.setVisibility(yes?VISIBLE:GONE);eye.setVisibility(yes?VISIBLE:GONE);
         if(yes&&projection==null)projection=new AtlasProjection(a.refs);
         if(!yes){cancelAtlasPlan();projection.update(null,0,atlasReduced);}
         updateChrome();screenText.reset();updateFraming();
@@ -170,7 +171,17 @@ final class Stage extends FrameLayout {
         projection.update(r==null?null:r.atlas,ms,atlasReduced);
     }
     AtlasPlan.Card atlasCard(){return atlasMode?projection.card():null;}
+    /** Le terminal n’apparaît qu’à la lecture et à l’export ; le mode Atlas le garde affiché. */
+    private void showWhileBusy(){
+        boolean show=atlasMode||(a.reading!=null&&!a.reading.ended&&!a.stopped)||a.exports.capturing();
+        int visibility=show?VISIBLE:GONE;
+        if(face.getVisibility()!=visibility){
+            face.setVisibility(visibility);eye.setVisibility(visibility);
+            if(!atlasMode)mask(!show);
+        }
+    }
     void updatePose(double now){
+        showWhileBusy();
         Reading r=a.reading;
         if(r!=lastReading){lastReading=r;screenText.reset();}
         if(r!=null&&!a.preparing){
