@@ -702,14 +702,17 @@ final class ScenePage {
         int panelWidth=inspectorWidth(dp);
         int room=dp-RAIL_DP-300;if(room>=170&&panelWidth>room)panelWidth=room;
         boolean left=panelLeft();
-        View first=left?rail:scroll,last=left?scroll:rail;
-        boolean already=landscapeMain.getChildCount()==3&&landscapeMain.getChildAt(0)==first
-            &&landscapeMain.getChildAt(1)==landscapePanel&&landscapeMain.getChildAt(2)==last;
+        // La colonne d’icônes reste à gauche, comme dans Studio ; seul le panneau change de côté.
+        View[] order=left?new View[]{rail,landscapePanel,scroll}:new View[]{rail,scroll,landscapePanel};
+        boolean already=landscapeMain.getChildCount()==3&&landscapeMain.getChildAt(0)==order[0]
+            &&landscapeMain.getChildAt(1)==order[1]&&landscapeMain.getChildAt(2)==order[2];
         if(!already){
             detach(rail);detach(scroll);detach(landscapePanel);
-            landscapeMain.addView(first,first==rail?u.lp(RAIL_DP,Ui.MATCH):new LinearLayout.LayoutParams(0,Ui.MATCH,1));
-            landscapeMain.addView(landscapePanel,u.lp(panelWidth,Ui.MATCH));
-            landscapeMain.addView(last,last==rail?u.lp(RAIL_DP,Ui.MATCH):new LinearLayout.LayoutParams(0,Ui.MATCH,1));
+            for(View v:order){
+                LinearLayout.LayoutParams lp=v==rail?u.lp(RAIL_DP,Ui.MATCH):v==landscapePanel?u.lp(panelWidth,Ui.MATCH)
+                    :new LinearLayout.LayoutParams(0,Ui.MATCH,1);
+                landscapeMain.addView(v,lp);
+            }
         }else{
             LinearLayout.LayoutParams inspector=(LinearLayout.LayoutParams)landscapePanel.getLayoutParams();
             if(inspector.width!=u.d(panelWidth)){inspector.width=u.d(panelWidth);landscapePanel.setLayoutParams(inspector);}

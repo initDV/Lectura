@@ -104,9 +104,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.root.getPaddingTop()==0&&a.root.getPaddingLeft()==bars.left&&a.root.getPaddingRight()==bars.right,
                     "Scène au bord supérieur, encoches latérales respectées par les insets ("+space+")");
                 boolean panelOnLeft=a.scene.panelLeftButton.isSelected();
-                require(panelOnLeft?railAt[0]<panelAt[0]&&panelAt[0]<stageAt[0]:stageAt[0]<panelAt[0]&&panelAt[0]<railAt[0]
+                require(panelOnLeft?railAt[0]<panelAt[0]&&panelAt[0]<stageAt[0]:railAt[0]<stageAt[0]&&stageAt[0]<panelAt[0]
                     &&timelineAt[0]==workspaceAt[0],
-                    "Icônes et panneau de part et d’autre de la scène, chronologie bord à bord (panneau à droite par défaut)");
+                    "Icônes à gauche, panneau de son côté, scène au centre, chronologie bord à bord (panneau à droite par défaut)");
                 require(railAt[1]-rootAt[1]==0&&stageAt[1]-rootAt[1]==0&&panelAt[1]-rootAt[1]==0,
                     "La scène commence en haut sans barre ni marge");
                 require(railBottom<=safeBottom+2&&inspectorBottom<=safeBottom+2&&timelineBottom<=safeBottom+2,
@@ -310,15 +310,15 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             });
             d.main(()->require(a.scene.panelLeftButton.performClick(),"Panneau déplacé à gauche"));
             d.waitFor("Icônes à gauche après réglage du côté",()->{
-                int[] stageAt=new int[2],railAt=new int[2];
-                a.scene.stage.getLocationOnScreen(stageAt);a.scene.rail.getLocationOnScreen(railAt);
-                return a.db.settings.optString("panneauCote").equals("gauche")&&railAt[0]<stageAt[0];
+                int[] stageAt=new int[2],railAt=new int[2],panelAt=new int[2];
+                a.scene.stage.getLocationOnScreen(stageAt);a.scene.rail.getLocationOnScreen(railAt);a.scene.landscapePanel.getLocationOnScreen(panelAt);
+                return a.db.settings.optString("panneauCote").equals("gauche")&&panelAt[0]<stageAt[0];
             },5000);
             d.main(()->require(a.scene.panelRightButton.performClick(),"Panneau remis à droite"));
             d.waitFor("Scène à gauche, icônes à droite après retour au côté par défaut",()->{
-                int[] stageAt=new int[2],railAt=new int[2];
-                a.scene.stage.getLocationOnScreen(stageAt);a.scene.rail.getLocationOnScreen(railAt);
-                return a.db.settings.optString("panneauCote").equals("droite")&&stageAt[0]<railAt[0];
+                int[] stageAt=new int[2],railAt=new int[2],panelAt=new int[2];
+                a.scene.stage.getLocationOnScreen(stageAt);a.scene.rail.getLocationOnScreen(railAt);a.scene.landscapePanel.getLocationOnScreen(panelAt);
+                return a.db.settings.optString("panneauCote").equals("droite")&&stageAt[0]<panelAt[0];
             },5000);
 
             // Real display-cutout insets pad the landscape grid without moving the icon column off the left.
@@ -333,7 +333,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(railAt[0]>=rootAt[0]+safe.left
                     &&panelAt[0]+a.scene.landscapePanel.getWidth()<=rootAt[0]+a.root.getWidth()-safe.right,
                     "Les colonnes restent à l’intérieur des découpes de l’écran");
-                require(a.scene.panelLeftButton.isSelected()?railAt[0]<panelAt[0]&&panelAt[0]<stageAt[0]:stageAt[0]<panelAt[0]&&panelAt[0]<railAt[0],"Panneau fixe de son côté, scène au centre");
+                require(a.scene.panelLeftButton.isSelected()?railAt[0]<panelAt[0]&&panelAt[0]<stageAt[0]:railAt[0]<stageAt[0]&&stageAt[0]<panelAt[0],"Icônes à gauche, panneau fixe de son côté, scène au centre");
             });
 
             // All export ratios remain independent of portrait/landscape phone rotation.
