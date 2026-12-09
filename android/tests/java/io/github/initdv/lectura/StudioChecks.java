@@ -119,11 +119,13 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     &&a.scene.projectExportButton.getContentDescription().equals(a.t("android.studio.export"))
                     &&a.scene.durationLabel.getContentDescription().toString().startsWith(a.t("android.studio.duration")),
                     "Titre, durée estimée et export visibles dans Projet et la chronologie");
+                // Projet ne défile pas : tout le contenu tient dans le panneau, sans scrollbar.
+                require(!(a.scene.studioPages[6] instanceof ScrollView),"Projet sans défilement");
+                android.widget.LinearLayout projetBody=(android.widget.LinearLayout)a.scene.studioPages[6];int projetBottom=0;
+                for(int c=0;c<projetBody.getChildCount();c++)projetBottom=Math.max(projetBottom,projetBody.getChildAt(c).getBottom());
+                require(projetBottom<=a.scene.panelContent.getHeight(),"Projet tient dans le panneau sans défilement : "+projetBottom+" / "+a.scene.panelContent.getHeight());
+                require(a.scene.projectText.getMinLines()>=5&&a.scene.projectText.getMaxLines()>=5,"Zone de texte de Projet : au moins 5 lignes");
                 for(TextView option:a.scene.formatOptions){
-                    // Projet défile : le format est sous les cartes Texte et Actions, on le fait remonter à l’écran.
-                    ScrollView projetPage=(ScrollView)a.scene.studioPages[6];int offset=0;
-                    for(android.view.View v=option;v!=null&&v!=projetPage;v=(android.view.View)v.getParent())offset+=v.getTop();
-                    projetPage.scrollTo(0,Math.max(0,offset-projetPage.getHeight()/3));
                     android.graphics.Rect visible=new android.graphics.Rect();boolean shown=option!=null&&option.getGlobalVisibleRect(visible);
                     require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
                         "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight()));
@@ -154,8 +156,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->{
                 for(int i=0;i<a.scene.studioTabs.length;i++){
                     require(a.scene.studioTabs[i].performClick()&&a.scene.studioTabs[i].isSelected(),"Icône active : "+i);
-                    require(a.scene.studioPages[i] instanceof ScrollView&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[i],
-                        "L’icône "+i+" remplace le panneau et défile");
+                    require((i==6?!(a.scene.studioPages[i] instanceof ScrollView):a.scene.studioPages[i] instanceof ScrollView)&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[i],
+                        "L’icône "+i+" remplace le panneau"+(i==6?" sans défiler":" et défile"));
                 }
                 require(a.scene.studioTabs[0].performClick()&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[0]&&a.scene.edit.getParent()==a.scene.textBody,
                     "Retour à l’éditeur Texte dans le panneau");
@@ -382,7 +384,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 int index=tab;
                 d.main(()->{
                     require(a.scene.studioTabs[index].performClick(),"Icône ouverte : "+iconNames[index]);
-                    ((ScrollView)a.scene.studioPages[index]).scrollTo(0,0);
+                    if(a.scene.studioPages[index] instanceof ScrollView)((ScrollView)a.scene.studioPages[index]).scrollTo(0,0);
                 });
                 Thread.sleep(250);
                 d.screenRoot(a,proofs,proofNames[tab],1200,675);

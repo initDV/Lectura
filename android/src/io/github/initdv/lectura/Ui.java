@@ -83,6 +83,7 @@ final class Ui {
         EXTRA_ICONS.put("captions","M3 5h18v14H3z M7 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M13 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M16 10h3 M16 13h3");
         EXTRA_ICONS.put("help","M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7 M12 17h.01");
         EXTRA_ICONS.put("hologram","M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9");
+        EXTRA_ICONS.put("gauge","M4 15a8 8 0 1 1 16 0 M12 15l4-4");
     }
     Path path(String id){return paths.computeIfAbsent(id,key->Svg.parsePath(refs.icons.has(id)?refs.icons.optString(id):EXTRA_ICONS.containsKey(id)?EXTRA_ICONS.get(id):refs.icons.optString("info")));}
     Drawable iconDrawable(String id,float size,int color){return new Drawable(){

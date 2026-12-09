@@ -51,6 +51,7 @@ final class ScenePage {
     TextView[] formatOptions=new TextView[3];
     /** Texte de la scène dans Projet : même donnée que le champ du menu Texte. */
     EditText projectText;TextView sceneCount,editCount;private boolean syncingSceneText;
+    SeekBar projectVolumeSeek,projectSpeedSeek;TextView projectVolumeValue,projectSpeedValue;
     View projectExportButton;
     LinearLayout landscapePanel,landscapeMain,timelineBar,soundPageBody,soundMuteRow,speedGroup;
     FrameLayout workspace,panelContent;
@@ -300,7 +301,7 @@ final class ScenePage {
 
     private void buildLandscapePanel(){
         landscapePanel=u.col();landscapePanel.setBackground(u.shape(u.surface,10,u.border,1));u.pad(landscapePanel,8,6,8,6);
-        // Une seule zone : l’icône touchée remplace tout le contenu, défilable de haut en bas.
+        // Une seule zone : l’icône touchée remplace tout le contenu. Projet ne défile pas ; les autres pages défilent.
         panelContent=new FrameLayout(a);panelContent.setBackgroundColor(u.bg);
         landscapePanel.addView(panelContent,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         landscapeProgressiveStatus=u.small("");landscapeProgressiveStatus.setMaxLines(2);
@@ -346,44 +347,27 @@ final class ScenePage {
 
     private void pageTitle(LinearLayout body,String name){u.add(body,u.heading(name,2),0);}
 
+    /** Panneau Projet, sans défilement : texte à gauche ; titre, format, volume et vitesse à droite ; Lire et Enregistrer dessous. */
     private View buildProjectPage(){
-        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.project"));
-        // Carte « Texte de la scène » : la même donnée que le menu Texte, dans les deux sens.
-        LinearLayout textCard=u.card();
-        u.add(body,textCard,0);
-        textCard.addView(cardHeading(a.t("android.studio.sceneText")),u.lp(Ui.MATCH,Ui.WRAP));
+        LinearLayout body=u.col();u.pad(body,4,6,4,6);pageTitle(body,a.t("android.studio.project"));
+        LinearLayout columns=u.row();columns.setGravity(Gravity.TOP);
+        // Colonne gauche : texte de la scène, même donnée que le menu Texte. Zone de 5 lignes minimum ; le texte défile dedans si besoin.
+        LinearLayout textCard=compactCard();
         projectText=u.field(a.project.text,a.t("scene.texte.placeholder"),true,0,s->setSceneText(s,projectText));
-        projectText.setMinLines(5);projectText.setGravity(Gravity.TOP|Gravity.START);
-        u.add(textCard,projectText,6);
-        LinearLayout counterRow=u.row();
-        sceneCount=u.text("",10.4f,u.mutedText,550);
-        counterRow.addView(sceneCount,new LinearLayout.LayoutParams(0,Ui.WRAP,1));
-        TextView paste=u.button(a.t("android.studio.paste"),null,false,true,this::pasteSceneText);u.one(paste);paste.setMinimumHeight(u.d(48));
-        TextView clear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(clear);clear.setMinimumHeight(u.d(48));
-        counterRow.addView(paste,u.lp(Ui.WRAP,48));u.gap(counterRow,6);counterRow.addView(clear,u.lp(Ui.WRAP,48));
-        u.add(textCard,counterRow,6);
-        u.add(textCard,u.small(a.t("android.studio.sceneTextHelp")),6);
-        sceneCount.setText(a.project.text.length()+" "+a.t("android.studio.characters"));
+        projectText.setMinLines(5);projectText.setMaxLines(5);projectText.setGravity(Gravity.TOP|Gravity.START);
+        textCard.addView(projectText,u.lp(Ui.MATCH,Ui.WRAP));
+        LinearLayout textButtons=u.row();
+        TextView paste=u.button(a.t("android.studio.paste"),null,false,true,this::pasteSceneText);u.one(paste);paste.setMinimumHeight(u.d(44));
+        TextView clear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(clear);clear.setMinimumHeight(u.d(44));
+        textButtons.addView(paste,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(textButtons,6);textButtons.addView(clear,new LinearLayout.LayoutParams(0,u.d(44),1));
+        u.add(textCard,textButtons,4);
+        columns.addView(textCard,new LinearLayout.LayoutParams(0,Ui.WRAP,1));u.gap(columns,8);
 
-        // Carte « Actions » : Lire et Enregistrer, comme dans Studio.
-        LinearLayout actionCard=u.card();
-        u.add(body,actionCard,10);
-        actionCard.addView(cardHeading(a.t("android.studio.actions")),u.lp(Ui.MATCH,Ui.WRAP));
-        LinearLayout actions=u.row();
-        TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));u.one(read);read.setMinimumHeight(u.d(48));
-        TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(48));
-        actions.addView(read,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(actions,8);
-        actions.addView(record,new LinearLayout.LayoutParams(0,u.d(48),1));
-        u.add(actionCard,actions,6);
-        u.add(actionCard,u.small(a.t("android.studio.exportNote")),8);
-
-        // Détails propres à Lectura : titre, format, durée, enregistrement et bibliothèque du projet.
-        LinearLayout details=u.card();
-        u.add(body,details,10);
-        details.addView(cardHeading(a.t("android.studio.projectDetails")),u.lp(Ui.MATCH,Ui.WRAP));
+        // Colonne droite : titre, format, durée, puis volume et vitesse de lecture.
+        LinearLayout details=compactCard();
         projectTitle=u.field(a.project.title,a.t("editeur.sansTitre"),false,200,value->{a.project.title=value;a.draft();});
         projectTitle.setContentDescription(a.t("editeur.titreProjet"));u.style(projectTitle,13.4f,u.white,550);u.one(projectTitle);
-        addRow(details,projectTitle,44,6);
+        addRow(details,projectTitle,44,0);
         LinearLayout formats=u.row();formats.setBackground(u.shape(u.surface2,7,u.border,1));u.pad(formats,2,1);
         String[] ratios={"16:9","9:16","1:1"};
         for(int i=0;i<ratios.length;i++){
@@ -392,16 +376,55 @@ final class ScenePage {
             option.setContentDescription(a.t("scene.format")+" · "+ratio);
             formats.addView(option,new LinearLayout.LayoutParams(0,u.d(44),1));formatOptions[i]=option;
         }
-        addRow(details,formats,48,6);
+        addRow(details,formats,44,6);
         durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        addRow(details,durationLabel,28,4);
-        LinearLayout projectRow=u.row();
-        TextView save=u.button(a.t("editeur.enregistrer"),"save",false,true,a::saveProject);u.one(save);save.setMinimumHeight(u.d(48));
-        TextView projects=u.button(a.t("nav.projets"),"folder",false,true,()->a.go("projets"));u.one(projects);projects.setMinimumHeight(u.d(48));
-        projectRow.addView(save,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(projectRow,4);
-        projectRow.addView(projects,new LinearLayout.LayoutParams(0,u.d(48),1));
-        addRow(details,projectRow,48,6);
-        return pageScroll(body);
+        addRow(details,durationLabel,20,6);
+        projectVolumeValue=u.text("",11.6f,u.mutedText,550);
+        projectVolumeSeek=u.range(0,100,Math.round(a.volume()*100),u.accent,value->{a.sceneSetting("volume",value/100.0);a.adjustVolume();update();});
+        projectVolumeSeek.setContentDescription(a.t("scene.volume"));
+        addRow(details,barRow("volume",projectVolumeSeek,projectVolumeValue),36,6);
+        projectSpeedValue=u.text("",11.6f,u.mutedText,550);
+        projectSpeedSeek=u.range(50,200,Math.round(a.project.speed*100),u.accent,value->{a.project.speed=Refs.clamp(value/100f,.5f,2f);a.db.set("vitesseVoix",a.project.speed);a.adjustRate();update();});
+        projectSpeedSeek.setContentDescription(a.t("voix.vitesse"));
+        addRow(details,barRow("gauge",projectSpeedSeek,projectSpeedValue),36,6);
+        columns.addView(details,new LinearLayout.LayoutParams(0,Ui.WRAP,1.1f));
+        u.add(body,columns,6);
+
+        // Pleine largeur : Lire et Enregistrer la vidéo.
+        LinearLayout actions=u.row();
+        TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));u.one(read);read.setMinimumHeight(u.d(44));
+        TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(44));
+        actions.addView(read,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(actions,6);
+        actions.addView(record,new LinearLayout.LayoutParams(0,u.d(44),1));
+        u.add(body,actions,6);
+        return body;
+    }
+
+    /** Icône, curseur et valeur sur une ligne. */
+    private LinearLayout barRow(String icon,SeekBar bar,TextView value){
+        LinearLayout row=u.row();
+        row.addView(u.icon(icon,18,u.mutedText),u.lp(18,18));u.gap(row,6);
+        row.addView(bar,new LinearLayout.LayoutParams(0,u.d(36),1));
+        value.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);u.one(value);
+        row.addView(value,u.lp(50,36));
+        return row;
+    }
+
+    /** Volume et vitesse du panneau Projet, alignés sur les réglages de la scène. */
+    private void syncProjectBars(boolean rendering){
+        if(projectSpeedSeek!=null){
+            int n=Math.round(a.project.speed*100);if(projectSpeedSeek.getProgress()!=n)projectSpeedSeek.setProgress(n);
+            projectSpeedSeek.setEnabled(!rendering);projectSpeedValue.setText(String.format(Locale.ROOT,"%.2fx",a.project.speed));
+        }
+        if(projectVolumeSeek!=null){
+            int n=Math.round(a.volume()*100);if(projectVolumeSeek.getProgress()!=n)projectVolumeSeek.setProgress(n);
+            projectVolumeValue.setText(n+" %");
+        }
+    }
+
+    /** Carte compacte : bord fin et marges réduites. */
+    private LinearLayout compactCard(){
+        LinearLayout card=u.col();card.setBackground(u.shape(u.surface,u.radius,u.border,1));u.pad(card,10,8,10,8);return card;
     }
 
     private TextView cardHeading(String name){
@@ -707,7 +730,7 @@ final class ScenePage {
         syncNoticePosition();
     }
 
-    private int inspectorWidth(float width){return Math.max(190,Math.min(320,Math.round(width*.25f)));}
+    private int inspectorWidth(float width){return Math.max(260,Math.min(340,Math.round(width*.40f)));}
 
     /** Ordre des colonnes : « gauche » = icônes | panneau | scène ; « droite » = scène | panneau | icônes. */
     private void reorderLandscape(){
@@ -952,7 +975,7 @@ syncVolume();updateChrome();
     void update(){
         if(a.reading!=null&&a.reading.playing)resumeClock();
         boolean rendering=a.reading!=null&&a.reading.rendering();float s=a.project.speed;
-        speed.setText(String.format(Locale.ROOT,"%.2fx",s));u.enable(minus,!rendering&&s>.5f,.4f);u.enable(plus,!rendering&&s<2,.4f);
+        speed.setText(String.format(Locale.ROOT,"%.2fx",s));u.enable(minus,!rendering&&s>.5f,.4f);u.enable(plus,!rendering&&s<2,.4f);syncProjectBars(rendering);
         if(rendering){String label=a.t(a.reading.buffering()?"android.voice.progressive.wait":"android.voice.progressive.render");
             if(!label.contentEquals(progressiveStatus.getText()))progressiveStatus.setText(label);}
         progressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);
