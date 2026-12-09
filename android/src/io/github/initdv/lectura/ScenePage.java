@@ -50,7 +50,7 @@ final class ScenePage {
     TextView projectTitle,formatButton,timeLabel,durationLabel,voiceCardButton,emotionButton,holoButton;
     TextView[] formatOptions=new TextView[3];
     /** Texte de la scène dans Projet : même donnée que le champ du menu Texte. */
-    EditText projectText;TextView sceneCount;private boolean syncingSceneText;
+    EditText projectText;TextView sceneCount,editCount;private boolean syncingSceneText;
     View projectExportButton;
     LinearLayout landscapePanel,landscapeMain,timelineBar,soundPageBody,soundMuteRow,speedGroup;
     FrameLayout workspace,panelContent;
@@ -104,8 +104,21 @@ final class ScenePage {
         line.addView(u.iconButton("upload",a.t("scene.voix.fichier"),u.mutedText,20,a::pickAudio),u.lp(48,48));
 
         edit=u.field(a.project.text,a.t("scene.texte.placeholder"),true,0,s->setSceneText(s,null));
-        edit.setContentDescription(a.t("scene.texte.label"));edit.setBackground(u.shape(u.bg,u.radius,0xff5a5a68,1));u.pad(edit,12,10);u.line(edit,21.75f);
-        panel.addView(edit,u.lp(Ui.MATCH,64));
+        edit.setContentDescription(a.t("scene.texte.label"));edit.setMinLines(5);edit.setGravity(Gravity.TOP|Gravity.START);u.line(edit,21.75f);
+        // Carte « Texte de la scène », comme dans Projet : même titre, même zone, mêmes boutons et même aide.
+        LinearLayout textCard=u.card();
+        u.add(panel,textCard,0);
+        textCard.addView(cardHeading(a.t("android.studio.sceneText")),u.lp(Ui.MATCH,Ui.WRAP));
+        u.add(textCard,edit,6);
+        LinearLayout editRow=u.row();
+        editCount=u.text("",10.4f,u.mutedText,550);
+        editRow.addView(editCount,new LinearLayout.LayoutParams(0,Ui.WRAP,1));
+        TextView editPaste=u.button(a.t("android.studio.paste"),null,false,true,this::pasteSceneText);u.one(editPaste);editPaste.setMinimumHeight(u.d(48));
+        TextView editClear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(editClear);editClear.setMinimumHeight(u.d(48));
+        editRow.addView(editPaste,u.lp(Ui.WRAP,48));u.gap(editRow,6);editRow.addView(editClear,u.lp(Ui.WRAP,48));
+        u.add(textCard,editRow,6);
+        u.add(textCard,u.small(a.t("android.studio.sceneTextHelp")),6);
+        editCount.setText(a.project.text.length()+" "+a.t("android.studio.characters"));
         panel.addView(disabled(a.t("android.studio.replySoon"),"plus"),u.lp(Ui.MATCH,48));
 
         LinearLayout tools=u.col();portraitTools=tools;tools.setVisibility(View.GONE);
@@ -405,6 +418,7 @@ final class ScenePage {
             if(edit!=null&&edit!=from&&!edit.getText().toString().equals(value))edit.setText(value);
         }finally{syncingSceneText=false;}
         if(sceneCount!=null)sceneCount.setText(value.length()+" "+a.t("android.studio.characters"));
+        if(editCount!=null)editCount.setText(value.length()+" "+a.t("android.studio.characters"));
         a.changedText();highlightActive();updateProjectSummary();
     }
 

@@ -9,7 +9,7 @@ final class SceneLayout {
     static String preference(boolean atlas){return atlas?ATLAS_PREFERENCE:PREFERENCE;}
     enum Control {
         WIDTH("largeur",30,78,62,66), HEIGHT("hauteur",28,100,100,100),
-        SIZE("echelle",55,400,240,240), ZOOM("zoom",65,100,100,100), X("horizontal",-35,35,0,0), Y("vertical",-35,35,0,0);
+        SIZE("echelle",55,400,400,240), ZOOM("zoom",65,100,100,100), X("horizontal",-35,35,0,0), Y("vertical",-35,35,0,0);
         final String key;final int min,max,classic,atlas;
         Control(String key,int min,int max,int classic,int atlas){this.key=key;this.min=min;this.max=max;this.classic=classic;this.atlas=atlas;}
         String label(boolean projection){
@@ -98,7 +98,8 @@ final class SceneLayout {
             float mx=w*.04f;
             actorX=Refs.clamp(w*(.50f+x)-aw/2,mx,w-mx-aw);
         }
-        actorY=Refs.clamp((atlas||centered?(h-ah)/2:h-my-ah)+h*y,my,h-my-ah);
+        // Personnage centré verticalement dans sa zone, comme la maquette (taille pleine hauteur par défaut).
+        actorY=Refs.clamp((h-ah)/2+h*y,my,h-my-ah);
     }
     float actorLaneLeft(){return composition!=Composition.VERTICAL&&actorOnRight?termWidth:0;}
     float actorLaneRight(){

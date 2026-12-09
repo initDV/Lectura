@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.text.Layout;
 import android.text.Spannable;
+import android.text.StaticLayout;
 import android.text.SpannableStringBuilder;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -285,8 +286,27 @@ final class Stage extends FrameLayout {
             artwork.draw(c,frame.actorX,frame.actorY,frame.actorScale);
             c.restore();
         }
+        if(!frame.atlas)drawSubtitle(c,frame);
         if(frame.atlas)drawAtlasWindow(c,frame,now);
         c.restore();
+    }
+    private final TextPaint subtitlePaint=new TextPaint(Paint.ANTI_ALIAS_FLAG|Paint.SUBPIXEL_TEXT_FLAG);
+    /** Sous-titre centré en bas de la zone du personnage : le passage en cours de lecture ou d’export. */
+    private void drawSubtitle(Canvas c,SceneLayout frame){
+        Reading r=a.reading;
+        if(r==null||r.ended||frame.backdropWidth<=0||frame.backdropHeight<=0||(a.stopped&&!a.exports.capturing()))return;
+        int end=Math.max(0,Math.min(r.text.length(),r.terminal.shown));
+        int start=Math.max(0,end-90);
+        if(start>0){int space=r.text.indexOf(' ',start);if(space>=0&&space<end)start=space+1;}
+        String line=r.text.substring(start,end).trim();
+        if(line.isEmpty())return;
+        float size=clamp(frame.backdropWidth*.055f,13,26),pad=frame.backdropWidth*.04f;
+        subtitlePaint.setTextSize(size);subtitlePaint.setColor(0xffffffff);subtitlePaint.setTypeface(ui.font(800));
+        subtitlePaint.setShadowLayer(size*.3f,0,size*.1f,0xcc000000);
+        int width=(int)Math.max(40,frame.backdropWidth-2*pad);
+        StaticLayout layout=new StaticLayout(line,subtitlePaint,width,Layout.Alignment.ALIGN_CENTER,1f,0,false);
+        float top=frame.backdropHeight*.95f-layout.getHeight();
+        c.save();c.translate((frame.backdropWidth-width)/2f,Math.max(0,top));layout.draw(c);c.restore();
     }
     private void drawAtlasWindow(Canvas c,SceneLayout frame,double now){
         float l=frame.bodyLeft(),t=frame.bodyTop(),r=frame.bodyRight(),b=frame.bodyBottom();
