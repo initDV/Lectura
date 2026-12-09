@@ -401,9 +401,12 @@ final class FramingChecks {
                 SceneLayout tall=stage.screenLayout();
                 float band=old.composition==SceneLayout.Composition.VERTICAL?old.height*.20f:old.height;// 9:16 : le texte a sa propre bande
                 require(near(tall.termWidth,wide.termWidth)&&near(tall.termHeight,band*.88f)&&sameActor(tall,old),"Hauteur indépendante du terminal");
+                // Base mesurée à 240 % juste avant le réglage : la taille par défaut dépend du format.
+                set(a,Control.SIZE,240);set(a,Control.X,0);set(a,Control.Y,0);
+                SceneLayout base=stage.screenLayout();
                 set(a,Control.SIZE,320);set(a,Control.X,12);set(a,Control.Y,-7);
                 SceneLayout f=stage.screenLayout();
-                require(near(f.actorScale,320f/240*old.actorScale)&&near(f.termHeight,tall.termHeight)&&near(f.termWidth,tall.termWidth),"Taille indépendante du personnage");
+                require(near(f.actorScale,320f/240*base.actorScale)&&near(f.termHeight,tall.termHeight)&&near(f.termWidth,tall.termWidth),"Taille indépendante du personnage");
                 float[] box=stage.artwork.box;
                 // Horizontal : position X dans la bande du personnage, bornée à ses bords (grande silhouette).
                 float bw=f.backdropWidth,aw=box[2]*f.actorScale,mx=bw*.04f;

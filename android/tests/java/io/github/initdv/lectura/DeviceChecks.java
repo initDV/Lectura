@@ -324,11 +324,13 @@ public final class DeviceChecks extends Instrumentation {
             screen(a,dir,"lecture");click(a,"Reprendre");
             main(()->require(a.reading.playing,"L’aperçu n’a pas repris"));
             FramingChecks.duringPlayback(this,a);
-            click(a,"Arrêter");click(a,"Avancé");click(a,"Accélérer");
-            main(()->{require(a.stopped&&a.reading!=null&&!a.reading.playing&&a.reading.terminal.shown>0,"Arrêt de lecture");
-                require(a.project.speed==1.25f,"Vitesse 1.25x");});
+            // Le terminal (et son œil) n’existe qu’à la lecture : le contrôle se teste pendant la lecture.
             click(a,"Masquer le texte du terminal");main(()->require(a.stage.masked,"Masquage du terminal"));
             click(a,"Afficher le texte du terminal");main(()->require(!a.stage.masked,"Réaffichage du terminal"));
+            click(a,"Arrêter");click(a,"Avancé");click(a,"Accélérer");
+            waitFor("Terminal masqué à l’arrêt",()->{View eye=named(a.stage,a.t("scene.oeil.masquer"));return eye==null||eye.getVisibility()!=View.VISIBLE;},5000);
+            main(()->{require(a.stopped&&a.reading!=null&&!a.reading.playing&&a.reading.terminal.shown>0,"Arrêt de lecture");
+                require(a.project.speed==1.25f,"Vitesse 1.25x");});
             for(String[] route:new String[][]{{"Projets","projets"},{"Personnages","personnages"},{"Voix","reglages"},{"À propos","apropos"}}){
                 click(a,route[1].equals("projets")?"Menu":"Paramètres");click(a,route[0]);main(()->require(a.route.equals(route[1]),route[0]));
                 click(a,"Retour à la scène");
