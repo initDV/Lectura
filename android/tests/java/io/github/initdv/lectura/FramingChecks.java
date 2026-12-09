@@ -33,7 +33,8 @@ final class FramingChecks {
         require(frame.terminalBodyAt(frame.termX+8,frame.bodyTop()+8)&&!frame.terminalBodyAt(frame.termX-8,frame.bodyTop()+8)
             &&!frame.terminalBodyAt(frame.termX+8,frame.termY+frame.termHeight+1),"Défilement limité à la fenêtre du terminal");
         View eye=DeviceChecks.named(a.stage,a.t("scene.oeil.masquer")),button=DeviceChecks.named(a.scene.toolbar,a.t("nav.scene"));
-        require(eye!=null&&eye.getRight()<=a.stage.viewX(frame.termX+frame.termWidth)+a.ui.d(2),"Œil dans le coin du terminal");
+        // Terminal masqué en Projet : pas d’œil visible hors lecture et export ; pendant la lecture, il reste dans le coin.
+        require(eye==null||eye.getVisibility()!=View.VISIBLE||eye.getRight()<=a.stage.viewX(frame.termX+frame.termWidth)+a.ui.d(2),"Œil dans le coin du terminal");
         Rect bounds=new Rect();
         require(button!=null&&button.getGlobalVisibleRect(bounds)&&bounds.height()==button.getHeight(),
             "Accès Scène en dehors du terminal ; hauteur visible "+bounds.height()+" / "+(button==null?0:button.getHeight())+" px");
