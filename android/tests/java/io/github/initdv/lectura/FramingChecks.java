@@ -55,9 +55,15 @@ final class FramingChecks {
                 for(boolean atlas:new boolean[]{false,true})for(int sign:new int[]{-1,1}){
                     JSONObject values=new JSONObject();Refs.put(values,"echelle",400);Refs.put(values,"horizontal",35*sign);Refs.put(values,"vertical",35*sign);
                     SceneLayout ext=SceneLayout.forComposition(SceneLayout.Composition.VERTICAL,values,box,centered,atlas);
-                    // Coordonnées de la composition (540×960 en 9:16) ; le personnage tient dans sa bande.
-                    require(ext.actorX>=0&&ext.actorY>=0&&ext.actorX+box[2]*ext.actorScale<=ext.width+.01f
+                    // Atlas : le personnage tient dans sa bande. Classic : réglage manuel, sortie d’écran acceptée ;
+                    // le décalage demandé est appliqué tel quel, sans bornage.
+                    if(atlas)require(ext.actorX>=0&&ext.actorY>=0&&ext.actorX+box[2]*ext.actorScale<=ext.width+.01f
                         &&ext.actorY+box[3]*ext.actorScale<=ext.actorLaneBottom()+.01f,"Personnage hors cadre à taille maximale : "+def.optString("id"));
+                    else{
+                        float shift=35*sign/100f;
+                        require(near(ext.actorX,ext.backdropWidth*(.50f+shift)-box[2]*ext.actorScale/2)
+                            &&near(ext.actorY,(ext.backdropHeight-box[3]*ext.actorScale)/2+ext.backdropHeight*shift),"Position Classic appliquée sans bornage : "+def.optString("id"));
+                    }
                     if(atlas){
                         separated(ext,box);
                         Refs.put(values,SceneLayout.ACTOR_SIDE,"droite");
