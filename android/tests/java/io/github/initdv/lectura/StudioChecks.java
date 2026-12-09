@@ -122,7 +122,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     require(option!=null&&FramingChecks.onScreen(option)&&option.getHeight()/density>=44,
                         "Format d’export sélectionnable et visible : "+(option==null?"absent":option.getText()+" shown="+shown+" visible="+visible+" h="+option.getHeight()));
                 }
-                require(DeviceChecks.named(a.scene.rail,a.t("android.studio.plus"))!=null&&DeviceChecks.named(a.scene.rail,a.t("android.studio.project"))!=null,
+                require(DeviceChecks.named(a.scene.rail,a.t("android.studio.settings"))!=null&&DeviceChecks.named(a.scene.rail,a.t("android.studio.project"))!=null,
                     "Icônes Projet et Plus accessibles dans la colonne étroite");
                 require(a.scene.launch.getParent()==a.scene.timelineBar&&a.scene.timelineStop.getParent()==a.scene.timelineBar
                     &&a.scene.skipBackButton.getParent()==a.scene.timelineBar&&a.scene.skipForwardButton.getParent()==a.scene.timelineBar
