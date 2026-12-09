@@ -82,7 +82,7 @@ final class Stage extends FrameLayout {
             aicha=null;sprite=new Sprite(a.refs,def,true);artwork=sprite.svg;sprite.reduced=reduce;sprite.gain=gain;
         }
         face=new Face();screenText=new ScreenText();addView(face,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
-        eye=ui.iconButton("eye",a.t("scene.oeil.masquer"),ui.violet,20,()->mask(!masked));FrameLayout.LayoutParams ep=ui.fp(44,44,Gravity.RIGHT|Gravity.TOP);ep.topMargin=ui.d(5);ep.rightMargin=ui.d(7);addView(eye,ep);face.setVisibility(GONE);eye.setVisibility(GONE);
+        eye=ui.iconButton("eye",a.t("scene.oeil.masquer"),ui.violet,20,()->mask(!masked));FrameLayout.LayoutParams ep=ui.fp(44,44,Gravity.RIGHT|Gravity.TOP);ep.topMargin=ui.d(5);ep.rightMargin=ui.d(7);addView(eye,ep);eye.setVisibility(GONE);
         if(a.db.settings.optBoolean("modeAtlas"))setAtlas(true);
         else updateFraming();
     }
@@ -138,14 +138,13 @@ final class Stage extends FrameLayout {
     void setAtlas(boolean yes){
         if(yes==atlasMode)return;
         atlasMode=yes;
-        face.setVisibility(yes?VISIBLE:GONE);eye.setVisibility(yes?VISIBLE:GONE);
         if(yes&&projection==null)projection=new AtlasProjection(a.refs);
         if(!yes){cancelAtlasPlan();projection.update(null,0,atlasReduced);}
         updateChrome();screenText.reset();updateFraming();
         face.setContentDescription(a.t(yes?"scene.texte.label":"scene.terminal"));
     }
     private void updateChrome(){
-        eye.setVisibility(atlasMode?GONE:VISIBLE);
+        eye.setVisibility(atlasMode||!terminalShown()?GONE:VISIBLE);
     }
     void present(boolean yes){presenting=yes;face.removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}
     private void onSingle(){if(presenting)a.launch(false);}
@@ -172,17 +171,21 @@ final class Stage extends FrameLayout {
         projection.update(r==null?null:r.atlas,ms,atlasReduced);
     }
     AtlasPlan.Card atlasCard(){return atlasMode?projection.card():null;}
+    private boolean forceTerminal,terminalWasShown;
     /** Le terminal n’apparaît qu’à la lecture et à l’export ; le mode Atlas le garde affiché. */
-    private void showWhileBusy(){
-        boolean show=atlasMode||(a.reading!=null&&!a.reading.ended&&!a.stopped)||a.exports.capturing();
-        int visibility=show?VISIBLE:GONE;
-        if(face.getVisibility()!=visibility){
-            face.setVisibility(visibility);eye.setVisibility(visibility);
-            if(!atlasMode)mask(!show);
-        }
+    private boolean terminalShown(){
+        return forceTerminal||atlasMode||(a.reading!=null&&!a.reading.ended&&!a.stopped)||a.exports.capturing();
+    }
+    /** Met l’œil et le cadrage à jour quand le terminal apparaît ou disparaît ; la scène reste dessinée. */
+    private void syncTerminal(){
+        boolean shown=terminalShown();
+        if(shown==terminalWasShown)return;
+        terminalWasShown=shown;
+        eye.setVisibility(atlasMode||!shown?GONE:VISIBLE);
+        updateFraming();
     }
     void updatePose(double now){
-        showWhileBusy();
+        syncTerminal();
         Reading r=a.reading;
         if(r!=lastReading){lastReading=r;screenText.reset();}
         if(r!=null&&!a.preparing){
@@ -279,7 +282,7 @@ final class Stage extends FrameLayout {
         int light=Math.max(70,Math.min(130,a.db.settings.optInt("lumiereScene",100)))-100;
         if(light!=0)rect(c,0,0,frame.backdropWidth,frame.backdropHeight,
             (Math.round(Math.abs(light)*2.55f)<<24)|(light>0?0xffffff:0));
-        if(!frame.atlas)drawWindow(c,frame.termX,frame.termY,frame.termWidth,frame.termHeight,now);
+        if(!frame.atlas&&terminalShown())drawWindow(c,frame.termX,frame.termY,frame.termWidth,frame.termHeight,now);
         if(frame.actorScale>0){
             c.save();
             if(frame.atlas)c.clipRect(frame.actorLaneLeft(),0,frame.actorLaneRight(),frame.actorLaneBottom());
@@ -352,7 +355,7 @@ final class Stage extends FrameLayout {
         c.save();c.translate((w-frame.width*scale)/2,(h-frame.height*scale)/2);c.scale(scale,scale);
         drawScreen(c,frame,now);c.restore();
     }
-    void drawPng(Canvas c,int w,int h){drawVideoFrame(c,w,h,SystemClock.uptimeMillis()-initial);}
+    void drawPng(Canvas c,int w,int h){forceTerminal=true;try{drawVideoFrame(c,w,h,SystemClock.uptimeMillis()-initial);}finally{forceTerminal=false;}}
     private int ink(String cat,Script.Terminal data){
         if(cat==null)return atlasMode?AtlasProjection.TEXT:termFg;
         switch(cat){
