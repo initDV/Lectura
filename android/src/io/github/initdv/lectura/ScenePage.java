@@ -376,7 +376,7 @@ final class ScenePage {
             option.setContentDescription(a.t("scene.format")+" · "+ratio);
             formats.addView(option,new LinearLayout.LayoutParams(0,u.d(44),1));formatOptions[i]=option;
         }
-        addRow(details,formats,44,6);
+        addRow(details,formats,46,6);  // 2 px de rembourrage : la ligne doit dépasser le bouton de 44 px
         durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         addRow(details,durationLabel,20,6);
         projectVolumeValue=u.text("",11.6f,u.mutedText,550);
