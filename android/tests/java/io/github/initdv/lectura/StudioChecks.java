@@ -286,7 +286,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->require(a.framingPanel!=null,"Cadrage réel ouvert depuis Caméra"));d.main(a::dismiss);
             d.main(()->require(a.scene.studioTabs[7].performClick(),"Plus disponible"));
             d.main(()->{
-                View settings=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.settings"));
+                View settings=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.generalSettings"));
                 require(settings!=null&&settings.performClick(),"Réglages généraux accessibles depuis Plus");
                 for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","scene.avance","nav.apropos"})
                     require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));

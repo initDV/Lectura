@@ -506,7 +506,7 @@ final class ScenePage {
     /** Plus : réglages généraux, côté du panneau, actions existantes et rubrique unique « À venir ». */
     private View buildMorePage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.settings"));
-        TextView general=u.button(a.t("android.studio.settings"),"settings",false,true,a::settingsDrawer);
+        TextView general=u.button(a.t("android.studio.generalSettings"),"settings",false,true,a::settingsDrawer);
         general.setMinimumHeight(u.d(48));u.add(body,general,4);
         soundSettingsButton=u.button(a.t("scene.voixSection"),"voice",false,true,()->a.settings("voix"));
         soundSettingsButton.setMinimumHeight(u.d(48));u.add(body,soundSettingsButton,4);
