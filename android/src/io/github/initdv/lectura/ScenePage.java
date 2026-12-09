@@ -347,27 +347,26 @@ final class ScenePage {
 
     private void pageTitle(LinearLayout body,String name){u.add(body,u.heading(name,2),0);}
 
-    /** Panneau Projet, sans défilement : texte à gauche ; titre, format, volume et vitesse à droite ; Lire et Enregistrer dessous. */
+    /** Panneau Projet, sans défilement : zone de texte en haut, qui prend la place disponible ; le reste en bas. */
     private View buildProjectPage(){
         LinearLayout body=u.col();u.pad(body,4,6,4,6);pageTitle(body,a.t("android.studio.project"));
-        LinearLayout columns=u.row();columns.setGravity(Gravity.TOP);
-        // Colonne gauche : texte de la scène, même donnée que le menu Texte. Zone de 5 lignes minimum ; le texte défile dedans si besoin.
+        // Zone de texte : même donnée que le menu Texte. Elle occupe tout l’espace du haut, 5 lignes au minimum ; le texte défile dedans si besoin.
         LinearLayout textCard=compactCard();
         projectText=u.field(a.project.text,a.t("scene.texte.placeholder"),true,0,s->setSceneText(s,projectText));
-        projectText.setMinLines(5);projectText.setMaxLines(5);projectText.setGravity(Gravity.TOP|Gravity.START);
-        textCard.addView(projectText,u.lp(Ui.MATCH,Ui.WRAP));
+        projectText.setMinLines(5);projectText.setGravity(Gravity.TOP|Gravity.START);
+        textCard.addView(projectText,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout textButtons=u.row();
         TextView paste=u.button(a.t("android.studio.paste"),null,false,true,this::pasteSceneText);u.one(paste);paste.setMinimumHeight(u.d(44));
         TextView clear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(clear);clear.setMinimumHeight(u.d(44));
         textButtons.addView(paste,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(textButtons,6);textButtons.addView(clear,new LinearLayout.LayoutParams(0,u.d(44),1));
         u.add(textCard,textButtons,4);
-        columns.addView(textCard,new LinearLayout.LayoutParams(0,Ui.WRAP,1));u.gap(columns,8);
+        LinearLayout.LayoutParams cardLp=new LinearLayout.LayoutParams(Ui.MATCH,0,1);cardLp.topMargin=u.d(6);
+        body.addView(textCard,cardLp);
 
-        // Colonne droite : titre, format, durée, puis volume et vitesse de lecture.
-        LinearLayout details=compactCard();
+        // Bas du panneau : titre, format, durée, volume et vitesse, puis Lire et Enregistrer la vidéo.
         projectTitle=u.field(a.project.title,a.t("editeur.sansTitre"),false,200,value->{a.project.title=value;a.draft();});
         projectTitle.setContentDescription(a.t("editeur.titreProjet"));u.style(projectTitle,13.4f,u.white,550);u.one(projectTitle);
-        addRow(details,projectTitle,44,0);
+        addRow(body,projectTitle,44,6);
         LinearLayout formats=u.row();formats.setBackground(u.shape(u.surface2,7,u.border,1));u.pad(formats,2,1);
         String[] ratios={"16:9","9:16","1:1"};
         for(int i=0;i<ratios.length;i++){
@@ -376,27 +375,23 @@ final class ScenePage {
             option.setContentDescription(a.t("scene.format")+" · "+ratio);
             formats.addView(option,new LinearLayout.LayoutParams(0,u.d(44),1));formatOptions[i]=option;
         }
-        addRow(details,formats,46,6);  // 2 px de rembourrage : la ligne doit dépasser le bouton de 44 px
+        addRow(body,formats,46,6);  // 2 px de rembourrage : la ligne doit dépasser le bouton de 44 px
         durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        addRow(details,durationLabel,20,6);
+        addRow(body,durationLabel,20,6);
         projectVolumeValue=u.text("",11.6f,u.mutedText,550);
         projectVolumeSeek=u.range(0,100,Math.round(a.volume()*100),u.accent,value->{a.sceneSetting("volume",value/100.0);a.adjustVolume();update();});
         projectVolumeSeek.setContentDescription(a.t("scene.volume"));
-        addRow(details,barRow("volume",projectVolumeSeek,projectVolumeValue),36,6);
+        addRow(body,barRow("volume",projectVolumeSeek,projectVolumeValue),36,6);
         projectSpeedValue=u.text("",11.6f,u.mutedText,550);
         projectSpeedSeek=u.range(50,200,Math.round(a.project.speed*100),u.accent,value->{a.project.speed=Refs.clamp(value/100f,.5f,2f);a.db.set("vitesseVoix",a.project.speed);a.adjustRate();update();});
         projectSpeedSeek.setContentDescription(a.t("voix.vitesse"));
-        addRow(details,barRow("gauge",projectSpeedSeek,projectSpeedValue),36,6);
-        columns.addView(details,new LinearLayout.LayoutParams(0,Ui.WRAP,1.1f));
-        u.add(body,columns,6);
-
-        // Pleine largeur : Lire et Enregistrer la vidéo.
+        addRow(body,barRow("gauge",projectSpeedSeek,projectSpeedValue),36,6);
         LinearLayout actions=u.row();
         TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));u.one(read);read.setMinimumHeight(u.d(44));
         TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(44));
         actions.addView(read,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(actions,6);
         actions.addView(record,new LinearLayout.LayoutParams(0,u.d(44),1));
-        u.add(body,actions,6);
+        addRow(body,actions,44,6);
         return body;
     }
 
