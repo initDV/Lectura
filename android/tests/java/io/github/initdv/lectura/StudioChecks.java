@@ -236,8 +236,10 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->{
                 require(a.scene.presentationButton.getMinimumHeight()>=a.ui.d(48),"Mode de présentation accessible dans Caméra");
                 boolean startPresent=a.db.settings.optBoolean("modePresentation");
-                require(a.scene.startPresentationSwitch!=null&&a.scene.startPresentationSwitch.performClick()
-                    &&a.db.settings.optBoolean("modePresentation")!=startPresent,"Mode présentation au démarrage réglable dans Caméra");
+                require(a.scene.startPresentationSwitch!=null,"Mode présentation au démarrage présent dans Caméra");
+                a.scene.startPresentationSwitch.performClick();  // CompoundButton renvoie false sans écouteur de clic : on lit l’état réel.
+                require(a.db.settings.optBoolean("modePresentation")!=startPresent&&a.scene.startPresentationSwitch.isChecked()!=startPresent,
+                    "Mode présentation au démarrage réglable dans Caméra");
                 a.scene.startPresentationSwitch.performClick();
                 require(a.db.settings.optBoolean("modePresentation")==startPresent,"Mode présentation au démarrage restauré");
                 int before=Refs.object(a.db.settings,SceneLayout.PREFERENCE).optInt("zoom",100);
