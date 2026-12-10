@@ -187,17 +187,10 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 &&a.stage!=null&&a.stage.aicha!=null&&a.scene.studioTabs[1].isSelected()
                 &&a.scene.workspace.getWidth()>0&&a.scene.studioPages[1].getHeight()>0,10000);
             d.main(()->((ScrollView)a.scene.studioPages[1]).fullScroll(View.FOCUS_DOWN));
-            d.waitFor("Geste accessible en faisant défiler Perso",()->{
-                View motion=DeviceChecks.named(a.scene.landscapePanel,a.t("reglages.mouvements.vif"));
-                return FramingChecks.onScreen(motion);
-            },5000);
             d.main(()->{
                 ScrollView person=(ScrollView)a.scene.studioPages[1];
-                View motion=DeviceChecks.named(a.scene.landscapePanel,a.t("reglages.mouvements.vif"));
-                require(FramingChecks.onScreen(motion),"Le choix du geste devient visible en défilant");
-                require(a.scene.automaticEmotionsSwitch!=null,"Réglage des émotions automatiques disponible dans Perso");
-                boolean emotions=a.project.emotions;a.scene.automaticEmotionsSwitch.performClick();
-                require(a.project.emotions!=emotions,"Le bouton d’émotions automatiques modifie le projet");a.scene.automaticEmotionsSwitch.performClick();
+                // Émotion automatique et gestes ne sont plus dans Perso : ils restent sur l’écran Personnages.
+                require(DeviceChecks.named(a.scene.landscapePanel,a.t("reglages.mouvements.vif"))==null&&DeviceChecks.named(a.scene.landscapePanel,a.t("persos.emotions.auto"))==null,"Gestes et émotions automatiques retirés de Perso");
                 View perSentence=DeviceChecks.named(a.scene.landscapePanel,a.t("editeur.expressions"));
                 require(perSentence!=null&&perSentence.isClickable(),"Expressions par phrase accessibles depuis Perso");
                 View all=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.allEmotions"));
@@ -259,9 +252,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.projectSpeedSeek!=null&&a.scene.projectSpeedSeek.isEnabled()
                     &&a.scene.projectSpeedSeek.getProgress()==Math.round(a.project.speed*100),"Vitesse de lecture dans la barre de Projet");
                 float speedBefore=a.project.speed;
-                require(a.scene.plus.performClick()&&Math.abs(a.project.speed-Math.min(2,speedBefore+.25f))<.001,
-                    "Vitesse de lecture réglable par la commande de contrôle");
-                require(a.scene.minus.performClick()&&Math.abs(a.project.speed-speedBefore)<.001,"Vitesse restaurée");
+                android.os.Bundle up=new android.os.Bundle();up.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,Math.round(Math.min(200,(speedBefore+.25f)*100)));
+                require(a.scene.projectSpeedSeek.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),up)&&Math.abs(a.project.speed-Math.min(2,speedBefore+.25f))<.001,
+                    "Vitesse de lecture réglable par la barre de Projet");
+                android.os.Bundle down=new android.os.Bundle();down.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,Math.round(speedBefore*100));
+                require(a.scene.projectSpeedSeek.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),down)&&Math.abs(a.project.speed-speedBefore)<.001,"Vitesse restaurée");
                 boolean mutedBefore=a.muted;a.scene.mute.performClick();require(a.muted!=mutedBefore,"Commande de silence accessible dans la barre de lecture");
                 a.scene.mute.performClick();require(a.muted==mutedBefore,"Son réactivable");
                 require(a.scene.mute.getParent()==a.scene.timelineBar,"Muet placé dans la barre de lecture");
@@ -305,10 +300,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->{
                 require(a.scene.studioTabs[6].performClick(),"Retour à Plus");
                 require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.voice.progressive"))==null,"Lecture progressive n’est plus répétée dans Plus");
-                require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.soonTitle"))!=null
-                    &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.scenesSoon"))!=null
-                    &&!DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.scenesSoon")).isEnabled(),
-                    "Rubrique unique « À venir » avec les fonctions absentes désactivées");
+                require(DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.soonTitle"))==null
+                    &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.scenesSoon"))==null,
+                    "Entrées « Bientôt » retirées de Plus");
                 require(a.scene.panelRightButton.isSelected()&&!a.scene.panelLeftButton.isSelected(),"Panneau à droite par défaut");
             });
             d.main(()->require(a.scene.panelLeftButton.performClick(),"Panneau déplacé à gauche"));

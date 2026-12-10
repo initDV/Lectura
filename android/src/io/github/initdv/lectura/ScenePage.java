@@ -38,9 +38,9 @@ final class ScenePage {
     final Stage stage;
     final FrameLayout root;
     ScrollView scroll;
-    LinearLayout panel,dock,toolbar,actions,atlasSeeks,estelleRow,portraitTools,speedControls,rail,textBody;
+    LinearLayout panel,dock,toolbar,actions,atlasSeeks,estelleRow,portraitTools,rail,textBody;
     final EditText edit;
-    final TextView minus,plus,speed,voice,launch,estelleValue,volumeValue;
+    final TextView voice,launch,estelleValue,volumeValue;
     final View stop,volMinus,volPlus;
     View timelineStop;
     final SeekBar estelle;
@@ -59,13 +59,12 @@ final class ScenePage {
     TextView panelLeftButton,panelRightButton;
     TextView presentationButton;
     TextView soundSettingsButton,holoPageButton,zoomValue,characterButton,landscapeProgressiveStatus;
-    android.widget.Switch automaticEmotionsSwitch,startPresentationSwitch;
+    android.widget.Switch startPresentationSwitch;
     TextView[] studioTabs=new TextView[9];
     View[] studioPages=new View[9];
     SeekBar timelineSeek,lightingSeek,cameraZoom;
     TextView lightingLabel,cameraZoomLabel;
     private final List<EmotionChoice> emotionChoices=new ArrayList<>();
-    private final List<TextView> motionButtons=new ArrayList<>();
     private boolean landscape,clockScheduled,seekingTimeline;
     private int landscapeBottomInset,activeTab=TAB_TEXT;
     private BackgroundColorSpan activeSpan;
@@ -133,10 +132,6 @@ final class ScenePage {
                 c.drawRoundRect(0,y,u.f(54),y+u.f(30),u.f(15),u.f(15),p);p.setColor(0xffe6e6ec);c.drawCircle(u.f(stage.presenting?39:15),y+u.f(15),u.f(12),p);}
         };
         capture.setContentDescription(a.t("scene.capturer"));u.click(capture,()->a.presentation(!stage.presenting));line.addView(capture,u.lp(54,48));
-        line=u.row();speedControls=line;tools.addView(line,u.lp(Ui.MATCH,48));u.grow(line,u.p(a.t("scene.vitesseCourt")));
-        minus=round("minus",a.t("scene.vitesse.moins"),-.25f);line.addView(minus,u.lp(48,48));u.gap(line,8);
-        speed=u.text("",14,u.white,700);speed.setGravity(Gravity.CENTER);line.addView(speed,u.lp(48,48));u.gap(line,8);
-        plus=round("plus",a.t("scene.vitesse.plus"),.25f);line.addView(plus,u.lp(48,48));
         u.add(panel,u.button(a.t("scene.avance"),"chevron",()->tools.setVisibility(tools.getVisibility()==View.VISIBLE?View.GONE:View.VISIBLE)),4);
         u.add(panel,tools,0);
         progressiveStatus=u.small("");progressiveStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);u.add(panel,progressiveStatus,4);
@@ -168,13 +163,6 @@ final class ScenePage {
         update();resumeClock();if(a.firstFrame)voice();
     }
 
-    private void changeSpeed(float delta){a.project.speed=Math.max(.5f,Math.min(2,a.project.speed+delta));a.db.set("vitesseVoix",a.project.speed);a.adjustRate();update();}
-
-    /** Libellé, −, valeur, + sur une seule ligne : vitesse et volume restent visibles dans le panneau Projet. */
-    private TextView round(String id,String label,float delta){
-        TextView r=u.button("",id,()->changeSpeed(delta));
-        r.setContentDescription(label);u.pad(r,12,0);u.setIcon(r,id,20,u.accentText,0);r.setBackground(u.touch(0,99,u.violet,2));return r;
-    }
 
     private boolean landscapeForWindow(){
         Configuration c=a.getResources().getConfiguration();
@@ -211,7 +199,6 @@ final class ScenePage {
 
     private void buildPortrait(LinearLayout base){
         detach(landscapePanel);ensurePortraitEditor();ensurePortraitPlayerControls();
-        if(speedControls.getParent()!=portraitTools){detach(speedControls);portraitTools.addView(speedControls,1,u.lp(Ui.MATCH,48));}
         detach(launch);actions.addView(launch,0,u.lp(Ui.WRAP,48));
         if(actions.indexOfChild(stop)<0){detach(stop);actions.addView(stop,Math.min(1,actions.getChildCount()),u.lp(48,48));}
         if(actions.indexOfChild(mute)<0){int index=actions.indexOfChild(volPlus);actions.addView(mute,Math.max(0,index),u.lp(48,48));}
@@ -306,6 +293,8 @@ final class ScenePage {
 
         studioPages[TAB_PROJECT]=buildProjectPage();
         textBody=pageBody();pageTitle(textBody,a.t("android.studio.text"));
+        addRow(textBody,pageButton(a.t("editeur.importerTexte"),"upload",a::importText),48,6);
+        embedSettings(textBody,"texte");
         studioPages[TAB_TEXT]=pageScroll(textBody);
         studioPages[TAB_PERSON]=buildPersonPage();
         studioPages[TAB_CAMERA]=buildCameraPage();
@@ -334,6 +323,15 @@ final class ScenePage {
         button.setContentDescription(a.t("android.studio."+TAB_KEYS[index]));
         LinearLayout.LayoutParams lp=u.lp(Ui.MATCH,48);if(gap)lp.topMargin=u.d(4);
         parent.addView(button,lp);studioTabs[index]=button;
+    }
+
+    /** Bouton de page du studio, 48 dp, sur une ligne. */
+    private TextView pageButton(String label,String icon,Runnable action){
+        TextView b=u.button(label,icon,false,true,action);b.setMinimumHeight(u.d(48));return b;
+    }
+    /** Cartes Réglages intégrées dans une page du studio (Texte : terminal et mots ; Décor : couleurs). */
+    private void embedSettings(LinearLayout body,String section){
+        LinearLayout holder=u.col();body.addView(holder,u.lp(Ui.MATCH,Ui.WRAP));new Screens(a,holder,section);
     }
 
     private void addRow(LinearLayout body,View view,float height,float top){
@@ -464,23 +462,8 @@ final class ScenePage {
         section(body,a.t("android.studio.emotion"));
         addEmotionChoices(body);
         TextView more=u.button(a.t("android.studio.allEmotions"),"smile",false,true,this::chooseEmotion);more.setMinimumHeight(u.d(48));u.add(body,more,3);
-        automaticEmotionsSwitch=new android.widget.Switch(a);automaticEmotionsSwitch.setText(a.t("persos.emotions.auto"));
-        u.style(automaticEmotionsSwitch,13.2f,u.text,500);automaticEmotionsSwitch.setMinimumHeight(u.d(48));
-        automaticEmotionsSwitch.setChecked(a.project.emotions);
-        automaticEmotionsSwitch.setOnCheckedChangeListener((button,checked)->{a.project.emotions=checked;a.draft();stage.refresh();});
-        u.add(body,automaticEmotionsSwitch,2);u.add(body,u.small(a.t("android.studio.emotionAutoHelp")),0);
         TextView perSentence=u.button(a.t("editeur.expressions"),"captions",false,true,()->a.go("personnages"));
         perSentence.setMinimumHeight(u.d(48));u.add(body,perSentence,5);
-        section(body,a.t("android.studio.gesture"));
-        LinearLayout motions=u.row();motions.setContentDescription(a.t("android.studio.intensity"));body.addView(motions,u.lp(Ui.MATCH,48));
-        String[] ids={"calme","normal","vif"};
-        for(int i=0;i<ids.length;i++){
-            if(i>0)u.gap(motions,3);String id=ids[i];
-            TextView button=u.button(a.t("reglages.mouvements."+id),null,a.project.motion.equals(id),false,()->setMotion(id));
-            u.style(button,11.4f,a.project.motion.equals(id)?0xffffffff:u.text,a.project.motion.equals(id)?700:500);
-            u.pad(button,2,0);button.setMinimumHeight(u.d(48));motionButtons.add(button);
-            motions.addView(button,new LinearLayout.LayoutParams(0,u.d(48),1));
-        }
         return pageScroll(body);
     }
 
@@ -521,6 +504,8 @@ final class ScenePage {
         zoomValue=u.text("100 %",10.8f,u.mutedText,550);zoomValue.setGravity(Gravity.CENTER);zoomControls.addView(zoomValue,u.lp(48,48));u.gap(zoomControls,4);
         zoomInButton=u.iconButton("plus",a.t("android.studio.zoomIn"),u.mutedText,18,()->zoomBy(5));zoomControls.addView(zoomInButton,u.lp(48,48));
         body.addView(zoomControls,u.lp(Ui.MATCH,48));
+        addRow(body,pageButton(a.t("scene.pleinEcran"),"fullscreen",a::fullscreen),48,6);
+        addRow(body,pageButton(a.t("scene.apercuSansSon"),"eye",()->a.launch(true)),48,6);
         u.add(body,u.small(a.t("android.studio.cameraHelp")),7);
         return pageScroll(body);
     }
@@ -539,6 +524,7 @@ final class ScenePage {
         lightingSeek=u.range(70,130,level,u.accent,value->{a.sceneSetting("lumiereScene",value);lightingLabel.setText(a.t("scene.eclairage")+" · "+value+" %");stage.refresh();});
         lightingSeek.setContentDescription(a.t("scene.eclairage"));body.addView(lightingSeek,u.lp(Ui.MATCH,48));
         u.add(body,u.small(a.t("android.studio.decorHelp")),7);
+        embedSettings(body,"decor");
         return pageScroll(body);
     }
 
@@ -554,6 +540,16 @@ final class ScenePage {
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.export"));
         TextView record=u.button(a.t("android.studio.recordVideo"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(48));
         addRow(body,record,48,6);
+        addRow(body,pageButton(a.t("editeur.exporter"),"download",a::exportProject),48,6);
+        LinearLayout subs=u.row();
+        TextView importSrt=pageButton(a.t("editeur.importerSrt"),"upload",a::importSubtitles);u.one(importSrt);
+        TextView srt=pageButton(a.t("menu.exporterSrt"),"download",()->a.exportSubtitles("srt"));u.one(srt);
+        TextView vtt=pageButton(a.t("menu.exporterVtt"),"download",()->a.exportSubtitles("vtt"));u.one(vtt);
+        subs.addView(importSrt,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(subs,6);
+        subs.addView(srt,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(subs,6);subs.addView(vtt,new LinearLayout.LayoutParams(0,u.d(48),1));
+        addRow(body,subs,48,6);
+        addRow(body,pageButton(a.t("scene.capture"),"camera",a::capturePng),48,6);
+        addRow(body,pageButton(a.t("menu.mesVideos"),"video",a::movies),48,6);
         u.add(body,u.small(a.t("android.studio.exportHelp")),4);
         return pageScroll(body);
     }
@@ -581,12 +577,6 @@ final class ScenePage {
         u.add(body,side,3);syncPanelSide();
         TextView more=u.button(a.t("android.studio.moreActions"),"menu",false,true,a::plusMenu);
         more.setMinimumHeight(u.d(48));u.add(body,more,8);
-        section(body,a.t("android.studio.soonTitle"));
-        u.add(body,disabled(a.t("android.studio.scenesSoon"),"folder"),4);
-        u.add(body,disabled(a.t("android.studio.timelineSoon"),"rewind"),4);
-        u.add(body,disabled(a.t("android.studio.replySoon"),"plus"),4);
-        u.add(body,disabled(a.t("android.studio.decorLibrary"),"image"),4);
-        u.add(body,disabled(a.t("android.studio.soundLibrary"),"volume"),4);
         return pageScroll(body);
     }
 
@@ -744,16 +734,6 @@ final class ScenePage {
         a.choose(a.t("android.studio.emotion"),names,selected,i->addEmotion(ids.get(i)));
     }
 
-    private void setMotion(String motion){
-        a.project.motion=motion;a.stage.updateMotion();a.draft();update();
-    }
-
-    private void syncMotionButtons(){
-        if(motionButtons.isEmpty())return;String[] ids={"calme","normal","vif"};
-        for(int i=0;i<motionButtons.size();i++){TextView button=motionButtons.get(i);boolean selected=a.project.motion.equals(ids[i]);
-            button.setSelected(selected);button.setTextColor(selected?u.white:u.text);button.setBackground(u.touch(selected?u.fill:u.surface2,10,selected?u.violet:u.border,1));}
-    }
-
     private void toggleAtlas(){a.setAtlas(!stage.atlasMode);update();}
 
     private void zoomBy(int delta){
@@ -877,7 +857,7 @@ syncVolume();updateChrome();
         if(cameraZoom!=null&&cameraZoom.getProgress()!=currentZoom())cameraZoom.setProgress(currentZoom());
         if(zoomValue!=null)zoomValue.setText(currentZoom()+" %");
         if(lightingLabel!=null&&lightingSeek!=null)lightingLabel.setText(a.t("scene.eclairage")+" · "+lightingSeek.getProgress()+" %");
-        syncMotionButtons();syncEmotionChoices();updateTimeline();
+        syncEmotionChoices();updateTimeline();
     }
 
     private void syncHoloButton(TextView button){
@@ -922,8 +902,8 @@ syncVolume();updateChrome();
 
     void update(){
         if(a.reading!=null&&a.reading.playing)resumeClock();
-        boolean rendering=a.reading!=null&&a.reading.rendering();float s=a.project.speed;
-        speed.setText(String.format(Locale.ROOT,"%.2fx",s));u.enable(minus,!rendering&&s>.5f,.4f);u.enable(plus,!rendering&&s<2,.4f);syncProjectBars(rendering);
+        boolean rendering=a.reading!=null&&a.reading.rendering();
+        syncProjectBars(rendering);
         if(rendering){String label=a.t(a.reading.buffering()?"android.voice.progressive.wait":"android.voice.progressive.render");
             if(!label.contentEquals(progressiveStatus.getText()))progressiveStatus.setText(label);}
         progressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);

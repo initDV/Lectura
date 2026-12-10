@@ -266,7 +266,6 @@ public final class MainActivity extends Activity {
         choice(r,t("nav.personnages"),"smile",false,()->go("personnages"));
         choice(r,t("scene.voixSection"),"voice",false,()->settings("voix"));
         choice(r,t("scene.application"),"settings",false,()->settings("application"));
-        choice(r,t("scene.avance"),"sliders",false,()->settings("avance"));
         choice(r,t("nav.apropos"),"info",false,()->go("apropos"));
     }
     void dismiss(){flushSceneSettings();backModal=null;if(modalCleanup!=null){Runnable clean=modalCleanup;modalCleanup=null;clean.run();}if(modal!=null){
@@ -569,36 +568,30 @@ public final class MainActivity extends Activity {
     void plusMenu(){menu(t("android.studio.plus"));}
     /** Enregistre le projet courant ; utilisé par le menu Plus et par la page Projet du studio. */
     void saveProject(){try{project.recalc();db.save(project);lastDraft=project.json().toString();note(t("editeur.enregistre"),"ok");}catch(IOException e){report("projet",e);}}
+    /** Menu ⋮ : projets et atlas, raccourcis de scène. Titre, Enregistrer et Export vidéo sont dans leurs pages ; SRT/VTT, .lectura, capture et Mes vidéos dans Export. */
     private void menu(String heading){
         LinearLayout r=sheet(heading);ui.menuGroup(r,t("menu.projet"),6);
-        EditText title=ui.field(project.title,t("editeur.sansTitre"),false,200,s->project.title=s);title.setContentDescription(t("editeur.titreProjet"));
-        ui.pad(title,13,0);title.setMinHeight(ui.d(44.5f));ui.add(r,title,0);ui.gap(r,10);
-        choice(r,t("editeur.enregistrer"),"save",false,()->{dismiss();saveProject();});
         choice(r,t("nav.projets"),"folder",false,()->go("projets"));
-        choice(r,t("editeur.importerTexte"),"upload",false,()->{dismiss();pick("text/*",uri->{try{project.text=fileText(uri,2_000_000);if(project.title.isEmpty())project.title=fileName(uri).replaceFirst("\\.[^.]+$", "");
-            project.recalc();scene.edit.setText(project.text);}catch(Exception e){report("import",e);}});});
-        choice(r,t("editeur.exporter"),"download",false,()->{dismiss();project.recalc();writeDoc("application/json",project.base()+".lectura",project.json().toString());});
-        choice(r,t("editeur.importerSrt"),"upload",false,()->{
-            dismiss();pick("*/*",uri->{try{
-                Script.importSubtitles(fileText(uri,500000),project);
-                open(project); // Reprepare even if the new cues contain the same text with different times.
-                note(t("editeur.sousTitresImportes","n",project.segments.length()),"ok");
-            }catch(Exception e){report("sous-titres",e);}});
-        });
-        for(String format:new String[]{"srt","vtt"})choice(r,t(format.equals("srt")?"menu.exporterSrt":"menu.exporterVtt"),"download",false,()->{
-            dismiss();if(preparingStream!=null){note(t("android.voice.progressive.export"),"info");return;}
-            if(project.text.trim().isEmpty()){note(t("scene.err.texteVide"),"warn");return;}
-            writeDoc(format.equals("srt")?"application/x-subrip":"text/vtt",project.base()+"."+format,Script.subtitles(subtitleTimings(),format.equals("vtt")));
-        });
         ui.menuGroup(r,t("menu.scene"),2);
         choice(r,t("scene.atlas"),"sparkle",stage.atlasMode,()->{dismiss();setAtlas(!stage.atlasMode);});
-        choice(r,t("scene.apercuSansSon"),"eye",false,()->{dismiss();launch(true);});
-        choice(r,t("scene.pleinEcran"),"fullscreen",false,()->{dismiss();fullscreen();});
-        choice(r,t("scene.capture"),"camera",false,()->{dismiss();capturePng();});
-        choice(r,t("android.studio.export"),"download",false,()->{dismiss();record();});
-        ui.menuGroup(r,t("menu.avance"),2);
-        choice(r,t("menu.mesVideos"),"video",false,()->{dismiss();movies();});
         ui.add(r,ui.small("● "+t(online()?"net.enLigne":"net.horsLigne")),14);
+    }
+    /** Import d’un texte depuis le menu ⋮. */
+    void importText(){pick("text/*",uri->{try{project.text=fileText(uri,2_000_000);if(project.title.isEmpty())project.title=fileName(uri).replaceFirst("\\.[^.]+$", "");
+        project.recalc();scene.edit.setText(project.text);}catch(Exception e){report("import",e);}});}
+    /** Import de sous-titres SRT ; page Export du studio. */
+    void importSubtitles(){pick("*/*",uri->{try{
+        Script.importSubtitles(fileText(uri,500000),project);
+        open(project); // Reprepare even if the new cues contain the same text with different times.
+        note(t("editeur.sousTitresImportes","n",project.segments.length()),"ok");
+    }catch(Exception e){report("sous-titres",e);}});}
+    /** Export du projet .lectura ; page Export du studio. */
+    void exportProject(){project.recalc();writeDoc("application/json",project.base()+".lectura",project.json().toString());}
+    /** Export des sous-titres SRT ou VTT ; page Export du studio. */
+    void exportSubtitles(String format){
+        if(preparingStream!=null){note(t("android.voice.progressive.export"),"info");return;}
+        if(project.text.trim().isEmpty()){note(t("scene.err.texteVide"),"warn");return;}
+        writeDoc(format.equals("srt")?"application/x-subrip":"text/vtt",project.base()+"."+format,Script.subtitles(subtitleTimings(),format.equals("vtt")));
     }
     void movies(){exports.library();}
 }

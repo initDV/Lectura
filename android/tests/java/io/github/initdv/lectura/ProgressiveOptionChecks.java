@@ -69,7 +69,7 @@ final class ProgressiveOptionChecks {
             checks.main(()->{
                 Reading r=a.reading;active[0]=r;
                 require(r.timeline.parts.size()<36&&r.chars(r.time())<source.length()&&r.atlas!=null&&r.aicha!=null&&r.aicha.motions!=null,"Scène ou repères anticipés non calés");
-                require(!a.scene.next5.isEnabled()&&!a.scene.plus.isEnabled(),"Recherche ou vitesse permise sur un préfixe incomplet");
+                require(!a.scene.next5.isEnabled()&&!a.scene.projectSpeedSeek.isEnabled(),"Recherche ou vitesse permise sur un préfixe incomplet");
                 for(double t=40;t<r.timeline.parts.get(0).speechEnd-40;t+=20){
                     double opening=StoryChecks.opening(r,t);
                     if(opening>mouth[1]){mouth[0]=t;mouth[1]=opening;}
@@ -91,7 +91,7 @@ final class ProgressiveOptionChecks {
             checks.main(()->{
                 Reading r=a.reading;
                 require(!r.playing&&r.time()<2000&&r.timeline.parts.size()==36&&r.atlas!=null&&!r.atlas.windows.isEmpty(),"La finalisation a relancé la lecture ou abîmé les repères");
-                require(a.scene.next5.isEnabled()&&a.scene.plus.isEnabled()&&r.pcm.frames>0,"Commandes non rétablies avec le WAV final");
+                require(a.scene.next5.isEnabled()&&a.scene.projectSpeedSeek.isEnabled()&&r.pcm.frames>0,"Commandes non rétablies avec le WAV final");
                 require(StoryChecks.opening(r,mouth[0])==mouth[1],"L’adoption du WAV final a changé la bouche pour les mêmes échantillons");
                 r.seek(media-1800);a.project.speed=1.25f;a.adjustRate();a.scene.launch.performClick();
             });

@@ -38,18 +38,29 @@ final class Screens {
     final MainActivity a;final Ui u;final JSONObject settings;final Project p;
     final LinearLayout body;
     final ScrollView scroll;
+    private final boolean embedded;private final String section;
     Screens(MainActivity a,String route){
-        this.a=a;u=a.ui;settings=a.db.settings;p=a.project;
+        this.a=a;u=a.ui;settings=a.db.settings;p=a.project;embedded=false;section=null;
         LinearLayout root=u.col();a.content.addView(root,u.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
         top(root,route);
         scroll=u.scroll();root.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));body=u.col();u.pad(body,14,18,14,48);
         scroll.addView(u.centered(body,960),new ScrollView.LayoutParams(-1,-2));
-        uiHeading(route.equals("atlas")?"atlas.catalogue":route.equals("reglages")?
-            a.settingsSection.equals("application")?"scene.application":a.settingsSection.equals("avance")?"scene.avance":"scene.voixSection":"nav."+route);
+        uiHeading(route.equals("atlas")?"atlas.catalogue":route.equals("personnages")?"editeur.expressions":route.equals("reglages")?
+            a.settingsSection.equals("application")?"scene.application":"scene.voixSection":"nav."+route);
         switch(route){case "projets":projects();break;case "personnages":characters();break;case "reglages":settings();break;case "apropos":about();break;case "atlas":new AtlasDirectory(a,body);break;default:break;}
         if(route.equals("atlas"))addButton(body,t("nav.apropos"),"back",false,()->a.go("apropos"),14);
         else if(!route.equals("apropos"))addButton(body,t("nav.retour"),route.equals("reglages")?null:"back",!route.equals("projets"),()->a.go("scene"),14);
     }
+    /** Mode intégré : une page du studio (Texte, Décor) affiche ces cartes dans son propre conteneur, sans en-tête ni retour. */
+    Screens(MainActivity a,LinearLayout target,String section){
+        this.a=a;u=a.ui;settings=a.db.settings;p=a.project;embedded=true;this.section=section;body=target;scroll=null;
+        buildEmbedded();
+    }
+    private void buildEmbedded(){
+        if("texte".equals(section))terminalCards();else if("decor".equals(section))decorCard();
+    }
+    /** Dans le studio, chaque réglage rafraîchit le cadre tout de suite. */
+    private void applied(){if(embedded&&a.stage!=null)a.stage.refresh();}
     private String t(String key,Object... v){return a.t(key,v);}
     private void top(LinearLayout root,String active){
         LinearLayout bar=u.row();bar.setBackgroundColor(u.surface);u.pad(bar,14,4);root.addView(bar,u.lp(Ui.MATCH,54));
@@ -225,33 +236,38 @@ final class Screens {
         if(parts.size()>200)small(inner,t("editeur.expressions.tronque","n",parts.size()-200),6);
     }
     private int setting(String key,int def){return settings.optInt(key,def);}
-    void refresh(){int y=scroll.getScrollY();a.render(a.route);if(a.screens!=null)a.screens.scroll.post(()->a.screens.scroll.scrollTo(0,y));}
+    void refresh(){if(embedded){body.removeAllViews();buildEmbedded();applied();return;}int y=scroll.getScrollY();a.render(a.route);if(a.screens!=null)a.screens.scroll.post(()->a.screens.scroll.scrollTo(0,y));}
     private void settings(){
         if(a.settingsSection.equals("voix")){
             voicePanel(card(t("reglages.voix"),14));
             LinearLayout hd=card(t("voix.hd.titre"),14);small(hd,t("voix.hd.aide"),0);a.hdPanel(hd);
-            LinearLayout stockage=card(t("reglages.stockage"),14);storage(stockage);return;
+            return;
         }
-        if(a.settingsSection.equals("application")){
-            LinearLayout c=card(t("reglages.langue"),14);
-            select(c,t("reglages.langue.choix"),List.of("Français","English"),a.db.locale().equals("en")?1:0,true,i->{a.db.set("langue",i==0?"fr":"en");refresh();});
-            c=card(t("reglages.themeApp"),14);
-            u.add(c,selector(t("reglages.themeApp"),THEME_LABELS,THEME_IDS.indexOf(settings.optString("themeApp")),true,i->{a.db.set("themeApp",THEME_IDS.get(i));refresh();}),10);
-            check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));return;
-        }
+        // Application : langue, thème, animations, puis version et À propos (ex-Avancé).
+        LinearLayout c=card(t("reglages.langue"),14);
+        select(c,t("reglages.langue.choix"),List.of("Français","English"),a.db.locale().equals("en")?1:0,true,i->{a.db.set("langue",i==0?"fr":"en");refresh();});
+        c=card(t("reglages.themeApp"),14);
+        u.add(c,selector(t("reglages.themeApp"),THEME_LABELS,THEME_IDS.indexOf(settings.optString("themeApp")),true,i->{a.db.set("themeApp",THEME_IDS.get(i));refresh();}),10);
+        check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
+        c=card(t("reglages.version"),14);para(c,"Lectura "+version()+" ("+build()+")",0);addButton(c,t("nav.apropos"),null,false,()->a.go("apropos"),12);
+    }
+    /** Page Texte du studio : titre, police, thème, taille et vitesse du terminal, puis mots personnalisés. */
+    private void terminalCards(){
         LinearLayout c=card(t("reglages.terminal"),14);
-        field(c,t("reglages.titreTerminal"),u.field(settings.optString("titreTerminal"),"",false,60,s->a.db.set("titreTerminal",s)),null);
+        field(c,t("reglages.titreTerminal"),u.field(settings.optString("titreTerminal"),"",false,60,s->{a.db.set("titreTerminal",s);applied();}),null);
         List<String> ids=List.of("sombre","matrix","ambre","ocean"),names=List.of("Sombre","Matrix","Ambre","Océan");
         List<String> fonts=List.of("JetBrains Mono","Système"),fontLabels=List.of("JetBrains Mono",t("android.terminal.fontSystem"));
-        select(c,t("reglages.theme"),names,ids.indexOf(p.terminalTheme),true,i->{p.terminalTheme=ids.get(i);a.db.set("themeTerminal",p.terminalTheme);});
-        select(c,t("reglages.police"),fontLabels,fonts.indexOf(p.font),true,i->{p.font=fonts.get(i);a.db.set("policeTerminal",p.font);});
-        slider(c,t("reglages.taille"),12,40,setting("tailleTexte",18),true,n->n+" px",n->{p.fontSize=n;a.db.set("tailleTexte",n);},null);
-        slider(c,t("reglages.vitesse"),5,120,p.cps,true,n->n+" "+t("reglages.cps"),n->{p.cps=n;a.db.set("vitesseDefilement",n);},t("reglages.vitesse.aide"));
-        c=card(t("reglages.decor"),14);JSONObject decor=object(settings,"decor"),defaults=object(a.refs.defaults,"decor");
-        for(String key:new String[]{"mur","sol","horizon","neon"})colorField(c,t("reglages.decor."+key),decor.optString(key,defaults.optString(key)),s->a.db.set("decor",put(decor,key,s)));
-        small(c,t("reglages.decor.aide"),0);addButton(c,t("reglages.decor.reset"),null,false,()->{a.db.set("decor",merge(new JSONObject(),defaults));refresh();},12);
+        select(c,t("reglages.theme"),names,ids.indexOf(p.terminalTheme),true,i->{p.terminalTheme=ids.get(i);a.db.set("themeTerminal",p.terminalTheme);applied();});
+        select(c,t("reglages.police"),fontLabels,fonts.indexOf(p.font),true,i->{p.font=fonts.get(i);a.db.set("policeTerminal",p.font);applied();});
+        slider(c,t("reglages.taille"),12,40,setting("tailleTexte",18),true,n->n+" px",n->{p.fontSize=n;a.db.set("tailleTexte",n);applied();},null);
+        slider(c,t("reglages.vitesse"),5,120,p.cps,true,n->n+" "+t("reglages.cps"),n->{p.cps=n;a.db.set("vitesseDefilement",n);applied();},t("reglages.vitesse.aide"));
         c=card(t("reglages.mots"),14);custom(c);
-        c=card(t("reglages.version"),14);para(c,"Lectura "+version()+" ("+build()+")",0);addButton(c,t("nav.apropos"),null,false,()->a.go("apropos"),12);
+    }
+    /** Page Décor du studio : couleurs du décor et retour aux valeurs par défaut. */
+    private void decorCard(){
+        LinearLayout c=card(t("reglages.decor"),14);JSONObject decor=object(settings,"decor"),defaults=object(a.refs.defaults,"decor");
+        for(String key:new String[]{"mur","sol","horizon","neon"})colorField(c,t("reglages.decor."+key),decor.optString(key,defaults.optString(key)),s->{a.db.set("decor",put(decor,key,s));applied();});
+        small(c,t("reglages.decor.aide"),0);addButton(c,t("reglages.decor.reset"),null,false,()->{a.db.set("decor",merge(new JSONObject(),defaults));refresh();},12);
     }
     private void voicePanel(LinearLayout c){
         String id=a.hdId();boolean hd=Hd.hdEngine(p.engine)||!id.isEmpty();
@@ -288,14 +304,6 @@ final class Screens {
         row.addView(add);
     }
     private static long fileSize(java.io.File f){if(f.isFile())return f.length();long n=0;java.io.File[] list=f.listFiles();if(list!=null)for(java.io.File d:list)n+=fileSize(d);return n;}
-    private void storage(LinearLayout c){
-        long usage=fileSize(a.getFilesDir())+fileSize(a.getCacheDir());long quota=usage+a.getFilesDir().getUsableSpace();
-        int pct=(int)Math.round(100.*usage/Math.max(1,quota));ProgressBar b=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);b.setProgressTintList(ColorStateList.valueOf(u.accent));b.setProgress(pct);c.addView(b,u.lp(Ui.MATCH,10));
-        para(c,t("reglages.stockage.utilise")+" : "+Refs.size(usage)+" / "+Refs.size(quota)+" ("+pct+" %)",8);
-        para(c,t("reglages.stockage.persistant")+" : "+t("commun.oui"),6);
-        addButton(c,t("reglages.stockage.proteger"),null,false,()->a.note(t("reglages.stockage.protegeOk"),"info"),10);
-        addButton(c,t("reglages.stockage.liberer"),null,false,()->a.confirm(t("reglages.stockage.confirmer"),()->a.clearHd()),10);
-    }
     private String version(){return a.refs.json("version.json").optString("version");}
     private String build(){return a.refs.json("version.json").optString("native","android");}
     private void about(){

@@ -99,7 +99,7 @@ final class MediaLibraryChecks implements DeviceChecks.FeatureCheck {
     }
     private static void openLibrary(DeviceChecks d,MainActivity a)throws Exception{
         d.waitFor("Fenêtre de médiathèque au premier plan",()->a.isForeground&&a.hasWindowFocus(),12000);
-        d.main(a::menu);d.click(a,a.t("menu.mesVideos"));
+        d.studioClick(a,a.t("menu.mesVideos"));
     }
     private static void play(DeviceChecks d,MainActivity a,String title)throws Exception{
         d.click(a,a.t("mv.lire"));

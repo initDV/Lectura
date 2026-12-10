@@ -839,21 +839,23 @@ public final class DeviceChecks extends Instrumentation {
             main(()->require(new Library(a.refs).locale().equals("fr")&&named(a.content,"Retour à la scène")!=null,"Retour au français indisponible"));
             for(String lang:new String[]{"fr","en"})main(()->{
                 a.db.set("langue",lang);a.go("scene");noSalesCopy(a.content);a.menu();noSalesCopy(a.modal);
-                for(String key:List.of("editeur.importerSrt","menu.exporterSrt","menu.exporterVtt","scene.capture","menu.mesVideos"))
+                for(String key:List.of("nav.projets","scene.atlas"))
                     available(a.modal,a.t(key));
+                for(String key:List.of("editeur.importerTexte","scene.apercuSansSon","scene.pleinEcran","editeur.importerSrt","menu.exporterSrt","menu.exporterVtt","scene.capture","menu.mesVideos"))
+                    require(named(a.modal,a.t(key))==null,"Entrée déplacée hors de ⋮ : "+key);
                 require(named(a.modal,a.t("scene.enregistrer"))==null,"Enregistrement déplacé hors de ⋮");
                 a.framing();noSalesCopy(a.modal);available(a.modal,a.t("scene.enregistrer"));
                 require(named(a.modal,a.t("atlas.cadrage.taille"),android.widget.SeekBar.class)!=null
                     &&named(a.modal,a.t("reglages.mouvements.vif"),android.widget.RadioButton.class)!=null
                     &&named(a.modal,a.t("android.video.resolution"))!=null,"Taille, mouvements et vidéo réunis dans Scène : "+lang);
                 a.go("personnages");noSalesCopy(a.content);
-                a.settings("avance");noSalesCopy(a.content);
+                a.go("scene");a.scene.studioTabs[0].performClick();noSalesCopy(a.content);
                 require(named(a.content,a.t("reglages.vitesse")) instanceof android.widget.SeekBar&&named(a.content,a.t("reglages.vitesse")).isEnabled(),"Réglage CPS absent");
                 available(a.content,a.t("reglages.mots.ajouter"));a.settings("voix");require(named(a.content,a.t("voix.hd.titre"))!=null,"Réglages voix HD");
                 a.go("apropos");noSalesCopy(a.content);require(named(a.content,"R")!=null,"Raccourci R absent");
                 require(named(a.content,a.t("apropos.licences"))!=null,"Attributions légales absentes");
             });
-            main(()->{a.db.set("langue","fr");a.settings("avance");
+            main(()->{a.db.set("langue","fr");a.go("scene");a.scene.studioTabs[0].performClick();
                 available(a.content,"Sombre");available(a.content,"JetBrains Mono");});
             click(a,"Sombre");click(a,"Matrix");click(a,"JetBrains Mono");click(a,"Système");
             main(()->{
@@ -874,9 +876,19 @@ public final class DeviceChecks extends Instrumentation {
         IntentFilter filter=new IntentFilter(intentAction);filter.addCategory(Intent.CATEGORY_OPENABLE);filter.addDataType("*/*");
         ActivityMonitor monitor=addMonitor(filter,new ActivityResult(Activity.RESULT_OK,new Intent().setData(Uri.fromFile(file))),true);
         try{
-            click(a,a.t("scene.menu"));click(a,label);
+            studioClick(a,label);
             waitFor("Résultat du sélecteur : "+label,()->monitor.getHits()==1&&a.result==null,5000);
         }finally{removeMonitor(monitor);}
+    }
+    /** Opens a studio action wherever it lives now (Texte, Export, Caméra, Décor…), selecting each tab until it is found. */
+    void studioClick(MainActivity a,String label)throws Exception{
+        for(int tab=0;tab<a.scene.studioTabs.length;tab++){
+            final int index=tab;boolean[] hit={false};
+            main(()->{a.scene.studioTabs[index].performClick();View v=action(a.scene.studioPages[index],label);
+                if(v!=null&&v.isEnabled()){hit[0]=true;v.performClick();}});
+            if(hit[0])return;
+        }
+        throw new AssertionError("Action absente de toutes les pages du studio : "+label);
     }
     private static String preparedSubtitles(){
         String[] text={"Ça va, Lectura 🙂","$ echo ok","# repère"," ","Deuxième ligne.","Fin."};
