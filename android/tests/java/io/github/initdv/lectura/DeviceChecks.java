@@ -862,8 +862,10 @@ public final class DeviceChecks extends Instrumentation {
                 require(named(a.content,a.t("apropos.licences"))!=null,"Attributions légales absentes");
             });
             main(()->{a.db.set("langue","fr");a.go("scene");a.scene.studioTabs[0].performClick();
-                available(a.content,"Sombre");available(a.content,"JetBrains Mono");});
-            click(a,"Sombre");click(a,"Matrix");click(a,"JetBrains Mono");click(a,"Système");
+                require(anyEnabled(a.scene.studioPages[0],"Sombre")&&anyEnabled(a.scene.studioPages[0],"JetBrains Mono"),"Thème et police du terminal disponibles");});
+            // Chaque réglage : bouton de valeur courante (Texte), puis choix dans la feuille.
+            studioPress(a,"Sombre");click(a,"Matrix");
+            studioPress(a,"JetBrains Mono");click(a,"Système");
             main(()->{
                 android.widget.SeekBar speed=studioSeek(a,a.t("reglages.vitesse"));
                 Bundle progress=new Bundle();progress.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,85);
@@ -885,6 +887,15 @@ public final class DeviceChecks extends Instrumentation {
             studioClick(a,label);
             waitFor("Résultat du sélecteur : "+label,()->monitor.getHits()==1&&a.result==null,5000);
         }finally{removeMonitor(monitor);}
+    }
+    /** Presses a control of the Texte page even when the page is not drawn yet (performClick needs no visibility). */
+    void studioPress(MainActivity a,String label)throws Exception{
+        main(()->{View v=clickable(a.scene.studioPages[0],label);require(v!=null&&v.isEnabled()&&v.performClick(),"Commande absente : "+label);});
+    }
+    private static View clickable(View view,String label){
+        if(view.hasOnClickListeners()&&(label.contentEquals(view.getContentDescription()==null?"":view.getContentDescription())||view instanceof TextView&&label.contentEquals(((TextView)view).getText())))return view;
+        if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++){View m=clickable(g.getChildAt(i),label);if(m!=null)return m;}}
+        return null;
     }
     /** Finds a studio slider by its description in the Texte page (the terminal card lives there now). */
     static android.widget.SeekBar studioSeek(MainActivity a,String description){

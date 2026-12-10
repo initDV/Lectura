@@ -498,7 +498,8 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
 
     private static void dClickMotion(DeviceChecks d,MainActivity a,String label)throws Exception{
         d.main(()->a.go("personnages")); // Les gestes sont sur l’écran Personnages, plus dans Perso.
-        d.waitFor("Gestes affichés sur Personnages",()->DeviceChecks.named(a.content,label)!=null,5000);
+        d.waitFor("Geste courant affiché sur Personnages",()->DeviceChecks.named(a.content,a.t("reglages.mouvements.normal"))!=null,5000);
+        d.click(a,a.t("reglages.mouvements.normal")); // Ouvre la liste des gestes.
         d.click(a,label);
         d.main(()->a.go("scene"));
     }
