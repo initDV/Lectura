@@ -33,8 +33,8 @@ import static io.github.initdv.lectura.Refs.*;
 
 /** All non-scene routes share the original shell, typography and source translation keys. */
 final class Screens {
-    private static final List<String> THEME_IDS=List.of("actuel","eminence-clair","eminence-sombre","pastel","papier","minimaliste","ocean","foret","retro","safran");
-    private static final List<String> THEME_LABELS=List.of("1 · Actuel (violet)","2 · Eminence clair","3 · Eminence sombre","4 · Pastel","5 · Papier journal","6 · Minimaliste","7 · Océan","8 · Forêt","9 · Rétro","10 · Safran");
+    private static final List<String> THEME_IDS=List.of("noir-rouge","actuel","eminence-clair","eminence-sombre","pastel","papier","minimaliste","ocean","foret","retro","safran");
+    private static final List<String> THEME_LABELS=List.of("Noir mat · rouge (par défaut)","1 · Actuel (violet)","2 · Eminence clair","3 · Eminence sombre","4 · Pastel","5 · Papier journal","6 · Minimaliste","7 · Océan","8 · Forêt","9 · Rétro","10 · Safran");
     final MainActivity a;final Ui u;final JSONObject settings;final Project p;
     final LinearLayout body;
     final ScrollView scroll;
@@ -45,11 +45,9 @@ final class Screens {
         top(root,route);
         scroll=u.scroll();root.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));body=u.col();u.pad(body,14,18,14,48);
         scroll.addView(u.centered(body,960),new ScrollView.LayoutParams(-1,-2));
-        uiHeading(route.equals("atlas")?"atlas.catalogue":route.equals("personnages")?"editeur.expressions":route.equals("reglages")?
-            a.settingsSection.equals("application")?"scene.application":"scene.voixSection":"nav."+route);
-        switch(route){case "projets":projects();break;case "personnages":characters();break;case "reglages":settings();break;case "apropos":about();break;case "atlas":new AtlasDirectory(a,body);break;default:break;}
-        if(route.equals("atlas"))addButton(body,t("nav.apropos"),"back",false,()->a.go("apropos"),14);
-        else if(!route.equals("apropos"))addButton(body,t("nav.retour"),route.equals("reglages")?null:"back",!route.equals("projets"),()->a.go("scene"),14);
+        uiHeading(route.equals("atlas")?"atlas.catalogue":route.equals("personnages")?"editeur.expressions":route.equals("reglages")?"scene.voixSection":"nav."+route);
+        switch(route){case "projets":projects();break;case "personnages":characters();break;case "reglages":settings();break;case "atlas":new AtlasDirectory(a,body);break;default:break;}
+        addButton(body,t("nav.retour"),route.equals("reglages")?null:"back",!route.equals("projets"),()->a.go("scene"),14);
     }
     /** Mode intégré : une page du studio (Texte, Décor) affiche ces cartes dans son propre conteneur, sans en-tête ni retour. */
     Screens(MainActivity a,LinearLayout target,String section){
@@ -57,14 +55,14 @@ final class Screens {
         buildEmbedded();
     }
     private void buildEmbedded(){
-        if("texte".equals(section))terminalCards();else if("decor".equals(section))decorCard();
+        if("texte".equals(section))terminalCards();else if("decor".equals(section))decorCard();else if("application".equals(section))appMenu();
     }
     /** Dans le studio, chaque réglage rafraîchit le cadre tout de suite. */
     private void applied(){if(embedded&&a.stage!=null)a.stage.refresh();}
     private String t(String key,Object... v){return a.t(key,v);}
     private void top(LinearLayout root,String active){
         LinearLayout bar=u.row();bar.setBackgroundColor(u.surface);u.pad(bar,14,4);root.addView(bar,u.lp(Ui.MATCH,54));
-        bar.addView(u.button(t("nav.retour"),"back",()->a.go(active.equals("atlas")?"apropos":"scene")),u.lp(Ui.WRAP,44));u.gap(bar,6);
+        bar.addView(u.button(t("nav.retour"),"back",()->a.go("scene")),u.lp(Ui.WRAP,44));u.gap(bar,6);
         bar.addView(u.iconButton("settings",t("scene.parametres"),u.accentText,20,a::settingsDrawer),u.lp(44,44));
     }
     private void uiHeading(String key){TextView h=u.heading(t(key),1);u.add(body,h,0);u.gap(body,11);}
@@ -238,18 +236,9 @@ final class Screens {
     private int setting(String key,int def){return settings.optInt(key,def);}
     void refresh(){if(embedded){body.removeAllViews();buildEmbedded();applied();return;}int y=scroll.getScrollY();a.render(a.route);if(a.screens!=null)a.screens.scroll.post(()->a.screens.scroll.scrollTo(0,y));}
     private void settings(){
-        if(a.settingsSection.equals("voix")){
-            voicePanel(card(t("reglages.voix"),14));
-            LinearLayout hd=card(t("voix.hd.titre"),14);small(hd,t("voix.hd.aide"),0);a.hdPanel(hd);
-            return;
-        }
-        // Application : langue, thème, animations, puis version et À propos (ex-Avancé).
-        LinearLayout c=card(t("reglages.langue"),14);
-        select(c,t("reglages.langue.choix"),List.of("Français","English"),a.db.locale().equals("en")?1:0,true,i->{a.db.set("langue",i==0?"fr":"en");refresh();});
-        c=card(t("reglages.themeApp"),14);
-        u.add(c,selector(t("reglages.themeApp"),THEME_LABELS,THEME_IDS.indexOf(settings.optString("themeApp")),true,i->{a.db.set("themeApp",THEME_IDS.get(i));refresh();}),10);
-        check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
-        c=card(t("reglages.version"),14);para(c,"Lectura "+version()+" ("+build()+")",0);addButton(c,t("nav.apropos"),null,false,()->a.go("apropos"),12);
+        // Réglages : la voix. Langue, thème, mise à jour, données et À propos sont dans le menu Application.
+        voicePanel(card(t("reglages.voix"),14));
+        LinearLayout hd=card(t("voix.hd.titre"),14);small(hd,t("voix.hd.aide"),0);a.hdPanel(hd);
     }
     /** Page Texte du studio : titre, police, thème, taille et vitesse du terminal, puis mots personnalisés. */
     private void terminalCards(){
@@ -306,17 +295,55 @@ final class Screens {
     private static long fileSize(java.io.File f){if(f.isFile())return f.length();long n=0;java.io.File[] list=f.listFiles();if(list!=null)for(java.io.File d:list)n+=fileSize(d);return n;}
     private String version(){return a.refs.json("version.json").optString("version");}
     private String build(){return a.refs.json("version.json").optString("native","android");}
+    /** Menu Application : apparence, mise à jour, données d’usage, aide et À propos de Lectura. */
+    private void appMenu(){
+        appearance();
+        updates();
+        privacy();
+        help();
+        about();
+    }
+    private void appearance(){
+        LinearLayout c=card(t("app.apparence"),14);
+        select(c,t("reglages.langue.choix"),List.of("Français","English"),a.db.locale().equals("en")?1:0,true,i->{a.db.set("langue",i==0?"fr":"en");a.appSettingsChanged();});
+        u.add(c,selector(t("app.theme"),THEME_LABELS,THEME_IDS.indexOf(settings.optString("themeApp","noir-rouge")),true,i->{a.db.set("themeApp",THEME_IDS.get(i));a.appSettingsChanged();}),10);
+        check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
+    }
+    private void updates(){
+        LinearLayout c=card(t("app.maj"),14);
+        para(c,"Lectura "+version()+" ("+build()+")",0);
+        check(c,t("app.maj.auto"),settings.optBoolean("verifierMaj",true),b->a.db.set("verifierMaj",b));
+        addButton(c,t("app.maj.verifier"),"download",true,()->a.updates.check(true),10);
+        small(c,t("app.maj.aide"),8);
+    }
+    private void privacy(){
+        LinearLayout c=card(t("app.donnees"),14);
+        para(c,t("app.donnees.texte"),0);
+        check(c,t("app.donnees.accord"),a.usage.enabled(),b->{a.usage.enable(b);refresh();});
+        small(c,t("app.donnees.detail"),8);
+        addButton(c,t("app.donnees.voir"),"eye",false,this::showUsage,10);
+        addButton(c,t("app.donnees.effacer"),"trash",false,()->{a.usage.clear();a.note(t("app.donnees.efface"),"ok");refresh();},8);
+    }
+    private void showUsage(){
+        LinearLayout sheet=a.sheet(t("app.donnees.voir"));
+        List<String> lines=a.usage.recent(60);
+        small(sheet,lines.isEmpty()?t("app.donnees.vide"):String.join("\n",lines),0);
+    }
+    private void help(){
+        LinearLayout c=card(t("android.studio.help"),14);
+        para(c,t("android.studio.helpText"),0);
+        addButton(c,t("apropos.revoirTuto"),null,false,()->{a.db.set("tutorielVu",false);a.dismiss();a.tutorial(1);},12);
+        c=card(t("apropos.raccourcis"),14);String[] names={t("touche.espace"),"← →","P","S","R","M","F","E"},keys={"scene.lecture","aide.pm5","scene.presentation","scene.capture","scene.enregistrer","scene.muet","scene.pleinEcran","aide.expression"};
+        for(int i=0;i<names.length;i++){LinearLayout r=u.row();u.add(c,r,6);TextView k=u.text(names[i],13.6f,u.mutedText,400);k.setBackground(u.shape(u.surface2,6,0,0));u.pad(k,6,2);r.addView(k);u.gap(r,14);u.grow(r,u.p(t(keys[i])));}
+    }
     private void about(){
-        LinearLayout c=card("Lectura Android "+version(),0);para(c,t("apropos.description"),0);small(c,t("reglages.version")+" : "+version()+" ("+build()+")",12);
-        addButton(c,t("apropos.revoirTuto"),null,false,()->{a.db.set("tutorielVu",false);a.tutorial(1);},12);
-        addButton(c,t("atlas.catalogue"),null,false,()->a.go("atlas"),8);
+        LinearLayout c=card(t("app.apropos"),14);para(c,t("app.apropos.texte"),0);small(c,t("reglages.version")+" : "+version()+" ("+build()+")",12);
+        addButton(c,t("atlas.catalogue"),null,false,()->a.go("atlas"),12);
         addButton(c,t("nav.telechargements"),"download",false,()->{
             try{a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://initdv.github.io/Lectura/app/")));}
             catch(android.content.ActivityNotFoundException ex){a.note(t("err.ecranTitre"),"warn");}
         },8);
         c=card(t("apropos.confidentialite"),14);para(c,t("apropos.confidentialite.texte"),0);
-        c=card(t("apropos.raccourcis"),14);String[] names={t("touche.espace"),"← →","P","S","R","M","F","E"},keys={"scene.lecture","aide.pm5","scene.presentation","scene.capture","scene.enregistrer","scene.muet","scene.pleinEcran","aide.expression"};
-        for(int i=0;i<names.length;i++){LinearLayout r=u.row();u.add(c,r,6);TextView k=u.text(names[i],13.6f,u.mutedText,400);k.setBackground(u.shape(u.surface2,6,0,0));u.pad(k,6,2);r.addView(k);u.gap(r,14);u.grow(r,u.p(t(keys[i])));}
         c=card(t("apropos.licences"),14);para(c,t("apropos.licences.texte"),0);for(String k:List.of("code","polices","voix"))para(c,"• "+t("apropos.lic."+k),4);
         if(Hd.supported())para(c,"• ONNX Runtime Android (Microsoft) · MIT",4);
         para(c,"• LAME / lamejs · LGPL",4);

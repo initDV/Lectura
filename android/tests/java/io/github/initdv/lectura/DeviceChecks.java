@@ -336,10 +336,11 @@ public final class DeviceChecks extends Instrumentation {
             waitFor("Terminal masqué à l’arrêt",()->{View eye=named(a.stage,a.t("scene.oeil.masquer"));return eye==null||eye.getVisibility()!=View.VISIBLE;},5000);
             main(()->{require(a.stopped&&a.reading!=null&&!a.reading.playing&&a.reading.terminal.shown>0,"Arrêt de lecture");
                 require(a.project.speed==1.25f,"Vitesse 1.25x");});
-            for(String[] route:new String[][]{{"Projets","projets"},{"Personnages","personnages"},{"Voix","reglages"},{"À propos","apropos"}}){
+            for(String[] route:new String[][]{{"Projets","projets"},{"Personnages","personnages"},{"Voix","reglages"}}){
                 click(a,route[1].equals("projets")?"Menu":"Paramètres");click(a,route[0]);main(()->require(a.route.equals(route[1]),route[0]));
                 click(a,"Retour à la scène");
             }
+            click(a,"Paramètres");click(a,a.t("app.titre"));main(()->require(a.modal!=null&&named(a.modal,a.t("app.apropos"))!=null,"Menu Application : À propos absent"));main(a::dismiss);
             return "API 31 à 390 dp : dessin du plateau +"+a.sceneDrawMs+" ms après onCreate ; cadrage sans interrompre la lecture, dock et tiroirs accessibles ; terminal à droite ; menu et destinations séparés";
         }finally{main(a::finish);}
     }
@@ -839,9 +840,9 @@ public final class DeviceChecks extends Instrumentation {
                 require(a.forced.equals(poses.get(poses.size()-1)),"Raccourci E incomplet");
             });
             click(a,"Paramètres");click(a,"Application");click(a,"Français");click(a,"English");
-            main(()->require(new Library(a.refs).locale().equals("en")&&named(a.content,"Back to the scene")!=null,"Le choix English ne met pas à jour les réglages"));
+            main(()->require(new Library(a.refs).locale().equals("en")&&a.modal!=null&&named(a.modal,a.t("app.titre"))!=null,"Le choix English ne met pas à jour les réglages"));
             click(a,"English");click(a,"Français");
-            main(()->require(new Library(a.refs).locale().equals("fr")&&named(a.content,"Retour à la scène")!=null,"Retour au français indisponible"));
+            main(()->require(new Library(a.refs).locale().equals("fr")&&a.modal!=null&&named(a.modal,a.t("app.titre"))!=null,"Retour au français indisponible"));
             for(String lang:new String[]{"fr","en"})main(()->{
                 a.db.set("langue",lang);a.go("scene");noSalesCopy(a.content);a.menu();noSalesCopy(a.modal);
                 for(String key:List.of("editeur.enregistrer","nav.projets","scene.atlas"))
@@ -858,8 +859,8 @@ public final class DeviceChecks extends Instrumentation {
                 android.widget.SeekBar cps=studioSeek(a,a.t("reglages.vitesse"));
                 require(cps!=null&&cps.isEnabled(),"Réglage CPS absent");
                 require(anyEnabled(a.scene.studioPages[0],a.t("reglages.mots.ajouter")),"Fonction indisponible : "+a.t("reglages.mots.ajouter"));a.settings("voix");require(named(a.content,a.t("voix.hd.titre"))!=null,"Réglages voix HD");
-                a.go("apropos");noSalesCopy(a.content);require(named(a.content,"R")!=null,"Raccourci R absent");
-                require(named(a.content,a.t("apropos.licences"))!=null,"Attributions légales absentes");
+                a.appMenu();noSalesCopy(a.modal);require(named(a.modal,"R")!=null,"Raccourci R absent");
+                require(named(a.modal,a.t("apropos.licences"))!=null,"Attributions légales absentes");
             });
             main(()->{a.db.set("langue","fr");a.go("scene");a.scene.studioTabs[0].performClick();
                 require(anyEnabled(a.scene.studioPages[0],"Sombre")&&anyEnabled(a.scene.studioPages[0],"JetBrains Mono"),"Thème et police du terminal disponibles");});

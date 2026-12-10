@@ -76,11 +76,13 @@ public final class MainActivity extends Activity {
     int generation,hdDemoGen,downloadGen;
     long hdDownloaded,hdDownloadTotal;
     Runnable downloadProgress;
+    Telemetry usage;
+    UpdatePrompt updates;
     Consumer<Uri> result;
     Runnable backModal,modalCleanup;
 
     @Override public void onCreate(Bundle state){
-        createdAt=android.os.SystemClock.elapsedRealtime();super.onCreate(state);refs=new Refs(this);db=new Library(refs);hd=new Hd(refs);project=db.draft();ui=new Ui(this,refs);exports=new ExportUi(this);
+        createdAt=android.os.SystemClock.elapsedRealtime();super.onCreate(state);refs=new Refs(this);db=new Library(refs);hd=new Hd(refs);project=db.draft();ui=new Ui(this,refs);exports=new ExportUi(this);usage=new Telemetry(db,db.files,Updater.installed(this));updates=new UpdatePrompt(this);
         getWindow().setDecorFitsSystemWindows(false);getWindow().setStatusBarColor(0);getWindow().setNavigationBarColor(0);
         getWindow().setNavigationBarContrastEnforced(false);getWindow().setStatusBarContrastEnforced(false);
         root=new FrameLayout(this);root.setOnApplyWindowInsetsListener((v,i)->{
@@ -100,6 +102,9 @@ public final class MainActivity extends Activity {
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         render("scene");handler.postDelayed(draftTimer,5000);
+        usage.event("ouverture","ecran","studio");
+        if(!reduced())Intro.play(root,ui,()->{});
+        handler.postDelayed(()->updates.check(false),2500);
     }
     void firstSceneFrame(){
         if(firstFrame)return;
@@ -120,12 +125,12 @@ public final class MainActivity extends Activity {
     @Override protected void onResume(){super.onResume();applySystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
         if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
     }
-    @Override protected void onPause(){isForeground=false;exports.background();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
+    @Override protected void onPause(){isForeground=false;exports.background();usage.flush();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
     @Override protected void onDestroy(){dismiss();disposeScene();refs.releaseAtlasDirectory();refs.releaseAtlasPlanner();exports.close();pcmDelivery.close();handler.removeCallbacksAndMessages(null);
-        if(hdDownload!=null)hdDownload.cancel(true);if(int8Task!=null)int8Task.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();super.onDestroy();}
+        if(hdDownload!=null)hdDownload.cancel(true);if(int8Task!=null)int8Task.cancel(true);queue.submit(hd::close);queue.shutdown();if(talk!=null)talk.close();usage.close();super.onDestroy();}
     @Override public void onBackPressed(){
         if(modal!=null){Runnable r=backModal;dismiss();if(r!=null)r.run();}
-        else if(fullscreen)fullscreen();else if(stage!=null&&stage.presenting)presentation(false);else if(route.equals("atlas"))go("apropos");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
+        else if(fullscreen)fullscreen();else if(stage!=null&&stage.presenting)presentation(false);else if(route.equals("atlas"))go("scene");else if(!route.equals("scene"))go("scene");else super.onBackPressed();
     }
     boolean reduced(){return !android.animation.ValueAnimator.areAnimatorsEnabled();}
     boolean online(){ConnectivityManager cm=getSystemService(ConnectivityManager.class);return cm.getActiveNetwork()!=null;}
@@ -138,12 +143,29 @@ public final class MainActivity extends Activity {
     float viewportHeight(){return content.getHeight()>0?content.getHeight()/ui.density:getResources().getDisplayMetrics().heightPixels/ui.density;}
     String t(String key,Object... data){return refs.label(db.locale(),key,data);}
     void go(String name){if(name.equals("reglages"))settingsSection="voix";draft();render(name);}
+    /** Menu Application : au-dessus du studio, la lecture continue derrière. Le thème et la langue passent par un rendu du studio. */
+    void appMenu(){
+        FrameLayout overlay=showModal(ui.bg,false);
+        overlay.setPadding(0,0,0,0);
+        LinearLayout column=ui.col();column.setBackgroundColor(ui.bg);
+        LinearLayout bar=ui.row();bar.setBackgroundColor(ui.surface);ui.pad(bar,14,4);
+        bar.addView(ui.button(t("nav.retour"),"back",this::dismiss),ui.lp(Ui.WRAP,44));ui.gap(bar,10);
+        ui.grow(bar,ui.heading(t("app.titre"),1));
+        column.addView(bar,ui.lp(Ui.MATCH,54));
+        ScrollView scroll=ui.scroll();LinearLayout body=ui.col();ui.pad(body,14,16,14,48);
+        scroll.addView(ui.centered(body,960),new ScrollView.LayoutParams(-1,-2));
+        column.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
+        new Screens(this,body,"application");
+        overlay.addView(column,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
+    }
+    /** Langue ou thème changé dans le menu Application : le studio est reconstruit avec les nouvelles couleurs, puis le menu revient. */
+    void appSettingsChanged(){render("scene");appMenu();}
     void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
         dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen=false;disposeScene();applySystemBars();
         if(name.equals("atlas")){refs.releaseAtlasPlanner();}
         else{refs.releaseAtlasDirectory();if(!name.equals("scene"))refs.releaseAtlasPlanner();}
-        ui.theme(db.settings.optString("themeApp","actuel"));root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
+        ui.theme(db.settings.optString("themeApp","noir-rouge"));root.setBackgroundColor(ui.bg);content.removeAllViews();route=name;
         int light=android.graphics.Color.luminance(ui.bg)>.5?WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS:0;
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsAppearance(light,WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS|WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
@@ -265,8 +287,7 @@ public final class MainActivity extends Activity {
         LinearLayout r=sheet(t("scene.parametres"),14,true,true);
         choice(r,t("nav.personnages"),"smile",false,()->go("personnages"));
         choice(r,t("scene.voixSection"),"voice",false,()->settings("voix"));
-        choice(r,t("scene.application"),"settings",false,()->settings("application"));
-        choice(r,t("nav.apropos"),"info",false,()->go("apropos"));
+        choice(r,t("app.titre"),"settings",false,this::appMenu);
     }
     void dismiss(){flushSceneSettings();backModal=null;if(modalCleanup!=null){Runnable clean=modalCleanup;modalCleanup=null;clean.run();}if(modal!=null){
         root.removeView(modal);modal=null;dimmedScene=false;content.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
@@ -286,6 +307,7 @@ public final class MainActivity extends Activity {
         if(toasts.getChildCount()>=3)toasts.removeViewAt(0);ui.add(toasts,r,0);p.announceForAccessibility(m);handler.postDelayed(()->toasts.removeView(r),duration);
     }
     void log(String where,Throwable e){String m=e.getMessage()!=null?e.getMessage():e.toString();journal.addLast(Instant.now()+" ["+where+"] "+m);
+        if(usage!=null)usage.event("erreur","ou",where,"type",e.getClass().getSimpleName());
         if(journal.size()>50)journal.removeFirst();android.util.Log.e("Lectura",where,e);}
     void report(String where,Throwable e){log(where,e);note(e.getMessage()==null?e.toString():e.getMessage(),"error",6500);}
     void copy(String desc,String text){getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(desc,text));note(t("commun.copie"),"ok");}
@@ -304,17 +326,17 @@ public final class MainActivity extends Activity {
             if(stopped||reading.ended)reading.seek(0);startPlaying();return;}
         if(!silent&&!project.fileAudio&&!Hd.hdEngine(project.engine)&&hdId().isEmpty()&&!talk.ready&&!talk.failure){note(t("scene.prep.ressources"),"info");return;}
         keepOrCancelPrewarm(silent,text,hdId());if(preparingStream!=null)cancelPreparation();hideKeyboard();content.requestFocus();if(reading!=null){reading.close();reading=null;}stopped=true;preparing=true;preparingVideo=video;playState();
-        int ticket=++generation;Project cfg=Project.fromJson(project.json());String lang=db.locale();
+        int ticket=++generation;final long prepStarted=android.os.SystemClock.elapsedRealtime();Project cfg=Project.fromJson(project.json());String lang=db.locale();
         boolean automatic=cfg.engine.equals("auto");List<String> choices=automatic?hd.automatic(lang):Hd.hdEngine(cfg.engine)?List.of(cfg.voice):List.of();
         JSONObject personal=object(db.settings,"motsPerso");Voice v=!silent&&!cfg.fileAudio&&!Hd.hdEngine(cfg.engine)?talk.choose(lang,automatic?"":cfg.voice):null;
         boolean localReady=talk.ready;File audio=db.audio(project),cache=getCacheDir();
         LinearLayout loading=sceneOverlay(t(video?"android.video.preparing":"scene.prep.titre"));TextView loadingText=ui.small(t("scene.prep.ressources"));ui.add(loading,loadingText,5);
-        android.widget.ProgressBar bar=new android.widget.ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(1000);ui.add(loading,bar,12);
+        SentenceLoader bar=new SentenceLoader(this,ui,!reduced());ui.add(loading,bar,12);
         ui.add(loading,ui.button(t("commun.annuler"),null,this::stop),8);
         AudioPreparation.Request request=new AudioPreparation.Request(cfg,text,lang,silent,automatic,choices,personal,v,localReady,audio,cache);
         Hd.Progress progress=(n,total)->handler.post(()->{
             if(ticket!=generation||!preparing)return;
-            loadingText.setText(t("voix.hd.synthesePhrase","i",Math.min(n+1,total),"n",total));bar.setProgress((int)(1000*n/Math.max(1,total)));
+            loadingText.setText(t("voix.hd.synthesePhrase","i",Math.min(n+1,total),"n",total));bar.progress(n,total);
         });
         boolean withAtlas=stage.atlasMode;
         boolean progressive=!video&&ProgressivePlayback.eligible(progressiveEnabled(),silent,cfg.fileAudio,choices.isEmpty()?"":choices.get(0),cfg.speed);
@@ -353,6 +375,7 @@ public final class MainActivity extends Activity {
                         if(stage.sprite!=null&&stage.sprite.robotStage!=null&&!stage.sprite.reduced&&cfg.emotions)
                             reading.choreograph(RobotChoreo.plan(prepared.segments,reading.mediaDuration));
                         preparing=false;preparingVideo=false;sig=signature;clearOverlay();applyVolume();reading.speed(project.speed);
+                        usage.event("preparation","ms",String.valueOf(android.os.SystemClock.elapsedRealtime()-prepStarted),"moteur",cfg.engine,"mode",video?"video":silent?"apercu":"lecture");
                         if(silent&&scene!=null)scene.showSilentPreviewNotice(t("scene.apercuActif"));
                         if(video){
                             // Record from the beginning only after the complete audio is ready.

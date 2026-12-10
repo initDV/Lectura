@@ -26,6 +26,11 @@ final class FramingPanel {
     private final List<Row> rows=new ArrayList<>();
     private RadioGroup sides;
     private int leftSide,rightSide;
+    /** Hauteur de la feuille en % du studio. Réglable à la poignée ou par le bouton Agrandir ; retenue entre les ouvertures. */
+    static final int MIN_PCT=40,MAX_PCT=96,DEFAULT_PCT=60;
+    private int heightPct=DEFAULT_PCT;
+    private View overlayView,cardView;
+    private TextView expandButton;
 
     FramingPanel(MainActivity a){
         this.a=a;stage=a.stage;u=a.ui;
@@ -33,10 +38,17 @@ final class FramingPanel {
         FrameLayout overlay=a.showModal(0x2006060a,true);
         LinearLayout card=u.card();u.pad(card,16,6,16,10);
         card.setFocusableInTouchMode(true);card.setClickable(true);
-        a.sheetHandle(card,card);a.sheetHeader(card,a.t("scene.reglages"));
+        heightPct=clampPct(a.db.settings.optInt("panneauSceneHauteur",DEFAULT_PCT));
+        overlayView=overlay;cardView=card;
+        grip(card);a.sheetHeader(card,a.t("scene.reglages"));
         recordButton=u.button("",null,()->{a.dismiss();a.record();});
         recordButton.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-        u.add(card,recordButton,0);syncRecording();
+        // Enregistrer et Agrandir sur une même ligne : la feuille reste utilisable sur téléphone.
+        LinearLayout quick=u.row();u.grow(quick,recordButton);u.gap(quick,8);
+        expandButton=u.button(a.t(heightPct>=MAX_PCT?"app.panneau.reduire":"app.panneau.agrandir"),"chevron",this::toggleExpanded);
+        expandButton.setContentDescription(a.t("app.panneau.taille"));
+        quick.addView(expandButton,u.lp(Ui.WRAP,44));
+        u.add(card,quick,0);syncRecording();
         // Keep the quick controls out of the scroller (especially on short phones).
         // Leave the live preview visible above the sheet, and let finer controls scroll.
         if(stage.atlasMode)actorSide(card);
@@ -87,10 +99,45 @@ final class FramingPanel {
         if(width<=0||height<=0)return;
         int w=Math.max(1,Math.min(u.d(460),width-overlay.getPaddingLeft()-overlay.getPaddingRight()));
         int available=height-overlay.getPaddingTop()-overlay.getPaddingBottom();
-        int desired=Math.max(u.d(sides==null?214:260),Math.min(u.d(530),Math.round(height*.60f)));
+        int desired=Math.max(u.d(sides==null?214:260),Math.round(height*heightPct/100f));
         int h=Math.max(1,Math.min(available,desired));
         FrameLayout.LayoutParams layout=(FrameLayout.LayoutParams)card.getLayoutParams();
         if(layout.width!=w||layout.height!=h){layout.width=w;layout.height=h;card.setLayoutParams(layout);}
+    }
+
+    private static int clampPct(int value){return Math.max(MIN_PCT,Math.min(MAX_PCT,value));}
+
+    /** Poignée glissable : vers le haut, la feuille grandit ; vers le bas, elle se réduit. Un appui simple ne change rien. */
+    private void grip(LinearLayout card){
+        FrameLayout area=new FrameLayout(a);View bar=new View(a);bar.setBackground(u.shape(u.muted,99,0,0));
+        area.addView(bar,u.fp(36,4,Gravity.CENTER));card.addView(area,u.lp(Ui.MATCH,28));
+        area.setContentDescription(a.t("app.panneau.taille"));
+        final float[] startY={0};final int[] startPct={0};
+        area.setOnTouchListener((v,e)->{
+            switch(e.getActionMasked()){
+                case android.view.MotionEvent.ACTION_DOWN:
+                    startY[0]=e.getRawY();startPct[0]=heightPct;v.getParent().requestDisallowInterceptTouchEvent(true);return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    int studio=a.content.getHeight();if(studio<=0)return true;
+                    float delta=(startY[0]-e.getRawY())*100f/studio;
+                    setHeight(clampPct(Math.round(startPct[0]+delta)));return true;
+                case android.view.MotionEvent.ACTION_UP:
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    if(heightPct!=startPct[0])a.db.set("panneauSceneHauteur",heightPct);return true;
+                default:return false;
+            }
+        });
+    }
+
+    private void setHeight(int pct){
+        heightPct=pct;
+        if(overlayView!=null&&cardView!=null){size(overlayView,cardView,a.content.getWidth(),a.content.getHeight());cardView.requestLayout();}
+        if(expandButton!=null)expandButton.setText(a.t(heightPct>=MAX_PCT?"app.panneau.reduire":"app.panneau.agrandir"));
+    }
+
+    private void toggleExpanded(){
+        int next=heightPct>=MAX_PCT?DEFAULT_PCT:MAX_PCT;
+        setHeight(next);a.db.set("panneauSceneHauteur",heightPct);
     }
 
     private android.widget.Switch toggle(LinearLayout body,String label,boolean checked){

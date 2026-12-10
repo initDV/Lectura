@@ -24,14 +24,14 @@ import org.json.JSONObject;
 
 /** Native writing and playback surface, with a landscape-first studio and the compact portrait layout. */
 final class ScenePage {
-    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_HOLO=4,TAB_PROJECT=5,TAB_MORE=6,TAB_EXPORT=7,TAB_HELP=8;
+    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_HOLO=4,TAB_PROJECT=5,TAB_MORE=6,TAB_EXPORT=7,TAB_APP=8;
     /** Largeur de la colonne d’icônes en dp : chaque cible fait 48 dp de haut et de large, libellé sous l’icône. */
     private static final int RAIL_DP=62;
     /** Ordre visuel de la colonne ; Plus est ajouté en bas à part. */
-    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_HELP,TAB_HOLO};
+    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_APP,TAB_HOLO};
     private static final int TIMELINE_HEIGHT=56,TIMELINE_GAP=4;
-    private static final String[] TAB_KEYS={"text","person","camera","decor","holo","project","settings","export","help"};
-    private static final String[] TAB_ICONS={"captions","smile","camera","image","hologram","folder","settings","download","help"};
+    private static final String[] TAB_KEYS={"text","person","camera","decor","holo","project","settings","export","app"};
+    private static final String[] TAB_ICONS={"captions","smile","camera","image","hologram","folder","settings","download","sparkle"};
 
     final MainActivity a;
     final Ui u;
@@ -302,7 +302,6 @@ final class ScenePage {
         studioPages[TAB_HOLO]=buildHoloPage();
         studioPages[TAB_MORE]=buildMorePage();
         studioPages[TAB_EXPORT]=buildExportPage();
-        studioPages[TAB_HELP]=buildHelpPage();
     }
 
     /** Colonne d’icônes étroite : une icône par rubrique, sans texte visible ; Plus reste en bas. */
@@ -554,11 +553,6 @@ final class ScenePage {
         return pageScroll(body);
     }
 
-    private View buildHelpPage(){
-        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.help"));
-        u.add(body,u.small(a.t("android.studio.helpText")),4);
-        return pageScroll(body);
-    }
 
     /** Plus : réglages généraux, côté du panneau, actions existantes et rubrique unique « À venir ». */
     private View buildMorePage(){
@@ -599,6 +593,9 @@ final class ScenePage {
 
     private void selectStudioTab(int index){
         if(index<0||index>=studioPages.length||panelContent==null)return;
+        // Application n’est pas une page du studio : son menu s’ouvre au-dessus, la lecture continue derrière.
+        if(index==TAB_APP){a.appMenu();return;}
+        a.usage.event("onglet","nom",TAB_KEYS[index]);
         activeTab=index;panelContent.removeAllViews();
         View page=studioPages[index];if(page==null)return;
         detach(page);

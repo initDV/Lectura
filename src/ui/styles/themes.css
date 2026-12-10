@@ -16,6 +16,21 @@
   --robot-eye: #3ddc84; --robot-mouth: #38bdf8;
 }
 
+/* ─────────────────────── 0 · NOIR MAT ROUGE (défaut Android) ──────────── */
+[data-theme="noir-rouge"] {
+  --bg: #0b0b0c; --surface: #121214; --surface-2: #19191c;
+  --border: #29292e; --text: #c4c4c9; --text-strong: #f4f4f5;
+  --muted: #4a4a50; --muted-text: #8e8e96;
+  --violet: #e11d2e; --violet-fill: #d7202f;
+  --accent: #d7202f; --accent-text: #ffffff; --accent-2: #ff3b4b;
+  --danger: #ff5a64; --ok: #4fd08f; --warn: #f0a94a; --focus: #ff4b58;
+  --radius: 14px; --radius-lg: 18px;
+  --term-bg: #121214; --term-bar: #121214; --term-bord: #29292e;
+  --font-ui: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --robot-stroke: #e11d2e; --robot-fill: #1c1113;
+  --robot-eye: #ff4b58; --robot-mouth: #f4f4f5;
+}
+
 /* ─────────────────────── 2 · EMINENCE CLAIR (papier) ──────────────────── */
 [data-theme="eminence-clair"] {
   --bg: #faf9f6; --surface: #ffffff; --surface-2: #f7f5f0;

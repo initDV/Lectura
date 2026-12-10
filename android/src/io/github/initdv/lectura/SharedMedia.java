@@ -34,7 +34,7 @@ public final class SharedMedia extends ContentProvider {
     @Override public boolean onCreate(){return true;}
     private File resolve(Uri uri){
         if(!authority(getContext()).equals(uri.getAuthority()))throw new IllegalArgumentException("URI de partage invalide.");
-        List<String> p=uri.getPathSegments();if(p.size()!=2||!p.get(0).matches("[a-f0-9-]{36}\\.(mp4|webm|mp3)")||!p.get(1).matches("[a-z0-9-]+\\.(mp4|webm|mp3)"))throw new IllegalArgumentException("Média invalide.");
+        List<String> p=uri.getPathSegments();if(p.size()!=2||!p.get(0).matches("[a-f0-9-]{36}\\.(mp4|webm|mp3|apk)")||!p.get(1).matches("[a-z0-9-]+\\.(mp4|webm|mp3|apk)"))throw new IllegalArgumentException("Média invalide.");
         if(!extension(p.get(0)).equals(extension(p.get(1))))throw new IllegalArgumentException("Extension invalide.");
         return new File(Library.dir(getContext().getCacheDir(),"shares"),p.get(0));
     }
@@ -50,7 +50,7 @@ public final class SharedMedia extends ContentProvider {
     @Override public Uri insert(Uri uri,ContentValues values){throw new UnsupportedOperationException();}
     @Override public int delete(Uri uri,String selection,String[] args){throw new UnsupportedOperationException();}
     @Override public int update(Uri uri,ContentValues values,String selection,String[] args){throw new UnsupportedOperationException();}
-    static String mime(String ext){return ext.equals("mp3")?"audio/mpeg":ext.equals("png")?"image/png":"video/"+ext;}
+    static String mime(String ext){return ext.equals("mp3")?"audio/mpeg":ext.equals("png")?"image/png":ext.equals("apk")?"application/vnd.android.package-archive":"video/"+ext;}
     static String extension(String name){int dot=name.lastIndexOf('.');return dot<0?"":name.substring(dot+1).toLowerCase(Locale.ROOT);}
     static Uri reserveShare(Context a,File file,String name)throws IOException{
         String ext=extension(name);File dir=Library.dir(a.getCacheDir(),"shares");File dest=new File(dir,UUID.randomUUID()+"."+ext);
@@ -58,6 +58,10 @@ public final class SharedMedia extends ContentProvider {
         if(files!=null){java.util.Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed());long size=0;for(int i=0;i<files.length;i++){
             size+=files[i].length();if(!files[i].equals(dest)&&(i>=20||size>150L*1024*1024))files[i].delete();}}
         return new Uri.Builder().scheme("content").authority(authority(a)).appendPath(dest.getName()).appendPath(name).build();
+    }
+    /** Partage d’un fichier déjà présent dans le dossier shares (nom au format uuid.ext, sans copie). */
+    static Uri shareInPlace(Context a,File file,String name){
+        return new Uri.Builder().scheme("content").authority(authority(a)).appendPath(file.getName()).appendPath(name).build();
     }
     static Intent shareIntent(Context a,Uri uri,String name){
         Intent send=new Intent(Intent.ACTION_SEND).setType(mime(extension(name))).putExtra(Intent.EXTRA_STREAM,uri).putExtra(Intent.EXTRA_TITLE,name)

@@ -247,10 +247,10 @@ final class AtlasChecks {
     private static String directory(DeviceChecks d,Context ctx,int total)throws Exception{
         MainActivity a=d.open(ctx);String[] original={null};
         try{
-            d.main(()->{a.dismiss();original[0]=a.project.json().toString();a.go("apropos");});
+            d.main(()->{a.dismiss();original[0]=a.project.json().toString();a.go("scene");});
             d.waitFor("Fenêtre du catalogue prête",()->a.isForeground&&a.hasWindowFocus()&&a.content.getWidth()>0,10000);
             double cold=directoryFrame(d,a,total);
-            d.main(()->a.go("apropos"));
+            d.main(()->a.go("scene"));
             double warm=directoryFrame(d,a,total);
             d.click(a,a.t("atlas.tous"));d.click(a,"Animalier");
             d.main(()->require(DeviceChecks.named(a.content,a.t("atlas.resultats","debut",1,"fin",12,"total",1000))!=null,"1 000 fiches animalières"));
