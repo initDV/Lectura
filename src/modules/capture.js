@@ -70,10 +70,10 @@ function drawLecture(ctx, box, s, sc, tMs) {
   ctx.save(); ctx.beginPath();
   if (atlas) {
     ctx.rect(x, y, w, h); ctx.clip();
-    const liseret = Math.max(1, s);
-    ctx.fillStyle = '#77bdd759'; ctx.fillRect(x, y, liseret, h);
+    const liseret = Math.max(1, s), bordDroit = sc.optionsCadrage?.cotePersonnage === 'droite';
+    ctx.fillStyle = '#77bdd759'; ctx.fillRect(bordDroit ? x + w - liseret : x, y, liseret, h);
     if (sc.peindreAtlas) {
-      sc.peindreAtlas(ctx, { x: x + liseret, y, w: w - liseret, h });
+      sc.peindreAtlas(ctx, { x: x + (bordDroit ? 0 : liseret), y, w: w - liseret, h });
       ctx.restore();
       return;
     }

@@ -9,7 +9,7 @@ import { canInstall, promptInstall, isStandalone, isIos } from '../modules/pwa.j
 import { ouvrirModale } from './modale.js';
 
 /**
- * @param {{ projet: any, enregistrement: boolean, format: string, atlas: boolean, onTitre: (v:string)=>void, onFormat: (f:string)=>void,
+ * @param {{ projet: any, enregistrement: boolean, format: string, qualite: string, atlas: boolean, onTitre: (v:string)=>void, onFormat: (f:string)=>void, onQualite: (q:string)=>void,
  *   actions: Record<string, ()=>void> }} a  actions : atlas, enregistrer, exporter, importerTexte, importerSrt, exporterSrt,
  *   exporterVtt, apercu, capture, video, pleinEcran
  */
@@ -23,6 +23,11 @@ export function ouvrirMenu(a) {
     const format = h('select', { 'aria-label': t('scene.format') }, ...Object.entries(FORMATS).map(([k, f]) => h('option', { value: k, text: f.nom })));
     format.value = FORMATS[a.format] ? a.format : '16:9';
     format.addEventListener('change', () => a.onFormat(format.value));
+    const qualite = h('select', { 'aria-label': t('scene.qualiteVideo') },
+      h('option', { value: 'hd', text: t('scene.qualiteVideo.hd') }),
+      h('option', { value: 'uhd', text: t('scene.qualiteVideo.uhd') }));
+    qualite.value = a.qualite === 'uhd' ? 'uhd' : 'hd';
+    qualite.addEventListener('change', () => a.onQualite(qualite.value));
     const installer = isStandalone() ? null
       : canInstall() ? h('ul', { class: 'choix' }, h('li', null, h('button', { type: 'button', onClick: async () => { fermer(); await promptInstall(); } }, icon('download'), h('span', { class: 'grow', text: t('accueil.installer.texte') }))))
         : isIos() ? h('p', { class: 'muted small', text: t('accueil.installer.ios') }) : null;
@@ -45,6 +50,8 @@ export function ouvrirMenu(a) {
         bouton(a.enregistrement ? 'stop' : 'record', t(a.enregistrement ? 'scene.arreterEnregistrement' : 'scene.enregistrer'), 'video'),
         bouton('fullscreen', t('scene.pleinEcran'), 'pleinEcran')),
       h('div', { class: 'field' }, h('label', { text: t('scene.format') }), format),
+      h('div', { class: 'field' }, h('label', { text: t('scene.qualiteVideo') }), qualite),
+      h('p', { class: 'muted small', text: t('scene.qualiteVideo.aide') }),
       h('h3', { text: t('menu.avance') }),
       h('ul', { class: 'choix' }, bouton('video', t('menu.mesVideos'), 'mesVideos')),
       installer,

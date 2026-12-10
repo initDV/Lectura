@@ -101,6 +101,7 @@ export async function render(root) {
     rayon = parseFloat(getComputedStyle(stage).borderTopLeftRadius);
     const box = perso?.svg.viewBox.baseVal;
     const { holo, decor, acteur } = modeAtlas ? cadreAtlas(w, h, optionsCadrage, box) : cadreClassique(w, h, optionsCadrage, box, portrait, !!aicha);
+    stage.classList.toggle('atlas-acteur-droite', modeAtlas && optionsCadrage?.cotePersonnage === 'droite');
     for (const [region, cadre] of Object.entries({ holo, decor, acteur })) {
       if (cadre) for (const axe of ['x', 'y', 'w', 'h']) stage.style.setProperty(`--cadre-${region}-${axe}`, `${cadre[axe]}px`);
     }
@@ -134,7 +135,9 @@ export async function render(root) {
     try {
       const { creerExport } = await import('./scene-export.js');
       if (!vivant) return;
-      exportScene ??= creerExport({ projet, badge: badgeRec, pret: () => pret() && !!terminal, pourCanvas, source: () => prep.source, pause, chercher, jouer, format: () => store.settings.formatVideo });
+      exportScene ??= creerExport({ projet, badge: badgeRec, pret: () => pret() && !!terminal, pourCanvas, source: () => prep.source, pause, chercher, jouer,
+        format: () => store.settings.formatVideo, qualite: () => store.settings.qualiteVideo,
+        onQualite: q => majReglages({ qualiteVideo: q }).catch(err => report('reglages', err)) });
       return exportScene[action]();
     } catch (err) { report('export', err); }
   }
@@ -444,9 +447,10 @@ export async function render(root) {
   async function menu() {
     const [{ ouvrirMenu }, actionsProjet] = await Promise.all([import('./menu.js'), import('./projet-actions.js')]);
     if (!vivant || document.querySelector('.modal-backdrop')) return;
-    menuOuvert = ouvrirMenu({ projet, atlas: modeAtlas, enregistrement: exportScene?.actif, format: store.settings.formatVideo,
+    menuOuvert = ouvrirMenu({ projet, atlas: modeAtlas, enregistrement: exportScene?.actif, format: store.settings.formatVideo, qualite: store.settings.qualiteVideo,
       onTitre: (v) => { projet.titre = v; toucher(); },
       onFormat: (f) => majReglages({ formatVideo: f }).catch((err) => report('reglages', err)),
+      onQualite: (q) => majReglages({ qualiteVideo: q }).catch((err) => report('reglages', err)),
       actions: {
         atlas: basculerAtlas,
         enregistrer: () => actionsProjet.enregistrer(projet), exporter: () => actionsProjet.exporterLectura(projet),

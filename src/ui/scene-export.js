@@ -5,19 +5,33 @@ import { store } from '../state.js';
 import { h } from './dom.js';
 import { t } from '../modules/i18n.js';
 import { drawScene, capturePng, downloadBlob, renderDecor, renderFondAtlas } from '../modules/capture.js';
-import { startRecording, supportedMime, FORMATS } from '../modules/recorder.js';
+import { startRecording, supportedMime, dimensionsVideo } from '../modules/recorder.js';
 import { SvgFrame } from '../modules/svgframe.js';
 import { fileBase } from '../modules/project.js';
 import { notify, report } from '../modules/errors.js';
 import { ouvrirMenuTelechargement } from './download-menu.js';
+import { ouvrirModale } from './modale.js';
 import { verifierExport, resumerVerification } from '../modules/verif-export.js';
+
+const INTERVALLE_IMAGE_MS = 1000 / 30;
 
 /**
  * @param {{ projet: any, badge: HTMLElement, pret: ()=>boolean, pourCanvas: ()=>any, source: ()=>any,
- *   pause: ()=>void, chercher: (ms:number)=>void, jouer: ()=>Promise<void>, format: ()=>string }} o
+ *   pause: ()=>void, chercher: (ms:number)=>void, jouer: ()=>Promise<void>, format: ()=>string, qualite?: ()=>string, onQualite?: (q:string)=>Promise<void> }} o
  */
 export function creerExport(o) {
   /** @type {any} */ let rec = null;
+
+  function proposerHD() {
+    ouvrirModale(t('scene.qualiteVideo'), fermer => [
+      h('p', { class: 'muted', text: t('scene.qualiteVideo.echec') }),
+      h('button', { type: 'button', class: 'btn btn-primary', text: t('scene.qualiteVideo.passerHd'), onClick: async () => {
+        fermer();
+        try { await o.onQualite?.('hd'); await demarrer('hd'); }
+        catch (err) { report('video', err); }
+      } }),
+    ]);
+  }
 
   async function capture() {
     if (!o.pret()) return notify(t('scene.err.rienACapturer'), 'info');
@@ -30,11 +44,12 @@ export function creerExport(o) {
     } catch (err) { report('capture', err); }
   }
 
-  async function demarrer() {
+  async function demarrer(qualiteForce = null) {
     if (!o.pret()) return notify(t('scene.err.rienACapturer'), 'info');
+    const qualite = qualiteForce === 'uhd' || (!qualiteForce && o.qualite?.() === 'uhd') ? 'uhd' : 'hd';
     if (!supportedMime()) return notify(t('scene.err.videoNonGeree'), 'error');
     try {
-      const f = FORMATS[o.format()] || FORMATS['16:9'], canvas = h('canvas', { width: f.w, height: f.h }), ctx = canvas.getContext('2d');
+      const f = dimensionsVideo(o.format(), qualite), canvas = h('canvas', { width: f.w, height: f.h }), ctx = canvas.getContext('2d');
       if (!ctx) throw new Error(t('scene.err.videoNonGeree'));
       await document.fonts?.ready;
       o.pause(); o.chercher(0);
@@ -48,13 +63,18 @@ export function creerExport(o) {
       ]);
       drawScene(ctx, f.w, f.h, { ...sc, persoImage, decorImage, fondAtlasImage });
       const source = o.source(), flux = source.stream, son = Boolean(flux?.getAudioTracks().length);
-      const r = await startRecording({ canvas, audioStream: flux, fps: 30 });
-      rec = { ...r, ctx, w: f.w, h: f.h, frame, decorImage, fondAtlasImage, son };
+      const r = await startRecording({ canvas, audioStream: flux, fps: 30, qualite });
+      rec = { ...r, ctx, w: f.w, h: f.h, frame, decorImage, fondAtlasImage, son, qualite, derniereImage: Number.NEGATIVE_INFINITY };
       o.badge.hidden = false;
       const prevenir = !son && source.kind !== 'apercu';
       notify(t(prevenir ? 'scene.videoSansSon' : 'scene.videoDebut'), prevenir ? 'warn' : 'info', 7000);
       await o.jouer();
-    } catch (err) { rec = null; o.badge.hidden = true; report('video', err); }
+    } catch (err) {
+      const echec4k = qualite === 'uhd';
+      rec?.stop().catch(() => {}); rec = null; o.badge.hidden = true;
+      report('video', err);
+      if (echec4k) proposerHD();
+    }
   }
 
   async function arreter() {
@@ -73,7 +93,10 @@ export function creerExport(o) {
         notify(t(verif.ok ? 'scene.video.verifOk' : 'scene.video.verifKo', { detail: resume }), verif.ok ? 'ok' : 'warn', 8000);
       } catch (err) { report('verif-export', err); }
       ouvrirMenuTelechargement({ videoBlob: blob, mime: r.mime, son: r.son, fileBase: fileBase(o.projet) });
-    } catch (err) { report('video', err); }
+    } catch (err) {
+      report('video', err);
+      if (r.qualite === 'uhd') proposerHD();
+    }
   }
 
   return {
@@ -83,6 +106,9 @@ export function creerExport(o) {
     /** À chaque image de la scène : met à jour l'image du personnage et redessine le canvas enregistré. */
     image(now) {
       if (!rec) return;
+      const horloge = Number.isFinite(now) ? now : performance.now();
+      if (horloge - rec.derniereImage < INTERVALLE_IMAGE_MS) return;
+      rec.derniereImage = horloge;
       const sc = o.pourCanvas();
       rec.frame.update(sc.avance);
       drawScene(rec.ctx, rec.w, rec.h, { ...sc, avance: rec.frame.avance, persoImage: rec.frame.image,

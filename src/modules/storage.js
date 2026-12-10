@@ -14,7 +14,7 @@ export const DEFAUTS = {
   themeTerminal: 'sombre', policeTerminal: 'JetBrains Mono', tailleTexte: 18, vitesseDefilement: 28,
   reduireAnimations: false, modePresentation: false, modeAtlas: false, cadrageAtlas: {}, cadrageScene: {},
   fondUni: false, lumiereScene: 100,
-  tutorielVu: false, motsPerso: {}, formatVideo: '9:16', themeApp: 'actuel',
+  tutorielVu: false, motsPerso: {}, formatVideo: '9:16', qualiteVideo: 'hd', themeApp: 'actuel',
   personnageId: 'robot_lectura', titreTerminal: 'rhak_override@sentinel: ~/cours',
   decor: { mur: '#28324d', sol: '#211a33', horizon: '#5ba5c9', neon: '#c67fa6' },
 };

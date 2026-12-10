@@ -42,6 +42,25 @@ describe('Composition Atlas dans les captures de la scène', () => {
     expect(ctxTexte.fillRect.mock.calls).toEqual(ctx.fillRect.mock.calls);
   });
 
+  it('permute le personnage et le cadre HOLO, y compris dans le PNG et la projection', () => {
+    const box = vue.viewBox.baseVal, gauche = cadreAtlas(1280, 720, { echelle: 400 }, box);
+    const droite = cadreAtlas(1280, 720, { echelle: 400, cotePersonnage: 'droite' }, box);
+    expect(gauche.holo.x).toBeGreaterThan(0);
+    expect(gauche.acteur.x + gauche.acteur.w).toBeLessThanOrEqual(gauche.holo.x);
+    expect(droite.holo.x).toBe(0);
+    expect(droite.acteur.x).toBeGreaterThanOrEqual(droite.holo.w);
+    expect(droite.acteur.x + droite.acteur.w).toBeLessThanOrEqual(1280);
+    expect(droite.acteur.w).toBeCloseTo(gauche.acteur.w);
+    expect(droite.acteur.x).toBeCloseTo(1280 - gauche.acteur.x - gauche.acteur.w);
+
+    const ctx = fauxCanvas(), peindreAtlas = vi.fn();
+    drawScene(ctx, 1280, 720, { projet, modeAtlas: true, optionsCadrage: { cotePersonnage: 'droite' }, svg: vue,
+      fondAtlasImage, persoImage, peindreAtlas, terminal: { shown: 0, lineAt: () => -1 } });
+    expect(ctx.rect.mock.calls[1]).toEqual([droite.holo.x, droite.holo.y, droite.holo.w, droite.holo.h]);
+    expect(ctx.fillRect.mock.calls[1]).toEqual([droite.holo.w - 1, droite.holo.y, 1, droite.holo.h]);
+    expect(peindreAtlas).toHaveBeenCalledWith(ctx, { ...droite.holo, w: droite.holo.w - 1 });
+  });
+
   it('dessine le texte révélé à droite sans la fenêtre du terminal entre deux planches', () => {
     const ctx = fauxCanvas(), t = 'Le silence revient.';
     const terminal = { shown: t.length, lineAt: vi.fn(() => 0), prompt: '',
@@ -54,12 +73,14 @@ describe('Composition Atlas dans les captures de la scène', () => {
     expect(ctx.arc).not.toHaveBeenCalled();
   });
 
-  it.each([[320, 560], [900, 450]])('règle indépendamment HOLO et personnage en %i × %i', (w, h) => {
+  it.each([[320, 560], [900, 450]])('recalcule le cadre du personnage dans la colonne opposée à HOLO en %i × %i', (w, h) => {
     const box = vue.viewBox.baseVal;
     const base = cadreAtlas(w, h, {}, box), fenetre = cadreAtlas(w, h, { largeur: 56, hauteur: 82 }, box);
     expect(fenetre.holo.w).toBeLessThan(base.holo.w);
     expect(fenetre.holo.h).toBeLessThan(base.holo.h);
-    expect(fenetre.acteur).toEqual(base.acteur);
+    expect(fenetre.acteur.w).toBeGreaterThanOrEqual(base.acteur.w);
+    expect(fenetre.acteur.x).toBeGreaterThan(base.acteur.x);
+    expect(fenetre.acteur.x + fenetre.acteur.w).toBeLessThanOrEqual(fenetre.holo.x);
     const options = { largeur: 56, hauteur: 82, taille: 78, horizontal: 9, vertical: 10 };
     const regle = cadreAtlas(w, h, options, box);
     expect(regle.holo).toEqual(fenetre.holo);

@@ -24,12 +24,29 @@ function cadrerActeur(zone, largeurFit, ancre, options, box, atlas, centre) {
   };
 }
 
+function cadrerActeurAtlas(zone, options, box) {
+  if (!(box?.width > 0 && box.height > 0 && zone.w > 0 && zone.h > 0)) return null;
+  const v = cle => valeurCadrage(options, cle) / 100;
+  const margeX = zone.w * .02, margeY = zone.h * .045;
+  const maximum = Math.min(zone.w * .92 / box.width, (zone.h - 2 * margeY) / box.height);
+  const k = maximum * v('echelle') / 4 * v('zoom');
+  const w = box.width * k, h = box.height * k;
+  const course = Math.max(0, zone.w - w - 2 * margeX);
+  return { k, w, h,
+    x: zone.x + margeX + course * (.5 + v('horizontal') / .70),
+    y: zone.y + borne((zone.h - h) / 2 + zone.h * v('vertical'), margeY, zone.h - margeY - h),
+  };
+}
+
 export function cadreAtlas(w, h, options, box) {
   const v = cle => valeurCadrage(options, cle) / 100;
   const largeur = w * v('largeur'), hauteur = h * v('hauteur');
-  const inset = Math.min(34, hauteur * .075);
-  const holo = { x: w - largeur, y: inset, w: largeur - Math.min(30, w * .038), h: hauteur - inset - Math.min(54, hauteur * .13) };
-  return { holo, acteur: cadrerActeur({ x: 0, y: 0, w, h }, .50 * w, .20, options, box, true, true) };
+  const inset = Math.min(34, hauteur * .075), gouttiere = Math.min(30, w * .038);
+  const acteurADroite = options?.cotePersonnage === 'droite';
+  const holo = { x: acteurADroite ? 0 : w - largeur, y: inset,
+    w: largeur - gouttiere, h: hauteur - inset - Math.min(54, hauteur * .13) };
+  const zoneActeur = { x: acteurADroite ? largeur : 0, y: 0, w: w - largeur, h };
+  return { holo, acteur: cadrerActeurAtlas(zoneActeur, options, box) };
 }
 
 export function cadreClassique(w, h, options, box, portrait, centre = false) {

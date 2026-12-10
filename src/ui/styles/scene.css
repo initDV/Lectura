@@ -40,6 +40,11 @@ body.route-scene main#app:has(> .scene > .stage-atlas) { max-width: 1320px; }
   border-inline-start: 1px solid #77bdd759;
   border-radius: 0;
 }
+.stage-atlas.atlas-acteur-droite .term-window { border-inline-start: 0; border-inline-end: 1px solid #77bdd759; }
+.atlas-cote-choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px 0 4px; }
+.atlas-cote-option { display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 6px 10px; border: 1px solid var(--border); border-radius: 12px; color: var(--text); cursor: pointer; }
+.atlas-cote-option:has(input:checked) { border-color: var(--violet); background: var(--surface-2); color: var(--text-strong); }
+.atlas-cote-option input { accent-color: var(--violet-fill); }
 .stage-atlas .term-body { padding: 0 clamp(10px, 3cqi, 22px); color: #dceaf4; font-size: min(var(--term-size), 7.5cqi); }
 .term-line { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.55em; }
 .tk-prompt { color: var(--term-prompt); font-weight: 700; }

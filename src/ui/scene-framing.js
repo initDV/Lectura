@@ -7,12 +7,23 @@ import { ouvrirModale } from './modale.js';
 export function ouvrirCadrage({ atlas, options, appliquer, enregistrer, fond, uni, lumiere, style, basculerAtlas }) {
   const spec = atlas ? CADRAGE_ATLAS : CADRAGE_SCENE, lignes = [];
   let courant = { ...options };
-  const afficher = () => {
+  const cotes = atlas ? ['gauche', 'droite'].map(cote => {
+    const input = h('input', { type: 'radio', name: 'atlas-cote-personnage', value: cote });
+    input.addEventListener('change', () => {
+      if (!input.checked) return;
+      courant = { ...courant, cotePersonnage: cote };
+      afficher(); appliquer(courant); enregistrer(courant);
+    });
+    return { cote, input, element: h('label', { class: 'atlas-cote-option' }, input, h('span', { text: t(`atlas.cadrage.cote.${cote}`) })) };
+  }) : [];
+  function afficher() {
     for (const { cle, slider, valeur } of lignes) {
       const n = valeurCadrage(courant, cle, atlas), libelle = `${n > 0 && spec[cle][0] < 0 ? '+' : ''}${n} %`;
       slider.value = String(n); slider.setAttribute('aria-valuetext', libelle); valeur.textContent = libelle;
     }
-  };
+    for (const { cote, input } of cotes) input.checked = (courant.cotePersonnage || 'gauche') === cote;
+  }
+  const coteChoix = atlas ? h('div', { class: 'atlas-cote-choix', role: 'radiogroup', 'aria-label': t('atlas.cadrage.cote') }, ...cotes.map(c => c.element)) : null;
   const modale = ouvrirModale(t('nav.scene'), fermer => {
     for (const [cle, [min, max]] of Object.entries(spec)) {
       const nom = cle === 'zoom' ? t('scene.zoom')
@@ -29,6 +40,7 @@ export function ouvrirCadrage({ atlas, options, appliquer, enregistrer, fond, un
       onChange: e => style({ lumiereScene: e.target.valueAsNumber }) });
     const atlasCoche = h('input', { type: 'checkbox', checked: atlas, onChange: () => { fermer(); basculerAtlas(); } });
     return [h('h3', { text: t(atlas ? 'atlas.cadrage.titre' : 'scene.cadrage') }),
+      coteChoix,
       h('div', { class: 'cadrage-lignes' }, ...lignes.map(({ slider, valeur, nom }) => h('label', null, h('span', { text: nom }), slider, valeur))),
       h('p', { class: 'small muted', text: t('scene.echelleAide') }),
       h('button', { class: 'btn', type: 'button', text: t('atlas.cadrage.reset'), onClick: () => { courant = {}; afficher(); appliquer(courant); enregistrer(courant); } }),

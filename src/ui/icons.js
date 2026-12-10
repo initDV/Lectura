@@ -37,6 +37,11 @@ const TRACES = {
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   smile: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8 14c1 1.5 2.5 2 4 2s3-.5 4-2 M9 9.5v.5 M15 9.5v.5',
   sparkle: 'M12 3v6 M12 15v6 M3 12h6 M15 12h6',
+  undo: 'M9 14 4 9l5-5 M4 9h9a6 6 0 0 1 0 12h-2',
+  redo: 'm15 4 5 5-5 5 M20 9h-9a6 6 0 0 0 0 12h2',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v5l3 2',
+  layers: 'm12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+  captions: 'M3 5h18v14H3z M7 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M13 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M16 10h3 M16 13h3',
 };
 
 /** @param {keyof typeof TRACES} nom @returns {SVGSVGElement} */
