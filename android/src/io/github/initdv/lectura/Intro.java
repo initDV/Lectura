@@ -14,11 +14,14 @@ import java.util.List;
 
 /**
  * Ouverture de l’application : « Lectura » s’écrit lettre par lettre, un trait rouge s’étend dessous,
- * puis le voile se dissout. Touchez l’écran pour passer. Le studio se prépare derrière le voile.
+ * puis le voile se dissout. Durée fixe d’au moins 5 secondes : l’écran ne peut pas être passé.
+ * Le studio se prépare derrière le voile.
  */
 final class Intro {
     static final String TAG = "lectura-intro";
-    private static final long STEP = 70, LETTER = 280, HOLD = 380, FADE = 320;
+    /** Durée totale de l’ouverture (5 s minimum). */
+    static final long TOTAL = 5000;
+    private static final long STEP = 190, LETTER = 420, SWEEP_START_OFFSET = 80, SWEEP = 600, FADE = 700;
 
     private Intro() {}
 
@@ -66,13 +69,13 @@ final class Intro {
             writeEnd = Math.max(writeEnd, delay + LETTER);
         }
         ObjectAnimator sweep = ObjectAnimator.ofFloat(line, View.SCALE_X, 0f, 1f);
-        sweep.setStartDelay(writeEnd - 80);
-        sweep.setDuration(480);
+        sweep.setStartDelay(writeEnd - SWEEP_START_OFFSET);
+        sweep.setDuration(SWEEP);
         sweep.setInterpolator(new AccelerateDecelerateInterpolator());
         running.add(sweep);
 
         ValueAnimator fadeOut = ValueAnimator.ofFloat(1f, 0f);
-        fadeOut.setStartDelay(writeEnd + 480 + HOLD);
+        fadeOut.setStartDelay(TOTAL - FADE);
         fadeOut.setDuration(FADE);
         fadeOut.addUpdateListener(a -> layer.setAlpha((float) a.getAnimatedValue()));
         running.add(fadeOut);
@@ -88,7 +91,7 @@ final class Intro {
         fadeOut.addListener(new android.animation.AnimatorListenerAdapter() {
             @Override public void onAnimationEnd(android.animation.Animator animation) { finish.run(); }
         });
-        layer.setOnClickListener(v -> finish.run());
+        // Pas de sortie par toucher : la couche consomme les touches jusqu’à la fin de l’animation.
         for (android.animation.Animator a : running) a.start();
     }
 }
