@@ -297,11 +297,11 @@ public final class DeviceChecks extends Instrumentation {
                 boxes.put("dialog",bounds(sheet));boxes.put("title",bounds(body.getChildAt(0)));
                 boxes.put("name",bounds(named(sheet,a.t("editeur.titreProjet"))));
                 boxes.put("Plein écran",bounds(named(a.scene.dock,a.t("scene.pleinEcran"))));
-                for(String label:new String[]{"Enregistrer","Projets","Importer .txt / .md","Aperçu sans son"})boxes.put(label,bounds(named(sheet,label)));
+                for(String label:new String[]{"Enregistrer","Projets"})boxes.put(label,bounds(named(sheet,label)));
                 Library.writeJson(new File(dir,"android-menu-boxes.json"),boxes);
             });
             main(()->{a.dismiss();a.scene.edit.setText("Bonjour Lectura. Ceci est un essai natif. ".repeat(18));});
-            click(a,"Menu");click(a,"Aperçu sans son");
+            studioClick(a,"Aperçu sans son");
             // Click in the same UI callback that observes the playing state. PixelCopy and PNG
             // encoding are kept out of this time-sensitive part of the transport test.
             try{
@@ -850,7 +850,8 @@ public final class DeviceChecks extends Instrumentation {
                     &&named(a.modal,a.t("android.video.resolution"))!=null,"Taille, mouvements et vidéo réunis dans Scène : "+lang);
                 a.go("personnages");noSalesCopy(a.content);
                 a.go("scene");a.scene.studioTabs[0].performClick();noSalesCopy(a.content);
-                require(named(a.content,a.t("reglages.vitesse"),android.widget.SeekBar.class)!=null&&named(a.content,a.t("reglages.vitesse"),android.widget.SeekBar.class).isEnabled(),"Réglage CPS absent");
+                android.widget.SeekBar cps=studioSeek(a,a.t("reglages.vitesse"));
+                require(cps!=null&&cps.isEnabled(),"Réglage CPS absent");
                 available(a.content,a.t("reglages.mots.ajouter"));a.settings("voix");require(named(a.content,a.t("voix.hd.titre"))!=null,"Réglages voix HD");
                 a.go("apropos");noSalesCopy(a.content);require(named(a.content,"R")!=null,"Raccourci R absent");
                 require(named(a.content,a.t("apropos.licences"))!=null,"Attributions légales absentes");
@@ -859,7 +860,7 @@ public final class DeviceChecks extends Instrumentation {
                 available(a.content,"Sombre");available(a.content,"JetBrains Mono");});
             click(a,"Sombre");click(a,"Matrix");click(a,"JetBrains Mono");click(a,"Système");
             main(()->{
-                android.widget.SeekBar speed=named(a.content,a.t("reglages.vitesse"),android.widget.SeekBar.class);
+                android.widget.SeekBar speed=studioSeek(a,a.t("reglages.vitesse"));
                 Bundle progress=new Bundle();progress.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,85);
                 require(speed.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),progress),"Vitesse du terminal indisponible");
                 a.go("scene");require(a.project.cps==90&&a.stage.term.optString("nom").equals("Matrix")
@@ -879,6 +880,15 @@ public final class DeviceChecks extends Instrumentation {
             studioClick(a,label);
             waitFor("Résultat du sélecteur : "+label,()->monitor.getHits()==1&&a.result==null,5000);
         }finally{removeMonitor(monitor);}
+    }
+    /** Finds a studio slider by its description in the Texte page (the terminal card lives there now). */
+    static android.widget.SeekBar studioSeek(MainActivity a,String description){
+        return seekIn(a.scene.studioPages[0],description);
+    }
+    private static android.widget.SeekBar seekIn(View view,String description){
+        if(view instanceof android.widget.SeekBar&&description.contentEquals(view.getContentDescription()==null?"":view.getContentDescription()))return (android.widget.SeekBar)view;
+        if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++){android.widget.SeekBar m=seekIn(g.getChildAt(i),description);if(m!=null)return m;}}
+        return null;
     }
     /** Opens a studio action wherever it lives now (Texte, Export, Caméra, Décor…), selecting each tab until it is found. */
     void studioClick(MainActivity a,String label)throws Exception{

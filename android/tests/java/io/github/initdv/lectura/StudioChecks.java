@@ -497,7 +497,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
     }
 
     private static void dClickMotion(MainActivity a,String label){
-        View button=DeviceChecks.named(a.scene.landscapePanel,label);require(button!=null&&button.performClick(),"Geste disponible : "+label);
+        a.go("personnages"); // Les gestes sont sur l’écran Personnages, plus dans Perso.
+        View button=DeviceChecks.named(a.content,label);require(button!=null&&button.performClick(),"Geste disponible : "+label);
+        a.go("scene");
     }
 
     private static boolean fullyVisible(View view){
