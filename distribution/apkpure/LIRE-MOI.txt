@@ -1,43 +1,49 @@
-LECTURA POUR ANDROID — SOUMISSION APKPURE
+LECTURA POUR ANDROID — PRÉPARATION APKPURE
 
-1. Ouvre la console officielle et connecte-toi :
-   https://developer.apkpure.com/?hl=fr
-   Ajoute une application, ou revendique la fiche si ce paquet existe déjà.
-   Identifiant : io.github.initdv.lectura
-2. Choisis Productivité (Outils / Tools si indisponible). Copie les textes de
-   Fiche-FR.txt et Fiche-EN.txt dans les langues correspondantes. Utilise EN
-   si une seule fiche est possible et que le français n’est pas proposé.
-3. Pour l’icône de la fiche, utilise icone-512.png : c’est le robot 3D violet
-   de la page de présentation, pas l’icône intégrée à l’APK v1.0.0. Ajoute
-   les cinq captures de captures/FR ou captures/EN dans l’ordre 01 → 05
-   (1080 × 1920 pixels). La bannière 1024 × 500 est facultative, si le
-   formulaire propose ce champ. Suis les indications de format d’APKPure.
-4. Colle cette URL dans le champ Politique de confidentialité :
+STATUT ACTUEL : BROUILLON, NE PAS TÉLÉVERSER
+Aucun APK candidat de la prochaine version n’est disponible ici. La release publique
+v1.1.6 est une version antérieure au candidat de travail ; ne pas la présenter comme
+la version contenant les nouveautés de ces fiches.
+
+FICHIERS PRÉPARÉS
+- Fiche-FR.txt et Fiche-EN.txt : descriptions à valider sur l’APK final.
+- icone-512.png : icône de fiche 512 × 512.
+- bannieres/lectura-1024x500.jpg : bannière facultative 1024 × 500.
+- Verification-APK.txt : statut, empreinte attendue et contrôles à compléter.
+- Les captures requises ne sont pas présentes : les produire sur l’application finale.
+
+AVANT D’OUVRIR LE FORMULAIRE APKPURE
+1. Relance/choisis le workflow Android réussi sur le commit final exact. Télécharge
+   son artefact et extrais Lectura.apk. Ne prends pas le ZIP du dépôt à la place de
+   l’APK et ne réutilise pas le candidat CI #96 sans le reconstruire et le vérifier.
+2. Note le commit, le nom de version et le versionCode relevés dans l’APK compilé.
+   Vérifie aussi le paquet io.github.initdv.lectura, Android minimum 12/API 31,
+   la signature permanente et le SHA-256. Les commandes et l’empreinte de référence
+   figurent dans Verification-APK.txt.
+3. Installe l’APK final sur un appareil Android 12+ ou mets à jour une installation
+   v1.1.6 compatible. Ne désinstalle pas l’application pour contourner un refus de
+   signature ou de versionCode : cela effacerait ses données privées. Vérifie au
+   minimum le lancement, l’Atlas, les voix hors ligne disponibles, le cadrage,
+   l’export vidéo avec les encodeurs de l’appareil et la conservation des projets.
+4. Fais de nouvelles captures réelles sur cet APK, dans l’ordre 01 → 05, en français
+   et en anglais si ces langues sont affichées. Inclue lecture/Atlas, choix de voix,
+   réglages de cadrage, export vidéo et bibliothèque si le portail l’accepte. Les
+   captures temporaires consultées ne montrent pas de version vérifiable ; l’une
+   présente un chevauchement personnage/texte et des marqueurs Markdown bruts.
+   Ne pas les utiliser pour le dépôt.
+5. Remplis les champs finalisés : nom, description courte/longue, nouveautés,
+   catégorie Productivité (Outils si absente), mots-clés, icône et captures. Ajoute
+   la bannière si le formulaire la propose. Politique de confidentialité :
    https://initdv.github.io/Lectura/privacy/
-5. Télécharge Lectura.apk et envoie ce fichier, PAS l’archive du dossier.
-   Termine la fiche, ajoute les nouveautés si demandé, puis soumets-la à la
-   revue d’APKPure. Il n’est pas nécessaire d’installer l’APK pour le soumettre.
+6. Téléverse uniquement l’APK vérifié (Lectura.apk), jamais l’archive ZIP ni le
+   keystore. Vérifie le récapitulatif version/paquet sur le portail, puis soumets
+   à la revue APKPure. Conserve localement l’empreinte, le commit et la date du dépôt.
 
-APK OFFICIEL POUR CETTE FICHE
-Lien direct :
-https://github.com/initDV/Lectura/releases/download/v1.0.0/Lectura.apk
-
-ZIP de secours (extraire Lectura.apk avant de l’envoyer) :
-https://github.com/initDV/Lectura/releases/download/v1.0.0/Lectura-v1.0.0-android.zip
-
-Version 1.0.0 · versionCode 32 · Android 12 minimum (API 31).
-Voir Verification-APK.txt : le certificat de ce fichier correspond à
-l’empreinte publique enregistrée de la clé permanente lectura.p12.
-Mises à jour : même identifiant, même certificat, versionCode supérieur.
-Ne modifie pas l’APK, ne le re-signe pas et n’envoie jamais la clé de signature
-ni son mot de passe. Si ton téléphone a le candidat code 34, Android n’acceptera
-pas le code 32 comme mise à jour ; laisse ta version installée pour soumettre.
-
-CONTENU DU DOSSIER
-Guide-mobile.html : fiche à lire et à copier sur téléphone.
-Fiche-FR.txt / Fiche-EN.txt : textes bruts et nouveautés.
-captures/FR et captures/EN : scène en lecture, menu, réglages, personnages,
-export. Captures de l’APK public sur Android 16, sans retouche ni mise à l’échelle.
-bannieres/ : visuels de présentation optionnels.
-Confidentialite.html : copie de la politique ; utilise l’URL publique pour la fiche.
-Verification-APK.txt : certificat, SHA-256 du fichier et manifeste compilé.
+RÈGLES DE SÉCURITÉ
+- La release publique v1.1.6 est la référence actuelle, pas l’APK de la prochaine
+  version. Les textes de fiche sont un brouillon jusqu’à validation du candidat.
+- Ne change pas versionName, versionCode, les liens de release ou les textes « nouveautés »
+  pour annoncer une publication avant validation de l’APK.
+- Ne transmets jamais à APKPure la clé de signature, son mot de passe, ni un secret CI.
+- Si le certificat ou le versionCode ne convient pas comme mise à jour, arrête le dépôt
+  et demande une correction du paquet ; ne désinstalle pas une version déjà installée.

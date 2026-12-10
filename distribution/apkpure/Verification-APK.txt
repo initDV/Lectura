@@ -1,0 +1,52 @@
+LECTURA — ÉTAT DE VÉRIFICATION POUR APKPURE
+
+STATUT : BLOQUÉ / AUCUN APK CANDIDAT VÉRIFIÉ
+Ne pas téléverser à APKPure à ce stade.
+
+RÉFÉRENCE PUBLIQUE (NE PAS CONFONDRE AVEC LE CANDIDAT)
+Release : v1.1.6
+Commit de release : 44a81584eb682f0de31bee53066e5de8dd37234e
+Fichier public : Lectura.apk (71 689 122 octets)
+SHA-256 public : 5bfe618c4dc2c71b9aff3f84ca46c6bb474839119d4b8247276624ba40defbdb
+Cette release précède le candidat des changements en cours.
+
+CANDIDAT CI OBSERVÉ, MAIS NON INSPECTÉ
+Workflow : run 46867946865 (#96), succès sur le commit
+48d40a0578884b76b27dfe0dbe7e7b07d0fec1c2
+Artefact : Lectura-Android-API31+, ID 15596733986, 106 794 015 octets
+Le téléchargement de l’artefact a échoué par EOF. Aucun APK candidat local n’a été
+récupéré ; les valeurs ci-dessous ne peuvent pas être déduites du manifeste source.
+Ce run ne couvre pas les modifications PWA/landing apportées depuis.
+
+CERTIFICAT PERMANENT ATTENDU
+SHA-256 : b6873c0f1a2f447163fb9af7e6f4181280b31fd1f5c45b0535993075b3dc7d8b
+Source de référence : android/signing-cert.sha256
+
+À COMPLÉTER SUR LE FICHIER APK FINAL — NE PAS DEVINER
+Commit source exact : NON VÉRIFIÉ
+Version name : NON VÉRIFIÉ
+Version code compilé : NON VÉRIFIÉ (le workflow le reçoit du numéro de run)
+Application ID : NON VÉRIFIÉ (attendu : io.github.initdv.lectura)
+SDK minimum : NON VÉRIFIÉ (attendu : 31 / Android 12)
+Taille de Lectura.apk : NON VÉRIFIÉE
+SHA-256 de Lectura.apk : NON VÉRIFIÉ
+SHA-256 du certificat réellement embarqué : NON VÉRIFIÉ
+VersionCode supérieur à l’installation publique : NON VÉRIFIÉ
+Installation/mise à jour et conservation des projets sur appareil : NON TESTÉES
+
+COMMANDES DE CONTRÔLE (APK FINAL EXTRAIT)
+
+  sha256sum Lectura.apk
+  "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs Lectura.apk
+  "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging Lectura.apk | head -n 1
+
+Conditions de validation :
+1. Le SHA-256 du certificat affiché par apksigner doit être exactement celui ci-dessus.
+2. L’application doit être io.github.initdv.lectura ; Android minimum doit être 31.
+3. Vérifier dans les métadonnées compilées le versionName attendu et un versionCode
+   supérieur à l’APK déjà installé, sans se fier à AndroidManifest.xml seul.
+4. Comparer l’empreinte SHA-256 du fichier au relevé conservé pour la soumission.
+5. Installer/mettre à jour sur appareil Android 12+ ; ne pas désinstaller une version
+   existante pour contourner une incompatibilité de certificat/versionCode.
+6. Archiver le commit, le run CI, les valeurs mesurées et le résultat des tests avant
+   d’autoriser le dépôt APKPure.
