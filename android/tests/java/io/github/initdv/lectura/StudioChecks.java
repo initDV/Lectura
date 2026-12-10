@@ -155,11 +155,13 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
 
             // Each icon replaces the side panel with its own page; every page scrolls vertically.
             d.main(()->{
-                for(int i=0;i<a.scene.studioTabs.length;i++){
+                for(int i=0;i<a.scene.studioTabs.length-1;i++){
                     require(a.scene.studioTabs[i].performClick()&&a.scene.studioTabs[i].isSelected(),"Icône active : "+i);
                     require((i==5?!(a.scene.studioPages[i] instanceof ScrollView):a.scene.studioPages[i] instanceof ScrollView)&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[i],
                         "L’icône "+i+" remplace le panneau"+(i==5?" sans défiler":" et défile"));
                 }
+                require(a.scene.studioTabs[a.scene.studioTabs.length-1].performClick()&&a.modal!=null&&DeviceChecks.named(a.modal,a.t("app.titre"))!=null,"Appli ouvre le menu Application");
+                a.dismiss();
                 require(a.scene.studioTabs[0].performClick()&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[0]&&a.scene.edit.getParent()==a.scene.textBody,
                     "Retour à l’éditeur Texte dans le panneau");
                 require(a.scene.studioTabs[1].performClick(),"Onglet Perso actif");

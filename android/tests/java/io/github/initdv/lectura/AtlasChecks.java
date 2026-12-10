@@ -224,7 +224,8 @@ final class AtlasChecks {
     private static double directoryFrame(DeviceChecks d,MainActivity a,int total)throws Exception{
         CountDownLatch ready=new CountDownLatch(1);double[] elapsed={0};
         d.main(()->{
-            View button=DeviceChecks.named(a.content,a.t("atlas.catalogue"));
+            a.appMenu();
+            View button=DeviceChecks.named(a.modal,a.t("atlas.catalogue"));
             require(button!=null&&button.isEnabled(),"Bouton d’ouverture du catalogue");
             long start=SystemClock.elapsedRealtimeNanos();
             require(button.performClick(),"Ouverture du catalogue");

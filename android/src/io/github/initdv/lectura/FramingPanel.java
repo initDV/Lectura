@@ -45,8 +45,10 @@ final class FramingPanel {
         recordButton.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         // Enregistrer et Agrandir sur une même ligne : la feuille reste utilisable sur téléphone.
         LinearLayout quick=u.row();u.grow(quick,recordButton);u.gap(quick,8);
-        expandButton=u.button(a.t(heightPct>=MAX_PCT?"app.panneau.reduire":"app.panneau.agrandir"),"chevron",this::toggleExpanded);
-        expandButton.setContentDescription(a.t("app.panneau.taille"));
+        // Icône seule : le libellé ferait passer Enregistrer la vidéo sur deux lignes sur petit écran.
+        expandButton=u.button("",null,false,false,this::toggleExpanded);
+        expandButton.setMinWidth(u.d(52));expandButton.setMinimumWidth(u.d(52));
+        updateExpandIcon();
         quick.addView(expandButton,u.lp(Ui.WRAP,44));
         u.add(card,quick,0);syncRecording();
         // Keep the quick controls out of the scroller (especially on short phones).
@@ -110,7 +112,7 @@ final class FramingPanel {
     /** Poignée glissable : vers le haut, la feuille grandit ; vers le bas, elle se réduit. Un appui simple ne change rien. */
     private void grip(LinearLayout card){
         FrameLayout area=new FrameLayout(a);View bar=new View(a);bar.setBackground(u.shape(u.muted,99,0,0));
-        area.addView(bar,u.fp(36,4,Gravity.CENTER));card.addView(area,u.lp(Ui.MATCH,28));
+        area.addView(bar,u.fp(36,4,Gravity.CENTER));card.addView(area,u.lp(Ui.MATCH,24));
         area.setContentDescription(a.t("app.panneau.taille"));
         final float[] startY={0};final int[] startPct={0};
         area.setOnTouchListener((v,e)->{
@@ -132,7 +134,14 @@ final class FramingPanel {
     private void setHeight(int pct){
         heightPct=pct;
         if(overlayView!=null&&cardView!=null){size(overlayView,cardView,a.content.getWidth(),a.content.getHeight());cardView.requestLayout();}
-        if(expandButton!=null)expandButton.setText(a.t(heightPct>=MAX_PCT?"app.panneau.reduire":"app.panneau.agrandir"));
+        updateExpandIcon();
+    }
+
+    private void updateExpandIcon(){
+        if(expandButton==null)return;
+        boolean full=heightPct>=MAX_PCT;
+        expandButton.setCompoundDrawablesRelativeWithIntrinsicBounds(u.iconDrawable(full?"minus":"plus",20,u.text),null,null,null);
+        expandButton.setContentDescription(a.t(full?"app.panneau.reduire":"app.panneau.agrandir"));
     }
 
     private void toggleExpanded(){

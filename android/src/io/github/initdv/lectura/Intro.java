@@ -17,6 +17,7 @@ import java.util.List;
  * puis le voile se dissout. Touchez l’écran pour passer. Le studio se prépare derrière le voile.
  */
 final class Intro {
+    static final String TAG = "lectura-intro";
     private static final long STEP = 70, LETTER = 280, HOLD = 380, FADE = 320;
 
     private Intro() {}
@@ -25,6 +26,7 @@ final class Intro {
         FrameLayout layer = new FrameLayout(root.getContext());
         layer.setBackgroundColor(ui.bg);
         layer.setClickable(true);
+        layer.setTag(TAG);
         layer.setElevation(ui.f(20));
         LinearLayout column = ui.col();
         column.setGravity(Gravity.CENTER);

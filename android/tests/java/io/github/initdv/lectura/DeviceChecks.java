@@ -1000,7 +1000,14 @@ public final class DeviceChecks extends Instrumentation {
             for(int i=0;i<frames;i++){short x=(short)(11000*Math.sin(2*Math.PI*440*i/rate));out.writeByte(x&255);out.writeByte(x>>8);}}
         return wav;
     }
-    MainActivity open(Context ctx){return (MainActivity)startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));}
+    MainActivity open(Context ctx){MainActivity a=(MainActivity)startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));awaitIntro(a);return a;}
+    /** L’ouverture animée couvre le studio quelques secondes : les tests attendent qu’elle disparaisse. */
+    static void awaitIntro(MainActivity a){
+        long end=System.currentTimeMillis()+7000;
+        while(a.root.findViewWithTag(Intro.TAG)!=null&&System.currentTimeMillis()<end){
+            try{Thread.sleep(50);}catch(InterruptedException e){Thread.currentThread().interrupt();return;}
+        }
+    }
     MainActivity openResumed(Context ctx)throws InterruptedException {
         // After changing density, continuous window redraws can prevent startActivitySync's
         // idle callback from ever running. Wait for this activity’s lifecycle, not for idle.
@@ -1023,7 +1030,7 @@ public final class DeviceChecks extends Instrumentation {
         try{
             ctx.startActivity(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             require(resumed.await(18,TimeUnit.SECONDS),"Activité Lectura non reprise sous 18 s");
-            return result.get();
+            MainActivity resumedActivity=result.get();awaitIntro(resumedActivity);return resumedActivity;
         }finally{app.unregisterActivityLifecycleCallbacks(observer);}
     }
     // Observe the values from the actual drawn frame. t is a playback-clock sample, not an audio timestamp.
