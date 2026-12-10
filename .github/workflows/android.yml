@@ -6,6 +6,9 @@ on:
       predecessor_run:
         description: 'Run candidat à tester en plus de la v1.1.6 publique (facultatif)'
         type: string
+      release_tag:
+        description: 'Tag de release à publier avec Lectura.apk (ex. v1.1.7). Vide = aucune release.'
+        type: string
 
 permissions:
   contents: read
@@ -484,3 +487,45 @@ jobs:
           name: Lectura-Android-API31+
           path: ${{ runner.temp }}/Lectura.apk
           if-no-files-found: error
+
+  release:
+    name: Publier la release Android
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    needs: android
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Vérifier que le tag correspond à versionName
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          version=$(sed -n 's/.*android:versionName="\([0-9][0-9.]*\)".*/\1/p' android/AndroidManifest.xml | head -1)
+          if [[ "$TAG" != "v$version" ]]; then
+            echo "::error title=Tag de release::Le tag $TAG ne correspond pas à versionName $version."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Android-API31+
+          path: release-apk
+      - name: Créer la release avec Lectura.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          test -s release-apk/Lectura.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error title=Release existante::La release $TAG existe déjà. Aucune release n'est écrasée."
+            exit 1
+          fi
+          gh release create "$TAG" release-apk/Lectura.apk \
+            --target "$GITHUB_SHA" \
+            --title "Lectura $VERSION" \
+            --notes "Lectura $VERSION · Android 12 ou plus. Téléchargez Lectura.apk et installez-le."
