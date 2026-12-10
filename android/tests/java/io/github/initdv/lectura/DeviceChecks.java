@@ -327,7 +327,12 @@ public final class DeviceChecks extends Instrumentation {
             // Le terminal (et son œil) n’existe qu’à la lecture : le contrôle se teste pendant la lecture.
             click(a,"Masquer le texte du terminal");main(()->require(a.stage.masked,"Masquage du terminal"));
             click(a,"Afficher le texte du terminal");main(()->require(!a.stage.masked,"Réaffichage du terminal"));
-            click(a,"Arrêter");click(a,"Avancé");click(a,"Accélérer");
+            click(a,"Arrêter");
+            // La vitesse se règle dans la barre de Projet (Avancé ne contient plus de bouton + ).
+            main(()->{android.widget.SeekBar speedSeek=seekIn(a.scene.studioPages[5],a.t("voix.vitesse"));
+                require(speedSeek!=null&&speedSeek.isEnabled(),"Barre de vitesse de Projet absente");
+                android.os.Bundle up=new android.os.Bundle();up.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,125);
+                require(speedSeek.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),up),"Vitesse 1.25 non réglée");});
             waitFor("Terminal masqué à l’arrêt",()->{View eye=named(a.stage,a.t("scene.oeil.masquer"));return eye==null||eye.getVisibility()!=View.VISIBLE;},5000);
             main(()->{require(a.stopped&&a.reading!=null&&!a.reading.playing&&a.reading.terminal.shown>0,"Arrêt de lecture");
                 require(a.project.speed==1.25f,"Vitesse 1.25x");});
@@ -852,7 +857,7 @@ public final class DeviceChecks extends Instrumentation {
                 a.go("scene");a.scene.studioTabs[0].performClick();noSalesCopy(a.content);
                 android.widget.SeekBar cps=studioSeek(a,a.t("reglages.vitesse"));
                 require(cps!=null&&cps.isEnabled(),"Réglage CPS absent");
-                available(a.content,a.t("reglages.mots.ajouter"));a.settings("voix");require(named(a.content,a.t("voix.hd.titre"))!=null,"Réglages voix HD");
+                require(anyEnabled(a.scene.studioPages[0],a.t("reglages.mots.ajouter")),"Fonction indisponible : "+a.t("reglages.mots.ajouter"));a.settings("voix");require(named(a.content,a.t("voix.hd.titre"))!=null,"Réglages voix HD");
                 a.go("apropos");noSalesCopy(a.content);require(named(a.content,"R")!=null,"Raccourci R absent");
                 require(named(a.content,a.t("apropos.licences"))!=null,"Attributions légales absentes");
             });
@@ -885,7 +890,13 @@ public final class DeviceChecks extends Instrumentation {
     static android.widget.SeekBar studioSeek(MainActivity a,String description){
         return seekIn(a.scene.studioPages[0],description);
     }
-    private static android.widget.SeekBar seekIn(View view,String description){
+    /** Enabled control with this text or description, visible or not (studio pages are shown on tab selection). */
+    static boolean anyEnabled(View view,String label){
+        if((view instanceof TextView&&label.contentEquals(((TextView)view).getText())||label.contentEquals(view.getContentDescription()==null?"":view.getContentDescription()))&&view.isEnabled())return true;
+        if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++)if(anyEnabled(g.getChildAt(i),label))return true;}
+        return false;
+    }
+    static android.widget.SeekBar seekIn(View view,String description){
         if(view instanceof android.widget.SeekBar&&description.contentEquals(view.getContentDescription()==null?"":view.getContentDescription()))return (android.widget.SeekBar)view;
         if(view instanceof ViewGroup){ViewGroup g=(ViewGroup)view;for(int i=0;i<g.getChildCount();i++){android.widget.SeekBar m=seekIn(g.getChildAt(i),description);if(m!=null)return m;}}
         return null;

@@ -214,9 +214,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->require(a.project.engine.equals("auto"),"Le choix Automatique modifie réellement le moteur vocal"));
             d.main(()->{
                 require(a.project.motion.equals("normal"),"Geste initial de la scène");
-                dClickMotion(a,a.t("reglages.mouvements.vif"));
-                require(a.project.motion.equals("vif"),"Le geste est appliqué au personnage");
             });
+            dClickMotion(d,a,a.t("reglages.mouvements.vif"));
+            d.main(()->require(a.project.motion.equals("vif"),"Le geste est appliqué au personnage"));
 
             // The Camera, Decor, Sound and HOLO tabs expose live settings, not placeholder columns.
             d.main(()->require(a.scene.studioTabs[2].performClick(),"Caméra disponible"));
@@ -496,10 +496,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
         });
     }
 
-    private static void dClickMotion(MainActivity a,String label){
-        a.go("personnages"); // Les gestes sont sur l’écran Personnages, plus dans Perso.
-        View button=DeviceChecks.named(a.content,label);require(button!=null&&button.performClick(),"Geste disponible : "+label);
-        a.go("scene");
+    private static void dClickMotion(DeviceChecks d,MainActivity a,String label)throws Exception{
+        d.main(()->a.go("personnages")); // Les gestes sont sur l’écran Personnages, plus dans Perso.
+        d.waitFor("Gestes affichés sur Personnages",()->DeviceChecks.named(a.content,label)!=null,5000);
+        d.click(a,label);
+        d.main(()->a.go("scene"));
     }
 
     private static boolean fullyVisible(View view){
