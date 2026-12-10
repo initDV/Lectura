@@ -66,7 +66,7 @@ final class ScenePage {
     TextView lightingLabel,cameraZoomLabel;
     private final List<EmotionChoice> emotionChoices=new ArrayList<>();
     private boolean landscape,clockScheduled,seekingTimeline;
-    private int landscapeBottomInset,activeTab=TAB_TEXT;
+    private int landscapeBottomInset,activeTab=TAB_PROJECT; // Ouverture sur Projet.
     private BackgroundColorSpan activeSpan;
     private int activeStart=-1,activeEnd=-1;
     private int labelMode=-1;
