@@ -1,0 +1,2528 @@
+[
+  {
+    "id": "android-holo-bash-coproc",
+    "nom": "Canaux d’un coprocessus Bash",
+    "classement": [
+      "Scripting",
+      "Bash et processus",
+      "coproc, descripteurs et PID"
+    ],
+    "description": "Avec `coproc NAME { commande; }`, NAME[0] est le descripteur de lecture de la sortie du coprocessus et NAME[1] celui d’écriture vers son entrée. NAME_PID désigne le processus lancé. Les descripteurs sont des ressources du shell : le processus enfant et le shell ne lisent pas le même canal dans le même sens.",
+    "expressions": [
+      "canaux du coprocessus Bash",
+      "descripteurs de coproc Bash"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "SHELL PARENT|coproc NAME",
+        "suite": "",
+        "zone": [
+          18,
+          53,
+          124,
+          56
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "NAME[1]|stdin",
+        "suite": "",
+        "zone": [
+          112,
+          140,
+          176,
+          36
+        ],
+        "trajet": [
+          117,
+          157,
+          143,
+          157,
+          286,
+          157
+        ]
+      },
+      {
+        "mots": "NAME[0]|stdout",
+        "suite": "",
+        "zone": [
+          112,
+          91,
+          176,
+          36
+        ],
+        "trajet": [
+          286,
+          108,
+          247,
+          108,
+          117,
+          108
+        ]
+      },
+      {
+        "mots": "NAME_PID",
+        "suite": "",
+        "zone": [
+          18,
+          78,
+          385,
+          114
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "GNU Bash Reference Manual",
+      "path": "Coprocesses",
+      "documentation": "https://www.gnu.org/software/bash/manual/html_node/Coprocesses.html"
+    }
+  },
+  {
+    "id": "android-holo-make-incremental",
+    "nom": "Reconstruction minimale par GNU Make",
+    "classement": [
+      "Scripting",
+      "Construction logicielle",
+      "Dépendances et horodatages"
+    ],
+    "description": "Make parcourt les prérequis d’une cible et compare leurs dates de modification. Si util.c est plus récent que util.o, il reconstruit util.o puis relie l’exécutable qui en dépend. main.o reste intact si ses propres prérequis n’ont pas changé : une mise à jour se propage seulement dans la partie atteignable du graphe.",
+    "expressions": [
+      "graphe de dépendances Make",
+      "reconstruction incrémentale par GNU Make"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "pré-requis|main.o|util.o",
+        "suite": "",
+        "zone": [
+          19,
+          68,
+          380,
+          104
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "util.c|modifié",
+        "suite": "",
+        "zone": [
+          16,
+          145,
+          139,
+          60
+        ],
+        "trajet": [
+          76,
+          176,
+          151,
+          151
+        ]
+      },
+      {
+        "mots": "util.o|reconstruire",
+        "suite": "",
+        "zone": [
+          150,
+          132,
+          136,
+          66
+        ],
+        "trajet": [
+          202,
+          176,
+          276,
+          151
+        ]
+      },
+      {
+        "mots": "app|cible à relier",
+        "suite": "",
+        "zone": [
+          296,
+          87,
+          108,
+          72
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "GNU Make Manual",
+      "path": "How Make Works",
+      "documentation": "https://www.gnu.org/software/make/manual/html_node/How-Make-Works.html"
+    }
+  },
+  {
+    "id": "android-holo-pentest-scope-evidence",
+    "nom": "Pentest autorisé : périmètre et preuves",
+    "classement": [
+      "Cybersécurité",
+      "Pentest autorisé",
+      "Portée, collecte et clôture"
+    ],
+    "description": "Un test d’intrusion commence par une autorisation écrite, des actifs explicitement inclus et des exclusions. Les essais restent dans cette portée ; une preuve horodatée est conservée avec son contexte, puis le rapport est vérifié avec le propriétaire avant clôture. Le schéma décrit la gouvernance du test, pas une procédure d’exploitation.",
+    "expressions": [
+      "périmètre autorisé d’un pentest",
+      "chaîne de preuve en pentest"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "autorisation écrite",
+        "suite": "",
+        "zone": [
+          22,
+          78,
+          132,
+          48
+        ],
+        "trajet": [
+          122,
+          88,
+          149,
+          88
+        ]
+      },
+      {
+        "mots": "assets inclus",
+        "suite": "",
+        "zone": [
+          140,
+          78,
+          140,
+          48
+        ],
+        "trajet": [
+          248,
+          88,
+          272,
+          88
+        ]
+      },
+      {
+        "mots": "exclusions",
+        "suite": "",
+        "zone": [
+          286,
+          55,
+          118,
+          87
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "heure|contexte",
+        "suite": "",
+        "zone": [
+          133,
+          160,
+          137,
+          51
+        ],
+        "trajet": [
+          234,
+          162,
+          267,
+          162
+        ]
+      },
+      {
+        "mots": "rapport|relecture",
+        "suite": "",
+        "zone": [
+          263,
+          160,
+          141,
+          51
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "NIST SP 800-115",
+      "path": "Technical Guide to Information Security Testing and Assessment",
+      "documentation": "https://csrc.nist.gov/pubs/sp/800/115/final"
+    }
+  },
+  {
+    "id": "android-holo-webauthn-origin-challenge",
+    "nom": "WebAuthn : défi, origine et signature",
+    "classement": [
+      "Cybersécurité",
+      "Authentification Web",
+      "Défi frais et vérification serveur"
+    ],
+    "description": "Le serveur émet un défi imprévisible et l’associe à une session. Le navigateur transmet l’origine dans clientDataJSON ; l’authenticator signe authenticatorData concaténé avec le condensat de clientDataJSON. Le serveur vérifie le défi encore valable, l’origine attendue, le rpIdHash, le drapeau de présence ou de vérification requis et la signature avec la clé publique enregistrée, puis consomme le défi.",
+    "expressions": [
+      "vérification de l’origine WebAuthn",
+      "liaison du défi WebAuthn au RP ID"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "challenge C|aléatoire",
+        "suite": "",
+        "zone": [
+          18,
+          70,
+          145,
+          51
+        ],
+        "trajet": [
+          123,
+          82,
+          155,
+          82
+        ]
+      },
+      {
+        "mots": "origine|clientDataJSON",
+        "suite": "",
+        "zone": [
+          147,
+          54,
+          123,
+          85
+        ],
+        "trajet": [
+          210,
+          105,
+          210,
+          120
+        ]
+      },
+      {
+        "mots": "rpIdHash",
+        "suite": "",
+        "zone": [
+          152,
+          151,
+          116,
+          49
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "signature|authData",
+        "suite": "",
+        "zone": [
+          206,
+          147,
+          139,
+          52
+        ],
+        "trajet": [
+          277,
+          153,
+          299,
+          153
+        ]
+      },
+      {
+        "mots": "vérifier puis consommer|clé publique",
+        "suite": "",
+        "zone": [
+          18,
+          151,
+          108,
+          51
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "W3C Web Authentication Level 3",
+      "path": "Credential Assertion",
+      "documentation": "https://www.w3.org/TR/webauthn-3/"
+    }
+  },
+  {
+    "id": "android-holo-linux-user-namespace-map",
+    "nom": "Linux : traduction d’UID avec uid_map",
+    "classement": [
+      "Linux",
+      "Espaces de noms",
+      "Identifiants utilisateur"
+    ],
+    "description": "Chaque ligne de uid_map contient trois nombres : premier UID dans l’espace de noms, premier UID correspondant sur l’hôte, longueur de la plage. Avec `0 100000 65536`, l’UID 0 vu dans le namespace correspond à l’UID hôte 100000 ; le processus n’est donc pas root de l’hôte. L’accès reste soumis aux permissions et capacités de l’hôte.",
+    "expressions": [
+      "carte uid_map du user namespace",
+      "traduction d’identifiants Linux en namespace"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "UID 0|root ici",
+        "suite": "",
+        "zone": [
+          18,
+          55,
+          164,
+          103
+        ],
+        "trajet": [
+          141,
+          98,
+          178,
+          98
+        ]
+      },
+      {
+        "mots": "uid_map",
+        "suite": "",
+        "zone": [
+          177,
+          69,
+          76,
+          58
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "UID 100000|identité non privilégiée",
+        "suite": "",
+        "zone": [
+          228,
+          55,
+          173,
+          103
+        ],
+        "trajet": [
+          230,
+          129,
+          319,
+          129
+        ]
+      },
+      {
+        "mots": "65536",
+        "suite": "",
+        "zone": [
+          18,
+          168,
+          383,
+          45
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "user_namespaces(7)",
+      "documentation": "https://man7.org/linux/man-pages/man7/user_namespaces.7.html"
+    }
+  },
+  {
+    "id": "android-holo-systemd-socket-activation",
+    "nom": "systemd : activation par socket",
+    "classement": [
+      "Linux",
+      "systemd",
+      "Socket et service"
+    ],
+    "description": "L’unité .socket ouvre et garde le listener (ici un socket Unix). Lorsqu’un client se connecte, systemd démarre l’unité .service liée. Avec Accept=no, le service reçoit le descripteur du listener, habituellement à partir du FD 3 avec LISTEN_FDS ; il accepte ensuite les connexions. La socket peut être activée avant le processus serveur.",
+    "expressions": [
+      "activation systemd par socket",
+      "descripteur transmis par systemd socket"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "client|connect",
+        "suite": "",
+        "zone": [
+          17,
+          85,
+          140,
+          68
+        ],
+        "trajet": [
+          112,
+          121,
+          151,
+          121
+        ]
+      },
+      {
+        "mots": "foo.socket|listener gardé",
+        "suite": "",
+        "zone": [
+          140,
+          61,
+          144,
+          120
+        ],
+        "trajet": [
+          210,
+          162,
+          210,
+          179
+        ]
+      },
+      {
+        "mots": "foo.service|démarre le serveur",
+        "suite": "",
+        "zone": [
+          141,
+          176,
+          142,
+          53
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "FD 3|listener transmis",
+        "suite": "",
+        "zone": [
+          270,
+          85,
+          136,
+          91
+        ],
+        "trajet": [
+          272,
+          121,
+          286,
+          121
+        ]
+      }
+    ],
+    "source": {
+      "citation": "systemd Manual",
+      "path": "systemd.socket(5), Socket activation",
+      "documentation": "https://www.freedesktop.org/software/systemd/man/latest/systemd.socket.html"
+    }
+  },
+  {
+    "id": "android-holo-wayland-frame-cycle",
+    "nom": "Wayland : cycle d’un buffer et d’une frame",
+    "classement": [
+      "Bureau et logiciels",
+      "Wayland",
+      "Commit et retour de frame"
+    ],
+    "description": "Le client attache un buffer à wl_surface, indique les zones modifiées puis commit l’état. Le compositor choisit quand intégrer le buffer à une frame. Le callback demandé avec wl_surface.frame est un indice de cadence pour préparer la suivante, pas une preuve que le buffer a été présenté à l’écran ; wp_presentation peut fournir un retour de présentation plus précis.",
+    "expressions": [
+      "cycle de frame Wayland",
+      "commit du buffer Wayland"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "wl_buffer|buffer client",
+        "suite": "",
+        "zone": [
+          25,
+          83,
+          128,
+          73
+        ],
+        "trajet": [
+          126,
+          96,
+          148,
+          96
+        ]
+      },
+      {
+        "mots": "attach|damage|commit",
+        "suite": "",
+        "zone": [
+          24,
+          130,
+          107,
+          30
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "compositor|choisit la frame",
+        "suite": "",
+        "zone": [
+          178,
+          56,
+          225,
+          110
+        ],
+        "trajet": [
+          342,
+          126,
+          342,
+          153
+        ]
+      },
+      {
+        "mots": "wl_surface.frame callback",
+        "suite": "",
+        "zone": [
+          24,
+          118,
+          246,
+          92
+        ],
+        "trajet": [
+          147,
+          185,
+          89,
+          185,
+          89,
+          125
+        ]
+      },
+      {
+        "mots": "wp_presentation|retour de présentation",
+        "suite": "",
+        "zone": [
+          17,
+          201,
+          386,
+          33
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "Wayland Core Protocol",
+      "path": "wl_surface.frame and commit",
+      "documentation": "https://wayland.freedesktop.org/docs/html/apa.html"
+    }
+  },
+  {
+    "id": "android-holo-calc-dependency-graph",
+    "nom": "Calc : recalcul topologique des cellules",
+    "classement": [
+      "Bureau et logiciels",
+      "Tableur Calc",
+      "Dépendances des formules"
+    ],
+    "description": "A2 vaut 2 ; B2 contient =A2*3 ; C2 contient =SUM(A2:B2) ; D2 contient =B2+1. Si A2 passe à 4, Calc invalide les cellules qui en dépendent et recalcule dans un ordre compatible avec le graphe (B2 avant C2 et D2). E2 n’en dépend pas et reste inchangée.",
+    "expressions": [
+      "recalcul topologique des cellules Calc",
+      "graphe de dépendances Calc"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "A2|éditée",
+        "suite": "",
+        "zone": [
+          18,
+          80,
+          101,
+          60
+        ],
+        "trajet": [
+          89,
+          109,
+          117,
+          109
+        ]
+      },
+      {
+        "mots": "B2",
+        "suite": "",
+        "zone": [
+          118,
+          80,
+          119,
+          100
+        ],
+        "trajet": [
+          158,
+          140,
+          234,
+          140,
+          234,
+          109
+        ]
+      },
+      {
+        "mots": "C2|D2",
+        "suite": "",
+        "zone": [
+          225,
+          54,
+          90,
+          136
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "E2|inchangée",
+        "suite": "",
+        "zone": [
+          314,
+          80,
+          92,
+          58
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "LibreOffice Calc Help",
+      "path": "Formulas and Functions",
+      "documentation": "https://help.libreoffice.org/latest/en-US/text/scalc/01/04060100.html"
+    }
+  },
+  {
+    "id": "android-holo-browser-render-pipeline",
+    "nom": "Navigateur : du DOM à la composition",
+    "classement": [
+      "Web",
+      "Rendu navigateur",
+      "DOM, style et pixels"
+    ],
+    "description": "Le parseur HTML construit le DOM et le parseur CSS le CSSOM ; les styles calculés produisent un arbre de rendu à mettre en page. Le moteur calcule les boîtes (layout), enregistre les opérations de peinture puis rasterise et compose les couches. Une modification JavaScript du DOM ou du style peut invalider une partie du pipeline et entraîner un nouveau calcul.",
+    "expressions": [
+      "pipeline de rendu d’une page HTML",
+      "étapes de rendu navigateur DOM CSSOM"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "DOM",
+        "suite": "",
+        "zone": [
+          15,
+          58,
+          100,
+          59
+        ],
+        "trajet": [
+          86,
+          94,
+          106,
+          94
+        ]
+      },
+      {
+        "mots": "CSSOM",
+        "suite": "",
+        "zone": [
+          14,
+          118,
+          133,
+          67
+        ],
+        "trajet": [
+          107,
+          156,
+          128,
+          156,
+          128,
+          122,
+          143,
+          122
+        ]
+      },
+      {
+        "mots": "STYLE|arbre rendu",
+        "suite": "",
+        "zone": [
+          140,
+          87,
+          105,
+          75
+        ],
+        "trajet": [
+          226,
+          122,
+          244,
+          122
+        ]
+      },
+      {
+        "mots": "layout|boîtes",
+        "suite": "",
+        "zone": [
+          240,
+          57,
+          85,
+          76
+        ],
+        "trajet": [
+          283,
+          110,
+          283,
+          129
+        ]
+      },
+      {
+        "mots": "paint|composite",
+        "suite": "",
+        "zone": [
+          239,
+          89,
+          165,
+          93
+        ],
+        "trajet": [
+          322,
+          155,
+          338,
+          155
+        ]
+      },
+      {
+        "mots": "JS|invalidation",
+        "suite": "",
+        "zone": [
+          17,
+          181,
+          174,
+          54
+        ],
+        "trajet": [
+          63,
+          188,
+          63,
+          219,
+          182,
+          219,
+          182,
+          188
+        ]
+      }
+    ],
+    "source": {
+      "citation": "WHATWG HTML Standard and CSSOM",
+      "path": "Parsing and rendering model",
+      "documentation": "https://html.spec.whatwg.org/multipage/"
+    }
+  },
+  {
+    "id": "android-holo-cpu-five-stage-hazard",
+    "nom": "CPU : forwarding et purge d’une prédiction",
+    "classement": [
+      "Matériel",
+      "CPU",
+      "Pipeline et aléas"
+    ],
+    "description": "Exemple pédagogique d’un pipeline scalaire à cinq étages (IF, ID, EX, MEM, WB), avec prédiction « non prise » et résolution de branchement en EX. La valeur produite par ADD R1 est transmise par forwarding à l’instruction suivante. Lorsque BNE est finalement prise, les instructions séquentielles spéculatives sont purgées et le fetch reprend à la cible au cycle suivant.",
+    "expressions": [
+      "pipeline CPU à cinq étages",
+      "purge après mauvaise prédiction CPU"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "ADD R1",
+        "suite": "",
+        "zone": [
+          14,
+          61,
+          128,
+          23
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "R1 transmis vers EX",
+        "suite": "",
+        "zone": [
+          104,
+          60,
+          286,
+          48
+        ],
+        "trajet": [
+          119,
+          96,
+          194,
+          96
+        ]
+      },
+      {
+        "mots": "BNE résolue prise en EX",
+        "suite": "",
+        "zone": [
+          14,
+          108,
+          275,
+          25
+        ],
+        "trajet": [
+          16,
+          122,
+          264,
+          122
+        ]
+      },
+      {
+        "mots": "FLUSH",
+        "suite": "",
+        "zone": [
+          243,
+          128,
+          43,
+          48
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "cible est fetchée",
+        "suite": "",
+        "zone": [
+          14,
+          176,
+          378,
+          24
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "Hennessy and Patterson",
+      "path": "Computer Architecture: A Quantitative Approach, pipelining"
+    }
+  },
+  {
+    "id": "android-holo-ddr5-subchannels",
+    "nom": "DDR5 : deux sous-canaux indépendants",
+    "classement": [
+      "Matériel",
+      "Mémoire DDR5",
+      "Sous-canaux, banques et commandes"
+    ],
+    "description": "Un module DDR5 non-ECC présente deux sous-canaux de données indépendants de 32 bits. Chaque sous-canal adresse ses propres rangs et banques ; dans une banque, ACT active une ligne, RD lit une colonne après les contraintes de timing, puis PRE referme la ligne. Le diagramme sépare les deux chemins 32 bits et détaille un cycle de commandes simplifié.",
+    "expressions": [
+      "deux sous-canaux DDR5 de 32 bits",
+      "commandes ACT RD PRE en DDR5"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "SOUS-CANAL A|32 DATA",
+        "suite": "",
+        "zone": [
+          20,
+          61,
+          179,
+          46
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "SOUS-CANAL B|32 DATA",
+        "suite": "",
+        "zone": [
+          221,
+          61,
+          179,
+          46
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "ACT|ouvre une ligne",
+        "suite": "",
+        "zone": [
+          18,
+          149,
+          139,
+          59
+        ],
+        "trajet": [
+          130,
+          158,
+          153,
+          158
+        ]
+      },
+      {
+        "mots": "RD|lit une colonne",
+        "suite": "",
+        "zone": [
+          150,
+          149,
+          141,
+          59
+        ],
+        "trajet": [
+          266,
+          158,
+          289,
+          158
+        ]
+      },
+      {
+        "mots": "PRE|referme la ligne",
+        "suite": "",
+        "zone": [
+          282,
+          149,
+          120,
+          58
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "JEDEC JESD79-5",
+      "path": "DDR5 SDRAM Standard"
+    }
+  },
+  {
+    "id": "android-holo-hdd-seek-rotation",
+    "nom": "Disque dur : seek et attente de rotation",
+    "classement": [
+      "Matériel",
+      "Disques durs",
+      "Tête, piste et secteur"
+    ],
+    "description": "La tête se déplace radialement jusqu’à la piste demandée (seek). Le plateau continue de tourner ; il faut ensuite attendre que le secteur visé passe sous la tête (latence rotationnelle). Le transfert ne commence qu’une fois l’alignement obtenu. Les pistes et secteurs du dessin sont schématiques, pas à l’échelle.",
+    "expressions": [
+      "déplacement de tête disque dur et attente rotation",
+      "recherche d’un secteur par le HDD"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "SEEK|déplacement radial",
+        "suite": "",
+        "zone": [
+          262,
+          58,
+          141,
+          59
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "secteur cible",
+        "suite": "",
+        "zone": [
+          143,
+          56,
+          67,
+          36
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "ROTATION|attendre le secteur",
+        "suite": "",
+        "zone": [
+          262,
+          132,
+          141,
+          59
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "TRANSFERT DES DONNÉES|secteur sous la tête",
+        "suite": "",
+        "zone": [
+          262,
+          207,
+          142,
+          24
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "OSTEP",
+      "path": "Hard Disk Drives",
+      "documentation": "https://pages.cs.wisc.edu/~remzi/OSTEP/"
+    }
+  },
+  {
+    "id": "android-holo-pcie-width-training",
+    "nom": "PCI Express : entraînement et largeur négociée",
+    "classement": [
+      "Matériel",
+      "Bus PCI Express",
+      "Link training et voies"
+    ],
+    "description": "Le lien passe par les états de détection, de polling et de configuration avant d’atteindre L0. La largeur active est négociée entre les capacités des deux extrémités et le câblage disponible. Exemple illustratif : un port x16 connecté à une carte x4 établit un lien x4 ; les douze autres voies du port restent inutilisées.",
+    "expressions": [
+      "négociation de largeur PCIe",
+      "entraînement de lien PCI Express"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "DETECT",
+        "suite": "",
+        "zone": [
+          16,
+          55,
+          120,
+          51
+        ],
+        "trajet": [
+          109,
+          94,
+          130,
+          94
+        ]
+      },
+      {
+        "mots": "POLLING",
+        "suite": "",
+        "zone": [
+          122,
+          55,
+          121,
+          51
+        ],
+        "trajet": [
+          214,
+          94,
+          235,
+          94
+        ]
+      },
+      {
+        "mots": "CONFIGURATION",
+        "suite": "",
+        "zone": [
+          218,
+          55,
+          185,
+          51
+        ],
+        "trajet": [
+          339,
+          94,
+          361,
+          94
+        ]
+      },
+      {
+        "mots": "4 négocié|4 voies actives",
+        "suite": "",
+        "zone": [
+          136,
+          139,
+          145,
+          75
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "4 voies actives",
+        "suite": "",
+        "zone": [
+          16,
+          116,
+          389,
+          116
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "PCI-SIG",
+      "path": "PCI Express Base Specification · Link Training and Status State Machine",
+      "documentation": "https://pcisig.com/specifications"
+    }
+  },
+  {
+    "id": "android-holo-rj45-t568b",
+    "nom": "RJ45 : brochage Ethernet T568B",
+    "classement": [
+      "Réseaux",
+      "Ethernet cuivre",
+      "Paires torsadées et broches"
+    ],
+    "description": "Vue de face du connecteur avec les contacts vers soi et la languette au dos. En T568B, l’ordre 1→8 est blanc-orange, orange, blanc-vert, bleu, blanc-bleu, vert, blanc-marron, marron. Les paires sont 1–2 orange, 3–6 vert, 4–5 bleu et 7–8 marron ; elles restent torsadées jusqu’au plus près des contacts.",
+    "expressions": [
+      "brochage RJ45 T568B",
+      "ordre des paires Ethernet T568B"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "PIN 1|PIN 8",
+        "suite": "",
+        "zone": [
+          19,
+          74,
+          382,
+          56
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "paire orange 1 2",
+        "suite": "",
+        "zone": [
+          36,
+          86,
+          92,
+          106
+        ],
+        "trajet": [
+          41,
+          130,
+          41,
+          149
+        ]
+      },
+      {
+        "mots": "paire verte 3 6",
+        "suite": "",
+        "zone": [
+          124,
+          86,
+          154,
+          106
+        ],
+        "trajet": [
+          146,
+          130,
+          146,
+          174,
+          272,
+          174,
+          272,
+          130
+        ]
+      },
+      {
+        "mots": "paire bleue 4 5",
+        "suite": "",
+        "zone": [
+          168,
+          86,
+          84,
+          124
+        ],
+        "trajet": [
+          188,
+          130,
+          188,
+          174,
+          230,
+          174,
+          230,
+          130
+        ]
+      },
+      {
+        "mots": "paire marron 7 8|paire brune 7 8",
+        "suite": "",
+        "zone": [
+          294,
+          86,
+          82,
+          106
+        ],
+        "trajet": [
+          314,
+          130,
+          314,
+          174,
+          356,
+          174,
+          356,
+          130
+        ]
+      }
+    ],
+    "source": {
+      "citation": "ANSI/TIA-568.2-D",
+      "path": "Balanced Twisted-Pair Telecommunications Cabling and Components Standard"
+    }
+  },
+  {
+    "id": "android-holo-wifi-hidden-node-rts-cts",
+    "nom": "Wi-Fi : nœud caché et réservation RTS/CTS",
+    "classement": [
+      "Réseaux",
+      "Wi-Fi",
+      "DCF, NAV et nœud caché"
+    ],
+    "description": "A et C ne s’entendent pas mais atteignent tous deux le point d’accès B. Après la contention, A envoie RTS à B ; le CTS de B est audible par C, qui réserve le médium avec NAV et diffère son émission. A transmet DATA, reçoit ACK, puis C peut reprendre après l’expiration de sa réservation.",
+    "expressions": [
+      "nœud caché Wi-Fi avec RTS CTS",
+      "réservation NAV par CTS Wi-Fi"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "STA C|nœud caché",
+        "suite": "",
+        "zone": [
+          321,
+          70,
+          63,
+          73
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "RTS|STA A",
+        "suite": "",
+        "zone": [
+          42,
+          69,
+          78,
+          120
+        ],
+        "trajet": [
+          68,
+          138,
+          94,
+          153,
+          94,
+          172
+        ]
+      },
+      {
+        "mots": "CTS|C entend le CTS",
+        "suite": "",
+        "zone": [
+          116,
+          69,
+          290,
+          140
+        ],
+        "trajet": [
+          211,
+          142,
+          260,
+          142
+        ]
+      },
+      {
+        "mots": "DATA|ACK",
+        "suite": "",
+        "zone": [
+          169,
+          157,
+          129,
+          31
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "NAV|diffère son accès",
+        "suite": "",
+        "zone": [
+          296,
+          157,
+          106,
+          51
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "IEEE 802.11",
+      "path": "DCF, RTS/CTS and Network Allocation Vector",
+      "documentation": "https://standards.ieee.org/standard/802_11-2020.html"
+    }
+  },
+  {
+    "id": "android-holo-claude-project-artifact",
+    "nom": "Claude : documents, conversation et artefact",
+    "classement": [
+      "Assistants IA",
+      "Claude",
+      "Parcours d’usage conceptuel"
+    ],
+    "description": "Schéma d’usage observable, sans supposer l’architecture interne du modèle : des documents de projet servent de contexte à une conversation ; une demande peut produire un artefact éditable à côté de l’échange ; la personne le relit, demande une modification ou le conserve. L’artefact n’est pas présenté comme une sortie garantie.",
+    "expressions": [
+      "parcours de projet et artefact Claude",
+      "document de projet Claude relu par humain"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "documents de projet",
+        "suite": "",
+        "zone": [
+          17,
+          67,
+          129,
+          108
+        ],
+        "trajet": [
+          124,
+          118,
+          145,
+          118
+        ]
+      },
+      {
+        "mots": "CONVERSATION|piste de travail",
+        "suite": "",
+        "zone": [
+          144,
+          62,
+          141,
+          116
+        ],
+        "trajet": [
+          262,
+          118,
+          283,
+          118
+        ]
+      },
+      {
+        "mots": "ARTEFACT|éditable",
+        "suite": "",
+        "zone": [
+          283,
+          62,
+          119,
+          145
+        ],
+        "trajet": [
+          343,
+          173,
+          343,
+          190
+        ]
+      },
+      {
+        "mots": "personne relit|ajuste",
+        "suite": "",
+        "zone": [
+          201,
+          177,
+          202,
+          34
+        ],
+        "trajet": [
+          228,
+          207,
+          207,
+          207
+        ]
+      }
+    ],
+    "source": {
+      "citation": "Anthropic Help Center",
+      "path": "Claude Projects and Artifacts",
+      "documentation": "https://support.anthropic.com/"
+    }
+  },
+  {
+    "id": "android-holo-chatgpt-tool-cycle",
+    "nom": "ChatGPT : cycle d’appel d’outil",
+    "classement": [
+      "Assistants IA",
+      "ChatGPT",
+      "Parcours d’usage conceptuel"
+    ],
+    "description": "Schéma conceptuel d’un tour avec outil, pas d’une architecture interne : l’assistant peut émettre un appel structuré ; l’intégration hôte exécute l’outil et renvoie son résultat ; l’assistant s’en sert pour formuler une réponse. Si aucun outil n’est nécessaire, le tour peut aller directement de la demande à la réponse.",
+    "expressions": [
+      "cycle d’appel d’outil ChatGPT",
+      "retour d’outil vers l’assistant ChatGPT"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "question|PERSONNE",
+        "suite": "",
+        "zone": [
+          18,
+          64,
+          126,
+          65
+        ],
+        "trajet": [
+          107,
+          114,
+          126,
+          114
+        ]
+      },
+      {
+        "mots": "tool_call|arguments JSON",
+        "suite": "",
+        "zone": [
+          127,
+          86,
+          166,
+          78
+        ],
+        "trajet": [
+          232,
+          103,
+          247,
+          103
+        ]
+      },
+      {
+        "mots": "autorise|exécute",
+        "suite": "",
+        "zone": [
+          247,
+          114,
+          82,
+          43
+        ],
+        "trajet": [
+          324,
+          139,
+          324,
+          153
+        ]
+      },
+      {
+        "mots": "tool result|nouveau tour",
+        "suite": "",
+        "zone": [
+          152,
+          157,
+          220,
+          70
+        ],
+        "trajet": [
+          369,
+          186,
+          173,
+          206
+        ]
+      }
+    ],
+    "source": {
+      "citation": "OpenAI Platform Docs",
+      "path": "Function calling",
+      "documentation": "https://platform.openai.com/docs/guides/function-calling"
+    }
+  },
+  {
+    "id": "android-holo-gemini-multimodal-timeline",
+    "nom": "Gemini : entrée multimodale horodatée",
+    "classement": [
+      "Assistants IA",
+      "Gemini",
+      "Parcours d’usage conceptuel"
+    ],
+    "description": "Schéma d’usage conceptuel : une personne associe une question à du texte et à des médias ; une vidéo est représentée par des images avec leurs horodatages ; l’assistant produit une réponse dans le même échange. Le dessin ne prétend pas révéler les couches ni le traitement interne de Gemini.",
+    "expressions": [
+      "parcours multimodal Gemini horodaté",
+      "vidéo horodatée et texte dans Gemini"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "texte et question",
+        "suite": "",
+        "zone": [
+          17,
+          57,
+          125,
+          53
+        ],
+        "trajet": [
+          119,
+          94,
+          139,
+          94
+        ]
+      },
+      {
+        "mots": "image|repère visuel",
+        "suite": "",
+        "zone": [
+          17,
+          116,
+          125,
+          73
+        ],
+        "trajet": [
+          119,
+          152,
+          139,
+          152
+        ]
+      },
+      {
+        "mots": "VIDÉO|REPÈRES TEMPORELS",
+        "suite": "",
+        "zone": [
+          141,
+          57,
+          165,
+          137
+        ],
+        "trajet": [
+          280,
+          123,
+          301,
+          123
+        ]
+      },
+      {
+        "mots": "réponse",
+        "suite": "",
+        "zone": [
+          326,
+          83,
+          77,
+          87
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "Google AI for Developers",
+      "path": "Gemini API · Video understanding",
+      "documentation": "https://ai.google.dev/gemini-api/docs/video-understanding"
+    }
+  },
+  {
+    "id": "android-holo-anime-exposure-sheet",
+    "nom": "Animé : feuille d’exposition à poses clés",
+    "classement": [
+      "Animé",
+      "Animation 2D",
+      "Clés, intercalaires et durée"
+    ],
+    "description": "Feuille de temps pédagogique pour une sphère facettée originale, sans personnage existant : trois dessins-clés sont reliés par deux intercalaires. Chaque dessin est exposé deux images à 24 images/s, soit 12 dessins/s ; la rangée du bas note les dessins à exposer sur chaque paire d’images.",
+    "expressions": [
+      "feuille d’exposition anime originale",
+      "poses clés et intervalles d’animation"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "F01|F05|F09",
+        "suite": "",
+        "zone": [
+          18,
+          55,
+          384,
+          104
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "I1|I2",
+        "suite": "",
+        "zone": [
+          68,
+          159,
+          264,
+          42
+        ],
+        "trajet": [
+          112,
+          162,
+          329,
+          162
+        ]
+      },
+      {
+        "mots": "2 images par dessin",
+        "suite": "",
+        "zone": [
+          78,
+          207,
+          264,
+          29
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "Richard Williams",
+      "path": "The Animator’s Survival Kit · timing and spacing"
+    }
+  },
+  {
+    "id": "android-holo-tiktok-vertical-edit",
+    "nom": "TikTok : montage vertical et zones sûres",
+    "classement": [
+      "TikTok",
+      "Montage vidéo vertical",
+      "Accroche, sous-titres et cadrage"
+    ],
+    "description": "Maquette pédagogique d’un clip 9:16, sans reproduire d’interface officielle. L’accroche, le contexte, le payoff et l’appel à l’action sont montés sur une piste ; les sous-titres restent lisibles dans la zone sûre et les éléments importants ne sont pas placés sous les commandes de bord.",
+    "expressions": [
+      "montage vertical TikTok avec zones sûres",
+      "piste de sous-titres pour clip TikTok"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "ACCROCHE",
+        "suite": "",
+        "zone": [
+          120,
+          68,
+          139,
+          28
+        ],
+        "trajet": [
+          124,
+          79,
+          145,
+          79
+        ]
+      },
+      {
+        "mots": "CONTEXTE",
+        "suite": "",
+        "zone": [
+          232,
+          68,
+          93,
+          28
+        ],
+        "trajet": [
+          235,
+          79,
+          254,
+          79
+        ]
+      },
+      {
+        "mots": "PAYOFF",
+        "suite": "",
+        "zone": [
+          324,
+          68,
+          47,
+          28
+        ],
+        "trajet": [
+          325,
+          79,
+          346,
+          79
+        ]
+      },
+      {
+        "mots": "zone sûre|sous-titres",
+        "suite": "",
+        "zone": [
+          28,
+          172,
+          110,
+          28
+        ],
+        "trajet": null
+      },
+      {
+        "mots": "CTA",
+        "suite": "",
+        "zone": [
+          369,
+          68,
+          38,
+          28
+        ],
+        "trajet": null
+      }
+    ],
+    "source": {
+      "citation": "TikTok Creative Center",
+      "path": "Creative best practices for vertical video",
+      "documentation": "https://ads.tiktok.com/business/creativecenter/"
+    }
+  },
+  {
+    "id": "android-holo-asyncio-backpressure",
+    "nom": "asyncio : file bornée et contre-pression",
+    "classement": [
+      "Scripting",
+      "Python asyncio",
+      "Producteur, queue et consommateur"
+    ],
+    "description": "Une `asyncio.Queue(maxsize=3)` suspend le producteur sur `await put()` quand la file est pleine : le consommateur doit libérer une place avant la reprise. Après `get()`, `task_done()` marque le travail terminé ; `join()` attend que tous les éléments aient reçu ce signal. Les coroutines partagent l’event loop ; cette queue n’est pas thread-safe.",
+    "expressions": [
+      "file asyncio bornée et contre-pression",
+      "await put dans une asyncio Queue pleine"
+    ],
+    "source": {
+      "citation": "Python Documentation",
+      "path": "asyncio.Queue",
+      "documentation": "https://docs.python.org/3/library/asyncio-queue.html"
+    },
+    "scenario": [
+      {
+        "mots": "file asyncio bornée et contre-pression",
+        "suite": "await put",
+        "zone": [
+          135,
+          74,
+          150,
+          88
+        ],
+        "trajet": [
+          190,
+          111,
+          212,
+          111,
+          234,
+          111
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-xargs-nul-safe",
+    "nom": "find -print0 et xargs -0 : noms sûrs",
+    "classement": [
+      "Scripting",
+      "GNU findutils",
+      "Noms séparés par NUL"
+    ],
+    "description": "Un nom de fichier peut contenir des espaces et même un retour à la ligne. `find -print0` émet chaque chemin suivi d’un octet NUL ; `xargs -0` utilise ce séparateur et transmet chaque nom comme un argument distinct. Le NUL ne peut pas apparaître dans un nom de fichier Unix : contrairement au découpage par lignes, il évite de fusionner ou couper ces noms.",
+    "expressions": [
+      "find print0 et xargs zéro pour les noms de fichiers",
+      "noms avec retour à la ligne transmis par xargs NUL"
+    ],
+    "source": {
+      "citation": "GNU findutils Manual",
+      "path": "Safe File Name Handling",
+      "documentation": "https://www.gnu.org/software/findutils/manual/html_node/find_html/Safe-File-Name-Handling.html"
+    },
+    "scenario": [
+      {
+        "mots": "find print0 et xargs zéro pour les noms de fichiers",
+        "suite": "séparateur NUL",
+        "zone": [
+          22,
+          80,
+          376,
+          105
+        ],
+        "trajet": [
+          75,
+          135,
+          190,
+          135,
+          345,
+          135
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-fd-cloexec-exec",
+    "nom": "FD_CLOEXEC : le descripteur à travers exec",
+    "classement": [
+      "Scripting",
+      "Linux et processus",
+      "fork, exec et descripteurs"
+    ],
+    "description": "Après `fork()`, le processus fils hérite des descripteurs ouverts. Lors d’un `execve()` réussi, le noyau ferme ceux dont le drapeau `FD_CLOEXEC` est positionné ; les autres restent ouverts dans le nouveau programme. `O_CLOEXEC` permet de demander ce comportement à l’ouverture, sans fenêtre de course entre `open()` et `fcntl()` dans un programme multithread.",
+    "expressions": [
+      "FD CLOEXEC après fork et execve",
+      "descripteur hérité ou fermé par exec"
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "execve(2) · close-on-exec",
+      "documentation": "https://man7.org/linux/man-pages/man2/execve.2.html"
+    },
+    "scenario": [
+      {
+        "mots": "FD CLOEXEC après fork et execve",
+        "suite": "fork exec",
+        "zone": [
+          132,
+          81,
+          252,
+          112
+        ],
+        "trajet": [
+          185,
+          115,
+          213,
+          115,
+          248,
+          115
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-python-generator-send",
+    "nom": "Générateur Python : yield, send et close",
+    "classement": [
+      "Scripting",
+      "Python",
+      "État suspendu du générateur"
+    ],
+    "description": "`yield` rend une valeur et suspend le générateur. `send(value)` reprend à cet endroit : la valeur devient le résultat de l’expression `yield`. Le premier démarrage se fait avec `next()` ou `send(None)`. `close()` injecte `GeneratorExit` au point de suspension afin que le bloc `finally` puisse libérer les ressources.",
+    "expressions": [
+      "yield send et close sur un générateur Python",
+      "valeur envoyée à une expression yield Python"
+    ],
+    "source": {
+      "citation": "Python Language Reference",
+      "path": "Yield expressions",
+      "documentation": "https://docs.python.org/3/reference/expressions.html#yield-expressions"
+    },
+    "scenario": [
+      {
+        "mots": "yield send et close sur un générateur Python",
+        "suite": "suspendu reprend",
+        "zone": [
+          134,
+          69,
+          148,
+          114
+        ],
+        "trajet": [
+          170,
+          125,
+          210,
+          125,
+          250,
+          125
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-pkce-code-verifier",
+    "nom": "PKCE : verifier, challenge et code OAuth",
+    "classement": [
+      "Cybersécurité",
+      "OAuth 2.0",
+      "PKCE S256"
+    ],
+    "description": "Le client crée un `code_verifier` imprévisible et en dérive un `code_challenge` avec `S256 = BASE64URL(SHA-256(verifier))`. La requête d’autorisation transmet le challenge ; à l’échange du code, le client envoie le verifier. Le serveur recalcule le challenge et ne délivre les jetons que si les valeurs correspondent. Le verifier ne passe pas par le navigateur dans l’étape initiale.",
+    "expressions": [
+      "PKCE S256 code verifier et challenge OAuth",
+      "vérification du code PKCE à l’échange du jeton"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 7636 · Proof Key for Code Exchange",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc7636"
+    },
+    "scenario": [
+      {
+        "mots": "PKCE S256 code verifier et challenge OAuth",
+        "suite": "challenge verifier",
+        "zone": [
+          20,
+          62,
+          381,
+          148
+        ],
+        "trajet": [
+          83,
+          109,
+          210,
+          109,
+          339,
+          109
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-csp-response-nonce",
+    "nom": "CSP : nonce lié à chaque réponse HTTP",
+    "classement": [
+      "Cybersécurité",
+      "Sécurité Web",
+      "Nonce CSP par réponse"
+    ],
+    "description": "Le serveur génère un nonce imprévisible pour la réponse, l’inscrit dans `Content-Security-Policy: script-src 'nonce-…'` et sur chaque script autorisé. Le navigateur exécute le script seulement si les valeurs correspondent. Un nonce doit être propre à la réponse ; il ne rend pas sûrs les autres points d’injection et ne remplace pas une politique CSP adaptée.",
+    "expressions": [
+      "nonce CSP script src renouvelé par réponse HTTP",
+      "vérification du nonce script par Content Security Policy"
+    ],
+    "source": {
+      "citation": "MDN Web Docs",
+      "path": "CSP · script-src",
+      "documentation": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/script-src"
+    },
+    "scenario": [
+      {
+        "mots": "nonce CSP script src renouvelé par réponse HTTP",
+        "suite": "nonce vérifié",
+        "zone": [
+          24,
+          64,
+          372,
+          127
+        ],
+        "trajet": [
+          70,
+          115,
+          210,
+          115,
+          350,
+          115
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-incident-response-loop",
+    "nom": "Incident cyber : triage, confinement et reprise",
+    "classement": [
+      "Cybersécurité",
+      "Réponse aux incidents",
+      "Triage, confinement et amélioration"
+    ],
+    "description": "Un exercice de réponse relie préparation, détection et analyse, décisions de confinement, éradication, reprise et amélioration. L’équipe conserve les éléments utiles, fixe le périmètre et documente les décisions ; l’ordre exact varie selon l’incident et le plan de l’organisation. Le confinement vise à limiter l’impact sans détruire les preuves nécessaires.",
+    "expressions": [
+      "triage et confinement d’un incident cyber",
+      "réponse à incident de détection jusqu’à reprise"
+    ],
+    "source": {
+      "citation": "NIST",
+      "path": "SP 800-61 Rev. 3 · Incident Response Recommendations",
+      "documentation": "https://csrc.nist.gov/pubs/sp/800/61/r3/final"
+    },
+    "scenario": [
+      {
+        "mots": "triage et confinement d’un incident cyber",
+        "suite": "preuve périmètre",
+        "zone": [
+          20,
+          68,
+          380,
+          137
+        ],
+        "trajet": [
+          57,
+          110,
+          210,
+          110,
+          360,
+          110
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-ext4-ordered-journal",
+    "nom": "ext4 : données ordonnées et journal de métadonnées",
+    "classement": [
+      "Linux",
+      "Système de fichiers ext4",
+      "data=ordered"
+    ],
+    "description": "En mode `data=ordered`, ext4 journalise les métadonnées, pas toutes les données du fichier. Les blocs de données concernés sont écrits dans le système de fichiers avant la validation des métadonnées journalisées qui les rendent visibles. Cet ordre réduit le risque d’exposer d’anciens blocs après un crash ; il ne garantit pas une transaction applicative ni un journal complet du contenu.",
+    "expressions": [
+      "ext4 data ordered et journal de métadonnées",
+      "écriture des données avant validation du journal ext4"
+    ],
+    "source": {
+      "citation": "Linux Kernel Documentation",
+      "path": "ext4 · Journal",
+      "documentation": "https://docs.kernel.org/filesystems/ext4/journal.html"
+    },
+    "scenario": [
+      {
+        "mots": "ext4 data ordered et journal de métadonnées",
+        "suite": "blocs avant commit",
+        "zone": [
+          24,
+          72,
+          372,
+          120
+        ],
+        "trajet": [
+          84,
+          123,
+          210,
+          123,
+          338,
+          123
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-epoll-drain-eagain",
+    "nom": "epoll : lire jusqu’à EAGAIN",
+    "classement": [
+      "Linux",
+      "Entrées-sorties",
+      "epoll et readiness"
+    ],
+    "description": "`epoll_wait()` signale qu’un descripteur est prêt pour une opération ; ce n’est pas la promesse qu’un message complet est disponible. En mode non bloquant et surtout avec `EPOLLET`, le gestionnaire lit ou écrit en boucle jusqu’à `EAGAIN`/`EWOULDBLOCK` avant d’attendre un nouvel événement. En mode level-triggered, la disponibilité persistante peut être signalée de nouveau.",
+    "expressions": [
+      "epoll edge triggered lire jusqu’à EAGAIN",
+      "notification epoll readiness et lecture non bloquante"
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "epoll(7) · I/O event notification facility",
+      "documentation": "https://man7.org/linux/man-pages/man7/epoll.7.html"
+    },
+    "scenario": [
+      {
+        "mots": "epoll edge triggered lire jusqu’à EAGAIN",
+        "suite": "EAGAIN nouvel événement",
+        "zone": [
+          24,
+          66,
+          372,
+          130
+        ],
+        "trajet": [
+          108,
+          111,
+          210,
+          111,
+          314,
+          111
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-cpuset-affinity",
+    "nom": "Affinité CPU et cpuset : intersection des masques",
+    "classement": [
+      "Linux",
+      "Ordonnancement",
+      "Affinité de thread et cpuset"
+    ],
+    "description": "`sched_setaffinity()` définit, pour un thread, les CPU qu’il peut utiliser. Un cgroup cpuset peut imposer une contrainte supplémentaire. Les CPU effectivement admissibles sont l’intersection des masques applicables ; l’affinité n’oblige pas le scheduler à exécuter le thread en permanence sur un cœur donné.",
+    "expressions": [
+      "intersection de sched setaffinity et cpuset Linux",
+      "masque CPU permis pour un thread Linux"
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "sched_setaffinity(2)",
+      "documentation": "https://man7.org/linux/man-pages/man2/sched_setaffinity.2.html"
+    },
+    "scenario": [
+      {
+        "mots": "intersection de sched setaffinity et cpuset Linux",
+        "suite": "intersection CPU",
+        "zone": [
+          24,
+          69,
+          372,
+          127
+        ],
+        "trajet": [
+          88,
+          113,
+          210,
+          113,
+          332,
+          113
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-mount-propagation",
+    "nom": "Linux : propagation private, shared et slave",
+    "classement": [
+      "Linux",
+      "Espaces de noms de montage",
+      "Propagation des montages"
+    ],
+    "description": "Un montage `shared` propage les événements à ses pairs. Un montage `private` ne transmet ni ne reçoit ces événements. Un montage `slave` reçoit depuis son maître mais ne renvoie pas les changements ; `unbindable` ne peut pas être cloné par bind-mount. Ces relations déterminent comment les montages apparaissent entre espaces de noms.",
+    "expressions": [
+      "propagation de montage shared slave private Linux",
+      "différence entre montage shared et slave"
+    ],
+    "source": {
+      "citation": "Linux man-pages",
+      "path": "mount_namespaces(7) · Mount propagation",
+      "documentation": "https://man7.org/linux/man-pages/man7/mount_namespaces.7.html"
+    },
+    "scenario": [
+      {
+        "mots": "propagation de montage shared slave private Linux",
+        "suite": "reçoit propage",
+        "zone": [
+          19,
+          62,
+          382,
+          144
+        ],
+        "trajet": [
+          68,
+          119,
+          210,
+          119,
+          352,
+          119
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-flatpak-file-portal",
+    "nom": "Flatpak : sélection de fichier via un portail",
+    "classement": [
+      "Bureau et logiciels",
+      "Flatpak",
+      "FileChooser et accès autorisé"
+    ],
+    "description": "Une application sandboxée peut demander au portail de fichiers une sélection au moyen de `org.freedesktop.portal.FileChooser`. Le service de bureau affiche le dialogue hors du bac à sable et renvoie le résultat autorisé ; le portail de documents fournit à l’application un accès limité à cet élément. Le schéma montre la médiation, pas un accès général au système de fichiers.",
+    "expressions": [
+      "Flatpak FileChooser portail et fichier autorisé",
+      "sélection de fichier sandboxée par xdg desktop portal"
+    ],
+    "source": {
+      "citation": "Flatpak Documentation",
+      "path": "Portal API Reference · FileChooser",
+      "documentation": "https://docs.flatpak.org/en/latest/portal-api-reference.html"
+    },
+    "scenario": [
+      {
+        "mots": "Flatpak FileChooser portail et fichier autorisé",
+        "suite": "fichier choisi autorisé",
+        "zone": [
+          22,
+          61,
+          376,
+          138
+        ],
+        "trajet": [
+          75,
+          115,
+          210,
+          115,
+          344,
+          115
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-wayland-clipboard-mime",
+    "nom": "Wayland : transfert du presse-papiers par MIME",
+    "classement": [
+      "Bureau et logiciels",
+      "Wayland",
+      "Selection, offre et transfert MIME"
+    ],
+    "description": "Le propriétaire d’une sélection Wayland annonce des types MIME disponibles dans une data offer. Une autre application choisit un type et demande les données ; la source les écrit dans le canal fourni. Le compositor coordonne le transfert, sans exposer à chaque client un tampon global lisible à volonté.",
+    "expressions": [
+      "transfert presse papiers Wayland par type MIME",
+      "offre MIME et data source Wayland clipboard"
+    ],
+    "source": {
+      "citation": "Wayland Core Protocol",
+      "path": "Data device · selection and offer",
+      "documentation": "https://wayland.freedesktop.org/docs/html/apa.html"
+    },
+    "scenario": [
+      {
+        "mots": "transfert presse papiers Wayland par type MIME",
+        "suite": "offre MIME demande",
+        "zone": [
+          19,
+          61,
+          381,
+          142
+        ],
+        "trajet": [
+          82,
+          116,
+          210,
+          116,
+          340,
+          116
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-source-map-origin",
+    "nom": "Source map : remonter du code généré à la source",
+    "classement": [
+      "Web",
+      "Outils de développement",
+      "Position générée et origine"
+    ],
+    "description": "Le navigateur exécute le JavaScript transformé ou minifié. Une source map associe les positions du fichier généré aux fichiers et positions d’origine ; les outils de développement peuvent alors montrer la source correspondante. La map n’altère pas le programme exécuté. Si elle manque ou ne correspond plus au bundle, le débogueur ne peut pas garantir ce retour à la source.",
+    "expressions": [
+      "source map relie une position minifiée au code source original",
+      "debugger retrouve la ligne source depuis une position générée"
+    ],
+    "rappels": [],
+    "scenario": [
+      {
+        "mots": "source map relie une position minifiée au code source original",
+        "suite": "position source map",
+        "zone": [
+          22,
+          65,
+          376,
+          126
+        ],
+        "trajet": [
+          95,
+          113,
+          210,
+          113,
+          340,
+          113
+        ]
+      }
+    ],
+    "source": {
+      "citation": "MDN Web Docs",
+      "path": "Source maps · Debugger",
+      "documentation": "https://developer.mozilla.org/en-US/docs/Tools/Debugger/How_to/Use_a_source_map"
+    }
+  },
+  {
+    "id": "android-holo-http3-quic-streams",
+    "nom": "HTTP/3 : flux QUIC indépendants",
+    "classement": [
+      "Web",
+      "HTTP et transport",
+      "Flux HTTP/3 sur QUIC"
+    ],
+    "description": "HTTP/3 transporte les échanges sur des flux QUIC indépendants. Une perte qui bloque l’ordre des données d’un flux n’impose pas le blocage de la livraison des données déjà disponibles sur les autres flux, contrairement au blocage de tête de ligne entre flux provoqué par un flux d’octets TCP unique. Les flux partagent toutefois la congestion de la connexion.",
+    "expressions": [
+      "flux HTTP3 QUIC et perte indépendante",
+      "perte de paquet sur un flux HTTP3 sans blocage des autres"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 9114 · HTTP/3",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc9114"
+    },
+    "scenario": [
+      {
+        "mots": "flux HTTP3 QUIC et perte indépendante",
+        "suite": "perte autre flux",
+        "zone": [
+          22,
+          61,
+          378,
+          142
+        ],
+        "trajet": [
+          101,
+          92,
+          210,
+          92,
+          329,
+          92
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-http-cache-vary-304",
+    "nom": "Cache HTTP : Vary, ETag et réponse 304",
+    "classement": [
+      "Web",
+      "HTTP et cache",
+      "Clé de variante et revalidation"
+    ],
+    "description": "`Vary: Accept-Language` distingue les variantes qui dépendent de cet en-tête dans la clé de cache. Quand une réponse stockée n’est plus fraîche, le client peut envoyer `If-None-Match` avec son ETag. Un `304 Not Modified` ne transporte pas la représentation : le cache réutilise le corps stocké et met à jour les métadonnées pertinentes.",
+    "expressions": [
+      "cache HTTP Vary ETag et validation 304",
+      "If None Match et réponse 304 du cache HTTP"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 9111 · HTTP Caching",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc9111"
+    },
+    "scenario": [
+      {
+        "mots": "cache HTTP Vary ETag et validation 304",
+        "suite": "revalidation corps réutilisé",
+        "zone": [
+          21,
+          64,
+          380,
+          137
+        ],
+        "trajet": [
+          82,
+          114,
+          210,
+          114,
+          340,
+          114
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-nvme-queues-ftl",
+    "nom": "SSD NVMe : queues de commandes et complétions",
+    "classement": [
+      "Matériel",
+      "SSD NVMe",
+      "Submission queue, completion queue et FTL"
+    ],
+    "description": "L’hôte dépose une commande dans une submission queue puis signale le nouvel index au contrôleur par la doorbell. Le contrôleur traite la commande et publie une entrée dans la completion queue. À l’intérieur du SSD, le firmware et le FTL traduisent les blocs logiques vers la mémoire flash ; cette traduction interne n’est pas une file NVMe visible par l’hôte.",
+    "expressions": [
+      "NVMe submission queue doorbell completion queue",
+      "commande NVMe puis entrée de completion queue"
+    ],
+    "source": {
+      "citation": "NVM Express",
+      "path": "NVMe Specifications",
+      "documentation": "https://nvmexpress.org/specifications/"
+    },
+    "scenario": [
+      {
+        "mots": "NVMe submission queue doorbell completion queue",
+        "suite": "commande complétion",
+        "zone": [
+          18,
+          61,
+          384,
+          143
+        ],
+        "trajet": [
+          88,
+          107,
+          210,
+          107,
+          338,
+          107
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-vlan-8021q-trunk",
+    "nom": "VLAN 802.1Q : port d’accès et trunk",
+    "classement": [
+      "Réseaux",
+      "Ethernet commuté",
+      "VID et trame 802.1Q"
+    ],
+    "description": "Dans une configuration courante, un port d’accès associe les trames non taguées du terminal à un VLAN. Sur un lien trunk, la trame porte un tag 802.1Q avec un VID afin de distinguer les VLAN transportés ; le switch enlève ou ajoute le tag à la frontière selon le port. Le comportement du VLAN natif dépend de la configuration.",
+    "expressions": [
+      "trame VLAN 8021Q taguée sur un trunk",
+      "VID 8021Q entre port access et trunk"
+    ],
+    "source": {
+      "citation": "IEEE 802.1Q",
+      "path": "Bridges and Bridged Networks",
+      "documentation": "https://1.ieee802.org/maintenance/802-1q/"
+    },
+    "scenario": [
+      {
+        "mots": "trame VLAN 8021Q taguée sur un trunk",
+        "suite": "VID tag retiré",
+        "zone": [
+          18,
+          65,
+          384,
+          131
+        ],
+        "trajet": [
+          90,
+          111,
+          210,
+          111,
+          338,
+          111
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-dhcpv4-dora",
+    "nom": "DHCPv4 : Discover, Offer, Request, ACK",
+    "classement": [
+      "Réseaux",
+      "DHCPv4",
+      "Attribution initiale de bail"
+    ],
+    "description": "Pour une attribution initiale typique, un client sans adresse envoie DHCPDISCOVER ; un serveur propose un bail dans DHCPOFFER ; le client choisit une offre avec DHCPREQUEST ; le serveur confirme avec DHCPACK. Le dialogue inclut un identifiant de transaction pour relier les messages. Les renouvellements et les cas multi-serveurs ont d’autres chemins.",
+    "expressions": [
+      "séquence DHCPv4 DORA Discover Offer Request ACK",
+      "attribution initiale de bail DHCP discover offer request"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 2131 · Dynamic Host Configuration Protocol",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc2131"
+    },
+    "scenario": [
+      {
+        "mots": "séquence DHCPv4 DORA Discover Offer Request ACK",
+        "suite": "offre demande ACK",
+        "zone": [
+          18,
+          60,
+          384,
+          144
+        ],
+        "trajet": [
+          73,
+          103,
+          210,
+          103,
+          347,
+          103
+        ]
+      }
+    ],
+    "rappels": []
+  },
+  {
+    "id": "android-holo-dns-recursive-delegation",
+    "nom": "DNS : résolution récursive et délégations",
+    "classement": [
+      "Réseaux",
+      "DNS",
+      "Résolveur, racine et zone faisant autorité"
+    ],
+    "description": "Le stub client interroge un résolveur récursif. Si sa cache ne contient pas la réponse, le résolveur suit les références de la racine vers le TLD puis vers le serveur faisant autorité pour la zone. Il met en cache les enregistrements et délégations selon leur TTL, puis renvoie le résultat au client.",
+    "expressions": [
+      "résolution DNS récursive root TLD et autorité",
+      "délégation DNS racine TLD serveur autoritaire et cache TTL"
+    ],
+    "source": {
+      "citation": "IETF",
+      "path": "RFC 1034 · Domain Names — Concepts and Facilities",
+      "documentation": "https://datatracker.ietf.org/doc/html/rfc1034"
+    },
+    "scenario": [
+      {
+        "mots": "résolution DNS récursive root TLD et autorité",
+        "suite": "référence cache TTL",
+        "zone": [
+          18,
+          60,
+          384,
+          144
+        ],
+        "trajet": [
+          75,
+          105,
+          210,
+          105,
+          345,
+          105
+        ]
+      }
+    ],
+    "rappels": []
+  }
+]

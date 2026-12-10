@@ -1,0 +1,30 @@
+{
+  "ne_50m_admin_0_countries.geojson": {
+    "url": "https://github.com/nvkelso/natural-earth-vector/blob/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_50m_admin_0_countries.geojson",
+    "sha256": "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb"
+  },
+  "ne_10m_populated_places.geojson": {
+    "url": "https://github.com/nvkelso/natural-earth-vector/blob/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_populated_places.geojson",
+    "sha256": "9b8e3de09048ef00dfc70357dbb9fa324493f214b5e0ae4daf1aa79a8d10116b"
+  },
+  "ne_10m_admin_1_states_provinces.geojson": {
+    "url": "https://github.com/nvkelso/natural-earth-vector/blob/ca96624a56bd078437bca8184e78163e5039ad19/geojson/ne_10m_admin_1_states_provinces.geojson",
+    "sha256": "22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5"
+  },
+  "stars.6.json": {
+    "url": "https://github.com/ofrohn/d3-celestial/blob/7e720a3de062059d4c5400a379146a601d9010e0/data/stars.6.json",
+    "sha256": "0297b8fa3adfbce1dc26566f61c4abcc1df4f29c6a28729ca06b56d1c6d25602"
+  },
+  "starnames.json": {
+    "url": "https://github.com/ofrohn/d3-celestial/blob/7e720a3de062059d4c5400a379146a601d9010e0/data/starnames.json",
+    "sha256": "19c84bc885f8a97c3b8e1f6a380084c575a9758dedfe35256e911a823ec3a695"
+  },
+  "observations.csv": {
+    "url": "https://github.com/animaltraits/animaltraits.github.io/blob/06c872793e83d448538a12f6f98dbad389a86703/docs/observations.csv",
+    "sha256": "151a77e6e9d6c27878e7c94321b3d686b81088d4845c0a510fcdb0d3a45fb44d"
+  },
+  "confirmed_exoplanets.csv": {
+    "url": "https://github.com/InterImm/nasa-exoplanet-archive/blob/006156f5fe9af6f9c2978115afe38d2d2b150789/dataset/confirmed_exoplanets.csv",
+    "sha256": "ca8a5237a8f1ce9fdc5d1bb89e1bf4ba32aeeb32f6b2b34f7ca0cd880489070c"
+  }
+}

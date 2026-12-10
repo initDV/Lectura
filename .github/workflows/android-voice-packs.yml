@@ -2,7 +2,7 @@ name: Contrat des packs de voix Android
 on:
   push:
     branches: ['arena/d2229c4f-lectura']
-    paths: ['.github/workflows/android-voice-packs.yml']
+    paths: ['.github/workflows/android-voice-packs.yml', 'android/tests/host/EstellePerf.java']
 permissions:
   contents: read
 jobs:
@@ -43,6 +43,49 @@ jobs:
           "${check[@]}" check
           rm -f "$out"/*.f32
           cp "$d"/MODEL_LICENSE.txt "$d"/VOICE_ATTRIBUTION.md "$out/"
+      - name: Mesurer Estelle en rendu complet, sans cache
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/pocket-check"
+          out="$RUNNER_TEMP/estelle-audio"
+          javac -encoding UTF-8 -cp "$d" -d "$d" android/tests/host/EstellePerf.java
+          n=$(nproc); if (( n > 4 )); then n=4; fi
+          deux=$(( n >= 2 ? 2 : 1 ))
+          decode=$(( n > 2 ? 2 : 1 ))
+          profil() {
+            local nom=$1; shift
+            echo "Estelle : $nom ($(uname -m))"
+            /usr/bin/time -f '%M' -o "$out/$nom.rss" timeout 100s \
+              java -Xmx128m -cp "$d:$d/ort.jar" io.github.initdv.lectura.EstellePerf "$d" "$nom" "$@" 2 \
+              > "$out/$nom.tsv"
+            cat "$out/$nom.tsv"
+          }
+          profil reference "$n" "$n" false false
+          profil deux-fils "$deux" "$deux" false false
+          profil pipeline "$deux" "$decode" false false
+          profil prepack "$n" "$n" true false
+          profil arena "$n" "$n" false true
+          profil reference-fin "$n" "$n" false false
+          python3 - "$out" <<'PY'
+          import pathlib, sys
+          p = pathlib.Path(sys.argv[1])
+          print('Deux passages sans cache ; ouverture et premier rendu dans un processus neuf par profil.')
+          baseline = (p / 'reference.tsv').read_text().splitlines()[0].split('\t')[-1]
+          rows = ['| Profil | Fils génération + Mimi | Chargement | Rendu 1 | Rendu 2 | Génération 2 | Mimi 2 | RSS max | PCM égal à la référence |',
+                  '|:---|---:|---:|---:|---:|---:|---:|---:|:---:|']
+          for name in ['reference', 'deux-fils', 'pipeline', 'prepack', 'arena', 'reference-fin']:
+              froid, chaud = [s.split('\t') for s in (p / f'{name}.tsv').read_text().splitlines()]
+              rss = int((p / f'{name}.rss').read_text().strip()) / 1024
+              exact = 'oui' if froid[-1] == chaud[-1] == baseline else 'non'
+              fmt = lambda v: f'{float(v)/1000:.2f} s'
+              row = f'| {name} | {chaud[1]} + {chaud[2]} | {fmt(froid[6])} | {fmt(froid[9])} | {fmt(chaud[9])} | {fmt(chaud[7])} | {fmt(chaud[8])} | {rss:.0f} Mio | {exact} |'
+              rows.append(row)
+              print(f'::notice title=Profil Estelle {name}::{row} Audio : {int(chaud[10])/24000:.2f} s ; PCM référence : {baseline[:12]}.')
+          text = '\n'.join(rows) + '\n'
+          print(text)
+          (p / 'perf.md').write_text(text, encoding='utf-8')
+          PY
+          cat "$out/perf.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Estelle-${{ matrix.runner }}-PCM

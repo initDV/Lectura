@@ -82,11 +82,13 @@ final class Library {
         // Drop obsolete activation fields on update without touching user projects or media.
         boolean changed=settings.has("licence")||settings.has("idInstallation");
         settings.remove("licence");settings.remove("idInstallation");
+        // Thème par défaut Android (noir mat rouge), appliqué une seule fois à l'installation existante.
+        if(!settings.optBoolean("themeNoirRougeDefaut")){Refs.put(settings,"themeApp","noir-rouge");Refs.put(settings,"themeNoirRougeDefaut",true);changed=true;}
         if(changed)saveSettings();
     }
     String locale(){return settings.optString("langue").equals("en")?"en":"fr";}
     void set(String key,Object v){put(settings,key,v);saveSettings();}
-    private void saveSettings(){prefs.edit().putString("settings",settings.toString()).apply();}
+    void saveSettings(){prefs.edit().putString("settings",settings.toString()).apply();}
     static JSONObject PrefsJson(String s){try{return parse(s);}catch(IllegalArgumentException e){return new JSONObject();}}
     static File dir(File base,String sub){File f=new File(base,sub);if(!f.exists()&&!f.mkdirs())throw new IllegalStateException("Stockage : "+sub);return f;}
     File audio(Project p){return new File(audio,storageKey(p)+".audio");}

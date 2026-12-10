@@ -5,7 +5,7 @@ import { ID_RESEAU, memePoseReseau, peindreReseau, poserReseau } from './reseau-
 import { ID_CONDENSATION } from './scenarios.js';
 import { memePoseCondensation, peindreCondensation, poserCondensation } from './condensation.js';
 import { memePoseGeste, peindreGeste, poserGeste } from './gestes.js';
-import { chargerCatalogue } from './catalogue.js';
+import { calageEmbarque, dessinEmbarque } from './embarque.js';
 
 const dessinsAnimes = new Map([
   [ID_RESEAU, { poser: (e, ms, r) => poserReseau(e.reseau, ms, r), peindre: peindreReseau, meme: memePoseReseau }],
@@ -14,11 +14,7 @@ const dessinsAnimes = new Map([
 
 let catalogue;
 function chargerPlanches() {
-  const lire = (chemin) => fetch(new URL(chemin, import.meta.url)).then((res) => {
-    if (!res.ok) throw new Error(`Atlas : ${res.status}`);
-    return res.json();
-  });
-  return catalogue ??= chargerCatalogue(lire).then(compilerPlanches).catch((err) => { catalogue = null; throw err; });
+  return catalogue ??= calageEmbarque().then(compilerPlanches).catch((err) => { catalogue = null; throw err; });
 }
 
 const largeur = 420, hauteur = 332;
@@ -60,7 +56,7 @@ function tracer(ctx, box, fiche, dessin, alpha, modele, pose) {
   ctx.restore();
 }
 
-export function creerProjection(zone, reduire) {
+export function creerProjection(zone, reduire, erreur = () => {}) {
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Atlas : canvas indisponible');
   canvas.setAttribute('role', 'img');
@@ -73,7 +69,7 @@ export function creerProjection(zone, reduire) {
 
   function charger() {
     if (!chargement) chargement = chargerPlanches().then((fn) => { planifier = fn; }, (err) => {
-      chargement = null; logError('atlas', err);
+      chargement = null; logError('atlas', err); erreur();
     });
   }
   function bitmap(fiche) {
@@ -81,9 +77,12 @@ export function creerProjection(zone, reduire) {
     if (entree) images.delete(fiche);
     else {
       entree = { image: null };
-      const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fiche.svg);
-      img.decode().then(() => { entree.image = img; }, (err) => logError('atlas', err));
+      dessinEmbarque(fiche).then(async svg => {
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        await img.decode();
+        entree.image = img;
+      }).catch(err => { entree.echec = true; logError('atlas', err); erreur(); });
     }
     images.set(fiche, entree);
     if (images.size > 6) images.delete(images.keys().next().value);
@@ -91,6 +90,7 @@ export function creerProjection(zone, reduire) {
   }
   return {
     charger,
+    reconnecter() { for (const [fiche, entree] of images) if (entree.echec) images.delete(fiche); charger(); },
     get peindre() { return peindre; },
     image(repères, ms = 0) {
       if (repères && planifier && timeline !== repères) {

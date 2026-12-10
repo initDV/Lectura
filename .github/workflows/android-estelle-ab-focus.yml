@@ -1,0 +1,110 @@
+name: Estelle Android — contrôler les deux tours et sonder huit phrases
+on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths: ['.github/workflows/android-estelle-ab-focus.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  control:
+    name: Intégrité des 16 prises et diction ciblée à chaud
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recette-plan-parle
+          path: ${{ runner.temp }}/plan
+          github-token: ${{ github.token }}
+          run-id: 46514291968
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-AB-tour-1
+          path: ${{ runner.temp }}/prises/Estelle-AB-tour-1
+          github-token: ${{ github.token }}
+          run-id: 46523837657
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-AB-tour-2
+          path: ${{ runner.temp }}/prises/Estelle-AB-tour-2
+          github-token: ${{ github.token }}
+          run-id: 46523837657
+      - name: Relire le corpus, les WAV/SRT, les repères et les témoins des deux tours
+        run: |
+          set -euo pipefail
+          python -m pip install 'numpy==1.26.4' 'scipy==1.13.1'
+          sudo unshare --net runuser -u "$USER" -- "$(command -v python)" android/tests/estelle-ab/analysis/audit.py \
+            "$RUNNER_TEMP/prises" "$RUNNER_TEMP/controle" "$RUNNER_TEMP/plan/plan-parle.json"
+      - name: Preuve d’intégrité complète avant la transcription ciblée
+        run: |
+          python - "$RUNNER_TEMP/controle/comparatif.json" <<'PY'
+          import json, sys
+          r=json.load(open(sys.argv[1],encoding='utf-8'))
+          print('::notice title=Intégrité A/B::'+json.dumps({k:r[k] for k in ('tours','n','controles_visemes','egalites','videos')},ensure_ascii=False,separators=(',',':')))
+          print('::notice title=Plateforme appariée::'+' ; '.join(s for s in r['platform'].splitlines() if s.startswith(('Model name:', 'Android invité', 'Mode avion :'))))
+          PY
+      - name: Reconnaître des extraits de huit phrases avec Whisper small hors réseau
+        run: |
+          set -euo pipefail
+          python -m pip install 'faster-whisper==1.2.1'
+          d="$RUNNER_TEMP/whisper-small"; mkdir -p "$d"
+          rev=536b0662742c02347bc0e980a01041f333bce120
+          for name in config.json tokenizer.json model.bin vocabulary.txt; do
+            curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 "https://huggingface.co/Systran/faster-whisper-small/resolve/$rev/$name" -o "$d/$name"
+          done
+          sudo unshare --net runuser -u "$USER" -- env HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \
+            "$(command -v python)" - "$RUNNER_TEMP" "$d" <<'PY'
+          from pathlib import Path
+          import sys
+          sys.path.insert(0,'android/tests/voice-recette')
+          import quality as q
+          import numpy as np
+          from faster_whisper import BatchedInferencePipeline, WhisperModel
+          root=Path(sys.argv[1]); plan=q.load(root/'plan/plan-parle.json')
+          asr=BatchedInferencePipeline(WhisperModel(sys.argv[2],device='cpu',compute_type='int8',cpu_threads=4,local_files_only=True))
+          focus=(1,4,5,9,12,70,99,100)
+          results={}
+          for profile in ('REFERENCE','PREPACK','INT8','RUST'):
+              meta,rate,phrases,_,_=q.validate(root/'prises/Estelle-AB-tour-1'/profile/'chaud',plan)
+              clips=[phrases[n-1] for n in focus]
+              hypoth=q.transcribe(asr,rate,clips)
+              rows=[]
+              for n,h in zip(focus,hypoth):
+                  original=plan[n-1]; words=q.words(h); attendu=q.words(original['parle'])
+                  row=dict(phrase=n,texte=original['texte'],asr=h)
+                  if n in q.NUMBERS:
+                      row['nombre_concordant']=q.has(words,q.words(q.NUMBERS[n]))
+                  if n in q.ENDINGS:
+                      row['finale_concordante']=bool(words and words[-1] in (attendu[-1],q.words(original['texte'])[-1]))
+                  rows.append(row)
+              results[profile]=dict(tour=1,phase='chaud',wav_sha256=meta['wav_sha256'],phrases=rows)
+              q.pcm_write(root/'controle'/f'{profile}-extraits.wav',rate,
+                          np.concatenate([x for clip in clips for x in (clip,np.zeros(rate//2,dtype='<i2'))]))
+          q.write(root/'controle/diction-ciblee.json',results)
+          PY
+      - name: Publier les transcriptions ciblées
+        run: |
+          python - "$RUNNER_TEMP/controle/diction-ciblee.json" <<'PY'
+          import json, sys
+          for profil,r in json.load(open(sys.argv[1],encoding='utf-8')).items():
+              print(f'::notice title=Diction ciblée {profil}::'+json.dumps(r,ensure_ascii=False,separators=(',',':')))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Estelle-AB-controle-et-extraits-cibles
+          path: |
+            ${{ runner.temp }}/controle/comparatif.json
+            ${{ runner.temp }}/controle/diction-ciblee.json
+            ${{ runner.temp }}/controle/*-extraits.wav
+          if-no-files-found: warn

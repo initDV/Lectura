@@ -63,7 +63,7 @@ final class Ui {
     ScrollView scroll(){ScrollView s=new ScrollView(context);s.setVerticalScrollBarEnabled(false);s.setOverScrollMode(View.OVER_SCROLL_NEVER);return s;}
     GradientDrawable shape(int color,float r,int stroke,float width){GradientDrawable g=new GradientDrawable();g.setColor(color);g.setCornerRadius(f(r));if(width>0)g.setStroke(d(width),stroke);return g;}
     Drawable touch(int color,float r,int stroke,float width){return new RippleDrawable(ColorStateList.valueOf(Decor.alpha(accent,.15)),shape(color,r,stroke,width),shape(0xffffffff,r,0,0));}
-    Typeface mono(int weight){return weights.computeIfAbsent(weight,w->Typeface.create(refs.mono,w,false));}
+    Typeface mono(int weight){return weights.computeIfAbsent(weight,w->Typeface.create(refs.mono(),w,false));}
     Typeface font(int weight){return uiFamily.equals("jetbrains")?mono(weight):Typeface.create(Typeface.create(uiFamily,Typeface.NORMAL),weight,false);}
     void style(TextView t,float s,int ink,int w){
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX,f(s));t.setTextColor(ink);t.setTypeface(font(w));t.setIncludeFontPadding(false);
@@ -76,7 +76,16 @@ final class Ui {
     void line(TextView v,float h){v.setLineHeight(d(h));}
     TextView heading(String name,int level){return text(name,level==1?21.6f:level==2?16.8f:16,white,700);}
     void one(TextView t){t.setMaxLines(1);t.setEllipsize(TextUtils.TruncateAt.END);}
-    Path path(String id){return paths.computeIfAbsent(id,key->Svg.parsePath(refs.icons.optString(id,refs.icons.optString("info"))));}
+    // Icônes propres à l’application Android (absentes de src/ui/icons.js partagé).
+    private static final java.util.Map<String,String> EXTRA_ICONS=new java.util.HashMap<>();
+    static{
+        EXTRA_ICONS.put("image","M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6 M15.5 8.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z");
+        EXTRA_ICONS.put("captions","M3 5h18v14H3z M7 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M13 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M16 10h3 M16 13h3");
+        EXTRA_ICONS.put("help","M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7 M12 17h.01");
+        EXTRA_ICONS.put("hologram","M12 3l8 4.5v9L12 21l-8-4.5v-9z M4 7.5l8 4.5 8-4.5 M12 12v9");
+        EXTRA_ICONS.put("gauge","M4 15a8 8 0 1 1 16 0 M12 15l4-4");
+    }
+    Path path(String id){return paths.computeIfAbsent(id,key->Svg.parsePath(refs.icons.has(id)?refs.icons.optString(id):EXTRA_ICONS.containsKey(id)?EXTRA_ICONS.get(id):refs.icons.optString("info")));}
     Drawable iconDrawable(String id,float size,int color){return new Drawable(){
         final Path path=path(id);final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         @Override public void draw(Canvas c){Svg.icon(c,p,path,getBounds().left,getBounds().top,Math.min(getBounds().width(),getBounds().height()),color);}
@@ -130,7 +139,7 @@ final class Ui {
         LinearLayout.LayoutParams size=lp(MATCH,16);size.topMargin=d(14);size.bottomMargin=d(bottom);p.addView(h,size);
     }
     View choice(String name,String id,boolean selected,Runnable action){
-        LinearLayout r=row();r.setMinimumHeight(d(44));r.setBackground(touch(0,12,selected?violet:0,selected?1:0));pad(r,11,5);
+        LinearLayout r=row();r.setMinimumHeight(d(48));r.setBackground(touch(0,12,selected?violet:0,selected?1:0));pad(r,11,5);
         r.setClipChildren(false);if(id!=null){r.addView(icon(id,20,selected?white:text),lp(20,20));gap(r,10);}
         TextView t=text(name,15,selected?white:text,400);line(t,22.5f);
         Paint.FontMetricsInt m=t.getPaint().getFontMetricsInt();int extra=Math.max(0,d(22.5f)-(m.descent-m.ascent));

@@ -2,22 +2,22 @@ NOM DE L’APPLICATION
 Lectura
 
 DESCRIPTION COURTE
-Fais lire tes textes par 43 personnages, même hors ligne.
+Fais lire tes textes par 7 personnages animés, même hors ligne.
 
 DESCRIPTION LONGUE
-Transforme un texte en scène animée avec Lectura. Choisis parmi 43 personnages, colle un texte ou ouvre un script et lance la lecture. Le terminal affiche les mots au rythme de l’audio, tandis que le personnage adapte sa bouche et ses expressions.
+Transforme un texte en scène animée avec Lectura. Choisis parmi cinq lectrices et deux robots, colle un texte ou ouvre un script, puis lance la lecture. Le terminal suit l’audio tandis que le personnage parle, bouge et réagit au texte.
 
-Lis en mode avion avec une voix système locale, une voix Lectura HD déjà installée ou ton propre fichier audio. Tu peux télécharger des voix HD, dont Siwis et Estelle sur les appareils compatibles. Après le téléchargement initial du pack, la synthèse se fait hors ligne, sur ton téléphone.
+Lis hors ligne avec une voix système disponible sur ton appareil, une voix Lectura HD téléchargée ou un fichier audio. Estelle et Siwis · Kokoro sont proposées sur les appareils compatibles ; les voix système et les modèles installés restent sur le téléphone. La lecture progressive avec Estelle est un réglage Android facultatif.
 
-Prépare une leçon, une histoire ou une démonstration. Règle la vitesse, personnalise le terminal et importe ou exporte des sous-titres SRT ou VTT. Enregistre ta scène avec son en vidéo verticale 9:16 ou paysage 16:9, selon les codecs de ton appareil. Retrouve et partage les exports dans « Mes vidéos ».
+Explore l’Atlas illustré et règle le cadrage de la scène, y compris la position gauche ou droite du personnage. Importe ou exporte des sous-titres SRT/VTT, capture une image PNG et enregistre une vidéo verticale ou paysage. Choisis HD ou 4K UHD lorsque l’encodeur de l’appareil le permet ; les formats MP4 et WebM disponibles dépendent du téléphone.
 
-Lectura pour Android est 100% gratuit, sans compte, sans publicité. Tes projets restent sur ton appareil, sauf les fichiers que tu choisis d’exporter ou de partager. Compatible avec Android 12 et versions ultérieures.
+Retrouve et partage tes créations depuis « Mes vidéos ». Lectura pour Android est gratuite, sans compte ni publicité. Les projets restent sur l’appareil, sauf les fichiers que tu choisis d’exporter ou de partager. Android 12 ou version ultérieure requis.
 
 CATÉGORIE
 Productivité (choisir Outils si Productivité n’est pas proposée)
 
 MOTS-CLÉS
-lecture à voix haute, synthèse vocale, hors ligne, personnages animés, voix HD, export vidéo, sous-titres, terminal
+lecture à voix haute, synthèse vocale, hors ligne, personnages animés, Atlas illustré, Estelle, Kokoro, vidéo 4K, sous-titres
 
-NOUVEAUTÉS
-Lectura pour Android : 43 personnages, voix HD à télécharger, lecture hors ligne, bibliothèque locale et exports vidéo avec son.
+NOUVEAUTÉS — BROUILLON POUR LA PROCHAINE VERSION
+Atlas illustré et commandes de cadrage gauche/droite ; choix de qualité vidéo HD ou 4K UHD selon les capacités de l’appareil ; améliorations de lecture hors ligne.

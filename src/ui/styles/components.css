@@ -64,3 +64,11 @@ details > summary { cursor: pointer; min-height: var(--tap); display: flex; alig
 
 /* Compteur à côté d'un titre repliable */
 summary > .muted { margin-left: 0.4em; }
+
+[data-atlas='resultats'] { margin-top: 12px; }
+[data-atlas='resultats'] img { display: block; max-width: 100%; height: auto; }
+[data-atlas-svg='resultats'] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; margin-top: 12px; }
+.atlas-svg-item { display: grid; align-content: start; gap: 8px; min-width: 0; }
+.atlas-svg-item h3 { margin: 0; font-size: .95rem; }
+.atlas-svg-item img { display: block; width: 100%; height: auto; aspect-ratio: 11 / 9; object-fit: contain; border-radius: 8px; background: var(--bg); }
+.atlas-svg-id { overflow-wrap: anywhere; color: var(--muted-text); font-size: .72rem; }

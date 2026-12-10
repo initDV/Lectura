@@ -10,21 +10,23 @@ import static io.github.initdv.lectura.AichaMotion.*;
 /** Prepared on the audio worker, independent of the Canvas and playback frame rate. */
 final class AichaTrack {
     final Plan plan;
+    final MotionBank.Track motions;
     final AichaMouth lips;
     final Envelope envelope;
 
     static boolean matches(JSONObject def){return def!=null&&def.optString("rig").equals("aicha");}
     AichaTrack(Refs refs,String source,List<Script.Segment> segments,double duration,Mood mood,boolean emotions,String lang,G2p.Profile phonesProfile,Pcm pcm){
         var parts=new ArrayList<Part>(segments.size());lips=new AichaMouth();
-        G2p french=lang.equals("en")?null:new G2p(refs.json("g2p.json"));
+        G2p french=lang.equals("en")?null:refs.phonetics();
         Script.Segment before=null;
         for(Script.Segment s:segments){
             Pcm.interrupted();boolean spoken=s.type==Script.SPOKEN;
             double end=s.speechEnd<0?s.to:min(s.to,s.speechEnd);
-            parts.add(AichaFaces.part(s,before,source,mood.summary(s),emotions,refs.direction));before=s;
+            parts.add(AichaFaces.part(s,before,source,mood.summary(s),emotions,refs.direction()));before=s;
             if(spoken&&end>s.from){String phones=french==null?AichaMouth.english(s.text):french.phrase(s.text,phonesProfile);lips.add(phones,s.from,end);}
         }
         plan=AichaMotion.plan(parts,duration,emotions);
+        motions=refs.motionBank().track(plan,source);
         Envelope e=null;
         if(pcm!=null&&duration<=60_000&&pcm.file.length()<=10L*1024*1024){
             try{e=new Envelope(pcm);}catch(IOException ignored){/* A long/unreadable envelope can use the live level. */}

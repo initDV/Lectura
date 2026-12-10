@@ -1,16 +1,28 @@
-# Dossier APKPure — Lectura Android 1.0.0
+# APKPure — dossier de préparation Lectura Android
 
-Cette fiche correspond à l’APK public `Lectura.apk`, paquet `io.github.initdv.lectura`, **versionCode 32**, Android 12 ou ultérieur. Ce n’est pas l’APK candidat de la branche.
+**Statut : brouillon, pas prêt à téléverser.** Aucun APK candidat de la version suivante n’a été téléchargé, vérifié ni testé sur appareil. Les textes FR/EN sont préparés pour le prochain paquet ; ne les associe pas à l’ancienne fiche 1.0.0 ni à un APK non inspecté.
 
-- [APK officiel signé](https://github.com/initDV/Lectura/releases/download/v1.0.0/Lectura.apk)
-- [Politique de confidentialité FR/EN](https://initdv.github.io/Lectura/privacy/)
-- [Archive du dossier vérifié en CI](https://github.com/initDV/Lectura/actions/runs/45340528636/artifacts/14895733194) (artefact GitHub Actions, disponible dans la limite de sa rétention)
-- [Recette Android des visuels et de la signature](https://github.com/initDV/Lectura/actions/runs/45290163867) · [publication ciblée de la politique](https://github.com/initDV/Lectura/actions/runs/45285924735)
+## Référence publique et candidat
 
-Les fiches [FR](Fiche-FR.txt) et [EN](Fiche-EN.txt) sont prêtes à copier. Le ZIP contient aussi un guide mobile, l’icône de fiche 512 × 512 (le [robot 3D de la page de présentation](../../app/assets/lectura-robot.webp)), les cinq écrans Android 1080 × 1920 dans chaque langue et les bannières facultatives 1024 × 500. Les captures sont celles de la Release, prises sans retouche sur un émulateur avec un projet de démonstration. Les instructions pour la soumission sont dans [LIRE-MOI.txt](LIRE-MOI.txt).
+- Version Android publiée actuellement : [v1.1.6](https://github.com/initDV/Lectura/releases/tag/v1.1.6), issue du commit `44a81584eb682f0de31bee53066e5de8dd37234e`.
+- APK public v1.1.6 : 71 689 122 octets · SHA-256 `5bfe618c4dc2c71b9aff3f84ca46c6bb474839119d4b8247276624ba40defbdb`.
+- Un ancien artefact CI signé, run #96 (`46867946865`, commit `48d40a0578884b76b27dfe0dbe7e7b07d0fec1c2`, artefact `15596733986`), est **un candidat de travail, pas une release**. Son téléchargement a échoué par EOF et son APK n’a pas été inspecté. Il ne couvre pas non plus les modifications PWA et landing de ce dossier de travail.
+- L’empreinte attendue du certificat permanent est dans [`../../android/signing-cert.sha256`](../../android/signing-cert.sha256). Le candidat doit être vérifié contre ce fichier ; ne jamais transmettre le keystore à APKPure.
 
-L’icône de fiche n’altère pas l’icône intégrée à l’APK public.
+Voir [Verification-APK.txt](Verification-APK.txt) et [LIRE-MOI.txt](LIRE-MOI.txt) avant toute soumission.
 
-Pour une nouvelle version, revalider la fiche, les captures et la politique. Garder le même identifiant et le même certificat permanent, et augmenter `versionCode`. Ne jamais transmettre le keystore à la boutique.
+## Éléments prêts
 
-La politique est ajoutée aux futurs builds statiques par `tools/build.mjs`, sans changer le précache ou l’empreinte de la PWA. Les circuits de capture et de publication ciblée sont ponctuels : leurs définitions restent consultables dans les runs ci-dessus.
+- [Fiche-FR.txt](Fiche-FR.txt) et [Fiche-EN.txt](Fiche-EN.txt) : textes de présentation **brouillon pour la prochaine version**, à valider contre l’APK final.
+- [icone-512.png](icone-512.png) : icône de fiche 512 × 512, dérivée du visuel officiel `app/assets/lectura-robot.webp` ; elle ne remplace pas l’icône embarquée dans l’APK.
+- [bannieres/lectura-1024x500.jpg](bannieres/lectura-1024x500.jpg) : bannière facultative 1024 × 500, dérivée du visuel social officiel.
+- Politique de confidentialité : <https://initdv.github.io/Lectura/privacy/>.
+
+## Éléments manquants — bloquants
+
+- APK final de la prochaine version, identité du paquet, `versionName`, `versionCode`, certificat et SHA-256 mesurés sur ce fichier.
+- Installation/mise à jour vérifiée sur Android 12 ou ultérieur, sans désinstallation de la version précédente.
+- Captures **récentes de l’APK final** dans les deux langues (01–05). Aucune capture Android n’est incluse ici. Les captures temporaires consultées ne montrent pas de version vérifiable ; l’une présente un chevauchement personnage/texte et des marqueurs Markdown bruts. Ne pas les réutiliser.
+- Validation définitive des textes « nouveautés », de la catégorie et des champs demandés par le formulaire APKPure.
+
+Les captures fournies au portail doivent provenir de l’application installée, sans retouche ni fausse interface. Vérifie les dimensions et le nombre exigés par le formulaire APKPure le jour du dépôt.

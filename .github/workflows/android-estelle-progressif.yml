@@ -1,0 +1,91 @@
+name: Estelle INT8 — lecture progressive d’un texte long
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  android:
+    name: Estelle INT8 • même Android 12 x86_64 • complet, progressif, retard et arrêt
+    runs-on: ubuntu-24.04
+    timeout-minutes: 43
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Banc-Voix-Android
+          path: ${{ runner.temp }}/banc-source
+          github-token: ${{ github.token }}
+          run-id: 46504970968
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-banc-int8
+          path: ${{ runner.temp }}/banc-source
+          github-token: ${{ github.token }}
+          run-id: 46504970968
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recette-plan-parle
+          path: ${{ runner.temp }}/plan
+          github-token: ${{ github.token }}
+          run-id: 46514291968
+      - name: Construire seulement l’instrumentation CI et vérifier le banc et l’INT8
+        run: |
+          set -Eeuo pipefail
+          trap 'echo "::error title=Préparation du test::Ligne $LINENO : $BASH_COMMAND"' ERR
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" || sdkmanager 'build-tools;37.0.0'
+          d="$RUNNER_TEMP/banc-source"; o="$RUNNER_TEMP/banc-apk"
+          (cd "$d" && echo 'e35361b3b76045650ba9e9fb235fede05668394febec6a713a44dd3f0ceada17  Estelle-banc-int8.zip' | sha256sum -c)
+          if ! bash android/tests/estelle-progressif/build.sh "$d" "$o" > "$RUNNER_TEMP/construction.txt" 2>&1; then
+            msg=$(tail -c 1800 "$RUNNER_TEMP/construction.txt"); echo "::error title=Instrumentation::${msg//$'\n'/%0A}"; exit 1
+          fi
+          cp "$d/Estelle-banc-int8.zip" "$o/"
+      - name: Démarrer une VM KVM et installer avant le mode avion
+        run: |
+          set -Eeuo pipefail
+          trap 'echo "::error title=Démarrage du banc::Ligne $LINENO : $BASH_COMMAND"' ERR
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          bash android/tests/estelle-progressif/emulator.sh boot "$RUNNER_TEMP/banc-apk"
+      - name: WAV complet avant lecture, 100 phrases froid puis chaud
+        run: bash android/tests/estelle-progressif/emulator.sh complet
+      - name: Lecture progressive entière, 100 phrases froid puis chaud jusqu’à la dernière trame
+        run: bash android/tests/estelle-progressif/emulator.sh progressif
+      - name: Forcer un retard et reprendre, arrêter après le premier son, puis relancer
+        run: bash android/tests/estelle-progressif/emulator.sh epreuves
+      - name: Fermer la VM de mesure
+        if: always()
+        run: bash android/tests/estelle-progressif/emulator.sh stop
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Relire le WAV, le SRT, les préfixes et le PCM soumis au lecteur
+        run: |
+          set -euo pipefail
+          python -m pip install 'numpy==1.26.4' 'scipy==1.13.1'
+          o="$RUNNER_TEMP/progressif"
+          if ! python android/tests/estelle-progressif/verify.py "$o" "$RUNNER_TEMP/plan/plan-parle.json" > "$o/controle.txt" 2>&1; then
+            msg=$(tail -c 1800 "$o/controle.txt"); echo "::error title=Contrôle des sorties::${msg//$'\n'/%0A}"; exit 1
+          fi
+          cat "$o/controle.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Estelle-INT8-progressif
+          path: ${{ runner.temp }}/progressif
+          if-no-files-found: warn

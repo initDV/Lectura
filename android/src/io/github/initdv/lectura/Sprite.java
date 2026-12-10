@@ -5,8 +5,6 @@ import android.graphics.Path;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.math.BigDecimal;
-import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
@@ -53,12 +51,11 @@ final class Sprite {
 
     Sprite(Refs refs,JSONObject def) {this(refs,def,false);}
     Sprite(Refs refs,JSONObject def,boolean scene) {
-        rig=refs.rig;pose=rig.rest();sampled=rig.rest();transitionFrom=rig.rest();target=rig.rest();
+        rig=refs.rig();pose=rig.rest();sampled=rig.rest();transitionFrom=rig.rest();target=rig.rest();
         String filename=def.optString("svg");
         if(scene&&def.optString("id").equals("robot_lectura"))filename=def.optString("svgScene",filename);
-        try (InputStream in=refs.open("characters/"+filename)) {svg=new Svg(in);}
-        catch(IOException e){throw new IllegalArgumentException(e);}
-        robotStage=svg.get("robot-trunk")==null?null:new RobotStage(svg,refs.json("robot-stage.json"));
+        svg=refs.svg(filename);
+        robotStage=svg.get("robot-trunk")==null?null:new RobotStage(svg,refs.robotAssets());
         body=need("body"); left=need("arm-l");right=need("arm-r");legs=svg.get("legs");
         head=svg.get("head")!=null?svg.get("head"):group(body,true,205,"head");
         foreL=forearm(left,"forearm-l");foreR=forearm(right,"forearm-r");

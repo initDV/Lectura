@@ -2,78 +2,137 @@ package io.github.initdv.lectura;
 
 import org.json.JSONObject;
 
-/** Independent terminal and actor bounds in dp. Only the outer stage clips the actor. */
+/** Shared scale and Atlas framing in dp; Classic keeps the native right-hand terminal. */
 final class SceneLayout {
-    static final float SIDE_PADDING=12, TERMINAL_HEADER=54;
-    static final String PREFERENCE="cadrageScene";
-    private static final float LEGACY_SHARE=.38f;
-
+    static final float SIDE_PADDING=12, TERMINAL_HEADER=48;
+    static final String PREFERENCE="cadrageScene", ATLAS_PREFERENCE="cadrageAtlas", ACTOR_SIDE="cotePersonnage";
+    static String preference(boolean atlas){return atlas?ATLAS_PREFERENCE:PREFERENCE;}
     enum Control {
-        WIDTH("largeur",30,78,48,62), HEIGHT("hauteur",28,100,78,100),
-        SIZE("taille",55,150,100,100), X("horizontal",-35,35,0,0), Y("vertical",-35,35,0,0);
-
-        final String key;
-        final int min,max,phoneDefault,wideDefault;
-        Control(String key,int min,int max,int phoneDefault,int wideDefault){
-            this.key=key;this.min=min;this.max=max;this.phoneDefault=phoneDefault;this.wideDefault=wideDefault;
+        // min/max : bornes Atlas. wideMin/wideMax : bornes Classic, sans limite d’écran (le personnage et le texte peuvent sortir du cadre).
+        WIDTH("largeur",30,78,62,66,5,300), HEIGHT("hauteur",28,100,100,100,5,300),
+        SIZE("echelle",1,5000,400,240,1,5000), ZOOM("zoom",65,100,100,100,5,1000),
+        X("horizontal",-35,35,0,0,-100,100), Y("vertical",-35,35,0,0,-100,100),
+        TEXT_X("texteHorizontal",-35,35,0,0,-100,100), TEXT_Y("texteVertical",-35,35,0,0,-100,100);
+        final String key;final int min,max,classic,atlas,wideMin,wideMax;
+        Control(String key,int min,int max,int classic,int atlas,int wideMin,int wideMax){
+            this.key=key;this.min=min;this.max=max;this.classic=classic;this.atlas=atlas;this.wideMin=wideMin;this.wideMax=wideMax;
         }
-        int value(JSONObject preferences,boolean phone){
-            int fallback=phone?phoneDefault:wideDefault;
-            int v=preferences==null?fallback:preferences.optInt(key,fallback);
-            return Math.max(min,Math.min(max,v));
+        /** Position de la zone de texte : réglage Classic seulement. */
+        boolean classicOnly(){return this==TEXT_X||this==TEXT_Y;}
+        int min(boolean projection){return projection?min:wideMin;}
+        int max(boolean projection){return projection?max:wideMax;}
+        String label(boolean projection){
+            if(this==TEXT_X)return "scene.reglages.texteHorizontal";
+            if(this==TEXT_Y)return "scene.reglages.texteVertical";
+            if(this==ZOOM)return "scene.zoom";
+            if(this==SIZE)return "atlas.cadrage.taille";
+            return (!projection&&(this==WIDTH||this==HEIGHT)?"scene.cadrage.":"atlas.cadrage.")+key;
+        }
+        /** Valeur exacte en pourcentage, au dixième près ; une saisie incorrecte revient à la valeur par défaut. */
+        float fvalue(JSONObject preferences,boolean portrait,boolean projection){
+            int fallback=projection?atlas:portrait&&this==WIDTH?48:portrait&&this==HEIGHT?78:classic;
+            if(preferences==null)return fallback;
+            if(this==SIZE&&preferences.has("taille"))fallback=(int)Math.round(preferences.optDouble("taille",100)*2.4);
+            double stored=preferences.optDouble(key,fallback);
+            if(Double.isNaN(stored))stored=fallback;
+            return (float)Math.max(min(projection),Math.min(max(projection),stored));
+        }
+        int value(JSONObject preferences,boolean portrait,boolean projection){
+            return Math.round(fvalue(preferences,portrait,projection));
         }
     }
-
-    final boolean closePortrait,atlas;
-    final float width,height,termX,termWidth,termHeight;
-    final float backdropWidth,baseX,baseY,baseScale;
+    /** Une composition par format de sortie, dans un repère virtuel au rapport exact du cadre. */
+    enum Composition {
+        LANDSCAPE(960,540), SQUARE(720,720), VERTICAL(540,960);
+        final float width,height;
+        Composition(float width,float height){this.width=width;this.height=height;}
+        static Composition of(String ratio){return "9:16".equals(ratio)?VERTICAL:"1:1".equals(ratio)?SQUARE:LANDSCAPE;}
+        static Composition ofSize(int w,int h){return w>h?LANDSCAPE:w==h?SQUARE:VERTICAL;}
+    }
+    final Composition composition;
+    final boolean closePortrait,atlas,actorOnRight;
+    final float width,height,termX,termY,termWidth,termHeight;
+    final float backdropWidth,backdropHeight;
     final float actorX,actorY,actorScale;
 
     static boolean closePortrait(float viewportWidth,float windowHeight,boolean portrait){
-        // Small display scaling can report 600 dp or more on a tall phone.
         return portrait&&(viewportWidth<=480||(viewportWidth<=720&&viewportWidth*5<=windowHeight*3));
     }
-
     static float height(float viewportWidth,float viewportHeight,boolean presenting,boolean closePortrait){
-        if(presenting)return Math.max(80,viewportHeight-20);
-        float regular=Math.max(280,Math.min(.7f*viewportHeight,viewportHeight-306));
-        return closePortrait?Math.max(regular,(viewportWidth-2*SIDE_PADDING)*1.08f):regular;
+        return presenting?Math.max(80,viewportHeight-20):Math.max(245,Math.min(.55f*viewportHeight,720));
     }
-
-    SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered){
-        this(width,height,closePortrait,options,box,centered,false);
+    /** Même mise en page pour l’aperçu et pour l’export : seul le facteur d’échelle change. */
+    static SceneLayout forComposition(Composition composition,JSONObject options,float[] box,boolean centered,boolean atlas){
+        return forComposition(composition,options,box,centered,atlas,false);
     }
-
-    SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas){
-        this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;
-        termWidth=atlas?width*.66f:Math.min(width,Math.max(132,width*(Control.WIDTH.value(options,closePortrait)/100f)));
-        termHeight=atlas?height:Math.min(height,Math.max(112,height*(Control.HEIGHT.value(options,closePortrait)/100f)));
-        termX=width-termWidth;
-        // Reserve a large sprite area on phones, independently of the width of the terminal.
-        float fitWidth=width*(atlas?.34f:closePortrait?.80f:LEGACY_SHARE);
-        backdropWidth=closePortrait?width:fitWidth;
-        baseScale=Math.max(0,Math.min((atlas?fitWidth*.96f:fitWidth-4)/box[2],height*(atlas||closePortrait?.94f:1)/box[3]));
-        actorScale=atlas?baseScale:baseScale*Control.SIZE.value(options,closePortrait)/100;
-        float centerX=fitWidth/2,centerY=atlas||centered||closePortrait?height/2:height-box[3]*baseScale/2;
-        baseX=centerX-box[2]*baseScale/2;
-        baseY=centerY-box[3]*baseScale/2;
-        if(!atlas){
-            centerX=position(centerX,width,Control.X.value(options,closePortrait));
-            centerY=position(centerY,height,Control.Y.value(options,closePortrait));
+    /** closePortrait : téléphone allongé en portrait (réglages de repli portrait) ; il ne change pas la composition. */
+    static SceneLayout forComposition(Composition composition,JSONObject options,float[] box,boolean centered,boolean atlas,boolean closePortrait){
+        return new SceneLayout(composition.width,composition.height,closePortrait,options,box,centered,atlas,composition);
+    }
+    /** Réglage de cadrage en pourcentage ; sans réglage de l’utilisateur, la valeur propre au format. */
+    private static float share(Control control,JSONObject options,boolean atlas,int fallbackPercent){
+        return (options!=null&&options.has(control.key)?control.fvalue(options,false,atlas):fallbackPercent)/100f;
+    }
+    private SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas,Composition composition){
+        this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;this.composition=composition;
+        float x=Control.X.fvalue(options,closePortrait,atlas)/100f,y=Control.Y.fvalue(options,closePortrait,atlas)/100f;
+        // Zone de texte : décalage en pourcentage de la composition (Classic seulement ; Atlas garde sa mise en page).
+        float tx=atlas?0:Control.TEXT_X.fvalue(options,false,false)/100f,ty=atlas?0:Control.TEXT_Y.fvalue(options,false,false)/100f;
+        actorOnRight=atlas&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
+        switch(composition){
+            case VERTICAL: { // Personnage et hologramme en haut ; texte dans la zone sûre basse, au-dessus des 20 % réservés.
+                // Carte Atlas : presque toute la largeur de la zone basse (sous-titres au-dessus de la zone TikTok).
+                float tw=share(Control.WIDTH,options,atlas,atlas?96:88),th=share(Control.HEIGHT,options,atlas,100);
+                // Atlas : la planche a besoin de plus de hauteur (30 %) pour rester lisible ; personnage à 50 %.
+                backdropWidth=width;backdropHeight=height*(atlas?.50f:.60f);
+                termWidth=width*tw;termHeight=height*(atlas?.30f:.20f)*th;termX=(width-termWidth)/2+tx*width;termY=height*.80f-termHeight+ty*height;
+                break;
+            }
+            case SQUARE: { // Personnage à gauche, texte à droite ; le côté Atlas les permute.
+                float tw=share(Control.WIDTH,options,atlas,46),th=share(Control.HEIGHT,options,atlas,88);
+                termWidth=width*tw;termHeight=height*th;float baseX=actorOnRight?0:width-termWidth;
+                termX=baseX+tx*width;termY=(height-termHeight)/2+ty*height;
+                backdropWidth=actorOnRight?width-termWidth:baseX;backdropHeight=height;
+                break;
+            }
+            default: { // Paysage : répartition de l’écran paysage, réglages de cadrage conservés.
+                float tw=Control.WIDTH.fvalue(options,false,atlas)/100f,th=Control.HEIGHT.fvalue(options,false,atlas)/100f;
+                termWidth=width*tw;termHeight=height*th;termX=(actorOnRight?0:width-termWidth)+tx*width;termY=ty*height;
+                backdropWidth=atlas?width:width*.38f;backdropHeight=height;
+            }
         }
-        actorX=centerX-box[2]*actorScale/2;
-        actorY=centerY-box[3]*actorScale/2;
+        float w=backdropWidth,h=backdropHeight,my=h*.045f;
+        float fit=atlas?actorLaneRight()-actorLaneLeft():w;
+        float maximum=Math.min(fit*.92f/box[2],(h-2*my)/box[3]);
+        actorScale=maximum*(Control.SIZE.fvalue(options,closePortrait,atlas)/400f)*(Control.ZOOM.fvalue(options,closePortrait,atlas)/100f);
+        float aw=box[2]*actorScale,ah=box[3]*actorScale;
+        if(atlas){
+            // Fit the entire rig (hand travel included) in its lane.
+            // Horizontal position uses the available travel, so both ends still work at 400%.
+            float left=actorLaneLeft(),laneWidth=actorLaneRight()-left;
+            float mx=laneWidth*.02f,travel=Math.max(0,laneWidth-aw-2*mx);
+            // En 9:16 la bande du personnage est pleine largeur : le côté déplace le personnage vers sa moitié.
+            float home=composition==Composition.VERTICAL?(actorOnRight?.65f:.35f):.5f;
+            actorX=left+mx+travel*Refs.clamp(home+x/.70f,0,1);
+        }else{
+            // Sans bornage : le personnage peut sortir complètement du cadre (réglage manuel).
+            actorX=w*(.50f+x)-aw/2;
+        }
+        // Personnage centré verticalement dans sa zone (taille pleine hauteur par défaut) ; Atlas reste borné à sa zone.
+        float centerY=(h-ah)/2+h*y;
+        actorY=atlas?Refs.clamp(centerY,my,h-my-ah):centerY;
     }
-
-    private static float position(float center,float extent,int offset){
-        if(offset==0)return center;
-        return Math.max(.08f*extent,Math.min(.92f*extent,center+extent*offset/100));
+    float actorLaneLeft(){return composition!=Composition.VERTICAL&&actorOnRight?termWidth:0;}
+    float actorLaneRight(){
+        if(composition==Composition.VERTICAL)return width;
+        return actorOnRight?width:termX;
     }
-
-    float bodyTop(){return atlas?Math.min(34,height*.075f):TERMINAL_HEADER;}
-    float bodyBottom(){return atlas?height-Math.min(54,height*.13f):termHeight;}
-    float bodyRight(){return atlas?width-Math.min(30,width*.038f):width;}
-    boolean terminalBodyAt(float x,float y){
-        return x>=termX&&x<bodyRight()&&y>bodyTop()&&y<bodyBottom();
-    }
+    float actorLaneBottom(){return composition==Composition.VERTICAL?backdropHeight:height;}
+    float bodyTop(){return termY+(atlas?Math.min(34,termHeight*.075f):TERMINAL_HEADER);}
+    float bodyBottom(){return termY+termHeight-(atlas?Math.min(54,termHeight*.13f):0);}
+    private float edgePadding(){return atlas?Math.min(30,width*.038f):0;}
+    // En 9:16 le terminal est centré : le retrait du texte est symétrique. En 16:9 il suit le côté du personnage.
+    float bodyLeft(){return termX+(composition==Composition.VERTICAL||actorOnRight?edgePadding():0);}
+    float bodyRight(){return termX+termWidth-(composition==Composition.VERTICAL||!actorOnRight?edgePadding():0);}
+    boolean terminalBodyAt(float x,float y){return x>=bodyLeft()&&x<bodyRight()&&y>bodyTop()&&y<bodyBottom();}
 }

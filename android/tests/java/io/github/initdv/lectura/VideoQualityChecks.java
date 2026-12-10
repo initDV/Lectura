@@ -14,6 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Locale;
+import org.json.JSONObject;
 import static io.github.initdv.lectura.DeviceChecks.require;
 
 /** Both UHD ratios use the real UI, including explicit refusal on codec-limited devices. */
@@ -23,16 +24,28 @@ final class VideoQualityChecks {
     private static final String KEY=MediaExport.Quality.KEY;
 
     static String run(DeviceChecks d,Context ctx)throws Exception{
-        MainActivity setup=d.open(ctx);
+        d.waitFor("Test UHD en mode avion",()->DeviceChecks.noNetwork(ctx),10000);
+        MainActivity setup=d.openResumed(ctx);
         try{
+            d.waitFor("Plateau visible avant le choix UHD",()->setup.firstFrame&&FramingChecks.onScreen(setup.stage),10000);
             d.main(()->require(setup.db.settings.optString(KEY).equals("720p"),"720p doit rester la qualité par défaut"));
-            d.click(setup,"Menu");d.click(setup,HD);d.click(setup,PORTRAIT);
+            // The previous test may have left the persisted 16:9 choice. Set the
+            // starting ratio through Scène instead of assuming a fresh install.
+            d.click(setup,"Réglages de la scène");
+            if("16:9".equals(setup.db.settings.optString("formatVideo"))){
+                d.click(setup,HORIZONTAL);d.click(setup,VERTICAL);
+            }
+            d.click(setup,HD);d.click(setup,PORTRAIT);
         }finally{d.main(setup::finish);}
-        MainActivity a=d.open(ctx);File wav=d.tone(ctx,5),dir=wav.getParentFile();
+        MainActivity a=d.openResumed(ctx);File wav=d.tone(ctx,8),dir=wav.getParentFile();
+        boolean atlas=a.db.settings.optBoolean("modeAtlas");JSONObject framing=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);
         try{
             d.main(()->{
                 require(a.db.settings.optString(KEY).equals("4k")&&a.db.settings.optString("formatVideo").equals("9:16"),"Choix 4K non conservé après réouverture");
-                Project p=new Project(a.db.settings);p.character="aicha";p.emotions=true;a.open(p);a.stage.aicha.reduced=false;
+                // The UHD drawing assertion is for Classic's terminal background.
+                // Do not depend on which mode the previous instrumentation left on disk.
+                a.db.set("modeAtlas",false);a.db.set(SceneLayout.PREFERENCE,new JSONObject());
+                Project p=new Project(a.db.settings);p.character="aicha";p.emotions=true;p.speed=1;a.open(p);a.stage.aicha.reduced=false;
                 a.scene.edit.setText("Les mains accompagnent le récit, puis elles se reposent. Je t’explique la suite.");
                 a.importAudio(Uri.fromFile(wav),"tonalité.wav");
             });
@@ -41,7 +54,8 @@ final class VideoQualityChecks {
             d.waitFor("Lecture UHD prête",()->a.reading!=null&&a.reading.pcm!=null&&a.reading.playing,12000);
             d.main(()->{a.reading.pause();a.reading.seek(1050);a.playState();});
             String portrait=check(d,a,dir,true);
-            d.click(a,"Menu");d.click(a,VERTICAL);d.click(a,HORIZONTAL);
+            if(portrait.startsWith("hors test"))return portrait;
+            d.click(a,"Réglages de la scène");d.click(a,VERTICAL);d.click(a,HORIZONTAL);
             // If portrait was refused we explicitly selected HD, so re-select UHD in landscape.
             if(a.db.settings.optString(KEY).equals("720p")){d.click(a,"HD · 1280 × 720");d.click(a,LANDSCAPE);}
             d.main(()->{
@@ -51,9 +65,22 @@ final class VideoQualityChecks {
             return "4K persistante, rendu UHD natif et test de codec dans les deux ratios : "+portrait+" ; "+check(d,a,dir,false);
         }finally{
             wav.delete();d.main(()->{
-                a.db.set(KEY,"720p");a.db.set("formatVideo","9:16");a.db.audio(a.project).delete();a.finish();
+                a.db.set(KEY,"720p");a.db.set("formatVideo","9:16");
+                a.db.set("modeAtlas",atlas);a.db.set(SceneLayout.PREFERENCE,framing);
+                a.db.audio(a.project).delete();a.finish();
             });
         }
+    }
+
+    /** True only when the app shows its explicit UHD refusal for this exact size. */
+    private static boolean refusedByEncoder(DeviceChecks d,MainActivity a,String size)throws Exception{
+        boolean[] refused={false};
+        d.main(()->refused[0]=DeviceChecks.named(a.modal,a.t("android.video.uhdUnsupported","detail",size))!=null);
+        return refused[0];
+    }
+    private static String skippedByEncoder(DeviceChecks d,MainActivity a,String size,String tag,String drawing)throws Exception{
+        d.main(a::dismiss);
+        return "hors test : encodeur UHD "+size+" refusé par l’appareil pendant la prise ("+tag+"), aucun export 4K vérifié ; "+drawing;
     }
 
     private static String check(DeviceChecks d,MainActivity a,File dir,boolean portrait)throws Exception{
@@ -62,27 +89,37 @@ final class VideoQualityChecks {
         String drawing=render(d,a,dir,tag,w,h);
         int available=MediaExport.available(w,h,true,a.reading.pcm.channels,a.reading.pcm.rate).size();
         d.main(()->a.project.title=title);
-        d.click(a,"Menu");d.click(a,a.t("scene.enregistrer"));
+        d.click(a,"Réglages de la scène");d.click(a,a.t("scene.enregistrer"));
         d.waitFor("Enregistrement UHD ou refus en "+tag,()->a.exports.capturing()||a.modal!=null,25000);
         if(!a.exports.capturing()){
+            String ratio=portrait?"9:16":"16:9";
             d.main(()->{
                 String warning=a.t("android.video.uhdUnsupported","detail",size);
                 require(DeviceChecks.named(a.modal,warning)!=null,"Pas de refus explicite de l’encodeur UHD : "+size);
                 require(!a.exports.busy()&&!a.stage.recording&&!a.reading.playing&&Math.abs(a.reading.time()-1050)<1,"Un refus ne doit pas rembobiner la scène");
-                require(a.db.settings.optString(KEY).equals("4k"),"Pas de repli silencieux en HD");
+                var saved=new Library(a.refs).settings;
+                require(a.db.settings.optString(KEY).equals("4k")&&saved.optString(KEY).equals("4k")&&saved.optString("formatVideo").equals(ratio),"Pas de repli silencieux en HD");
             });
-            if(portrait)d.screen(a,dir,"video-4k-indisponible",390,780,false);
+            d.screen(a,dir,portrait?"video-4k-indisponible":"video-4k-indisponible-paysage",390,780,false);
             d.click(a,a.t("android.video.useHd"));
-            d.main(()->require(a.db.settings.optString(KEY).equals("720p")&&a.db.settings.optString("formatVideo").equals(portrait?"9:16":"16:9"),"Retour explicite en HD sans changer le ratio"));
-            return tag+" "+size+" : refus expliqué ("+available+" encodeur(s) annoncé(s)), "+drawing;
+            d.main(()->{
+                require(a.db.settings.optString(KEY).equals("720p")&&a.db.settings.optString("formatVideo").equals(ratio),"Retour explicite en HD sans changer le ratio");
+                require(!a.exports.busy()&&!a.reading.playing&&Math.abs(a.reading.time()-1050)<1,"Choisir HD ne doit pas lancer une nouvelle prise");
+            });
+            return tag+" "+size+" : refus expliqué ("+available+" encodeur(s) annoncé(s)), retour HD sur demande ; "+drawing;
         }
+        Thread.sleep(1450);
+        // Codec-limited emulators may refuse the 4K encoder after the take has started.
+        // Report that refusal as a skipped check; HD export and all other checks still run.
+        if(refusedByEncoder(d,a,size))return skippedByEncoder(d,a,size,tag,drawing);
         MediaExport.Recording[] session={null};
         d.main(()->{
             session[0]=a.exports.recording;
             require(session[0].w==w&&session[0].h==h,"Pas de mise à l’échelle depuis la HD");
         });
-        Thread.sleep(1450);d.click(a,"Menu");d.click(a,a.t("scene.arreterEnregistrement"));
-        d.waitFor("Téléchargement UHD",()->!a.exports.busy()&&DeviceChecks.named(a.modal,a.t("dl.bouton.telecharger"))!=null,35000);
+        d.click(a,"Réglages de la scène");d.click(a,a.t("scene.arreterEnregistrement"));
+        d.waitFor("Téléchargement UHD ou refus de l’encodeur",()->!a.exports.busy()&&(DeviceChecks.named(a.modal,a.t("dl.bouton.telecharger"))!=null||DeviceChecks.named(a.modal,a.t("android.video.uhdUnsupported","detail",size))!=null),35000);
+        if(refusedByEncoder(d,a,size))return skippedByEncoder(d,a,size,tag,drawing);
         d.click(a,a.t("dl.bouton.telecharger"));
         Movies movies=new Movies(a);Movies.Entry movie=null;
         try{
@@ -145,8 +182,11 @@ final class VideoQualityChecks {
             }
             SceneLayout f=a.stage.screenLayout();float scale=Math.min(w/f.width,h/f.height);
             float x=(w-f.width*scale)/2,y=(h-f.height*scale)/2;
-            int background=a.stage.background|0xff000000;
-            require(b.getPixel((int)(x+(f.width-11)*scale),(int)(y+70*scale))==Refs.color(a.stage.term,"bg"),"Terminal à droite dans le rendu UHD");
+            int background=Refs.color(a.stage.project.background)|0xff000000;
+            // Le texte d’une composition 9:16 est en bas : le point de contrôle suit le terminal de la composition.
+            float probeX=f.termX+f.termWidth-11,probeY=f.composition==SceneLayout.Composition.VERTICAL?f.bodyTop()+6:70;
+            require(!f.atlas&&b.getPixel((int)(x+probeX*scale),(int)(y+probeY*scale))==Refs.color(a.stage.term,"bg"),
+                "Terminal Classic à droite dans le rendu UHD (Atlas : "+f.atlas+", scène : "+f.width+" × "+f.height+")");
             if(x>1)require(b.getPixel(0,h/2)==background&&b.getPixel(w-1,h/2)==background,"Marges UHD latérales");
             if(y>1)require(b.getPixel(w/2,0)==background&&b.getPixel(w/2,h-1)==background,"Marges UHD verticales");
             try(FileOutputStream out=new FileOutputStream(file)){require(b.compress(Bitmap.CompressFormat.PNG,100,out),"Capture du rendu UHD");}

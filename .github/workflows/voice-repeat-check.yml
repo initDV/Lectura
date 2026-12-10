@@ -1,0 +1,129 @@
+name: Recette voix — intégrité des répétitions Android
+on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths: ['.github/workflows/voice-repeat-check.yml']
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  wav:
+    name: WAV, SRT, repères et absence de cache dans les répétitions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    env:
+      SOURCE_RUN: '46514382730'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recette-plan-parle
+          path: ${{ runner.temp }}/plan
+          github-token: ${{ github.token }}
+          run-id: 46514291968
+      - name: Valider les 22 WAV, SRT et repères produits dans la répétition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python -m pip install 'numpy==1.26.4' 'scipy==1.13.1'
+          in="$RUNNER_TEMP/wav"; out="$RUNNER_TEMP/controle"; mkdir -p "$out"
+          profiles=(REFERENCE REFERENCE-2C PREPACK THREADS TUNED INT8 PARALLEL PROGRESSIVE PROGRESSIVE-2C PIPER KOKORO)
+          arts=("${profiles[@]/#/Recette-Android-}")
+          bash android/tests/voice-recette/quality-collect.sh "$SOURCE_RUN" "$in" "${arts[@]}"
+          sudo unshare --net runuser -u "$USER" -- "$(command -v python)" android/tests/voice-recette/quality.py \
+            "$in" "$out" "$RUNNER_TEMP/plan/plan-parle.json" --profils "${profiles[@]}" > "$out/controle.txt"
+          python - "$in" "$out" "${arts[@]}" <<'PY'
+          import json, sys
+          from pathlib import Path
+          root,out=map(Path,sys.argv[1:3])
+          checks=[]
+          for name in sys.argv[3:]:
+              folder=root/name
+              a,b=(json.loads((folder/phase/'mesure.json').read_bytes()) for phase in ('froid','chaud'))
+              assert a['pid']==b['pid'] and not a['modele_deja_charge'] and b['modele_deja_charge'] and b['chargement_ms']==0, name
+              assert a['corpus_sha256']==b['corpus_sha256'] and a['modele_id']==b['modele_id'], name
+              assert all(r['avion'] and r['phrases_rendues']==100 and r['verifications_levres']==100 for r in (a,b)), name
+              assert (folder/'chaud'/'export-video.txt').read_text().startswith('OK : '), name
+              if name.startswith('Recette-Android-PROGRESSIVE'):
+                  assert all(r['temps_retour_ms'] >= r['premier_son_ms']+r['audio_ms']-150 for r in (a,b)), name
+              checks.append(dict(profil=name.removeprefix('Recette-Android-'), meme_pcm=a['wav_sha256']==b['wav_sha256'],
+                                 pid=a['pid'], verifications_par_phase=100, mp4_temoin=True))
+          (out/'controle-paires.json').write_text(json.dumps(checks, ensure_ascii=False, indent=2)+'\n')
+          for proof in json.loads((out/'comparaisons.json').read_text()):
+              print('::notice title=WAV progressif vs référence::'+json.dumps(proof, ensure_ascii=False))
+          print('::notice title=22 prises contrôlées::Mêmes PID, modèles chargés et recalcul intégral ; SRT et 100 fenêtres de visèmes par prise ; 11 MP4 témoins relus.')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Recette-controle-repetitions
+          path: ${{ runner.temp }}/controle
+          if-no-files-found: warn
+  phones:
+    name: Consolider les transcriptions phonétiques brutes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Extraire les traces IPA de la reconnaissance hors réseau
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/diction"; out="$RUNNER_TEMP/phones"; mkdir -p "$out"
+          bash android/tests/voice-recette/quality-collect.sh 46514291968 "$d" Diction-Estelle Diction-Reglages-ONNX Diction-Piper-Kokoro
+          python3 - "$d" "$out" <<'PY'
+          import json, sys
+          from pathlib import Path
+          d,out=map(Path,sys.argv[1:]); rows={}
+          for f in sorted(d.glob('*/*/chaud/controle.json')):
+              r=json.loads(f.read_bytes()); p=f.parent.parent.name
+              if 'liaisons' in r:
+                  rows[p]=r['liaisons']
+                  trace={v['texte']:v['phones'] for v in r['liaisons'].values()}
+                  print(f'::notice title=IPA brut {p}::'+json.dumps(trace, ensure_ascii=False, separators=(',',':')))
+          assert len(rows)==9
+          (out/'liaisons-chaud.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Recette-traces-liaisons
+          path: ${{ runner.temp }}/phones/liaisons-chaud.json
+          if-no-files-found: error
+  arm:
+    name: Relire les mesures Linux ARM64 publiées
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recette-Linux-arm64
+          path: ${{ runner.temp }}/linux-arm
+          github-token: ${{ github.token }}
+          run-id: 46513663022
+      - name: Vérifier les résultats JSON et publier la paire parallèle
+        # GitHub limite à dix annotations par étape. Les douze JSON sont dans l'artefact de la mesure.
+        run: |
+          python3 - "$RUNNER_TEMP/linux-arm" <<'PY'
+          from pathlib import Path
+          import json, sys
+          p=Path(sys.argv[1])
+          for profile in ('REFERENCE','PREPACK','THREADS','TUNED','INT8','PARALLEL'):
+              a,b=(json.loads((p/profile/phase/'mesure.json').read_bytes()) for phase in ('froid','chaud'))
+              assert a['architecture']==b['architecture']=='aarch64' and a['phrases']==b['phrases']==100
+              assert a['chargement_ms']>0 and b['chargement_ms']==0
+              if profile=='PARALLEL':
+                  for r in (a,b):
+                      print(f'::notice title=Hôte 100 PARALLEL {r["phase"]}::'+json.dumps(r, ensure_ascii=False, separators=(',',':')))
+          PY

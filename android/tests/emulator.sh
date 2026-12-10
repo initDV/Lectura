@@ -47,9 +47,9 @@ instrument() {
             summary+="${summary:+%0A}$result"
         fi
     done < <(grep -E '^LECTURA_(OK|ERROR|SKIP)' "$check_log" || true)
-    # Réserver les annotations de succès aux preuves de l’Atlas et des mises à jour.
+    # Relever les mesures de cadrage, les preuves Atlas et les mises à jour.
     # Les autres succès sont déjà écrits par tee dans le journal et le rapport.
-    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* ) ]]; then
+    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
     if ((rc)) || grep -q 'LECTURA_ERROR' "$check_log" || ! grep -q '^LECTURA_COMPLETE' "$check_log"; then
@@ -172,19 +172,60 @@ for ((i=0;i<150;i++)); do
             adb install "$2" | tee -a "$log"
         fi
         verification="/storage/emulated/0/Android/media/$package/verification"
+        phase=studio-paysage
+        adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
+        adb shell am force-stop "$package"
+        # Android/media can survive pm clear; remove prior proofs so this run cannot
+        # accidentally report stale captures if PixelCopy or the instrumentation fails.
+        adb shell rm -f "$verification/android-studio-projet-texte.png" "$verification/android-studio-perso.png" \
+            "$verification/android-studio-projet-format.png" \
+            "$verification/android-studio-plus-export.png"
+        adb shell wm density 160
+        adb shell wm size 1200x675
+        if ! instrument studio-paysage DeviceChecks -e mode studio-paysage; then failures=1; fi
+        mkdir -p "$LECTURA_REPORT/studio-paysage"
+        for image in android-studio-projet-texte.png android-studio-perso.png \
+            android-studio-projet-format.png android-studio-plus-export.png; do
+            if ! pull_proof "$verification/$image" "$LECTURA_REPORT/studio-paysage/$image" ||
+                ! test -s "$LECTURA_REPORT/studio-paysage/$image"; then
+                failures=1
+            fi
+        done
+        adb shell am force-stop "$package"
+        adb shell wm size 390x780
+        adb shell wm density 160
         phase=atlas-en-avion
-        adb shell pm clear "$package" | tee -a "$log"
+        adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         if instrument atlas-en-avion DeviceChecks -e mode atlas; then
             mkdir -p "$LECTURA_REPORT/atlas"
             if ! pull_proof "$verification/lectura-atlas.mp4" "$LECTURA_REPORT/atlas/lectura-atlas.mp4" ||
                 ! check_atlas_mp4; then
                 failures=1
             fi
+            for image in atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png; do
+                if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image" ||
+                    ! test -s "$LECTURA_REPORT/atlas/$image"; then
+                    failures=1
+                fi
+            done
         else
             failures=1
+            # Retain decoded evidence of a failing comparison before clearing the app.
+            mkdir -p "$LECTURA_REPORT/atlas-echec"
+            for media in lectura-atlas.mp4 atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png; do
+                if adb shell test -f "$verification/$media"; then
+                    pull_proof "$verification/$media" "$LECTURA_REPORT/atlas-echec/$media" || true
+                fi
+            done
         fi
+        # The Atlas scenario opens a project, completes a reading and changes the
+        # persisted view preference. A fresh install test must not inherit these.
+        # Collect all Atlas evidence before resetting; never clear during upgrades.
         phase=installation-en-avion
+        adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         instrument installation-en-avion DeviceChecks -e mode clean "${tts[@]}" || failures=1
+        phase=video-paysage-en-avion
+        instrument video-paysage-en-avion DeviceChecks -e mode scene-video-paysage || failures=1
         phase=cadence
         instrument cadence DeviceChecks -e mode cadence || failures=1
         # Change display metrics with the app stopped; the next phase opens a new surface.
@@ -222,6 +263,13 @@ for ((i=0;i<150;i++)); do
         if ! pull_proof "$verification" "$LECTURA_REPORT/device"; then
             failures=1
         fi
+        mkdir -p "$LECTURA_REPORT/studio-paysage"
+        for image in android-studio-projet-texte.png android-studio-perso.png \
+            android-studio-projet-format.png android-studio-plus-export.png; do
+            if [[ -s "$LECTURA_REPORT/device/$image" ]]; then
+                mv -f "$LECTURA_REPORT/device/$image" "$LECTURA_REPORT/studio-paysage/$image"
+            fi
+        done
         mv "$LECTURA_REPORT"/device/android-*.png "$LECTURA_REPORT/" 2>/dev/null || true
         if ((!failures)); then
             mkdir -p "$LECTURA_REPORT/voix"

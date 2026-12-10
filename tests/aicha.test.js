@@ -535,7 +535,7 @@ describe('Vie au repos', () => {
     for (const ms of [1190, 7020, 10420]) expect(attend(ms, { monture: false })).toEqual(attend(ms));
   });
 
-  it.each([.6, 1, 1.3])('prend une pose de repos sur un appui décalé (gain %f)', (gain) => {
+  it.each([.6, 1, 1.3])('garde les semelles alignées même avec la main sur la hanche (gain %f)', (gain) => {
     const neutre = attend(12000, { gain }), etabli = attend(14000, { gain });
     expect(etabli.hancheR).toBeGreaterThan(.78);
     expect(etabli.weight - neutre.weight).toBeGreaterThan(3);
@@ -545,7 +545,8 @@ describe('Vie au repos', () => {
     expect(brasAicha(etabli, 'R').main.y).toBeLessThan(82);
     for (const s of ['L', 'R']) expect(etabli['step' + s]).toEqual(neutre['step' + s]);
     const [l, r] = jambesAicha(etabli);
-    expect(r.ankle.z - l.ankle.z).toBeGreaterThan(6);
+    expect(r.ankle.z).toBeCloseTo(l.ankle.z, 9);
+    expect(r.ankle.x - l.ankle.x).toBeGreaterThan(20);
     expect(l.heel.y).toBe(SOL);
     expect(r.toe.y).toBe(SOL);
     expect(l.reachable && r.reachable).toBe(true);

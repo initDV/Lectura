@@ -6,6 +6,16 @@ export const FORMATS = {
   '16:9': { w: 1280, h: 720, nom: 'Paysage 16:9 (YouTube)' },
   '9:16': { w: 720, h: 1280, nom: 'Vertical 9:16 (TikTok)' },
 };
+
+/** Résolution demandée pour la capture Web : l’encodeur réel dépend du navigateur et de l’appareil. */
+export function dimensionsVideo(format, qualite = 'hd') {
+  const base = FORMATS[format] || FORMATS['16:9'];
+  if (qualite !== 'uhd') return { w: base.w, h: base.h };
+  const portrait = base.h > base.w;
+  return portrait ? { w: 2160, h: 3840 } : { w: 3840, h: 2160 };
+}
+
+export const debitVideo = (qualite = 'hd') => qualite === 'uhd' ? 20_000_000 : 1_200_000;
 const MIMES = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 
 /** Format vidéo que ce navigateur sait enregistrer (null si aucun). */
@@ -15,15 +25,19 @@ export function supportedMime() {
 }
 export const extensionOf = (mime) => (mime.startsWith('video/mp4') ? 'mp4' : 'webm');
 
-export async function startRecording({ canvas, audioStream, fps = 30 }) {
+export async function startRecording({ canvas, audioStream, fps = 30, qualite = 'hd' }) {
   if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
     throw new Error("Ce navigateur ne sait pas enregistrer de vidéo. Utilise Chrome ou Edge.");
   }
-  const stream = canvas.captureStream(fps);
-  audioStream?.getAudioTracks().forEach((t) => stream.addTrack(t)); // audioStream = audioCtx.createMediaStreamDestination().stream
+  const stream = canvas.captureStream(fps), videoTracks = stream.getVideoTracks();
+  const libererCapture = () => videoTracks.forEach((track) => track.stop());
   const mime = supportedMime();
-  if (!mime) throw new Error("Ce navigateur ne sait pas enregistrer de vidéo. Utilise Chrome ou Edge.");
-  const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 1_200_000 });
+  if (!mime) { libererCapture(); throw new Error("Ce navigateur ne sait pas enregistrer de vidéo. Utilise Chrome ou Edge."); }
+  let rec;
+  try {
+    audioStream?.getAudioTracks().forEach((track) => stream.addTrack(track)); // audioStream = audioCtx.createMediaStreamDestination().stream
+    rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: debitVideo(qualite) });
+  } catch (err) { libererCapture(); throw err; }
   const chunks = []; rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   let echec = null, debut = 0;
   rec.onerror = (e) => { echec = e.error || new Error('erreur du MediaRecorder'); };
@@ -36,7 +50,8 @@ export async function startRecording({ canvas, audioStream, fps = 30 }) {
     }
   }));
   debut = performance.now();
-  rec.start(1000);
+  try { rec.start(1000); }
+  catch (err) { libererCapture(); throw err; }
   return { mime, stop: () => { if (rec.state !== 'inactive') rec.stop(); return done; } };
 }
 

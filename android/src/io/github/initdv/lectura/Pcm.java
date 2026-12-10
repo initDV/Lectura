@@ -14,7 +14,8 @@ import java.util.concurrent.CancellationException;
 /** Decode native media to a bounded, file-backed PCM stream (not a waveform estimate). */
 final class Pcm implements AutoCloseable {
     static final long MAX_BYTES=512L*1024*1024;
-    final File file; final int channels,rate; final long frames;
+    final File file; final int channels,rate;
+    volatile long frames; // Only a progressive, private read handle grows after construction.
     private final boolean temporary;
     private final RandomAccessFile reader;
     private byte[] bytes=new byte[0];

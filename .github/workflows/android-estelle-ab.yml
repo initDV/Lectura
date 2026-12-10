@@ -1,0 +1,132 @@
+name: Recette Android — Estelle ONNX et Pocket TTS Rust sur la même VM
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  instrumentation:
+    name: Préparer les APK de recette et vérifier les poids français
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Banc-Voix-Android
+          path: ${{ runner.temp }}/banc-source
+          github-token: ${{ github.token }}
+          run-id: 46504970968
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-banc-int8
+          path: ${{ runner.temp }}/banc-source
+          github-token: ${{ github.token }}
+          run-id: 46504970968
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-Rust-JNI-x86_64
+          path: ${{ runner.temp }}/rust-jni
+          github-token: ${{ github.token }}
+          run-id: 46522295557
+      - uses: actions/download-artifact@v4
+        with:
+          name: Recette-Linux-x86_64
+          path: ${{ runner.temp }}/rust-reference
+          github-token: ${{ github.token }}
+          run-id: 46513663022
+      - name: Vérifier les sources inchangées, resigner en éphémère et préparer le preset
+        run: |
+          set -Eeuo pipefail
+          trap 'echo "::error title=Préparation A/B::Ligne $LINENO : $BASH_COMMAND"' ERR
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || test -f "$ANDROID_HOME/platforms/android-37/android.jar" || sdkmanager 'platforms;android-37.0'
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" || sdkmanager 'build-tools;37.0.0'
+          src="$RUNNER_TEMP/banc-source"; out="$RUNNER_TEMP/entrees"
+          (cd "$src" && echo 'e35361b3b76045650ba9e9fb235fede05668394febec6a713a44dd3f0ceada17  Estelle-banc-int8.zip' | sha256sum -c)
+          log="$RUNNER_TEMP/estelle-build.txt"
+          if ! bash android/tests/estelle-ab/build-instrumentation.sh "$src" "$out/apk" "$RUNNER_TEMP/rust-jni" > "$log" 2>&1; then
+            detail=$(tail -c 2000 "$log"); echo "::error title=Instrumentation A/B::${detail//$'\n'/%0A}"; tail -100 "$log"; exit 1
+          fi
+          cp "$src/Estelle-banc-int8.zip" "$out/apk/"
+          cat "$log"
+          bash android/tests/estelle-ab/prepare-weights.sh "$out/rust" "$RUNNER_TEMP/rust-reference/rust-poids.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Estelle-AB-entrees-internes
+          path: ${{ runner.temp }}/entrees
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+  android:
+    name: A/B apparié • Android 12 x86_64 KVM • 4 vCPU
+    needs: instrumentation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 98
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          accept-android-sdk-licenses: true
+          packages: ''
+      - uses: actions/download-artifact@v4
+        with:
+          name: Estelle-AB-entrees-internes
+          path: ${{ runner.temp }}/entrees
+      - name: Démarrer une seule VM KVM, installer et couper le réseau invité
+        run: |
+          set -Eeuo pipefail
+          trap 'echo "::error title=Plateforme A/B::Ligne $LINENO : $BASH_COMMAND"' ERR
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          bash android/tests/estelle-ab/emulator.sh boot "$RUNNER_TEMP/entrees/apk" "$RUNNER_TEMP/entrees/rust"
+      - name: Ouvrir Pocket TTS et synthétiser une phrase Estelle hors ligne
+        run: bash android/tests/estelle-ab/emulator.sh smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Estelle-AB-demarrage
+          path: ${{ runner.temp }}/estelle-ab/*
+          if-no-files-found: warn
+      - name: 'Tour 1 : référence, prépacking, INT8, Rust ; froid puis chaud'
+        run: bash android/tests/estelle-ab/emulator.sh tour-1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Estelle-AB-tour-1
+          path: ${{ runner.temp }}/estelle-ab/tour-1
+          if-no-files-found: warn
+      - name: 'Tour 2 : ordre inverse, VM conservée ; froid puis chaud'
+        run: bash android/tests/estelle-ab/emulator.sh tour-2
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Estelle-AB-tour-2
+          path: ${{ runner.temp }}/estelle-ab/tour-2
+          if-no-files-found: warn
+      - name: Fermer la VM de mesure
+        if: always()
+        run: bash android/tests/estelle-ab/emulator.sh stop
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Estelle-AB-diagnostics
+          path: |
+            ${{ runner.temp }}/estelle-ab/emulateur.txt
+            ${{ runner.temp }}/estelle-ab/android-errors.txt
+          if-no-files-found: warn

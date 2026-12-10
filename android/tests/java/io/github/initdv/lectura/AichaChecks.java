@@ -21,7 +21,7 @@ final class AichaChecks {
         for(int i=0;i<a.size();i++){
             Interval one=a.get(i);JSONObject ref=b.getJSONObject(i);near(one.start,ref.getDouble("start"),"Début");near(one.end,ref.getDouble("end"),"Fin");
             if(one instanceof Cue){Cue c=(Cue)one;require(c.kind.equals(ref.getString("kind"))&&c.side==ref.getInt("side")&&c.hand==ref.getInt("hand")
-                &&c.face.equals(ref.getString("face")),"Geste ou expression");near(c.force,ref.getDouble("force"),"Force");}
+                &&c.face.equals(ref.getString("face"))&&c.punctuation.equals(ref.optString("ponctuation")),"Geste ou expression");near(c.force,ref.getDouble("force"),"Force");}
             if(one instanceof AichaFaces.Window){AichaFaces.Window m=(AichaFaces.Window)one;require(m.face.equals(ref.getString("face")),"Humeur");near(m.force,ref.getDouble("force"),"Intensité de l’humeur");}
             if(one instanceof Walk){Walk w=(Walk)one;near(w.distance,ref.getDouble("distance"),"Avance");require(w.count==ref.getInt("count")&&w.foot==ref.getInt("pied"),"Pas");}
         }
@@ -36,7 +36,7 @@ final class AichaChecks {
         require(f.grounded==ref.getBoolean("grounded"),"Appui du pied");
     }
     static int parity(Refs refs,JSONArray groups)throws Exception{
-        int n=0;G2p g2p=new G2p(refs.json("g2p.json"));Visages visages=refs.visages;
+        int n=0;G2p g2p=new G2p(refs.json("g2p.json"));Visages visages=refs.visages();
         for(int i=0;i<groups.length();i++){
             JSONObject group=groups.getJSONObject(i);List<Part> parts=new ArrayList<>();AichaMouth lips=new AichaMouth();
             JSONArray segments=group.getJSONArray("segs"),frames=group.getJSONArray("frames");
@@ -52,10 +52,11 @@ final class AichaChecks {
                 if(cursor!=null){seg.cursor=new int[cursor.length()];for(int k=0;k<cursor.length();k++)seg.cursor[k]=cursor.getInt(k);}
                 Mood.Analysis summary=mood!=null?mood.summary(seg):new Mood.Analysis();
                 if(mood==null&&!expr.equals("auto")){summary.expr=expr;summary.manual=true;}
-                parts.add(AichaFaces.part(seg,before,source,summary,emotions,refs.direction));before=seg;
+                parts.add(AichaFaces.part(seg,before,source,summary,emotions,refs.direction()));before=seg;
                 if(spoken){String ph=lang.equals("en")?AichaMouth.english(text):g2p.phrase(text,group.getBoolean("siwis"));lips.add(ph,start,speechEnd);}
             }
             Plan p=plan(parts,group.getDouble("duration"),emotions);
+            n+=mouvements(refs,p,group.getJSONObject("mouvements"));
             HipAnchor anchor=HipAnchor.read(group.optJSONArray("ancre"));
             intervals(p.moods,group.getJSONArray("moods"));
             intervals(p.cues,group.getJSONArray("cues"));intervals(p.walks,group.getJSONArray("walks"));
@@ -83,6 +84,26 @@ final class AichaChecks {
             }
         }
         return n;
+    }
+    private static void events(List<MotionBank.Event> events,JSONArray expected)throws Exception {
+        require(events.size()==expected.length(),"Nombre de clips gestuels Java/JS");
+        for(int i=0;i<events.size();i++){
+            MotionBank.Event e=events.get(i);JSONArray ref=expected.getJSONArray(i);
+            require(e.id().equals(ref.getString(0))&&e.side==ref.getInt(3),"Clip ou main Java/JS : "+e.id()+" / "+ref.getString(0));
+            near(e.start,ref.getDouble(1),"Début du clip");near(e.end,ref.getDouble(2),"Fin du clip");near(e.strength,ref.getDouble(4),"Intensité du clip");
+        }
+    }
+    private static int mouvements(Refs refs,Plan plan,JSONObject fixture)throws Exception {
+        MotionBank.Track track=refs.motionBank().track(plan,fixture.getString("seed"));
+        track.extend(fixture.getDouble("horizon"));events(track.speech,fixture.getJSONArray("parole"));events(track.micro,fixture.getJSONArray("micros"));
+        JSONArray frames=fixture.getJSONArray("frames");
+        for(int i=frames.length()-1;i>=0;i--){ // Accès inverse : pas de dépendance aux images intermédiaires.
+            JSONArray frame=frames.getJSONArray(i);double t=frame.getDouble(0),wait=frame.getDouble(1);JSONObject expected=frame.getJSONObject(2);
+            Pose pose=pose(plan,t,1,false,"",REST_MOUTH,wait,true,refs.visages(),true);track.apply(pose,t+wait,1,false,true);
+            for(Field f:Pose.class.getDeclaredFields())if(f.getType()==double.class)near(f.getDouble(pose),expected.getDouble(f.getName()),"Banque : "+f.getName());
+            foot(pose.stepL,expected.getJSONObject("stepL"));foot(pose.stepR,expected.getJSONObject("stepR"));
+        }
+        return frames.length();
     }
     static Svg svg(Refs r,JSONObject def)throws Exception{try(InputStream in=r.open("characters/"+def.getString("svg"))){return new Svg(in);}}
     static void thumbnail(Refs r,JSONObject def)throws Exception{
@@ -150,8 +171,8 @@ final class AichaChecks {
                     AichaFaces.Window w=direction.moods.get(0);
                     require(w.face.equals("inquiet")&&w.glides.size()==1,"Inquiétude puis joie "+id);
                     double fin=1000*(w.start+.85*(w.end-w.start));
-                    Pose avant=pose(direction,500,0,false,"",r.aicha.lips.atTime(500,1),0,true,a.refs.visages);
-                    Pose apres=pose(direction,fin,0,false,"",r.aicha.lips.atTime(fin,1),0,true,a.refs.visages);
+                    Pose avant=pose(direction,500,0,false,"",r.aicha.lips.atTime(500,1),0,true,a.refs.visages());
+                    Pose apres=pose(direction,fin,0,false,"",r.aicha.lips.atTime(fin,1),0,true,a.refs.visages());
                     require(avant.smile<-.4&&apres.smile>.7,"Virage du sourire "+id);
                     r.seek(fin);drawActor(a.stage,first,1000);
                     r.seek(500);drawActor(a.stage,other,2000);require(!first.sameAs(other),"Le Canvas joue l’humeur "+id);

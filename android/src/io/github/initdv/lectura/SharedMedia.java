@@ -29,11 +29,12 @@ import static io.github.initdv.lectura.Refs.*;
 
 /** Only the explicitly shared file receives a temporary Android read grant. */
 public final class SharedMedia extends ContentProvider {
-    private static final String AUTH="io.github.initdv.lectura.files";
+    // The normal app and the side-by-side video QA install have distinct providers.
+    private static String authority(Context context){return context.getPackageName()+".files";}
     @Override public boolean onCreate(){return true;}
     private File resolve(Uri uri){
-        if(!AUTH.equals(uri.getAuthority()))throw new IllegalArgumentException("URI de partage invalide.");
-        List<String> p=uri.getPathSegments();if(p.size()!=2||!p.get(0).matches("[a-f0-9-]{36}\\.(mp4|webm|mp3)")||!p.get(1).matches("[a-z0-9-]+\\.(mp4|webm|mp3)"))throw new IllegalArgumentException("Média invalide.");
+        if(!authority(getContext()).equals(uri.getAuthority()))throw new IllegalArgumentException("URI de partage invalide.");
+        List<String> p=uri.getPathSegments();if(p.size()!=2||!p.get(0).matches("[a-f0-9-]{36}\\.(mp4|webm|mp3|apk)")||!p.get(1).matches("[a-z0-9-]+\\.(mp4|webm|mp3|apk)"))throw new IllegalArgumentException("Média invalide.");
         if(!extension(p.get(0)).equals(extension(p.get(1))))throw new IllegalArgumentException("Extension invalide.");
         return new File(Library.dir(getContext().getCacheDir(),"shares"),p.get(0));
     }
@@ -49,14 +50,18 @@ public final class SharedMedia extends ContentProvider {
     @Override public Uri insert(Uri uri,ContentValues values){throw new UnsupportedOperationException();}
     @Override public int delete(Uri uri,String selection,String[] args){throw new UnsupportedOperationException();}
     @Override public int update(Uri uri,ContentValues values,String selection,String[] args){throw new UnsupportedOperationException();}
-    static String mime(String ext){return ext.equals("mp3")?"audio/mpeg":ext.equals("png")?"image/png":"video/"+ext;}
+    static String mime(String ext){return ext.equals("mp3")?"audio/mpeg":ext.equals("png")?"image/png":ext.equals("apk")?"application/vnd.android.package-archive":"video/"+ext;}
     static String extension(String name){int dot=name.lastIndexOf('.');return dot<0?"":name.substring(dot+1).toLowerCase(Locale.ROOT);}
     static Uri reserveShare(Context a,File file,String name)throws IOException{
         String ext=extension(name);File dir=Library.dir(a.getCacheDir(),"shares");File dest=new File(dir,UUID.randomUUID()+"."+ext);
         Files.copy(file.toPath(),dest.toPath());File[] files=dir.listFiles();
         if(files!=null){java.util.Arrays.sort(files,Comparator.comparingLong(File::lastModified).reversed());long size=0;for(int i=0;i<files.length;i++){
             size+=files[i].length();if(!files[i].equals(dest)&&(i>=20||size>150L*1024*1024))files[i].delete();}}
-        return new Uri.Builder().scheme("content").authority(AUTH).appendPath(dest.getName()).appendPath(name).build();
+        return new Uri.Builder().scheme("content").authority(authority(a)).appendPath(dest.getName()).appendPath(name).build();
+    }
+    /** Partage d’un fichier déjà présent dans le dossier shares (nom au format uuid.ext, sans copie). */
+    static Uri shareInPlace(Context a,File file,String name){
+        return new Uri.Builder().scheme("content").authority(authority(a)).appendPath(file.getName()).appendPath(name).build();
     }
     static Intent shareIntent(Context a,Uri uri,String name){
         Intent send=new Intent(Intent.ACTION_SEND).setType(mime(extension(name))).putExtra(Intent.EXTRA_STREAM,uri).putExtra(Intent.EXTRA_TITLE,name)
@@ -87,8 +92,11 @@ final class Movies {
     final File dir;
     Movies(Context a){dir=Library.dir(a.getFilesDir(),"videos");}
     static final class Entry {
-        final File file,json;final String title,date,format;
-        Entry(File f,File document,JSONObject meta){file=f;json=document;title=meta.optString("titre");date=meta.optString("date");format=SharedMedia.extension(file.getName());}
+        final File file,json;final String title,date,format;final MediaExport.VideoInfo video;
+        Entry(File f,File document,JSONObject meta){
+            file=f;json=document;title=meta.optString("titre");date=meta.optString("date");format=SharedMedia.extension(file.getName());
+            video=audio()?null:MediaExport.VideoInfo.fromJson(meta.optJSONObject("videoInfo"));
+        }
         boolean audio(){return format.equals("mp3");}
         String name(){String base=Project.ascii(title);return (base.isEmpty()?"projet":base)+"."+format;}
     }
@@ -104,12 +112,14 @@ final class Movies {
             File blob=new File(dir,f.getName().replace(".json","."+extension));if(blob.isFile())out.add(new Entry(blob,f,m));}
         out.sort(Comparator.comparing((Entry e)->e.date).reversed());return out;
     }
-    synchronized void save(File video,String name)throws IOException {
-        if(video.length()>MAX)throw new IOException("Média trop volumineux pour la médiathèque.");
+    void save(File media,String name)throws IOException {save(media,name,null);}
+    synchronized void save(File media,String name,MediaExport.VideoInfo info)throws IOException {
+        if(media.length()>MAX)throw new IOException("Média trop volumineux pour la médiathèque.");
         String id=UUID.randomUUID().toString(),ext=SharedMedia.extension(name);if(!ext.matches("mp4|webm|mp3"))throw new IOException("Format impossible à conserver.");
         File blob=new File(dir,id+"."+ext),json=new File(dir,id+".json");JSONObject meta=new JSONObject();
         put(meta,"titre",Project.ascii(name.substring(0,name.length()-ext.length()-1)));put(meta,"date",Instant.now().toString());put(meta,"format",ext);
-        try{Files.copy(video.toPath(),blob.toPath(),StandardCopyOption.REPLACE_EXISTING);Library.writeJson(json,meta);}catch(IOException e){blob.delete();throw e;}
+        if(info!=null&&!ext.equals("mp3"))put(meta,"videoInfo",info.json());
+        try{Files.copy(media.toPath(),blob.toPath(),StandardCopyOption.REPLACE_EXISTING);Library.writeJson(json,meta);}catch(IOException e){blob.delete();throw e;}
         long total=0;int n=0;for(Entry e:list()){if((total+=e.file.length())>MAX||n++>=20)delete(e);}
     }
     // Les copies MediaStore et les URI déjà partagées n’appartiennent pas à cette bibliothèque.

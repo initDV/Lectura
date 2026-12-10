@@ -1,0 +1,81 @@
+{
+  "commit": "ca118458af1a2d6699d617b87d7206d6f5b36a41",
+  "total": 10000,
+  "collections": [
+    "territoires.json",
+    "cours-eau.json",
+    "lacs.json",
+    "constellations.json",
+    "messier.json",
+    "elements.json",
+    "mathematiques.json",
+    "animalier.json",
+    "tech.json",
+    "villes-1.json",
+    "villes-2.json",
+    "villes-3.json",
+    "regions.json",
+    "etoiles.json",
+    "exoplanetes.json",
+    "mesures-animales.json"
+  ],
+  "classements": {
+    "territoires.json": [
+      "Géographie",
+      "Cartes",
+      "Pays et territoires"
+    ],
+    "cours-eau.json": [
+      "Géographie",
+      "Hydrographie",
+      "Cours d’eau"
+    ],
+    "lacs.json": [
+      "Géographie",
+      "Hydrographie",
+      "Lacs et retenues"
+    ],
+    "constellations.json": [
+      "Astronomie",
+      "Cartes célestes",
+      "Constellations"
+    ],
+    "messier.json": [
+      "Astronomie",
+      "Ciel profond",
+      "Catalogue Messier"
+    ],
+    "elements.json": [
+      "Sciences",
+      "Chimie",
+      "Éléments"
+    ],
+    "mathematiques.json": [
+      "Mathématiques",
+      "Notions",
+      "Géométrie et calcul"
+    ]
+  },
+  "fichiers": {
+    "planches.json": "b6ba91037dd290ce2d6a58a352474a0b5260f7b2c6a18912b5b5b7c74132b7e8",
+    "collections/territoires.json": "65e3f4722f8982859aad96af00917162fc76a9548152de954986782668f8b2e7",
+    "collections/cours-eau.json": "cdd662605451778dd33be0ef7dc99e1c8246834d05e26efa849c6e5f862d6236",
+    "collections/lacs.json": "1b1aefc40747ca1112c8c42893f02010e5b5c255501dcbd50b92b2d78ecf8982",
+    "collections/constellations.json": "c81e0a2a4c6bcc16d3b8bf0b92035c948d7a433e41304ef219e7c9e36bb073f8",
+    "collections/messier.json": "1240b39cbc391d142a4e8f120363bf81fc4b1aded754152de5974438408f0394",
+    "collections/elements.json": "79f85901864b3196c4b36d17da7b4fa266f61183186505fe2782e80be32b8f27",
+    "collections/mathematiques.json": "4c4b35072adad8d7d79c4f64ac075dd16ad4b3b3843c51e7b9f06bc90af9a8ad",
+    "collections/animalier.json": "dba5e9e41d9e813aa51d7c8bec2658b9c1486592a1033e07d5fdb3a907c21a49",
+    "collections/tech.json": "c18a4174fb3dd7c781086511cc1f5e0b3be22771f17c4fcebee26d16d2df5dfb",
+    "collections/villes-1.json": "a5e65b95ab23bbba519788608d5637bf3f73c7d6577bfe7e15d7b778ad990bd0",
+    "collections/villes-2.json": "8b65a04b60cbb6e0aa1d1e66dcf90fd0a2d3b78ef2e8da9cdd50f306c22873df",
+    "collections/villes-3.json": "e93e93bfe906b47da4475e9c51de1a990ba5d5d35b27e4e3d1c212892b976564",
+    "collections/regions.json": "42837649a441898b2f3257330f591bf415e7629e724a6feace5713f8247e63b8",
+    "collections/etoiles.json": "9a4f3ef0fdea1f3a74111e4b5b02d6cef5e47b29d3cd570ee136f41cd0e166d1",
+    "collections/exoplanetes.json": "6f517e06f81f622256e56b33d8067642238859a7833e135551352716172dbab9",
+    "collections/mesures-animales.json": "9fa5aa9a6c281ceb24affc5672bab0cbcb62c5f70e8906891363c9977eb21bb8",
+    "scenarios.js": "993e93130a9cc55a8d9a85a86245c50966ea6d12fc32d2d5b55e7cd7243c6a7a"
+  },
+  "catalogue": "1fbcb6fe3a84cf8c7d95f8777d23bc0c68a6e02cff054813cb86124dd12ebb98",
+  "scenarios": "c134f080acb04b44a054471d09cbdd9388e5fb2836ea948bacce8c54ac5f2e47"
+}

@@ -4,10 +4,20 @@ import { analyserAudioAicha, boucheA, planBouche, REPOS_BOUCHE } from './mouth.j
 import { rigAicha } from './rig.js';
 import { creerDecorAicha } from './decor.js';
 
-export function creerAicha(svg, { reduireAnimations, gain, couleurs, appuiHanche }) {
+export function creerAicha(svg, { reduireAnimations, gain, couleurs, appuiHanche, id = 'aicha' }) {
   const rig = rigAicha(svg, appuiHanche), decor = creerDecorAicha(svg, couleurs);
   const monture = !!svg.querySelector('#lunettes *');
   const preference = matchMedia('(prefers-reduced-motion: reduce)'), repos = planAicha([], 0);
+  let fabriquer, gestesRepos, gestes, chargement, texte = '';
+  function activerVariantes() {
+    if (reduireAnimations) return;
+    chargement ??= import('./motion-bank.js').then(({ pisteMouvements }) => {
+      fabriquer = pisteMouvements;
+      gestesRepos = fabriquer(repos, `repos:${id}`); gestes = fabriquer(plan, texte);
+      cadre = '';
+    }).catch(err => { chargement = null; throw err; });
+    return chargement;
+  }
   let plan = repos, piste = [], cadre = '', dernierNiveau, depuis;
 
   function attente(now) {
@@ -20,18 +30,22 @@ export function creerAicha(svg, { reduireAnimations, gain, couleurs, appuiHanche
     if (reduit) attente = 0;
     const cle = `${ms}|${attente}|${expression}|${reduit}|${bouche}`;
     if (cadre === cle) return;
-    const pose = poseAicha(direction, ms, { reduit, gain, expression, bouche, attente, monture });
+    const variation = direction === repos || attente > 0 ? gestesRepos : gestes;
+    const pose = poseAicha(direction, ms, { reduit, gain, expression, bouche, attente, monture, variantes: !!variation });
+    if (!reduit) variation?.appliquer(pose, attente > 0 ? attente : ms, { gain, expression, monture });
     rig.draw(pose, reduit ? 0 : (ms + attente) / 1000);
     decor.avancer(pose.avance);
     cadre = cle;
   }
 
   return {
-    decor,
+    decor, activerVariantes,
     analyserAudio: analyserAudioAicha,
     preparer(prep, projet, humeur) {
       const { segs } = prep.timeline, { audio, reglages } = projet;
+      texte = projet.texte;
       plan = planAicha(segs, prep.source.dureeMs, { emotions: reglages.emotions, humeur, texte: projet.texte });
+      gestes = fabriquer?.(plan, texte);
       const siwis = audio.source === 'voix' && audio.voix.moteur === 'piper' && audio.voix.id === 'siwis';
       piste = planBouche(segs, getLang(), siwis);
       cadre = ''; dernierNiveau = undefined;

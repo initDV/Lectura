@@ -8,31 +8,23 @@ import { t } from '../modules/i18n.js';
 import { transition, majReglages } from '../app.js';
 import { go } from '../router.js';
 import { AudioEngine } from '../modules/audio.js';
-import { prepare, loadProjectCharacter } from '../modules/prepare.js';
+import { loadProjectCharacter } from '../modules/character-loader.js';
 import { planRobot, poseRobot } from '../modules/robot-motion.js';
 import { rigRobot } from '../modules/robot-stage.js';
-import { WithOutro } from '../modules/player.js';
 import { RIG_AICHA } from '../modules/character-spec.js';
 import { Character } from '../modules/character.js';
-import { creerHumeur } from '../modules/humeur.js';
-import { Terminal } from '../modules/terminal.js';
 import { typeLigne } from '../modules/timeline.js';
 import { mouthShape } from '../modules/lipsync.js';
 import { applyTheme } from '../modules/themes.js';
 import { wakeLock } from '../modules/pwa.js';
-import { getEngine } from '../modules/voice/engine.js';
 import { prechaufferTexte, annulerPrechauffage } from '../modules/voice/prechauffer-texte.js';
 import { logError, notify, report } from '../modules/errors.js';
 import { prochaineExpression, signaturePreparation, varianteCommandes } from './scene-calculs.js';
 import { createControls } from './scene-controls.js';
-import { creerExport } from './scene-export.js';
 import { nettoyer } from '../modules/text-clean.js';
 import { creerDecor } from '../modules/scene-decor.js';
-import { ouvrirMesVideos } from './mes-videos.js';
-import { nomVoix, ouvrirListeVoix, choisirAudio } from './voix-liste.js';
-import { ouvrirMenu } from './menu.js';
+import { cadreAtlas, cadreClassique, lumiereDecor, valeurCadrage, CADRAGE_SCENE } from '../modules/scene-framing.js';
 import { projetInitial } from './projets.js';
-import * as actionsProjet from './projet-actions.js';
 
 const GAINS = { calme: 0.6, normal: 1, vif: 1.3 };
 
@@ -54,15 +46,25 @@ export async function render(root) {
   const fenetre = h('div', { class: 'term-window' }, h('div', { class: 'term-bar' }, h('i'), h('i'), h('i'), h('span', { text: store.settings.titreTerminal }), oeil), termBody);
   const overlay = h('div', { class: 'overlay', hidden: true });
   const badgeRec = h('div', { class: 'rec-badge', hidden: true, text: 'REC' });
-  const menuBtn = h('button', { type: 'button', class: 'menu-btn', 'aria-label': t('scene.menu'), title: t('scene.menu'), 'aria-haspopup': 'dialog', onClick: menu }, icon('menu'));
-  const fabBtn = h('button', { type: 'button', class: 'fab-settings', 'aria-label': t('reglages.themeApp') || 'Réglages', title: t('reglages.themeApp') || 'Réglages', onClick: () => go('reglages') }, icon('settings'));
+  const ouvrir = (nom, ic, onClick, label = true) => h('button', { type: 'button', class: label ? 'scene-nav-btn' : 'btn-discret',
+    'aria-label': nom, title: nom, 'aria-haspopup': 'dialog', onClick }, icon(ic), label ? h('span', { text: nom }) : null);
+  let tiroir, menuOuvert;
+  const menuBtn = ouvrir(t('scene.menu'), 'menu', menu, false);
+  const sceneBtn = ouvrir(t('nav.scene'), 'present', ajusterCadrage);
+  const paramBtn = ouvrir(t('scene.parametres'), 'settings', async () => {
+    const { ouvrirParametres } = await import('./reglages-tiroir.js');
+    if (vivant && !document.querySelector('.modal-backdrop')) tiroir = ouvrirParametres();
+  });
+  const nav = h('nav', { class: 'scene-nav', 'aria-label': 'Lectura' }, sceneBtn, paramBtn, menuBtn);
   const termPane = h('div', { class: 'term-pane' }, fenetre);
-  const stage = h('div', { class: modeAtlas ? 'stage stage-atlas' : 'stage' }, menuBtn, fabBtn, charPane, termPane, overlay, badgeRec);
+  const stage = h('div', { class: modeAtlas ? 'stage stage-atlas' : 'stage' }, charPane, termPane, overlay, badgeRec);
+  const listeVoix = () => import('./voix-liste.js');
   const toucher = () => { store.modifie = true; };
   const controls = createControls({
     texte: projet.texte, vitesse: projet.audio.voix.vitesse, volume: store.settings.volume ?? 1,
-    onCapture: presentation, onVitesse: changerVitesse, onVoix: () => ouvrirListeVoix(projet, voixChangee),
-    onFichier: async () => { if (await choisirAudio(projet)) voixChangee(); },
+    onCapture: presentation, onVitesse: changerVitesse, onPleinEcran: pleinEcran,
+    onVoix: async () => { const m = await listeVoix(); if (vivant) m.ouvrirListeVoix(projet, voixChangee); },
+    onFichier: async () => { const m = await listeVoix(); if (vivant && await m.choisirAudio(projet)) voixChangee(); },
     onTexte: (v) => {
       projet.texte = v; toucher();
       annulerPreparation();
@@ -70,16 +72,75 @@ export async function render(root) {
     }, onLancer: lancer, onArreter: arreter, onMuet: basculerMuet,
     onVolume: (v) => { prep?.source.setVolume(v); majReglages({ volume: v }).catch((err) => report('reglages', err)); },
   });
-  const scene = h('section', { class: 'scene', 'aria-label': t('nav.scene') }, stage, controls.el);
+  const preference = () => modeAtlas ? 'cadrageAtlas' : 'cadrageScene';
+  let optionsCadrage = store.settings[preference()], dimensionsScene, modaleCadrage, rayon;
+  const taille = h('input', { type: 'range', min: CADRAGE_SCENE.echelle[0], max: CADRAGE_SCENE.echelle[1], 'aria-label': t('atlas.cadrage.taille') });
+  const valeurTaille = h('output', { class: 'valeur' });
+  const sizeDock = h('label', { class: 'taille-rapide' }, h('span', { text: t('scene.tailleCourte') }), taille, valeurTaille);
+  const scene = h('section', { class: 'scene', 'aria-label': t('nav.scene') }, nav, stage, controls.el, h('div', { class: 'scene-dock' }, sizeDock, controls.actions));
   root.append(scene);
-  scene.style.setProperty('--stage-bg', projet.reglages.fond);
+  let lumiere = store.settings.lumiereScene, uni = store.settings.fondUni;
+  function peindreStyle({ fond, fondUni, lumiereScene } = {}, sauver = true) {
+    if (fond) { projet.reglages.fond = fond; toucher(); }
+    if (fondUni !== undefined) uni = fondUni;
+    if (lumiereScene !== undefined) lumiere = lumiereScene;
+    scene.style.setProperty('--stage-bg', projet.reglages.fond);
+    stage.style.setProperty('--lumiere-decor', lumiereDecor(lumiere));
+    stage.classList.toggle('fond-uni', !!uni);
+    if (sauver && (fondUni !== undefined || lumiereScene !== undefined)) {
+      majReglages({ fondUni: uni, lumiereScene: lumiere }).catch(err => report('reglages', err));
+    }
+  }
+  peindreStyle();
   applyTheme(fenetre, projet.terminal);
+  function cadrer() {
+    const { width: w, height: h } = stage.getBoundingClientRect();
+    if (!w || !h) return;
+    const portrait = sceneEmpilee.matches;
+    dimensionsScene = { w, h, portrait };
+    rayon = parseFloat(getComputedStyle(stage).borderTopLeftRadius);
+    const box = perso?.svg.viewBox.baseVal;
+    const { holo, decor, acteur } = modeAtlas ? cadreAtlas(w, h, optionsCadrage, box) : cadreClassique(w, h, optionsCadrage, box, portrait, !!aicha);
+    stage.classList.toggle('atlas-acteur-droite', modeAtlas && optionsCadrage?.cotePersonnage === 'droite');
+    for (const [region, cadre] of Object.entries({ holo, decor, acteur })) {
+      if (cadre) for (const axe of ['x', 'y', 'w', 'h']) stage.style.setProperty(`--cadre-${region}-${axe}`, `${cadre[axe]}px`);
+    }
+    termBody.scrollTop = termBody.scrollHeight;
+  }
+  const observateurCadre = new window.ResizeObserver(cadrer);
+  observateurCadre.observe(stage);
+  const tailleUi = () => {
+    taille.value = String(valeurCadrage(optionsCadrage, 'echelle', modeAtlas));
+    valeurTaille.value = `${taille.value} %`; taille.setAttribute('aria-valuetext', valeurTaille.value);
+  };
+  const sauverCadrage = () => majReglages({ [preference()]: optionsCadrage }).catch(err => report('reglages', err));
+  const appliquerCadrage = valeurs => { optionsCadrage = valeurs; tailleUi(); cadrer(); };
+  tailleUi();
+  taille.addEventListener('input', () => appliquerCadrage({ ...optionsCadrage, echelle: taille.valueAsNumber }));
+  taille.addEventListener('change', sauverCadrage);
+  async function ajusterCadrage() {
+    const { ouvrirCadrage } = await import('./scene-framing.js');
+    if (!vivant || document.querySelector('.modal-backdrop')) return;
+    modaleCadrage = ouvrirCadrage({ atlas: modeAtlas, options: optionsCadrage, appliquer: appliquerCadrage, enregistrer: sauverCadrage,
+      fond: projet.reglages.fond, uni, lumiere, style: peindreStyle, basculerAtlas });
+  }
 
   const temps = () => (prep ? prep.source.timeMs() : 0);
   const pret = () => !!prep && ['PRET', 'LECTURE', 'PAUSE', 'FIN'].includes(store.etat);
   const pourCanvas = () => ({ projet, svg: perso.svg, terminal, titreTerminal: store.settings.titreTerminal, texteMasque: masque && !modeAtlas,
-    modeAtlas, peindreAtlas: modeAtlas ? projection?.peindre : null, peindreDecor: aicha?.decor.peindre, avance: aicha?.decor.avance });
-  const exportScene = creerExport({ projet, badge: badgeRec, pret: () => pret() && !!terminal, pourCanvas, source: () => prep.source, pause, chercher, jouer, format: () => store.settings.formatVideo });
+    modeAtlas, dimensionsScene, rayon, hauteurBarre: fenetre.firstElementChild.offsetHeight, optionsCadrage, fondUni: uni, lumiere, peindreAtlas: modeAtlas ? projection?.peindre : null,
+    peindreDecor: aicha?.decor.peindre, avance: aicha?.decor.avance });
+  let exportScene;
+  async function exporter(action) {
+    try {
+      const { creerExport } = await import('./scene-export.js');
+      if (!vivant) return;
+      exportScene ??= creerExport({ projet, badge: badgeRec, pret: () => pret() && !!terminal, pourCanvas, source: () => prep.source, pause, chercher, jouer,
+        format: () => store.settings.formatVideo, qualite: () => store.settings.qualiteVideo,
+        onQualite: q => majReglages({ qualiteVideo: q }).catch(err => report('reglages', err)) });
+      return exportScene[action]();
+    } catch (err) { report('export', err); }
+  }
   const majUi = () => controls.update({ etat: varianteCommandes(store.etat, arrete), muet });
   let _brut = '', _propre = '';
   const textePropre = () => {
@@ -113,7 +174,7 @@ export async function render(root) {
     oeil.title = oeil.getAttribute('aria-label');
   }
 
-  /** Une seule lecture du SVG, même si « Lancer » arrive pendant le chargement initial. */
+  /** Une seule lecture du SVG, même si « Lire » arrive pendant le chargement initial. */
   function chargerPerso() {
     if (chargementPerso) return chargementPerso;
     chargementPerso = (async () => {
@@ -123,7 +184,7 @@ export async function render(root) {
       if (p.def.rig === RIG_AICHA) {
         const { creerAicha } = await import('../modules/aicha/stage.js');
         if (!vivant) return;
-        aicha = creerAicha(p.svg, { reduireAnimations: store.settings.reduireAnimations, gain, couleurs: store.settings.decor, appuiHanche: p.def.appuiHanche });
+        aicha = creerAicha(p.svg, { reduireAnimations: store.settings.reduireAnimations, gain, couleurs: store.settings.decor, appuiHanche: p.def.appuiHanche, id: p.def.id });
         aicha.repos();
       } else {
         character = new Character(p.svg, p.def);
@@ -133,7 +194,7 @@ export async function render(root) {
       }
       perso = p;
       clear(charPane).append(aicha?.decor.element || creerDecor(store.settings.decor), p.svg);
-      cadrerDecor();
+      cadrerDecor(); cadrer();
     })().catch((err) => { chargementPerso = null; throw err; });
     return chargementPerso;
   }
@@ -141,7 +202,7 @@ export async function render(root) {
   function erreur(err) {
     logError('scene', err);
     try { prep?.source.pause(); } catch { /* source déjà arrêtée */ }
-    exportScene.arreter();
+    exportScene?.arreter();
     transition('ERREUR', err.message);
     wakeLock(false);
     signature = '';
@@ -160,11 +221,15 @@ export async function render(root) {
     if (store.etat === 'LECTURE') { prep?.source.pause(); transition('PAUSE'); }
     const a = new AbortController(); preparation = a;
     transition('PREPARATION'); majUi();
+    if (modeAtlas) chargerAtlas();
     const etape = h('p', { class: 'muted', text: t('scene.prep.ressources') }), barre = h('progress', { max: 1, value: 0 });
     carte(t('scene.prep.titre'), etape, barre);
     try {
       prep?.source.dispose(); prep = null;
-      if (!perso) await chargerPerso();
+      const [{ prepare }, { WithOutro }, { creerHumeur }, { Terminal }] = await Promise.all([
+        import('../modules/prepare.js'), import('../modules/player.js'), import('../modules/humeur.js'), import('../modules/terminal.js'), chargerPerso(),
+      ]);
+      await aicha?.activerVariantes()?.catch(err => logError('mouvements', err));
       a.signal.throwIfAborted();
       const projetLecture = { ...projet, texte: textePropre(), audio: { ...projet.audio, voix: { ...projet.audio.voix } } };
       const nouveau = await prepare(projetLecture, { audio, apercu, perso, analyserAudio: aicha?.analyserAudio, signal: a.signal, onProgress: (fait, total, texte) => { barre.value = total ? fait / total : 0; if (texte) etape.textContent = texte; } });
@@ -207,7 +272,7 @@ export async function render(root) {
     majUi();
   }
   function pause() { if (store.etat !== 'LECTURE') return; prep.source.pause(); transition('PAUSE'); wakeLock(false); majUi(); }
-  /** Bouton « Lancer » : démarre, met en pause ou reprend. */
+  /** Bouton « Lire » : démarre, met en pause ou reprend. */
   async function lancer(apercu = false) {
     if (store.etat === 'PREPARATION') return;
     annulerPrechauffage();
@@ -223,7 +288,7 @@ export async function render(root) {
   function arreter() {
     essaiLecture++;
     annulerPrechauffage(); annulerPreparation();
-    exportScene.arreter();
+    exportScene?.arreter();
     prep?.source.pause();
     if (store.etat === 'LECTURE') transition('PAUSE');
     arrete = true; wakeLock(false);
@@ -231,7 +296,7 @@ export async function render(root) {
     aicha?.repos();
     majUi();
   }
-  function fin() { transition('FIN'); arrete = true; wakeLock(false); majUi(); if (exportScene.actif) setTimeout(() => exportScene.arreter(), 600); }
+  function fin() { transition('FIN'); arrete = true; wakeLock(false); majUi(); if (exportScene?.actif) setTimeout(() => exportScene?.arreter(), 600); }
   function chercher(ms) {
     if (!pret()) return;
     prep.source.seek(Math.max(0, Math.min(prep.source.dureeMs - 1, ms)));
@@ -252,7 +317,7 @@ export async function render(root) {
     prep?.source.dispose(); prep = null; signature = '';
     transition('IDLE');
     toucher(); prechauffer();
-    controls.setVoix(await nomVoix(projet));
+    controls.setVoix(await (await listeVoix()).nomVoix(projet));
     if (projet.audio.source === 'voix') majReglages({ moteurVoix: projet.audio.voix.moteur, voixId: projet.audio.voix.id }).catch((err) => report('reglages', err));
   }
 
@@ -302,9 +367,9 @@ export async function render(root) {
       if (modeAtlas) projeter(prep.timeline, sceneMs);
       if (aicha) {
         if (arrete && store.etat !== 'FIN') aicha.repos(now, exprManuelle);
-        else aicha.image(prep, { ms, sceneMs, lecture, fin: store.etat === 'FIN', expression: exprManuelle, now: exportScene.actif ? undefined : now });
+        else aicha.image(prep, { ms, sceneMs, lecture, fin: store.etat === 'FIN', expression: exprManuelle, now: exportScene?.actif ? undefined : now });
         if (lecture) bus.emit('timeline:tick', { ms, chars });
-        exportScene.image(now);
+        exportScene?.image(now);
         return;
       }
       if (anime) robot = poseRobot(direction, sceneMs, !exprManuelle);
@@ -329,67 +394,78 @@ export async function render(root) {
       if (lecture) bus.emit('timeline:tick', { ms, chars });
       // Un arrêt sur image conserve la pose jusqu'au prochain déplacement du curseur.
       const cadre = !lecture && robot ? `${ms}|${exprManuelle}|${store.etat}` : null;
-      if (cadre !== null && cadre === pausedFrame) { exportScene.image(now); return; }
+      if (cadre !== null && cadre === pausedFrame) { exportScene?.image(now); return; }
       pausedFrame = cadre;
     } else if (aicha) { aicha.repos(now, exprManuelle); return; }
     else { pausedFrame = null; character.setViseme(0); character.setTalking(0); character.setMouthShape('normal'); }
     character.tick(now, robot, quietMouth);
     robotRig?.paint(robot);
-    exportScene.image(now);
+    exportScene?.image(now);
   }
 
   async function pleinEcran() {
+    if (scene.classList.contains('plein-fenetre')) { scene.classList.remove('plein-fenetre'); return; }
     try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else if (scene.requestFullscreen) await scene.requestFullscreen();
-      else notify(t('scene.err.pleinEcran'), 'warn');
-    } catch (err) { logError('plein-ecran', err); notify(t('scene.err.pleinEcran'), 'warn'); }
+      if (document.fullscreenElement) { await document.exitFullscreen(); return; }
+      if (scene.requestFullscreen && document.fullscreenEnabled) { await scene.requestFullscreen(); return; }
+    } catch (err) { logError('plein-ecran', err); }
+    // Some installed WebViews/embedded previews disallow the fullscreen API.
+    scene.classList.add('plein-fenetre'); scene.scrollTop = 0;
   }
   /** Mode capture (« Capturer l'écran ») : masque l'interface autour de la scène. */
   function presentation(force) {
     const actif = typeof force === 'boolean' ? force : !scene.classList.contains('presenting');
     scene.classList.toggle('presenting', actif);
     controls.setCapture(actif);
-    if (modeAtlas) termBody.scrollTop = termBody.scrollHeight;
+    cadrer();
     if (actif) { window.scrollTo(0, 0); notify(t('scene.presentationAide'), 'info', 3500); }
   }
+  let signalementAtlas = false;
   function chargerAtlas() {
-    if (projection) { projection.charger(); return; }
+    if (projection) { if (prep || preparation) projection.charger(); return; }
     chargementAtlas ??= import('../modules/atlas/projection.js').then(({ creerProjection }) => {
       if (!vivant || !modeAtlas) return;
-      projection = creerProjection(fenetre, store.settings.reduireAnimations);
-      projection.charger();
+      projection = creerProjection(fenetre, store.settings.reduireAnimations, () => {
+        if (!vivant || !modeAtlas || signalementAtlas) return;
+        signalementAtlas = true; notify(t('atlas.horsLigne.projection'), 'info', 6000);
+      });
+      if (prep || preparation) projection.charger();
     }).catch((err) => logError('atlas', err)).finally(() => { chargementAtlas = null; });
   }
+  const offAtlas = bus.on('net:online', () => { signalementAtlas = false; if (modeAtlas && (prep || preparation)) projection?.reconnecter(); });
   function basculerAtlas() {
     // La disposition change sans toucher au personnage vivant ni à la source en cours.
     modeAtlas = !modeAtlas;
     stage.classList.toggle('stage-atlas', modeAtlas);
+    optionsCadrage = store.settings[preference()]; tailleUi(); cadrer();
     termBody.setAttribute('aria-label', nomZoneTexte());
     termBody.scrollTop = termBody.scrollHeight;
     if (modeAtlas) chargerAtlas();
     else projeter(null);
     majReglages({ modeAtlas }).catch((err) => report('reglages', err));
   }
-  function menu() {
-    ouvrirMenu({ projet, atlas: modeAtlas, enregistrement: exportScene.actif, format: store.settings.formatVideo,
+  async function menu() {
+    const [{ ouvrirMenu }, actionsProjet] = await Promise.all([import('./menu.js'), import('./projet-actions.js')]);
+    if (!vivant || document.querySelector('.modal-backdrop')) return;
+    menuOuvert = ouvrirMenu({ projet, atlas: modeAtlas, enregistrement: exportScene?.actif, format: store.settings.formatVideo, qualite: store.settings.qualiteVideo,
       onTitre: (v) => { projet.titre = v; toucher(); },
       onFormat: (f) => majReglages({ formatVideo: f }).catch((err) => report('reglages', err)),
+      onQualite: (q) => majReglages({ qualiteVideo: q }).catch((err) => report('reglages', err)),
       actions: {
         atlas: basculerAtlas,
         enregistrer: () => actionsProjet.enregistrer(projet), exporter: () => actionsProjet.exporterLectura(projet),
         importerTexte: async () => { if (await actionsProjet.importerTexte(projet)) { controls.setTexte(projet.texte); toucher(); annulerPreparation(); prechauffer(); } },
         importerSrt: async () => { if (await actionsProjet.importerSousTitres(projet)) { controls.setTexte(projet.texte); toucher(); annulerPreparation(); prechauffer(); } },
         exporterSrt: () => actionsProjet.exporterSousTitres(projet, 'srt'), exporterVtt: () => actionsProjet.exporterSousTitres(projet, 'vtt'),
-        apercu: () => lancer(true), capture: () => exportScene.capture(), video: () => exportScene.basculer(), pleinEcran, mesVideos: () => ouvrirMesVideos(),
+        apercu: () => lancer(true), capture: () => exporter('capture'), video: () => exporter('basculer'), pleinEcran, mesVideos: async () => (await import('./mes-videos.js')).ouvrirMesVideos(),
       } });
   }
 
   const clavier = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) || document.querySelector('.modal-backdrop')) return;
     const k = e.key.toLowerCase();
-    const actions = { ' ': () => lancer(), arrowleft: () => chercher(temps() - 5000), arrowright: () => chercher(temps() + 5000), p: presentation, s: () => exportScene.capture(),
-      r: () => exportScene.basculer(), m: basculerMuet, f: pleinEcran, e: expressionSuivante, escape: () => presentation(false) };
+    const actions = { ' ': () => lancer(), arrowleft: () => chercher(temps() - 5000), arrowright: () => chercher(temps() + 5000), p: presentation, s: () => exporter('capture'),
+      r: () => exporter('basculer'), m: basculerMuet, f: pleinEcran, e: expressionSuivante, escape: () => { scene.classList.remove('plein-fenetre'); presentation(false); } };
     if (!actions[k] || (k === ' ' && e.target?.tagName === 'BUTTON')) return; // Espace active déjà le bouton qui a le focus
     e.preventDefault();
     actions[k]();
@@ -400,32 +476,43 @@ export async function render(root) {
     if (clic) { clearTimeout(clic); clic = 0; presentation(false); return; }
     clic = window.setTimeout(() => { clic = 0; lancer(); }, 280);
   };
+  const sortiePleinEcran = () => { if (!document.fullscreenElement) { modaleCadrage?.fermer(); tiroir?.fermer(); menuOuvert?.fermer(); } };
+  document.addEventListener('fullscreenchange', sortiePleinEcran);
   const visibilite = () => { if (document.hidden) annulerPrechauffage(); };
   document.addEventListener('visibilitychange', visibilite);
-  sceneEmpilee.addEventListener('change', cadrerDecor);
+  const orientation = () => { cadrerDecor(); cadrer(); };
+  sceneEmpilee.addEventListener('change', orientation);
   window.addEventListener('keydown', clavier);
   stage.addEventListener('click', toucherScene);
   const off = bus.on('app:state', majUi);
   basculerTexte(false);
   majUi();
-  if (modeAtlas) chargerAtlas();
   raf = requestAnimationFrame(image);
-  chargerPerso().catch((err) => { if (vivant && !preparation) erreur(err); });
-  nomVoix(projet).then((nom) => controls.setVoix(nom)).catch((err) => report('voix', err));
+  chargerPerso().catch(err => { if (vivant && !preparation) erreur(err); }).finally(() => {
+    // Secondary work waits for the selected drawing, never the other way round.
+    requestAnimationFrame(() => {
+      if (!vivant) return;
+      bus.emit('scene:ready');
+      aicha?.activerVariantes()?.catch(err => logError('mouvements', err));
+      if (modeAtlas) chargerAtlas();
+      listeVoix().then(m => vivant && m.nomVoix(projet)).then(nom => { if (vivant && nom) controls.setVoix(nom); }).catch(err => report('voix', err));
+      if (!preparation && store.etat === 'IDLE') prechauffer();
+    });
+  });
   if (store.settings.modePresentation) presentation(true);
   if (store.apercu) { store.apercu = false; lancer(true); }
-  else prechauffer();
 
   return () => {
     vivant = false; essaiLecture++;
     annulerPrechauffage(); preparation?.abort(); preparation = null;
     document.removeEventListener('visibilitychange', visibilite);
-    sceneEmpilee.removeEventListener('change', cadrerDecor);
-    cancelAnimationFrame(raf); clearTimeout(clic); off();
+    document.removeEventListener('fullscreenchange', sortiePleinEcran);
+    sceneEmpilee.removeEventListener('change', orientation);
+    cancelAnimationFrame(raf); clearTimeout(clic); off(); offAtlas();
     window.removeEventListener('keydown', clavier);
-    exportScene.abandonner(); projection?.dispose(); aicha?.decor.dispose();
+    observateurCadre.disconnect(); modaleCadrage?.fermer(); tiroir?.fermer(); menuOuvert?.fermer();
+    exportScene?.abandonner(); projection?.dispose(); aicha?.decor.dispose();
     try { prep?.source.dispose(); } catch (err) { logError('scene', err); }
-    getEngine('webspeech').then((m) => m.stop());
     audio.close();
     wakeLock(false);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
