@@ -839,7 +839,7 @@ public final class DeviceChecks extends Instrumentation {
             main(()->require(new Library(a.refs).locale().equals("fr")&&named(a.content,"Retour à la scène")!=null,"Retour au français indisponible"));
             for(String lang:new String[]{"fr","en"})main(()->{
                 a.db.set("langue",lang);a.go("scene");noSalesCopy(a.content);a.menu();noSalesCopy(a.modal);
-                for(String key:List.of("nav.projets","scene.atlas"))
+                for(String key:List.of("editeur.enregistrer","nav.projets","scene.atlas"))
                     available(a.modal,a.t(key));
                 for(String key:List.of("editeur.importerTexte","scene.apercuSansSon","scene.pleinEcran","editeur.importerSrt","menu.exporterSrt","menu.exporterVtt","scene.capture","menu.mesVideos"))
                     require(named(a.modal,a.t(key))==null,"Entrée déplacée hors de ⋮ : "+key);
@@ -850,7 +850,7 @@ public final class DeviceChecks extends Instrumentation {
                     &&named(a.modal,a.t("android.video.resolution"))!=null,"Taille, mouvements et vidéo réunis dans Scène : "+lang);
                 a.go("personnages");noSalesCopy(a.content);
                 a.go("scene");a.scene.studioTabs[0].performClick();noSalesCopy(a.content);
-                require(named(a.content,a.t("reglages.vitesse")) instanceof android.widget.SeekBar&&named(a.content,a.t("reglages.vitesse")).isEnabled(),"Réglage CPS absent");
+                require(named(a.content,a.t("reglages.vitesse"),android.widget.SeekBar.class)!=null&&named(a.content,a.t("reglages.vitesse"),android.widget.SeekBar.class).isEnabled(),"Réglage CPS absent");
                 available(a.content,a.t("reglages.mots.ajouter"));a.settings("voix");require(named(a.content,a.t("voix.hd.titre"))!=null,"Réglages voix HD");
                 a.go("apropos");noSalesCopy(a.content);require(named(a.content,"R")!=null,"Raccourci R absent");
                 require(named(a.content,a.t("apropos.licences"))!=null,"Attributions légales absentes");
@@ -859,7 +859,7 @@ public final class DeviceChecks extends Instrumentation {
                 available(a.content,"Sombre");available(a.content,"JetBrains Mono");});
             click(a,"Sombre");click(a,"Matrix");click(a,"JetBrains Mono");click(a,"Système");
             main(()->{
-                android.widget.SeekBar speed=(android.widget.SeekBar)named(a.content,a.t("reglages.vitesse"));
+                android.widget.SeekBar speed=named(a.content,a.t("reglages.vitesse"),android.widget.SeekBar.class);
                 Bundle progress=new Bundle();progress.putFloat(android.view.accessibility.AccessibilityNodeInfo.ACTION_ARGUMENT_PROGRESS_VALUE,85);
                 require(speed.performAccessibilityAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SET_PROGRESS.getId(),progress),"Vitesse du terminal indisponible");
                 a.go("scene");require(a.project.cps==90&&a.stage.term.optString("nom").equals("Matrix")
@@ -1257,7 +1257,7 @@ public final class DeviceChecks extends Instrumentation {
                 }
                 duration=recordedFraming(proof,layouts[0],layouts[1],portrait?"scene-mp4":"scene-mp4-paysage",Refs.color(a.project.background));
                 require(info.durationMs==duration,"Durée conservée différente du fichier décodé");
-                click(a,"Menu");click(a,"Mes vidéos");
+                studioClick(a,"Mes vidéos");
                 main(()->require(named(a.modal,a.exports.videoDetails(info))!=null,"Résumé vidéo absent de la médiathèque"));
                 click(a,"Lire");
                 waitFor("Lecture depuis Mes vidéos",()->{

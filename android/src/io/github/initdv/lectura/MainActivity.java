@@ -571,6 +571,7 @@ public final class MainActivity extends Activity {
     /** Menu ⋮ : projets et atlas, raccourcis de scène. Titre, Enregistrer et Export vidéo sont dans leurs pages ; SRT/VTT, .lectura, capture et Mes vidéos dans Export. */
     private void menu(String heading){
         LinearLayout r=sheet(heading);ui.menuGroup(r,t("menu.projet"),6);
+        choice(r,t("editeur.enregistrer"),"save",false,()->{dismiss();saveProject();}); // Seul accès à la bibliothèque Projets : ne pas retirer sans autre entrée.
         choice(r,t("nav.projets"),"folder",false,()->go("projets"));
         ui.menuGroup(r,t("menu.scene"),2);
         choice(r,t("scene.atlas"),"sparkle",stage.atlasMode,()->{dismiss();setAtlas(!stage.atlasMode);});
