@@ -279,7 +279,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->{
                 require(DeviceChecks.named(a.content,a.t("android.voice.progressive"),Switch.class)!=null
                     &&DeviceChecks.named(a.content,a.t("voix.hauteur"),SeekBar.class)!=null
-                    &&DeviceChecks.named(a.content,a.t("reglages.stockage"))!=null
+                    &&DeviceChecks.named(a.content,a.t("voix.hd.stockage"))!=null
                     &&DeviceChecks.named(a.content,a.t("voix.vitesse"),SeekBar.class)==null
                     &&DeviceChecks.named(a.content,a.t("voix.volume"),SeekBar.class)==null,
                     "Voix : lecture progressive, hauteur et stockage présents ; vitesse et volume dans Projet");
