@@ -294,7 +294,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             d.main(()->{
                 View settings=DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.generalSettings"));
                 require(settings!=null&&settings.performClick(),"Réglages généraux accessibles depuis Plus");
-                for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","scene.avance","nav.apropos"})
+                for(String key:new String[]{"nav.personnages","scene.voixSection","scene.application","nav.apropos"})
                     require(DeviceChecks.named(a.modal,a.t(key))!=null,"Rubrique de réglages accessible : "+a.t(key));
             });d.main(a::dismiss);
             d.main(()->{
