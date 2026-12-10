@@ -22,7 +22,8 @@ import java.io.IOException;
  * ou à la demande depuis le menu Application.
  */
 final class UpdatePrompt {
-    private static final long DAY = 24L * 60 * 60 * 1000;
+    /** Délai minimum entre deux vérifications automatiques réussies (évite les appels répétés). */
+    private static final long QUIET = 5L * 60 * 1000;
     private final MainActivity a;
     private final Ui u;
     private FrameLayout card;
@@ -34,16 +35,15 @@ final class UpdatePrompt {
         this.u = a.ui;
     }
 
-    /** Vérifie la version publiée. Automatique : au plus une fois par jour, seulement si l’option est active. */
+    /** Vérifie la version publiée à chaque lancement (automatique) ou à la demande. Sans case à cocher. */
     void check(boolean manual) {
-        if (!manual && !a.db.settings.optBoolean("verifierMaj", true)) return;
         if (busy) return;
         if (!a.online()) {
             if (manual) a.note(a.t("app.maj.pasReseau"), "warn");
             return;
         }
         long now = System.currentTimeMillis();
-        if (!manual && now - a.db.settings.optLong("dernierVerifMaj") < DAY) return;
+        if (!manual && now - a.db.settings.optLong("dernierVerifMaj") < QUIET) return;
         busy = true;
         new Thread(() -> {
             Updater.Release release = null;
@@ -89,6 +89,9 @@ final class UpdatePrompt {
         u.grow(head, title);
         box.addView(head);
 
+        TextView size = u.small(a.t("app.maj.taille", "taille", Refs.size(r.size)));
+        u.add(box, size, 4);
+
         String notes = r.notes == null ? "" : r.notes.replaceAll("[#*`]", "").trim();
         if (!notes.isEmpty()) {
             TextView body = u.small(notes.length() > 260 ? notes.substring(0, 260) + "…" : notes);
@@ -99,10 +102,10 @@ final class UpdatePrompt {
         ProgressBar bar = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         bar.setProgressTintList(ColorStateList.valueOf(u.accent));
-        bar.setVisibility(View.GONE);
+        bar.setVisibility(View.INVISIBLE);
         u.add(box, bar, 10);
-        TextView status = u.small("");
-        status.setVisibility(View.GONE);
+        TextView status = u.small(" ");
+        status.setVisibility(View.INVISIBLE);
         u.add(box, status, 6);
 
         LinearLayout buttons = u.row();
@@ -144,7 +147,7 @@ final class UpdatePrompt {
             later.setEnabled(false);
             bar.setVisibility(View.VISIBLE);
             status.setVisibility(View.VISIBLE);
-            status.setText(a.t("app.maj.telechargement", "n", 0));
+            status.setText(a.t("app.maj.telechargement", "n", 0) + " · 0 / " + Refs.size(r.size));
             ObjectAnimator bob = ObjectAnimator.ofFloat(icon, View.TRANSLATION_Y, 0f, -u.f(6), 0f);
             bob.setDuration(700);
             bob.setRepeatCount(ValueAnimator.INFINITE);
@@ -154,7 +157,7 @@ final class UpdatePrompt {
                     File apk = Updater.download(a, r, (done, total) -> a.handler.post(() -> {
                         int percent = total > 0 ? (int) Math.min(100, done * 100 / total) : 0;
                         bar.setProgress(percent * 10);
-                        status.setText(a.t("app.maj.telechargement", "n", percent));
+                        status.setText(a.t("app.maj.telechargement", "n", percent) + " · " + Refs.size(done) + " / " + Refs.size(total > 0 ? total : r.size));
                     }));
                     a.handler.post(() -> {
                         busy = false;

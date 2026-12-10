@@ -312,7 +312,6 @@ final class Screens {
     private void updates(){
         LinearLayout c=card(t("app.maj"),14);
         para(c,"Lectura "+version()+" ("+build()+")",0);
-        check(c,t("app.maj.auto"),settings.optBoolean("verifierMaj",true),b->a.db.set("verifierMaj",b));
         addButton(c,t("app.maj.verifier"),"download",true,()->a.updates.check(true),10);
         small(c,t("app.maj.aide"),8);
     }
