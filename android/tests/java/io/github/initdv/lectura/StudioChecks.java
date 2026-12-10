@@ -394,20 +394,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.studioTabs[6].performClick()&&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.moreActions"))!=null
                     &&DeviceChecks.named(a.scene.landscapePanel,a.t("android.studio.moreActions")).performClick(),"Capture du menu Autres actions depuis Plus");
             });
-            d.waitFor("Menu Autres actions défilable jusqu’à l’export vidéo",()->{
-                ScrollView menu=DeviceChecks.named(a.modal,"",ScrollView.class);
-                View export=DeviceChecks.named(a.modal,a.t("android.studio.export"));
-                return menu!=null&&menu.getHeight()>0&&menu.getChildCount()>0
-                    &&menu.getChildAt(0).getHeight()>menu.getHeight()&&export!=null;
-            },5000);
-            d.main(()->{
-                ScrollView menu=DeviceChecks.named(a.modal,"",ScrollView.class);
-                View export=DeviceChecks.named(a.modal,a.t("android.studio.export"));
-                int contentHeight=menu.getChildAt(0).getHeight();
-                require(contentHeight>menu.getHeight(),"Menu Autres actions réellement défilable");
-                menu.scrollTo(0,contentHeight-menu.getHeight());
-                require(fullyVisible(export)&&export.isEnabled(),"Action Exporter la vidéo atteignable au bas du menu");
-            });
+            // Autres actions = raccourcis du menu ⋮ (Projets, Atlas) ; l’export vidéo est dans la page Export.
+            d.waitFor("Menu Autres actions ouvert",()->DeviceChecks.named(a.modal,a.t("nav.projets"))!=null,5000);
+            d.main(()->require(DeviceChecks.named(a.modal,a.t("android.studio.export"))==null,"Export vidéo retiré du menu Autres actions"));
             d.screenRoot(a,proofs,"studio-plus-export",1200,675);d.main(a::dismiss);
 
             String formats=exportFormats(d,a,proofs);
