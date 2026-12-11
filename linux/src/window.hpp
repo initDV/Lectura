@@ -10,6 +10,8 @@ class QAction;
 class QCheckBox;
 class QCloseEvent;
 class QComboBox;
+class QDoubleSpinBox;
+class QSpinBox;
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
@@ -44,6 +46,7 @@ private:
     void prepared();
     void refresh();
     void controls();
+    void looks();
     void transcript(const QString &text, int chars);
     void notify(const QString &message, bool error = false);
     void updateTitle();
@@ -92,6 +95,9 @@ private:
     QAction *exportMovie = nullptr;
     QPushButton *movieButton = nullptr, *deckExportButton = nullptr;
     TileLoader *loader = nullptr;
+    QDoubleSpinBox *cameraSize = nullptr;
+    QSpinBox *cps = nullptr;
+    QPushButton *decorButtons[4] = {};
     std::shared_ptr<std::atomic_int> progress;
     QPushButton *read = nullptr, *stop = nullptr, *pick = nullptr, *mute = nullptr;
     QSlider *seek = nullptr;

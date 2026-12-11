@@ -99,9 +99,21 @@ Frame Motion::frame(double ms, double level, bool reduced, double idle) {
 }
 QJsonObject Motion::corridor(double bottom, double advance) { return object(engine->call("corridor", bottom, advance)); }
 
+namespace {
+// Couleur d’un réglage du décor : la valeur du projet si elle est valide, sinon la valeur par défaut.
+QColor colorOf(const QJsonObject &decor, const char *key, const char *fallback) {
+    const QColor color(decor.value(QLatin1String(key)).toString());
+    return color.isValid() ? color : QColor(fallback);
+}
+}
+
 void SceneCanvas::configure(const Art &art, const QJsonObject &track) {
     motion.configure(art, track);
     view = art.view; human = art.human();
+    const auto decor = track.value("decor").toObject(), camera = track.value("camera").toObject();
+    mur = colorOf(decor, "mur", "#28324d"); sol = colorOf(decor, "sol", "#211a33");
+    horizon = colorOf(decor, "horizon", "#5ba5c9"); neon = colorOf(decor, "neon", "#c67fa6");
+    scale = std::clamp(camera.value("taille").toDouble(100.), 1., 5000.) / 100.;
     current = {}; pixels = {}; tiles = {};
 }
 bool SceneCanvas::frame(double ms, double level, bool reduced, double idle) {
@@ -113,7 +125,7 @@ bool SceneCanvas::frame(double ms, double level, bool reduced, double idle) {
 }
 QRectF SceneCanvas::viewport(const QSizeF &surface) const {
     if (view.isEmpty()) return {};
-    const qreal k = std::min((surface.width()-14.) / view.width(), (surface.height()-18.) / view.height());
+    const qreal k = std::min((surface.width()-14.) / view.width(), (surface.height()-18.) / view.height()) * scale;
     const QSizeF size = view.size() * k;
     return {QPointF((surface.width()-size.width())/2, (surface.height()-size.height())/2), size};
 }
@@ -122,7 +134,7 @@ void SceneCanvas::decor(QPainter &p, const QSizeF &surface, const QRectF &target
     const auto w = surface.width(), h = surface.height();
     const QRectF area(QPointF(0,0), surface);
     QLinearGradient sky(0, 0, 0, h);
-    sky.setColorAt(0, "#15182d"); sky.setColorAt(.48, "#333450"); sky.setColorAt(1, "#14121e");
+    sky.setColorAt(0, mur.darker(125)); sky.setColorAt(.48, mur); sky.setColorAt(1, mur.darker(160));
     p.fillRect(area, sky);
     const qreal k = target.width() / view.width();
     const QPointF origin = target.topLeft() - view.topLeft() * k;
@@ -135,17 +147,18 @@ void SceneCanvas::decor(QPainter &p, const QSizeF &surface, const QRectF &target
     const double hz = origin.y() + horizon*k;
     const double center = human ? origin.x() : w/2.0;
     QRadialGradient glow(QPointF(center, hz), w*.57);
-    glow.setColorAt(0, QColor(151, 130, 235, 61)); glow.setColorAt(1, QColor(151, 130, 235, 0));
+    QColor glowColor = horizon, glowEnd = horizon; glowColor.setAlpha(61); glowEnd.setAlpha(0);
+    glow.setColorAt(0, glowColor); glow.setColorAt(1, glowEnd);
     p.fillRect(area, glow);
     QLinearGradient ground(0, hz, 0, h);
-    ground.setColorAt(0, "#2f253d"); ground.setColorAt(1, "#161020");
+    ground.setColorAt(0, sol.lighter(115)); ground.setColorAt(1, sol.darker(125));
     p.fillRect(QRectF(0, hz, w, h-hz), ground);
     auto line = [&p](double x1, double y1, double x2, double y2, QColor c, double w, double a) {
         c.setAlphaF(std::clamp(a, 0., 1.));
         p.setPen(QPen(c, std::max(.55, w), Qt::SolidLine, Qt::RoundCap));
         p.drawLine(QPointF(x1,y1), QPointF(x2,y2));
     };
-    const QColor blue("#73b3d0"), rose("#dd9bc8");
+    const QColor blue = horizon, rose = neon;
     line(0,hz,w,hz,blue,1,.26);
     if (!human) {
         for (int i = -5; i <= 5; ++i) line(center,hz,center+i*w/5.,h,blue,.7,.14);

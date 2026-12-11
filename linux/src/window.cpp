@@ -27,6 +27,9 @@
 #include <QPlainTextEdit>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QColorDialog>
+#include <QDoubleSpinBox>
+#include <QSpinBox>
 #include <QPainter>
 #include <QEvent>
 #include <QElapsedTimer>
@@ -50,6 +53,10 @@ namespace {
 const QString example = "Bonjour ! Bienvenue dans Lectura.\n\n# Démonstration locale\n$ lectura --bonjour\n\n"
                         "Approche un peu… Est-ce que tu m’entends ?\nBravo, ta scène est prête !";
 constexpr int maxText = 12000;
+// Décor du studio : clés du projet, libellés et valeurs par défaut (comme src/modules/aicha/decor.js).
+const QStringList decorKeys = {"mur", "sol", "horizon", "neon"};
+const QStringList decorNames = {"Mur", "Sol", "Horizon", "Néon"};
+const QStringList decorDefaults = {"#28324d", "#211a33", "#5ba5c9", "#c67fa6"};
 long seconds(double ms) { return long(std::max(0., ms) / 1000.); }
 QString time(double ms) {
     const auto s = seconds(ms);
@@ -354,9 +361,28 @@ void Window::ui(const QString &assets) {
 
     auto *decorPage = new QWidget; auto *decor = column(decorPage);
     decor->addWidget(label("03  /  DÉCORS", "eyebrow"));
-    decor->addWidget(label("Décor", "heading"));
-    decor->addWidget(note("Les décors ne sont pas encore disponibles sur Linux. La scène utilise le fond uniforme du thème."));
+    decor->addWidget(label("Couleurs du décor", "heading"));
+    for (int i = 0; i < 4; ++i) {
+        decor->addWidget(label(decorNames[i], "caption"));
+        decorButtons[i] = button(QString());
+        decorButtons[i]->setAccessibleName("Couleur du décor : " + decorNames[i]);
+        decor->addWidget(decorButtons[i]);
+        connect(decorButtons[i], &QPushButton::clicked, this, [this, i] {
+            QColor current(project.value("decor").toObject().value(decorKeys[i]).toString());
+            if (!current.isValid()) current = QColor(decorDefaults[i]);
+            const QColor picked = QColorDialog::getColor(current, this, "Couleur : " + decorNames[i]);
+            if (!picked.isValid()) return;
+            auto decor = project.value("decor").toObject();
+            decor[decorKeys[i]] = picked.name();
+            project["decor"] = decor;
+            changed(false); setScene(); looks();
+        });
+    }
+    auto *decorReset = button("Couleurs par défaut");
+    decor->addWidget(decorReset);
+    decor->addWidget(note("Les couleurs sont enregistrées dans le projet et utilisées pour l’aperçu, la capture et la vidéo."));
     decor->addStretch();
+    connect(decorReset, &QPushButton::clicked, this, [this] { project.remove("decor"); changed(false); setScene(); looks(); });
     pages->addWidget(scrolled(decorPage));
 
     auto *textPage = new QWidget; auto *texte = column(textPage);
@@ -365,15 +391,25 @@ void Window::ui(const QString &assets) {
     texte->addWidget(note("Le texte s’affiche dans le terminal au rythme de la lecture. Un fichier .txt remplace le projet ouvert."));
     auto *importText = button("Importer un fichier texte…");
     texte->addWidget(importText);
+    texte->addWidget(label("Vitesse du terminal", "caption"));
+    cps = new QSpinBox; cps->setRange(5, 120); cps->setSuffix(" car/s"); cps->setAccessibleName("Vitesse du terminal");
+    texte->addWidget(cps);
+    texte->addWidget(note("Rythme des lettres sans voix. Avec une voix, le texte suit la voix."));
     texte->addStretch();
     pages->addWidget(scrolled(textPage));
 
     auto *cameraPage = new QWidget; auto *camera = column(cameraPage);
     camera->addWidget(label("05  /  CAMÉRA", "eyebrow"));
-    camera->addWidget(label("Affichage", "heading"));
+    camera->addWidget(label("Cadrage", "heading"));
+    camera->addWidget(label("Taille du personnage", "caption"));
+    cameraSize = new QDoubleSpinBox; cameraSize->setRange(1, 5000); cameraSize->setDecimals(1); cameraSize->setSingleStep(0.5);
+    cameraSize->setSuffix(" %"); cameraSize->setAccessibleName("Taille du personnage");
+    camera->addWidget(cameraSize);
+    auto *cameraReset = button("Taille par défaut");
+    camera->addWidget(cameraReset);
     reduced = new QCheckBox("Réduire les animations"); reduced->setChecked(QSettings().value("stage/reduced", false).toBool());
     camera->addWidget(reduced);
-    camera->addWidget(note("Le cadrage de la scène suit la fenêtre ; il n’est pas encore réglable sur Linux."));
+    camera->addWidget(note("Taille en pourcentage du cadre, de 1 à 5000 %. Le même réglage sert à la capture et à la vidéo."));
     camera->addStretch();
     pages->addWidget(scrolled(cameraPage));
 
@@ -458,6 +494,18 @@ void Window::ui(const QString &assets) {
     connect(importText, &QPushButton::clicked, this, [this] {
         const auto path = QFileDialog::getOpenFileName(this, "Importer un texte", documentPath(), "Texte brut (*.txt)");
         if (!path.isEmpty() && confirmDiscard()) openPath(path);
+    });
+    connect(cameraReset, &QPushButton::clicked, this, [this] { cameraSize->setValue(100); });
+    connect(cameraSize, &QDoubleSpinBox::valueChanged, this, [this](double value) {
+        if (loading) return;
+        project["camera"] = QJsonObject{{"taille", value}};
+        changed(false); setScene();
+    });
+    connect(cps, &QSpinBox::valueChanged, this, [this](int value) {
+        if (loading) return;
+        auto timing = project.value("terminal").toObject();
+        timing["vitesseCps"] = value; project["terminal"] = timing;
+        changed(true);
     });
     connect(capture, &QPushButton::clicked, this, &Window::exportPng);
     connect(wavOut, &QPushButton::clicked, this, &Window::exportWav);
@@ -562,6 +610,7 @@ void Window::readProject(QJsonObject data, const QString &path) {
     const auto inputSource = input.value("source").toString() == "fichier" ? Source::File : mode == "muet" ? Source::Silent
         : mode != "espeak" && voice.value("moteur").toString() == "piper" && voice.value("id").toString() == "siwis" ? Source::Siwis : Source::LocalVoice;
     audio->setCurrentIndex(audio->findData(int(inputSource)));
+    looks();
     loading = false; dirty = false; updateTitle(); resetReading();
     if (inputSource == Source::File) notify("Projet ouvert. Réimporte le fichier sonore pour le lire.");
     else if (cast->currentData().toString() != project.value("personnageId").toString())
@@ -687,6 +736,19 @@ void Window::controls() {
         : s == State::Finished ? "●  TERMINÉ" : "●  EN ATTENTE");
     // Pendant la préparation, le chargement remplace l’aperçu.
     content->setVisible(!preparing); loader->setVisible(preparing);
+}
+
+void Window::looks() {
+    const QSignalBlocker sizeBlock(cameraSize), speedBlock(cps);
+    cameraSize->setValue(project.value("camera").toObject().value("taille").toDouble(100.));
+    cps->setValue(project.value("terminal").toObject().value("vitesseCps").toInt(28));
+    const auto decor = project.value("decor").toObject();
+    for (int i = 0; i < 4; ++i) {
+        QColor color(decor.value(decorKeys[i]).toString());
+        if (!color.isValid()) color = QColor(decorDefaults[i]);
+        decorButtons[i]->setText(color.name().toUpper());
+        decorButtons[i]->setStyleSheet(QString("background:%1; color:%2;").arg(color.name(), color.lightnessF() > .5 ? "#101010" : "#ffffff"));
+    }
 }
 
 void Window::playIntro() { new IntroLayer(centralWidget()); }

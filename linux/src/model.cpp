@@ -145,7 +145,8 @@ QJsonObject Track::animation(const QJsonObject &project) const {
     const auto move = settings.value("mouvements").toString();
     return {{"text",text}, {"segments",parts}, {"duration",duration}, {"siwis",siwis},
         {"lang", project.value("langue").toString("fr")}, {"gain", move=="calme" ? .6 : move=="vif" ? 1.3 : 1.},
-        {"emotions",settings.value("emotions").toBool(true)}};
+        {"emotions",settings.value("emotions").toBool(true)},
+        {"decor", project.value("decor").toObject()}, {"camera", project.value("camera").toObject()}};
 }
 
 static void checkCancel(const std::atomic_bool *cancel) {

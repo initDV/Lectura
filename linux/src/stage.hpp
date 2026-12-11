@@ -2,6 +2,7 @@
 
 #include "model.hpp"
 
+#include <QColor>
 #include <QImage>
 #include <QRectF>
 #include <QWidget>
@@ -58,6 +59,9 @@ private:
     QSize pixels;
     double projectedBottom = 0, projectedAdvance = 0;
     QJsonObject tiles;
+    // Décor (mur, sol, horizon, néon) et taille du personnage en %, lus dans la configuration.
+    QColor mur, sol, horizon, neon;
+    double scale = 1;
 };
 
 class Stage final : public QWidget {
