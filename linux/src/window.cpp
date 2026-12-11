@@ -60,18 +60,18 @@ const char *const tokenNames[19] = {"bg", "surface", "surface2", "border", "text
     "accent", "accentText", "accent2", "danger", "ok", "warn", "focus", "termBg", "termBord", "radius", "radiusLg"};
 #include "themes.inc"
 const ThemeTokens &themeFor(const QString &id) {
-    for (const auto &theme : themeTable) if (id == QLatin1String(theme.id)) return theme;
+    for (const auto &theme : themeTable) if (id == QString::fromUtf8(theme.id)) return theme;
     return themeTable[0];
 }
 }
 
-QStringList themeIds() { QStringList out; for (const auto &theme : themeTable) out << QLatin1String(theme.id); return out; }
-QStringList themeLabels() { QStringList out; for (const auto &theme : themeTable) out << QLatin1String(theme.label); return out; }
+QStringList themeIds() { QStringList out; for (const auto &theme : themeTable) out << QString::fromUtf8(theme.id); return out; }
+QStringList themeLabels() { QStringList out; for (const auto &theme : themeTable) out << QString::fromUtf8(theme.label); return out; }
 
 void applyTheme(const QString &assets, const QString &id) {
     const auto &theme = themeFor(id);
-    QHash<QString, QString> tokens;
-    for (int i = 0; i < 19; ++i) tokens.insert(QLatin1String(tokenNames[i]), QLatin1String(theme.values[i]));
+    QHash<QString, const char *> tokens;
+    for (int i = 0; i < 19; ++i) tokens.insert(QString::fromLatin1(tokenNames[i]), theme.values[i]);
     QFile file(QDir(assets).filePath("theme.qss"));
     const QString model = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
     // Chaque jeton @nom est remplacé ; un nom inconnu reste tel quel.
@@ -82,7 +82,8 @@ void applyTheme(const QString &assets, const QString &id) {
     while (matches.hasNext()) {
         const auto match = matches.next();
         sheet += model.mid(last, match.capturedStart() - last);
-        sheet += tokens.value(match.captured(1), match.captured(0));
+        const char *value = tokens.value(match.captured(1), nullptr);
+        sheet += value ? QString::fromLatin1(value) : match.captured(0);
         last = match.capturedEnd();
     }
     sheet += model.mid(last);
