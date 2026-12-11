@@ -7,8 +7,8 @@ Application de bureau **native** : interface C++/Qt Widgets, dessin SVG avec lib
 Télécharger l’artefact **Lectura-Linux-amd64-deb** d’une [exécution Linux réussie](https://github.com/initDV/Lectura/actions/workflows/linux.yml). GitHub Actions fournit un ZIP (connexion GitHub requise). Décompresser le ZIP, puis, dans le dossier extrait :
 
 ```bash
-sha256sum -c lectura_1.2.0-1_amd64.deb.sha256
-sudo apt install ./lectura_1.2.0-1_amd64.deb
+sha256sum -c lectura_1.2.1-1_amd64.deb.sha256
+sudo apt install ./lectura_1.2.1-1_amd64.deb
 ```
 
 Ouvrir **Lectura** dans le menu des applications, ou lancer `lectura`. Un projet s’ouvre depuis le menu de l’application, par double-clic sur un `.lectura` ou avec `lectura mon-projet.lectura`. Pour retirer le logiciel : `sudo apt remove lectura` (ne supprime pas les projets).
