@@ -239,11 +239,13 @@ void AtlasPanel::download() {
 
 void AtlasPanel::fetch(const QString &path, const std::function<void(QByteArray, QString)> &done) {
     QNetworkRequest request(QUrl(atlasBase + path));
+    // Sans délai, un site injoignable laisse le bouton grisé indéfiniment.
+    request.setTransferTimeout(30000);
     auto *reply = network->get(request);
     connect(reply, &QNetworkReply::finished, this, [reply, done] {
         const bool ok = reply->error() == QNetworkReply::NoError;
         const QByteArray bytes = ok ? reply->readAll() : QByteArray();
-        const QString error = ok ? QString() : reply->errorString();
+        const QString error = ok ? QString() : QStringLiteral("Site Lectura injoignable (%1).").arg(reply->errorString());
         reply->deleteLater();
         done(bytes, error);
     });
