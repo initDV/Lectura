@@ -116,6 +116,13 @@ QString time(double ms) {
     const auto s = seconds(ms);
     return QString("%1:%2").arg(s/60, 2, 10, QLatin1Char('0')).arg(s%60, 2, 10, QLatin1Char('0'));
 }
+// Icône d’une section : tracé de src/ui/icons.js, dessiné par librsvg dans la couleur donnée.
+QPixmap sectionPixmap(const QString &path, const QColor &color) {
+    const auto svg = QStringLiteral("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%1' "
+                                    "stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='%2'/></svg>")
+                         .arg(color.name(), path);
+    return QPixmap::fromImage(rasterize(svg.toUtf8(), QSize(48, 48)));
+}
 QLabel *label(const QString &text, const char *name = "") {
     auto *out = new QLabel(text); out->setObjectName(QLatin1String(name)); out->setTextFormat(Qt::PlainText); return out;
 }
@@ -318,18 +325,46 @@ void Window::ui(const QString &assets) {
 
     // Colonne des sections, dans le même ordre que le studio Android.
     const QStringList names = {"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"};
-    auto *rail = new QFrame; rail->setObjectName("rail"); rail->setFixedWidth(84);
+    // Icônes de section (src/ui/icons.js) : nom complet en info-bulle et pour les lecteurs d’écran.
+    const QStringList glyphs = {
+        QStringLiteral("M3 6h6l2 2h10v11H3z"),
+        QStringLiteral("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M8 14c1 1.5 2.5 2 4 2s3-.5 4-2 M9 9.5v.5 M15 9.5v.5"),
+        QStringLiteral("m12 3 9 5-9 5-9-5z M3 12l9 5 9-5 M3 16l9 5 9-5"),
+        QStringLiteral("M3 5h18v14H3z M7 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M13 10c-.6-.7-2-.8-2 .5s1.4 1.2 2 1.8 M16 10h3 M16 13h3"),
+        QStringLiteral("M3 8h4l2-3h6l2 3h4v11H3z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"),
+        QStringLiteral("M12 4v11 M7 11l5 5 5-5 M4 20h16"),
+        QStringLiteral("M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M16 4v4 M10 10v4 M18 16v4"),
+        QStringLiteral("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.5"),
+        QStringLiteral("M12 3v6 M12 15v6 M3 12h6 M15 12h6"),
+    };
+    auto *rail = new QFrame; rail->setObjectName("rail"); rail->setFixedWidth(68);
     auto *railLayout = new QVBoxLayout(rail);
     railLayout->setContentsMargins(8, 10, 8, 10); railLayout->setSpacing(6);
     auto *sections = new QButtonGroup(rail);
+    QVector<QPushButton *> railTabs;
     for (int i = 0; i < names.size(); ++i) {
-        auto *tab = new QPushButton(names[i]);
+        auto *tab = new QPushButton;
         tab->setCheckable(true); tab->setCursor(Qt::PointingHandCursor);
-        tab->setProperty("rail", true); tab->setMinimumHeight(54);
+        tab->setProperty("rail", true); tab->setFixedSize(52, 54); tab->setIconSize(QSize(24, 24));
+        tab->setAccessibleName(names[i]);
+        tab->setToolTip(i < 8 ? QStringLiteral("%1 (Ctrl+%2)").arg(names[i]).arg(i + 1) : names[i]);
         sections->addButton(tab, i);
         railLayout->addWidget(tab);
+        railTabs.append(tab);
     }
     railLayout->addStretch();
+    // Couleur au repos et couleur de la section active : suivent le thème choisi.
+    const auto paintRail = [railTabs, glyphs](const QString &themeId) {
+        const auto &theme = themeFor(themeId);
+        const QColor idle(theme.values[7]), active(theme.values[5]);
+        for (int i = 0; i < railTabs.size(); ++i) {
+            QIcon icon;
+            icon.addPixmap(sectionPixmap(glyphs[i], idle), QIcon::Normal, QIcon::Off);
+            icon.addPixmap(sectionPixmap(glyphs[i], active), QIcon::Normal, QIcon::On);
+            railTabs[i]->setIcon(icon);
+        }
+    };
+    paintRail(QSettings().value("appearance/theme", "noir-rouge").toString());
     body->addWidget(rail);
 
     // Centre : scène, terminal et barre de lecture.
@@ -507,10 +542,11 @@ void Window::ui(const QString &assets) {
     themeBox->setAccessibleName("Thème de l’application");
     themeBox->setCurrentIndex(std::max(0, themeBox->findData(QSettings().value("appearance/theme", "noir-rouge").toString())));
     application->addWidget(themeBox);
-    connect(themeBox, &QComboBox::currentIndexChanged, this, [this, themeBox] {
+    connect(themeBox, &QComboBox::currentIndexChanged, this, [this, themeBox, paintRail] {
         const auto id = themeBox->currentData().toString();
         QSettings().setValue("appearance/theme", id);
         applyTheme(assetPath, id);
+        paintRail(id);
     });
     application->addWidget(label("Mises à jour", "caption"));
     application->addWidget(note("Lectura ne vérifie pas les mises à jour. Le bouton ouvre la page des versions dans le navigateur. Seul le répertoire HOLO se télécharge, quand tu le demandes."));
