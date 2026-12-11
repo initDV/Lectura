@@ -1,0 +1,14 @@
+// Généré depuis src/ui/styles/themes.css (ne pas modifier à la main). Ordre des jetons : voir applyTheme().
+const ThemeTokens themeTable[] = {
+    {"noir-rouge", "Noir mat · rouge (par défaut)", {"#0b0b0c", "#121214", "#19191c", "#29292e", "#c4c4c9", "#f4f4f5", "#4a4a50", "#8e8e96", "#d7202f", "#ffffff", "#ff3b4b", "#ff5a64", "#4fd08f", "#f0a94a", "#ff4b58", "#121214", "#29292e", "14px", "18px"}},
+    {"actuel", "1 · Actuel (violet)", {"#0d0d12", "#13131a", "#1a1a23", "#2a2a35", "#b0b0b8", "#ffffff", "#6b6b78", "#8a8a98", "#9b45e0", "#c08cf5", "#a76bff", "#ff4d4d", "#3ddc84", "#ff9f43", "#d3a8ff", "#13131a", "#2a2a35", "16px", "20px"}},
+    {"eminence-clair", "2 · Eminence clair", {"#faf9f6", "#ffffff", "#f7f5f0", "#ebe7de", "#2a2825", "#1a1a1a", "#a8a29a", "#8a8279", "#b8663a", "#8b4a2a", "#4a6b5a", "#c14343", "#4a7c59", "#b8763d", "#d9a880", "#ffffff", "#ebe7de", "12px", "16px"}},
+    {"eminence-sombre", "3 · Eminence sombre", {"#0f0f0f", "#161616", "#1a1a1a", "#242424", "#d8d5ce", "#e8e6e1", "#4a4540", "#6b6862", "#c9955a", "#d9a76a", "#8fb89e", "#e57373", "#8fb89e", "#c9955a", "#e0b880", "#161616", "#242424", "10px", "14px"}},
+    {"pastel", "4 · Pastel", {"#fdf6f0", "#ffffff", "#faeae0", "#f0d8c8", "#4a3a35", "#2a1a15", "#b8a89a", "#8a7a6a", "#f4a6c0", "#b85580", "#8bc9a5", "#e87a7a", "#8bc9a5", "#f9d77e", "#f7c0d2", "#ffffff", "#f0d8c8", "20px", "24px"}},
+    {"papier", "5 · Papier journal", {"#f8f4e8", "#fefcf6", "#f0ebd8", "#e0d8c0", "#3a2f1f", "#1a1008", "#a89a80", "#6b5a3f", "#6b4a2f", "#8b5a3f", "#b89968", "#b85a3a", "#5a8a5a", "#b89968", "#8b5a3f", "#fefcf6", "#e0d8c0", "8px", "12px"}},
+    {"minimaliste", "6 · Minimaliste", {"#ffffff", "#ffffff", "#f8f8f8", "#e8e8e8", "#333333", "#000000", "#cccccc", "#888888", "#000000", "#000000", "#555555", "#d00000", "#008000", "#cc8800", "#444444", "#ffffff", "#e8e8e8", "4px", "8px"}},
+    {"ocean", "7 · Océan", {"#0a1929", "#0f2436", "#142d44", "#1e3a52", "#a0c0d8", "#e8f2f8", "#506a80", "#7898b0", "#4ecdc4", "#6fe0d8", "#f5e6d3", "#ff6b6b", "#4ecdc4", "#f5e6d3", "#6fe0d8", "#0f2436", "#1e3a52", "14px", "18px"}},
+    {"foret", "8 · Forêt", {"#1a2a1f", "#22362a", "#2a4234", "#3a5244", "#b8c8a8", "#e8f0d8", "#5a7060", "#8aa090", "#d4a76a", "#e0b880", "#8ba870", "#c87a5a", "#8ba870", "#d4a76a", "#e0b880", "#22362a", "#3a5244", "12px", "16px"}},
+    {"retro", "9 · Rétro", {"#000000", "#0a0a0a", "#111111", "#2a0a2a", "#cccccc", "#ffffff", "#555555", "#999999", "#ff2e93", "#ff6bb0", "#00d9ff", "#ff2e93", "#00d9ff", "#ffff00", "#ff6bb0", "#0a0a0a", "#2a0a2a", "0px", "2px"}},
+    {"safran", "10 · Safran", {"#fdf6e3", "#fefbf0", "#f8eed2", "#e8d8b0", "#4a3820", "#2a1808", "#a89070", "#8b6a3f", "#d4a017", "#b8880a", "#8b4513", "#b83a1a", "#6b8a3a", "#d4a017", "#e0b030", "#fefbf0", "#e8d8b0", "16px", "20px"}},
+};

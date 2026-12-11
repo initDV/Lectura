@@ -3,6 +3,7 @@
 #include "stage.hpp"
 #include "transport.hpp"
 #include <QFutureWatcher>
+#include <QStringList>
 #include <QMainWindow>
 #include <QTimer>
 
@@ -23,6 +24,11 @@ class QTextEdit;
 
 namespace lectura {
 class TileLoader;
+/** Thèmes d’apparence (identifiants et libellés, dans l’ordre du menu Appli). */
+QStringList themeIds();
+QStringList themeLabels();
+/** Applique le thème à l’application : palette Qt et feuille de style modèle theme.qss. */
+void applyTheme(const QString &assets, const QString &id);
 class Window final : public QMainWindow {
 public:
     explicit Window(const QString &assets);

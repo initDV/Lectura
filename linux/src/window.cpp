@@ -26,7 +26,11 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QProgressDialog>
+#include <QPalette>
 #include <QPushButton>
+#include <QRegularExpression>
+#include <QHash>
+#include <QFile>
 #include <QColorDialog>
 #include <QDoubleSpinBox>
 #include <QSpinBox>
@@ -49,6 +53,54 @@
 #include <cmath>
 
 namespace lectura {
+namespace {
+// Jetons d’un thème, dans l’ordre de tokenNames (valeurs de src/ui/styles/themes.css).
+struct ThemeTokens { const char *id; const char *label; const char *values[19]; };
+const char *const tokenNames[19] = {"bg", "surface", "surface2", "border", "text", "textStrong", "muted", "mutedText",
+    "accent", "accentText", "accent2", "danger", "ok", "warn", "focus", "termBg", "termBord", "radius", "radiusLg"};
+#include "themes.inc"
+const ThemeTokens &themeFor(const QString &id) {
+    for (const auto &theme : themeTable) if (id == QLatin1String(theme.id)) return theme;
+    return themeTable[0];
+}
+}
+
+QStringList themeIds() { QStringList out; for (const auto &theme : themeTable) out << QLatin1String(theme.id); return out; }
+QStringList themeLabels() { QStringList out; for (const auto &theme : themeTable) out << QLatin1String(theme.label); return out; }
+
+void applyTheme(const QString &assets, const QString &id) {
+    const auto &theme = themeFor(id);
+    QHash<QString, QString> tokens;
+    for (int i = 0; i < 19; ++i) tokens.insert(QLatin1String(tokenNames[i]), QLatin1String(theme.values[i]));
+    QFile file(QDir(assets).filePath("theme.qss"));
+    const QString model = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
+    // Chaque jeton @nom est remplacé ; un nom inconnu reste tel quel.
+    static const QRegularExpression token(QStringLiteral("@([A-Za-z0-9]+)"));
+    QString sheet;
+    qsizetype last = 0;
+    auto matches = token.globalMatch(model);
+    while (matches.hasNext()) {
+        const auto match = matches.next();
+        sheet += model.mid(last, match.capturedStart() - last);
+        sheet += tokens.value(match.captured(1), match.captured(0));
+        last = match.capturedEnd();
+    }
+    sheet += model.mid(last);
+    QPalette palette;
+    palette.setColor(QPalette::Window, QColor(tokens.value("surface")));
+    palette.setColor(QPalette::WindowText, QColor(tokens.value("text")));
+    palette.setColor(QPalette::Base, QColor(tokens.value("surface")));
+    palette.setColor(QPalette::AlternateBase, QColor(tokens.value("surface2")));
+    palette.setColor(QPalette::Text, QColor(tokens.value("text")));
+    palette.setColor(QPalette::Button, QColor(tokens.value("surface2")));
+    palette.setColor(QPalette::ButtonText, QColor(tokens.value("textStrong")));
+    palette.setColor(QPalette::PlaceholderText, QColor(tokens.value("mutedText")));
+    palette.setColor(QPalette::Highlight, QColor(tokens.value("accent")));
+    palette.setColor(QPalette::HighlightedText, QColor(tokens.value("accentText")));
+    QApplication::setPalette(palette);
+    qApp->setStyleSheet(sheet);
+}
+
 namespace {
 const QString example = "Bonjour ! Bienvenue dans Lectura.\n\n# Démonstration locale\n$ lectura --bonjour\n\n"
                         "Approche un peu… Est-ce que tu m’entends ?\nBravo, ta scène est prête !";
@@ -446,6 +498,18 @@ void Window::ui(const QString &assets) {
     application->addWidget(note("Lectura " + QCoreApplication::applicationVersion() + " · Linux natif. Tout le traitement se fait sur cet ordinateur."));
     application->addWidget(label("Raccourcis", "caption"));
     application->addWidget(note("Ctrl+1 à Ctrl+8 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\nAlt+← / Alt+→ : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran"));
+    application->addWidget(label("Apparence", "caption"));
+    auto *themeBox = new QComboBox;
+    const auto ids = themeIds(), names = themeLabels();
+    for (int i = 0; i < ids.size(); ++i) themeBox->addItem(names.at(i), ids.at(i));
+    themeBox->setAccessibleName("Thème de l’application");
+    themeBox->setCurrentIndex(std::max(0, themeBox->findData(QSettings().value("appearance/theme", "noir-rouge").toString())));
+    application->addWidget(themeBox);
+    connect(themeBox, &QComboBox::currentIndexChanged, this, [this, themeBox] {
+        const auto id = themeBox->currentData().toString();
+        QSettings().setValue("appearance/theme", id);
+        applyTheme(assetPath, id);
+    });
     application->addWidget(label("Mises à jour", "caption"));
     application->addWidget(note("Lectura n’interroge pas le réseau. Le bouton ouvre la page des versions dans le navigateur."));
     auto *releases = button("Ouvrir la page des versions");
