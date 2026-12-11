@@ -501,8 +501,8 @@ void Window::ui(const QString &assets) {
     application->addWidget(note("Ctrl+1 à Ctrl+8 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\nAlt+← / Alt+→ : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran"));
     application->addWidget(label("Apparence", "caption"));
     auto *themeBox = new QComboBox;
-    const auto ids = themeIds(), names = themeLabels();
-    for (int i = 0; i < ids.size(); ++i) themeBox->addItem(names.at(i), ids.at(i));
+    const auto themeKeys = themeIds(), themeNames = themeLabels();
+    for (int i = 0; i < themeKeys.size(); ++i) themeBox->addItem(themeNames.at(i), themeKeys.at(i));
     themeBox->setAccessibleName("Thème de l’application");
     themeBox->setCurrentIndex(std::max(0, themeBox->findData(QSettings().value("appearance/theme", "noir-rouge").toString())));
     application->addWidget(themeBox);
@@ -838,7 +838,7 @@ void Window::chooseAudio() {
     notify("Audio associé. Tu peux le lire ou exporter la vidéo.");
 }
 
-Request Window::request() const { return {project, source(), audioPath, assetPath, siwisModelPath()}; }
+Request Window::request() const { return {project, source(), audioPath, assetPath, siwisModelPath(), {}}; }
 
 bool Window::ensureSource() {
     if (source() == Source::File && audioPath.isEmpty()) chooseAudio();
