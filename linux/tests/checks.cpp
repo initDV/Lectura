@@ -377,7 +377,7 @@ void DesktopChecks::windowControls() {
     QTest::qWait(100);
     QVERIFY(content->width() >= 389);
     if (qEnvironmentVariableIsSet("LECTURA_SCREENSHOT")) {
-        window.resize(1180, 790);
+        window.resize(1280, 800);
         seek->setValue(2000);
         QTest::qWait(200);
         QVERIFY(window.grab().save(qEnvironmentVariable("LECTURA_SCREENSHOT"), "PNG"));

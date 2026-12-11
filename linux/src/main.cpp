@@ -32,15 +32,15 @@ int main(int argc, char **argv) {
     const QString assets = QFileInfo::exists(QDir(packaged).filePath("motion.js")) ? packaged : bin.filePath("assets");
     try {
         QPalette palette;
-        palette.setColor(QPalette::Window, QColor("#181c27"));
-        palette.setColor(QPalette::WindowText, QColor("#eeeaf7"));
-        palette.setColor(QPalette::Base, QColor("#10141e"));
-        palette.setColor(QPalette::AlternateBase, QColor("#202635"));
-        palette.setColor(QPalette::Text, QColor("#eeeaf7"));
-        palette.setColor(QPalette::Button, QColor("#242938"));
-        palette.setColor(QPalette::ButtonText, QColor("#eeeaf7"));
-        palette.setColor(QPalette::PlaceholderText, QColor("#8f97af"));
-        palette.setColor(QPalette::Highlight, QColor("#75569e"));
+        palette.setColor(QPalette::Window, QColor("#141416"));
+        palette.setColor(QPalette::WindowText, QColor("#f2f2f3"));
+        palette.setColor(QPalette::Base, QColor("#0d0d0f"));
+        palette.setColor(QPalette::AlternateBase, QColor("#18181b"));
+        palette.setColor(QPalette::Text, QColor("#f2f2f3"));
+        palette.setColor(QPalette::Button, QColor("#1a1a1d"));
+        palette.setColor(QPalette::ButtonText, QColor("#f2f2f3"));
+        palette.setColor(QPalette::PlaceholderText, QColor("#8d8d95"));
+        palette.setColor(QPalette::Highlight, QColor("#d7202f"));
         palette.setColor(QPalette::HighlightedText, Qt::white);
         app.setPalette(palette);
         app.setWindowIcon(QIcon(QDir(assets).filePath("lectura.png")));
@@ -48,6 +48,7 @@ int main(int argc, char **argv) {
         lectura::Window window(assets);
         if (!cli.positionalArguments().isEmpty()) window.openPath(cli.positionalArguments().constFirst());
         window.show();
+        window.playIntro();
         return app.exec();
     } catch (const std::exception &error) {
         const auto text = QString::fromUtf8(error.what());

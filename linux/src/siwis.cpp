@@ -197,6 +197,7 @@ QVector<float> synthesizeSiwis(Track &track, const Request &request, const std::
     for (qsizetype at = 0; at < track.cues.size(); ++at) {
         ensureNotCancelled(cancel);
         auto &cue = track.cues[at];
+        if (request.progress) request.progress->store(int(at));
         cue.start = millis();
         if (cue.spoken) {
             if (!engine) engine = std::make_unique<Voice>(request.assets, request.siwisModel);

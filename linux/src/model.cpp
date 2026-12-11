@@ -258,6 +258,7 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
             const auto silence = [&](int ms) {
                 track.pcm.append(QByteArray(ms * (Track::rate/1000) * Track::frameBytes, '\0'));
             };
+            int finished = 0;
             for (auto &s : track.cues) {
                 s.start = track.audioDuration();
                 if (s.spoken) {
@@ -270,6 +271,7 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
                 } else { s.speechEnd = s.start; silence(std::clamp(int(s.text.size()) * 34, 180, 6000)); }
                 s.end = track.audioDuration();
                 if (s.end > Track::maxMs) fail("La durée préparée dépasse cinq minutes.");
+                if (r.progress) r.progress->store(++finished);
             }
             track.duration = track.audioDuration();
         }

@@ -6,6 +6,7 @@
 #include <QString>
 #include <QVector>
 #include <atomic>
+#include <memory>
 
 namespace lectura {
 [[noreturn]] void fail(const QString &message);
@@ -45,6 +46,8 @@ struct Request {
     Source source = Source::Silent;
     QString audioFile;
     QString assets = {}, siwisModel = {};
+    // Nombre de phrases prêtes, mis à jour pendant la préparation (facultatif).
+    std::shared_ptr<std::atomic_int> progress;
 };
 Track prepare(const Request &request, const std::atomic_bool *cancel = nullptr);
 }

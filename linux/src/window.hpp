@@ -16,14 +16,18 @@ class QPlainTextEdit;
 class QProgressDialog;
 class QPushButton;
 class QSlider;
+class QStackedWidget;
 class QTextEdit;
 
 namespace lectura {
+class TileLoader;
 class Window final : public QMainWindow {
 public:
     explicit Window(const QString &assets);
     ~Window() override;
     void openPath(const QString &path);
+    /** Ouverture de 5 secondes, sans sortie au clic. À lancer après show(). */
+    void playIntro();
 protected:
     void closeEvent(QCloseEvent *event) override;
 private:
@@ -77,6 +81,8 @@ private:
 
     Stage *stage = nullptr;
     QWidget *content = nullptr;
+    QWidget *console = nullptr;
+    QStackedWidget *pages = nullptr;
     QTextEdit *terminal = nullptr;
     QPlainTextEdit *script = nullptr;
     QLineEdit *title = nullptr;
@@ -84,6 +90,9 @@ private:
     QCheckBox *reduced = nullptr, *emotions = nullptr;
     QLabel *receipt = nullptr, *character = nullptr, *phase = nullptr, *timecode = nullptr, *count = nullptr, *message = nullptr;
     QAction *exportMovie = nullptr;
+    QPushButton *movieButton = nullptr, *deckExportButton = nullptr;
+    TileLoader *loader = nullptr;
+    std::shared_ptr<std::atomic_int> progress;
     QPushButton *read = nullptr, *stop = nullptr, *pick = nullptr, *mute = nullptr;
     QSlider *seek = nullptr;
     int visibleChars = 0;

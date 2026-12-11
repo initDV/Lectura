@@ -5,6 +5,7 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QButtonGroup>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -26,11 +27,16 @@
 #include <QPlainTextEdit>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QPainter>
+#include <QEvent>
+#include <QElapsedTimer>
 #include <QSettings>
 #include <QShortcut>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QScrollArea>
 #include <QSplitter>
+#include <QStackedWidget>
 #include <QStandardPaths>
 #include <QTextEdit>
 #include <QUrl>
@@ -77,6 +83,112 @@ void about(QWidget *owner) {
 }
 }
 
+// Chargement : une tuile par phrase. Les tuiles s’allument au fil de la préparation réelle.
+class TileLoader final : public QWidget {
+public:
+    explicit TileLoader(QWidget *parent = nullptr) : QWidget(parent) {
+        setMinimumHeight(150);
+        breath.setInterval(40);
+        connect(&breath, &QTimer::timeout, this, [this] { phase = std::fmod(phase + 0.04, 1.0); update(); });
+    }
+    void start(int sentences) { total = std::max(0, sentences); done = 0; phase = 0; breath.start(); update(); }
+    void setDone(int count) { done = std::clamp(count, 0, total); update(); }
+    void stop() { breath.stop(); }
+protected:
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const int count = std::max(1, total);
+        const int cols = std::min(count, std::max(10, (count + 15) / 16));
+        const int rows = (count + cols - 1) / cols;
+        const double baseGap = 5, baseTile = 14, maxHeight = 240, labelHeight = 26;
+        const double byWidth = (width() - (cols - 1) * baseGap) / cols;
+        const double byHeight = (maxHeight - (rows - 1) * baseGap) / rows;
+        const double tile = std::max(3.0, std::min({baseTile, byWidth, byHeight}));
+        const double gap = std::min(baseGap, tile * 0.36);
+        const double gridWidth = cols * tile + (cols - 1) * gap, gridHeight = rows * tile + (rows - 1) * gap;
+        const double left = std::max(0.0, (width() - gridWidth) / 2);
+        const double top = std::max(0.0, (height() - labelHeight - gridHeight) / 2);
+        const double pi = std::acos(-1.0);
+        const double breathing = 0.55 + 0.45 * std::fabs(std::sin(phase * pi));
+        const QColor accent("#d7202f"), idle("#2c2c31");
+        const int lit = std::min(done, count);
+        p.setPen(Qt::NoPen);
+        for (int i = 0; i < count; ++i) {
+            const int row = i / cols, col = i % cols;
+            QColor color = i < lit ? accent : idle;
+            if (i == lit && lit < total) color.setAlphaF(breathing);
+            p.setBrush(color);
+            p.drawRoundedRect(QRectF(left + col * (tile + gap), top + row * (tile + gap), tile, tile), tile * 0.28, tile * 0.28);
+        }
+        // Pas de « terminé » tant que la préparation continue : la carte disparaît à la fin.
+        QFont f = font(); f.setPointSize(10); p.setFont(f);
+        p.setPen(QColor("#8d8d95"));
+        const QString text = total == 0 ? QStringLiteral("Préparation…")
+            : QStringLiteral("Phrase %1 sur %2").arg(std::min(done + 1, total)).arg(total);
+        p.drawText(QRectF(0, height() - labelHeight, width(), labelHeight), Qt::AlignCenter, text);
+    }
+private:
+    int total = 0, done = 0;
+    double phase = 0;
+    QTimer breath;
+};
+
+// Ouverture : « Lectura » s’écrit lettre par lettre, un trait rouge s’étend, puis le voile se dissout.
+// Durée fixe de 5 s : le clic ne l’interrompt pas (les clics ne passent pas à la fenêtre dessous).
+class IntroLayer final : public QWidget {
+public:
+    static constexpr int total = 5000, fade = 700, step = 190, letter = 420, sweepStart = 80, sweep = 600;
+    explicit IntroLayer(QWidget *parent) : QWidget(parent) {
+        setAttribute(Qt::WA_NoMousePropagation);
+        setGeometry(parent->rect());
+        parent->installEventFilter(this);
+        clock.start();
+        frame.setInterval(16);
+        connect(&frame, &QTimer::timeout, this, [this] {
+            if (clock.elapsed() >= total) { frame.stop(); deleteLater(); return; }
+            update();
+        });
+        frame.start();
+        show(); raise();
+    }
+    ~IntroLayer() override { if (parentWidget()) parentWidget()->removeEventFilter(this); }
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override {
+        if (watched == parentWidget() && event->type() == QEvent::Resize) setGeometry(parentWidget()->rect());
+        return QWidget::eventFilter(watched, event);
+    }
+    void paintEvent(QPaintEvent *) override {
+        const double t = double(clock.elapsed());
+        const double alpha = t < total - fade ? 1.0 : std::max(0.0, (total - t) / fade);
+        QPainter p(this);
+        p.setOpacity(alpha);
+        p.fillRect(rect(), QColor("#0b0b0c"));
+        QFont f = font(); f.setPointSize(44); f.setBold(true); p.setFont(f);
+        const QFontMetrics metrics(f);
+        const QString word = QStringLiteral("Lectura");
+        int wordWidth = 0;
+        for (const QChar c : word) wordWidth += metrics.horizontalAdvance(c);
+        double x = (width() - wordWidth) / 2.0;
+        const double baseline = height() / 2.0 - 4;
+        for (int i = 0; i < word.size(); ++i) {
+            const double k = std::clamp((t - i * step) / letter, 0.0, 1.0), ease = 1 - (1 - k) * (1 - k);
+            p.setPen(QColor(255, 255, 255, int(255 * ease)));
+            p.drawText(QPointF(x, baseline + (1 - ease) * 14), QString(word.at(i)));
+            x += metrics.horizontalAdvance(word.at(i));
+        }
+        const double writeEnd = (word.size() - 1) * step + letter;
+        const double s = std::clamp((t - (writeEnd - sweepStart)) / sweep, 0.0, 1.0);
+        const double lineWidth = 96 * s * s * (3 - 2 * s);
+        p.setPen(Qt::NoPen);
+        p.setBrush(QColor("#d7202f"));
+        p.drawRoundedRect(QRectF(width() / 2.0 - lineWidth / 2, baseline + 18, lineWidth, 3), 1.5, 1.5);
+    }
+private:
+    QElapsedTimer clock;
+    QTimer frame;
+};
+
 Window::Window(const QString &assets) : assetPath(assets), characters(catalogue(QDir(assets).filePath("characters"))) {
     ui(assets);
     readProject(newProject(example), {});
@@ -86,7 +198,10 @@ Window::Window(const QString &assets) : assetPath(assets), characters(catalogue(
     connect(&player, &Transport::changed, this, [this] { controls(); refresh(); });
     connect(&player, &Transport::audioError, this, [this](const QString &error) { notify(error, true); });
     connect(&encoder, &QFutureWatcher<Exported>::finished, this, &Window::videoFinished);
-    connect(&timer, &QTimer::timeout, this, [this] { player.poll(); refresh(); videoProgress(); });
+    connect(&timer, &QTimer::timeout, this, [this] {
+        player.poll(); refresh(); videoProgress();
+        if (preparing && progress) loader->setDone(progress->load());
+    });
     timer.start(40);
 }
 Window::~Window() {
@@ -96,64 +211,76 @@ Window::~Window() {
     encoder.waitForFinished();
 }
 
+namespace {
+// Colonne de contenu d’une page du panneau (même marge que les pages Android).
+QVBoxLayout *column(QWidget *owner) {
+    auto *layout = new QVBoxLayout(owner);
+    layout->setContentsMargins(16, 14, 16, 14); layout->setSpacing(10); layout->setAlignment(Qt::AlignTop);
+    return layout;
+}
+// Page défilante, pour les sections dont le contenu peut dépasser la hauteur de la fenêtre.
+QScrollArea *scrolled(QWidget *owner) {
+    auto *scroll = new QScrollArea;
+    scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    scroll->setWidget(owner);
+    return scroll;
+}
+QLabel *note(const QString &text) { auto *out = label(text, "notice"); out->setWordWrap(true); return out; }
+}
+
 void Window::ui(const QString &assets) {
-    resize(1180, 790);
+    resize(1280, 800);
     setMinimumSize(824, 640);
     auto *root = new QWidget;
     setCentralWidget(root);
     auto *main = new QVBoxLayout(root);
-    main->setContentsMargins(20, 16, 20, 12); main->setSpacing(13);
-    auto *header = new QHBoxLayout; header->setSpacing(10);
+    main->setContentsMargins(0, 0, 0, 0); main->setSpacing(0);
+
+    // En-tête : marque et fichiers.
+    auto *headerBar = new QFrame; headerBar->setObjectName("header");
+    auto *header = new QHBoxLayout(headerBar);
+    header->setContentsMargins(14, 8, 14, 8); header->setSpacing(10);
     auto *mark = new QLabel;
-    mark->setPixmap(QIcon(QDir(assets).filePath("lectura.png")).pixmap(42, 42));
-    mark->setFixedSize(46, 46); mark->setAlignment(Qt::AlignCenter);
+    mark->setPixmap(QIcon(QDir(assets).filePath("lectura.png")).pixmap(34, 34));
+    mark->setFixedSize(38, 38); mark->setAlignment(Qt::AlignCenter);
     header->addWidget(mark);
-    auto *brand = new QVBoxLayout; brand->setSpacing(0);
-    brand->addWidget(label("Lectura", "brand")); brand->addWidget(label("STUDIO DE LECTURE", "eyebrow"));
-    header->addLayout(brand); header->addWidget(label("LINUX NATIF", "platform"), 0, Qt::AlignTop); header->addStretch();
+    header->addWidget(label("Lectura", "brand"));
+    header->addWidget(label("STUDIO DE LECTURE · LINUX", "eyebrow"), 0, Qt::AlignVCenter);
+    header->addStretch();
     auto *make = button("Nouveau"), *open = button("Ouvrir…"), *write = button("Enregistrer"), *more = button("Plus ▾");
     for (auto *control : {make, open, write, more}) header->addWidget(control);
-    main->addLayout(header);
+    main->addWidget(headerBar);
 
-    auto *split = new QSplitter(Qt::Horizontal);
-    split->setChildrenCollapsible(false);
-    split->setHandleWidth(12);
-    auto *left = card(); auto *form = new QVBoxLayout(left);
-    left->setMinimumWidth(242); form->setContentsMargins(16, 14, 16, 15); form->setSpacing(7);
-    form->addWidget(label("01  /  PROJET", "eyebrow"));
-    form->addWidget(label("Ton texte", "heading"));
-    title = new QLineEdit; title->setPlaceholderText("Titre du projet"); title->setMaxLength(200); title->setAccessibleName("Titre du projet");
-    form->addWidget(title);
-    script = new QPlainTextEdit; script->setObjectName("script"); script->setAccessibleName("Texte à lire");
-    script->setPlaceholderText("Colle ou écris le texte à lire ici…"); script->setMinimumHeight(83);
-    form->addWidget(script, 1);
-    auto *hints = new QHBoxLayout;
-    hints->addWidget(label("$ commande · # commentaire", "hint")); hints->addStretch();
-    count = label("0", "hint"); count->setToolTip("Caractères · maximum 12 000"); hints->addWidget(count);
-    form->addLayout(hints); form->addSpacing(6);
-    form->addWidget(label("Personnage", "caption"));
-    cast = new QComboBox; cast->setObjectName("cast"); cast->setAccessibleName("Personnage"); cast->setIconSize(QSize(24,24));
-    for (const auto &art : characters) cast->addItem(QPixmap::fromImage(art.icon), art.name, art.id);
-    form->addWidget(cast);
-    motion = new QComboBox; motion->setAccessibleName("Amplitude des mouvements");
-    motion->addItem("Mouvements normaux", "normal"); motion->addItem("Mouvements calmes", "calme"); motion->addItem("Mouvements vifs", "vif");
-    form->addWidget(motion);
-    reduced = new QCheckBox("Réduire les animations"); reduced->setChecked(QSettings().value("stage/reduced", false).toBool());
-    emotions = new QCheckBox("Émotions automatiques");
-    form->addWidget(emotions); form->addWidget(reduced);
+    auto *body = new QHBoxLayout; body->setContentsMargins(0, 0, 0, 0); body->setSpacing(0);
+    main->addLayout(body, 1);
 
-    auto *right = card(); auto *show = new QVBoxLayout(right);
-    show->setContentsMargins(0, 0, 0, 0); show->setSpacing(0);
-    auto *sceneHead = new QHBoxLayout; sceneHead->setContentsMargins(16, 12, 16, 12);
-    auto *sceneTitle = new QVBoxLayout; sceneTitle->setSpacing(2);
-    sceneTitle->addWidget(label("02  /  SCÈNE", "eyebrow")); sceneTitle->addWidget(label("Aperçu de lecture", "heading"));
-    sceneHead->addLayout(sceneTitle); sceneHead->addStretch();
+    // Colonne des sections, dans le même ordre que le studio Android.
+    const QStringList names = {"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"};
+    auto *rail = new QFrame; rail->setObjectName("rail"); rail->setFixedWidth(84);
+    auto *railLayout = new QVBoxLayout(rail);
+    railLayout->setContentsMargins(8, 10, 8, 10); railLayout->setSpacing(6);
+    auto *sections = new QButtonGroup(rail);
+    for (int i = 0; i < names.size(); ++i) {
+        auto *tab = new QPushButton(names[i]);
+        tab->setCheckable(true); tab->setCursor(Qt::PointingHandCursor);
+        tab->setProperty("rail", true); tab->setMinimumHeight(54);
+        sections->addButton(tab, i);
+        railLayout->addWidget(tab);
+    }
+    railLayout->addStretch();
+    body->addWidget(rail);
+
+    // Centre : scène, terminal et barre de lecture.
+    auto *center = new QVBoxLayout; center->setContentsMargins(12, 12, 12, 10); center->setSpacing(10);
+    auto *sceneHead = new QHBoxLayout;
+    sceneHead->addWidget(label("APERÇU", "eyebrow")); sceneHead->addStretch();
     character = label({}, "chip"); sceneHead->addWidget(character, 0, Qt::AlignVCenter);
-    show->addLayout(sceneHead);
+    center->addLayout(sceneHead);
     content = new QWidget; content->setObjectName("sceneContent");
-    auto *canvas = new QHBoxLayout(content); canvas->setContentsMargins(0, 0, 0, 0); canvas->setSpacing(0);
+    auto *canvas = new QHBoxLayout(content); canvas->setContentsMargins(0, 0, 0, 0); canvas->setSpacing(10);
     stage = new Stage(assets); canvas->addWidget(stage, 6);
-    auto *console = new QFrame; console->setObjectName("console"); console->setMinimumWidth(175);
+    console = new QFrame; console->setObjectName("console"); console->setMinimumWidth(190);
     auto *log = new QVBoxLayout(console);
     log->setContentsMargins(12, 10, 12, 9); log->setSpacing(6);
     auto *bar = new QHBoxLayout;
@@ -162,43 +289,186 @@ void Window::ui(const QString &assets) {
     terminal = new QTextEdit; terminal->setObjectName("terminal"); terminal->setReadOnly(true); terminal->setAcceptRichText(false);
     terminal->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont)); terminal->setAccessibleName("Terminal de lecture");
     terminal->setPlaceholderText("Le texte s’affichera ici au rythme de la lecture.");
-    log->addWidget(terminal, 1); canvas->addWidget(console, 5);
-    show->addWidget(content, 1);
+    log->addWidget(terminal, 1); canvas->addWidget(console, 4);
+    center->addWidget(content, 1);
+    loader = new TileLoader; loader->hide(); center->addWidget(loader, 1);
 
-    auto *deck = new QVBoxLayout; deck->setContentsMargins(13, 10, 13, 12); deck->setSpacing(6);
-    auto *sourceLine = new QHBoxLayout; sourceLine->setSpacing(7);
-    sourceLine->addWidget(label("Son", "caption"));
-    audio = new QComboBox; audio->setObjectName("audio"); audio->setAccessibleName("Source sonore");
-    audio->addItem("Voix française locale", int(Source::LocalVoice));
-    audio->addItem("Siwis HD · hors ligne", int(Source::Siwis));
-    audio->addItem("Fichier audio", int(Source::File)); audio->addItem("Sans son", int(Source::Silent));
-    sourceLine->addWidget(audio);
-    pick = button("Importer un audio…", "importAudio"); sourceLine->addWidget(pick);
-    receipt = label({}, "hint"); receipt->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
-    sourceLine->addWidget(receipt, 1);
-    deck->addLayout(sourceLine);
-
+    auto *deck = new QFrame; deck->setObjectName("deck");
+    auto *transport = new QVBoxLayout(deck); transport->setContentsMargins(14, 10, 14, 10); transport->setSpacing(8);
     auto *seekLine = new QHBoxLayout; seekLine->setSpacing(9);
     seek = new QSlider(Qt::Horizontal); seek->setObjectName("seek"); seek->setAccessibleName("Position de lecture");
     seek->setRange(0, 0); seek->setSingleStep(1000); seek->setPageStep(5000);
     seekLine->addWidget(seek, 1);
     timecode = label("00:00 / 00:00", "timecode"); seekLine->addWidget(timecode);
-    deck->addLayout(seekLine);
+    transport->addLayout(seekLine);
     auto *controlsLine = new QHBoxLayout; controlsLine->setSpacing(7);
+    auto *back = button("−5 s", "seekBack"), *forward = button("+5 s", "seekForward");
     read = button("▶  Lire", "playPause"); read->setProperty("primary", true); read->setMinimumWidth(108);
     read->setToolTip("Lancer, mettre en pause ou reprendre (Ctrl+Entrée)");
     stop = button("Arrêter", "stop");
     mute = button("Couper le son", "mute"); mute->setCheckable(true);
-    controlsLine->addWidget(read); controlsLine->addWidget(stop); controlsLine->addWidget(mute); controlsLine->addStretch();
+    controlsLine->addWidget(back); controlsLine->addWidget(read); controlsLine->addWidget(forward);
+    auto *deckExport = button("Exporter", "deckExport");
+    controlsLine->addWidget(stop); controlsLine->addWidget(mute); controlsLine->addStretch();
+    controlsLine->addWidget(deckExport);
     phase = label("●  EN ATTENTE", "phase"); controlsLine->addWidget(phase);
-    deck->addLayout(controlsLine); show->addLayout(deck);
-    split->addWidget(left); split->addWidget(right);
-    split->setSizes({322, 805}); split->setStretchFactor(0, 0); split->setStretchFactor(1, 1);
-    main->addWidget(split, 1);
+    transport->addLayout(controlsLine);
+    center->addWidget(deck);
+    body->addLayout(center, 1);
 
-    auto *footer = new QHBoxLayout;
+    // Panneau de droite : une page par section.
+    pages = new QStackedWidget; pages->setObjectName("panel");
+
+    auto *projetPage = new QWidget; auto *projet = column(projetPage);
+    projet->addWidget(label("01  /  PROJET", "eyebrow"));
+    projet->addWidget(label("Ton texte", "heading"));
+    title = new QLineEdit; title->setPlaceholderText("Titre du projet"); title->setMaxLength(200); title->setAccessibleName("Titre du projet");
+    projet->addWidget(title);
+    script = new QPlainTextEdit; script->setObjectName("script"); script->setAccessibleName("Texte à lire");
+    script->setPlaceholderText("Colle ou écris le texte à lire ici…"); script->setMinimumHeight(120);
+    projet->addWidget(script, 1);
+    auto *hints = new QHBoxLayout;
+    hints->addWidget(label("$ commande · # commentaire", "hint")); hints->addStretch();
+    count = label("0", "hint"); count->setToolTip("Caractères · maximum 12 000"); hints->addWidget(count);
+    projet->addLayout(hints);
+    auto *edits = new QHBoxLayout; edits->setSpacing(7);
+    auto *paste = button("Coller"), *clear = button("Effacer");
+    edits->addWidget(paste); edits->addWidget(clear); edits->addStretch();
+    projet->addLayout(edits);
+    pages->addWidget(projetPage);
+
+    auto *personPage = new QWidget; auto *perso = column(personPage);
+    perso->addWidget(label("02  /  PERSOS", "eyebrow"));
+    perso->addWidget(label("Personnage", "heading"));
+    cast = new QComboBox; cast->setObjectName("cast"); cast->setAccessibleName("Personnage"); cast->setIconSize(QSize(24,24));
+    for (const auto &art : characters) cast->addItem(QPixmap::fromImage(art.icon), art.name, art.id);
+    perso->addWidget(cast);
+    perso->addWidget(label("Amplitude des mouvements", "caption"));
+    motion = new QComboBox; motion->setAccessibleName("Amplitude des mouvements");
+    motion->addItem("Mouvements normaux", "normal"); motion->addItem("Mouvements calmes", "calme"); motion->addItem("Mouvements vifs", "vif");
+    perso->addWidget(motion);
+    emotions = new QCheckBox("Émotions automatiques");
+    perso->addWidget(emotions);
+    perso->addStretch();
+    pages->addWidget(scrolled(personPage));
+
+    auto *decorPage = new QWidget; auto *decor = column(decorPage);
+    decor->addWidget(label("03  /  DÉCORS", "eyebrow"));
+    decor->addWidget(label("Décor", "heading"));
+    decor->addWidget(note("Les décors ne sont pas encore disponibles sur Linux. La scène utilise le fond uniforme du thème."));
+    decor->addStretch();
+    pages->addWidget(scrolled(decorPage));
+
+    auto *textPage = new QWidget; auto *texte = column(textPage);
+    texte->addWidget(label("04  /  TEXTE", "eyebrow"));
+    texte->addWidget(label("Importer un texte", "heading"));
+    texte->addWidget(note("Le texte s’affiche dans le terminal au rythme de la lecture. Un fichier .txt remplace le projet ouvert."));
+    auto *importText = button("Importer un fichier texte…");
+    texte->addWidget(importText);
+    texte->addStretch();
+    pages->addWidget(scrolled(textPage));
+
+    auto *cameraPage = new QWidget; auto *camera = column(cameraPage);
+    camera->addWidget(label("05  /  CAMÉRA", "eyebrow"));
+    camera->addWidget(label("Affichage", "heading"));
+    reduced = new QCheckBox("Réduire les animations"); reduced->setChecked(QSettings().value("stage/reduced", false).toBool());
+    camera->addWidget(reduced);
+    camera->addWidget(note("Le cadrage de la scène suit la fenêtre ; il n’est pas encore réglable sur Linux."));
+    camera->addStretch();
+    pages->addWidget(scrolled(cameraPage));
+
+    auto *exportPage = new QWidget; auto *exporting = column(exportPage);
+    exporting->addWidget(label("06  /  EXPORT", "eyebrow"));
+    exporting->addWidget(label("Exporter", "heading"));
+    auto *capture = button("Capturer la scène en PNG…"), *wavOut = button("Exporter la piste en WAV…"), *movie = button("Exporter la vidéo MP4…");
+    movie->setObjectName("exportMovieButton"); movieButton = movie;
+    exporting->addWidget(capture); exporting->addWidget(wavOut); exporting->addWidget(movie);
+    exporting->addWidget(note("La vidéo est générée depuis le début de la scène, même si la lecture n’a pas été lancée."));
+    exporting->addStretch();
+    pages->addWidget(scrolled(exportPage));
+
+    auto *voicePage = new QWidget; auto *voice = column(voicePage);
+    voice->addWidget(label("07  /  RÉGLAGES", "eyebrow"));
+    voice->addWidget(label("Voix et son", "heading"));
+    voice->addWidget(label("Source sonore", "caption"));
+    audio = new QComboBox; audio->setObjectName("audio"); audio->setAccessibleName("Source sonore");
+    audio->addItem("Voix française locale", int(Source::LocalVoice));
+    audio->addItem("Siwis HD · hors ligne", int(Source::Siwis));
+    audio->addItem("Fichier audio", int(Source::File)); audio->addItem("Sans son", int(Source::Silent));
+    voice->addWidget(audio);
+    pick = button("Importer un audio…", "importAudio"); voice->addWidget(pick);
+    auto *siwisButton = button("Gérer la voix Siwis HD…");
+    voice->addWidget(siwisButton);
+    receipt = label({}, "hint"); receipt->setWordWrap(true);
+    voice->addWidget(receipt);
+    voice->addStretch();
+    pages->addWidget(scrolled(voicePage));
+
+    auto *appPage = new QWidget; auto *application = column(appPage);
+    application->addWidget(label("08  /  APPLI", "eyebrow"));
+    application->addWidget(label("Application", "heading"));
+    application->addWidget(note("Lectura " + QCoreApplication::applicationVersion() + " · Linux natif. Tout le traitement se fait sur cet ordinateur."));
+    application->addWidget(label("Raccourcis", "caption"));
+    application->addWidget(note("Ctrl+1 à Ctrl+8 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\nAlt+← / Alt+→ : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran"));
+    application->addWidget(label("Mises à jour", "caption"));
+    application->addWidget(note("Lectura n’interroge pas le réseau. Le bouton ouvre la page des versions dans le navigateur."));
+    auto *releases = button("Ouvrir la page des versions");
+    application->addWidget(releases);
+    auto *aboutButton = button("À propos de Lectura");
+    application->addWidget(aboutButton);
+    application->addStretch();
+    pages->addWidget(scrolled(appPage));
+
+    auto *holoPage = new QWidget; auto *holo = column(holoPage);
+    holo->addWidget(label("09  /  HOLO", "eyebrow"));
+    holo->addWidget(label("Hologramme", "heading"));
+    holo->addWidget(note("HOLO n’est pas encore disponible sur Linux."));
+    holo->addStretch();
+    pages->addWidget(scrolled(holoPage));
+
+    auto *panel = card(); auto *panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(0, 0, 0, 0); panelLayout->addWidget(pages);
+    panel->setFixedWidth(300);
+    auto *side = new QHBoxLayout; side->setContentsMargins(0, 12, 12, 10); side->addWidget(panel);
+    body->addLayout(side);
+
+    auto *footer = new QHBoxLayout; footer->setContentsMargins(14, 0, 14, 8);
     message = label({}, "notice"); message->setWordWrap(true); footer->addWidget(message, 1);
     footer->addWidget(label("●  HORS LIGNE", "offline")); main->addLayout(footer);
+
+    // Navigation entre sections : la colonne reste à gauche, seul le panneau change.
+    connect(sections, &QButtonGroup::idClicked, this, [this](int index) { pages->setCurrentIndex(index); });
+    // Terminal visible sur la section Projet, et pendant la lecture.
+    auto showConsole = [this] { console->setVisible(pages->currentIndex() == 0 || player.state() == Transport::State::Playing); };
+    connect(pages, &QStackedWidget::currentChanged, this, [sections, showConsole](int index) {
+        if (auto *tab = sections->button(index)) tab->setChecked(true);
+        showConsole();
+    });
+    connect(&player, &Transport::changed, this, showConsole);
+    sections->button(0)->setChecked(true);
+    pages->setCurrentIndex(0);
+    showConsole();
+    for (int i = 0; i < names.size() && i < 8; ++i)
+        new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(i + 1)), this, [sections, i] { sections->button(i)->click(); });
+    new QShortcut(QKeySequence("Ctrl+Space"), this, [this] { if (read->isEnabled()) playPause(); });
+    new QShortcut(QKeySequence("Ctrl+M"), this, [this] { mute->click(); });
+    new QShortcut(QKeySequence(Qt::Key_F11), this, [this] { setWindowState(windowState() ^ Qt::WindowFullScreen); });
+    connect(paste, &QPushButton::clicked, this, [this] { script->setFocus(); script->paste(); });
+    connect(clear, &QPushButton::clicked, this, [this] { script->clear(); });
+    connect(importText, &QPushButton::clicked, this, [this] {
+        const auto path = QFileDialog::getOpenFileName(this, "Importer un texte", documentPath(), "Texte brut (*.txt)");
+        if (!path.isEmpty() && confirmDiscard()) openPath(path);
+    });
+    connect(capture, &QPushButton::clicked, this, &Window::exportPng);
+    connect(wavOut, &QPushButton::clicked, this, &Window::exportWav);
+    connect(movie, &QPushButton::clicked, this, &Window::exportVideo);
+    connect(deckExport, &QPushButton::clicked, this, &Window::exportVideo);
+    deckExportButton = deckExport;
+    connect(siwisButton, &QPushButton::clicked, this, &Window::manageSiwis);
+    connect(aboutButton, &QPushButton::clicked, this, [this] { about(this); });
+    connect(releases, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/initDV/Lectura/releases/latest"))); });
+    connect(back, &QPushButton::clicked, this, [this] { player.seek(player.position() - 5000); });
+    connect(forward, &QPushButton::clicked, this, [this] { player.seek(player.position() + 5000); });
 
     auto *menu = new QMenu(more);
     auto *saveAs = menu->addAction("Enregistrer sous…");
@@ -353,15 +623,18 @@ void Window::begin() {
     if (!ensureSource()) return;
     syncProject();
     cancel = std::make_shared<std::atomic_bool>(false);
+    progress = std::make_shared<std::atomic_int>(0);
+    loader->start(int(splitText(script->toPlainText()).size()));
     preparing = true; controls(); notify("Préparation locale de la lecture…");
-    job.setFuture(QtConcurrent::run([input = request(), token = cancel] {
-        try { return Prepared{std::make_shared<Track>(prepare(input, token.get())), {}}; }
+    auto req = request(); req.progress = progress;
+    job.setFuture(QtConcurrent::run([req = std::move(req), token = cancel] {
+        try { return Prepared{std::make_shared<Track>(prepare(req, token.get())), {}}; }
         catch (const std::exception &e) { return Prepared{nullptr, QString::fromUtf8(e.what())}; }
     }));
 }
 void Window::prepared() {
     const bool cancelled = cancel && cancel->load();
-    cancel.reset(); preparing = false; controls();
+    cancel.reset(); preparing = false; loader->stop(); controls();
     if (cancelled) { notify("Préparation annulée."); return; }
     auto result = job.result();
     if (!result.track) { notify(result.error, true); return; }
@@ -396,6 +669,8 @@ void Window::controls() {
     const bool ready = !preparing && !cancelVideo && !text.trimmed().isEmpty() && text.size() <= maxText;
     read->setEnabled(ready);
     exportMovie->setEnabled(ready);
+    if (movieButton) movieButton->setEnabled(ready);
+    if (deckExportButton) deckExportButton->setEnabled(ready);
     read->setText(preparing ? "Préparation…" : s == State::Playing ? "Ⅱ  Pause" : s == State::Paused ? "▶  Reprendre" : s == State::Finished ? "↻  Relire" : "▶  Lire");
     stop->setEnabled(preparing || s == State::Playing || s == State::Paused || s == State::Finished);
     stop->setText(preparing ? "Annuler" : "Arrêter");
@@ -410,7 +685,11 @@ void Window::controls() {
     receipt->setText(sound); receipt->setToolTip(sound);
     phase->setText(preparing ? "●  PRÉPARATION" : s == State::Playing ? "●  EN LECTURE" : s == State::Paused ? "●  EN PAUSE"
         : s == State::Finished ? "●  TERMINÉ" : "●  EN ATTENTE");
+    // Pendant la préparation, le chargement remplace l’aperçu.
+    content->setVisible(!preparing); loader->setVisible(preparing);
 }
+
+void Window::playIntro() { new IntroLayer(centralWidget()); }
 
 void Window::transcript(const QString &text, int chars) {
     const int end = visiblePrefix(text, chars);
