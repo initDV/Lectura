@@ -1,3 +1,4 @@
+#include "atlas.hpp"
 #include "model.hpp"
 #include "siwis.hpp"
 #include "stage.hpp"
@@ -6,6 +7,7 @@
 #include "window.hpp"
 
 #include <QAction>
+#include <QCryptographicHash>
 #include <QApplication>
 #include <QAudioDevice>
 #include <QComboBox>
@@ -95,6 +97,7 @@ private Q_SLOTS:
     void audioControls();
     void windowControls();
     void windowExport();
+    void atlasDirectory();
 };
 
 void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -429,6 +432,45 @@ void DesktopChecks::windowExport() {
     QCOMPARE(streams.at(0).toObject().value("codec_name").toString(), QString("h264"));
     QCOMPARE(streams.at(1).toObject().value("codec_name").toString(), QString("aac"));
     QCOMPARE(seeker->maximum(), 0); // Export did not start the player.
+}
+
+void DesktopChecks::atlasDirectory() {
+    // Normalisation identique à plierRecherche (format.js).
+    QCOMPARE(atlasNormalize(QStringLiteral("Œuf, Élève — 2 fois !")), QStringLiteral("oeuf eleve 2 fois"));
+    // Un lot, un manifeste : formats, empreintes et nom lié au contenu.
+    const QJsonObject fiche{{QStringLiteral("id"), QStringLiteral("a-test")}, {QStringLiteral("nom"), QStringLiteral("Éolienne")},
+        {QStringLiteral("description"), QStringLiteral("Moulin à vent")}, {QStringLiteral("classement"), QJsonArray{QStringLiteral("Énergie")}},
+        {QStringLiteral("recherche"), atlasNormalize(QStringLiteral("a-test Éolienne Moulin à vent Énergie"))}};
+    const QByteArray lot = QJsonDocument(QJsonObject{{QStringLiteral("fiches"), QJsonArray{fiche}}}).toJson(QJsonDocument::Compact);
+    const QByteArray lotHash = QCryptographicHash::hash(lot, QCryptographicHash::Sha256).toHex();
+    const QJsonObject repertoire{{QStringLiteral("fichier"), QStringLiteral("repertoire-") + QString::fromLatin1(lotHash.left(16)) + QStringLiteral(".json")},
+        {QStringLiteral("octets"), qint64(lot.size())}, {QStringLiteral("sha256"), QString::fromLatin1(lotHash)}};
+    const QJsonObject lotEntry{{QStringLiteral("n"), 1}, {QStringLiteral("repertoire"), repertoire}};
+    const QByteArray index = QJsonDocument(QJsonObject{{QStringLiteral("format"), 1}, {QStringLiteral("total"), 1},
+        {QStringLiteral("lots"), QJsonArray{lotEntry}}}).toJson(QJsonDocument::Compact);
+    const QString name = QStringLiteral("index-") + QString::fromLatin1(QCryptographicHash::hash(index, QCryptographicHash::Sha256).toHex().left(16)) + QStringLiteral(".json");
+
+    QVector<AtlasLot> lots;
+    int total = 0;
+    QString error;
+    QVERIFY(atlasParseIndex(index, name, &lots, &total, &error));
+    QCOMPARE(total, 1);
+    QCOMPARE(lots.size(), qsizetype(1));
+    QVERIFY(atlasVerify(lot, lots[0].sha256));
+    QVERIFY(!atlasVerify(lot + " ", lots[0].sha256));
+    QVERIFY(!atlasParseIndex(index, QStringLiteral("index-0000000000000000.json"), &lots, &total, &error));
+
+    QVector<AtlasEntry> entries;
+    QVERIFY(atlasParseDirectory(lot, 1, &entries, &error));
+    QCOMPARE(entries[0].name, QStringLiteral("Éolienne"));
+    QCOMPARE(entries[0].classification, QStringList{QStringLiteral("Énergie")});
+    QVERIFY(!atlasParseDirectory(lot, 2, &entries, &error));
+    QCOMPARE(atlasSearch(entries, QStringLiteral("eolienne ENERGIE")).size(), qsizetype(1));
+    QCOMPARE(atlasSearch(entries, QStringLiteral("éolienne moulin")).size(), qsizetype(1));
+    QCOMPARE(atlasSearch(entries, QStringLiteral("solaire")).size(), qsizetype(0));
+
+    QCOMPARE(atlasIndexName(QByteArrayLiteral("export const INDEX_ATLAS = 'index-0123456789abcdef.json';")), QStringLiteral("index-0123456789abcdef.json"));
+    QCOMPARE(atlasIndexName(QByteArrayLiteral("export const INDEX_ATLAS = '';")), QString());
 }
 
 QTEST_MAIN(DesktopChecks)

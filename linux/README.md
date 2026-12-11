@@ -30,6 +30,10 @@ Dans **Son**, choisis **Siwis HD · hors ligne**, puis **Installer Siwis…**. T
 
 Les mêmes règles de prononciation et d’intonation des questions que sur le Web sont appliquées localement. **Plus → Gérer la voix Siwis HD…** permet de supprimer la copie locale ; eSpeak NG reste disponible. [Attribution du modèle et du corpus CC BY 4.0](voice/Siwis-LICENCE.md).
 
+## Répertoire HOLO (à la demande)
+
+**HOLO** affiche le répertoire de l’Atlas : 95 005 sujets. Le bouton **Télécharger le répertoire** récupère environ 7 Mo sur le site Lectura (`initdv.github.io/Lectura`), vérifie chaque lot par SHA‑256 et le garde dans le cache de l’application. Ensuite la recherche fonctionne hors ligne. Aucune donnée n’est envoyée. Les dessins et la lecture HOLO restent à porter.
+
 ## Exporter une vidéo MP4
 
 **Plus → Exporter la vidéo MP4…** (`Ctrl+Maj+E`) génère toute la scène depuis le début, même si la lecture n’a pas été lancée.

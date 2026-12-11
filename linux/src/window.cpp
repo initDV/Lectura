@@ -1,4 +1,5 @@
 #include "window.hpp"
+#include "atlas.hpp"
 #include "siwis.hpp"
 #include "transcript.hpp"
 #include "video.hpp"
@@ -512,7 +513,7 @@ void Window::ui(const QString &assets) {
         applyTheme(assetPath, id);
     });
     application->addWidget(label("Mises à jour", "caption"));
-    application->addWidget(note("Lectura n’interroge pas le réseau. Le bouton ouvre la page des versions dans le navigateur."));
+    application->addWidget(note("Lectura ne vérifie pas les mises à jour. Le bouton ouvre la page des versions dans le navigateur. Seul le répertoire HOLO se télécharge, quand tu le demandes."));
     auto *releases = button("Ouvrir la page des versions");
     application->addWidget(releases);
     auto *aboutButton = button("À propos de Lectura");
@@ -523,9 +524,8 @@ void Window::ui(const QString &assets) {
     auto *holoPage = new QWidget; auto *holo = column(holoPage);
     holo->addWidget(label("09  /  HOLO", "eyebrow"));
     holo->addWidget(label("Hologramme", "heading"));
-    holo->addWidget(note("HOLO n’est pas encore disponible sur Linux."));
-    holo->addStretch();
-    pages->addWidget(scrolled(holoPage));
+    holo->addWidget(new AtlasPanel(holoPage), 1);
+    pages->addWidget(holoPage);
 
     auto *panel = card(); auto *panelLayout = new QVBoxLayout(panel);
     panelLayout->setContentsMargins(0, 0, 0, 0); panelLayout->addWidget(pages);

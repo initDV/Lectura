@@ -7,7 +7,7 @@ include(GNUInstallDirs)
 find_package(Threads REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SVG REQUIRED IMPORTED_TARGET librsvg-2.0>=2.46 cairo)
-find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia Concurrent)
+find_package(Qt6 6.4 REQUIRED COMPONENTS Widgets Multimedia Concurrent Network)
 find_program(NODE_EXECUTABLE node REQUIRED)
 
 # The interpreter links only its pure ECMAScript core. Do not include quickjs-libc
@@ -37,14 +37,14 @@ add_custom_target(lectura-assets ALL
   COMMENT "Préparer le catalogue partagé et les animations"
   VERBATIM)
 
-add_library(lectura-core STATIC src/model.cpp src/siwis.cpp src/stage.cpp src/transport.cpp src/video.cpp src/window.cpp)
+add_library(lectura-core STATIC src/atlas.cpp src/model.cpp src/siwis.cpp src/stage.cpp src/transport.cpp src/video.cpp src/window.cpp)
 set_target_properties(lectura-core PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE YES)
 target_compile_features(lectura-core PUBLIC cxx_std_17)
 target_compile_options(lectura-core PRIVATE -Wall -Wextra -Wformat=2)
 target_compile_definitions(lectura-core PUBLIC QT_NO_KEYWORDS PRIVATE LECTURA_ORT_NAME="${ORT_NAME}" LECTURA_LIBDIR="${CMAKE_INSTALL_LIBDIR}")
 target_include_directories(lectura-core SYSTEM PRIVATE "${ort_headers_SOURCE_DIR}")
 target_include_directories(lectura-core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
-target_link_libraries(lectura-core PUBLIC Qt6::Widgets Qt6::Multimedia Qt6::Concurrent PRIVATE PkgConfig::SVG lectura-qjs)
+target_link_libraries(lectura-core PUBLIC Qt6::Widgets Qt6::Multimedia Qt6::Concurrent Qt6::Network PRIVATE PkgConfig::SVG lectura-qjs)
 
 add_executable(lectura src/main.cpp)
 target_compile_definitions(lectura PRIVATE LECTURA_VERSION="${PROJECT_VERSION}" LECTURA_SHARE="${CMAKE_INSTALL_DATADIR}/lectura")
