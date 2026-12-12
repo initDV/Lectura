@@ -505,6 +505,12 @@ jobs:
           TAG: ${{ inputs.release_tag }}
         run: |
           version=$(sed -n 's/.*android:versionName="\([0-9][0-9.]*\)".*/\1/p' android/AndroidManifest.xml | head -1)
+          if [[ "$TAG" == atlas-test-* ]]; then
+            # APK de test : prerelease, jamais « latest » (la mise à jour lit releases/latest).
+            echo "VERSION=test-atlas" >> "$GITHUB_ENV"
+            echo "PRERELEASE=--prerelease" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [[ "$TAG" != "v$version" ]]; then
             echo "::error title=Tag de release::Le tag $TAG ne correspond pas à versionName $version."
             exit 1
@@ -528,4 +534,5 @@ jobs:
           gh release create "$TAG" release-apk/Lectura.apk \
             --target "$GITHUB_SHA" \
             --title "Lectura $VERSION" \
+            ${PRERELEASE:-} \
             --notes "Lectura $VERSION · Android 12 ou plus. Téléchargez Lectura.apk et installez-le."
