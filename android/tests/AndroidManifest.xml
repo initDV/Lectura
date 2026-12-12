@@ -6,4 +6,6 @@
   <instrumentation android:name="io.github.initdv.lectura.DeviceChecks" android:targetPackage="io.github.initdv.lectura" />
   <instrumentation android:name="io.github.initdv.lectura.UpgradeChecks" android:targetPackage="io.github.initdv.lectura" />
   <instrumentation android:name="io.github.initdv.lectura.HoloWebViewChecks" android:targetPackage="io.github.initdv.lectura" />
+  <instrumentation android:name="io.github.initdv.lectura.SvgRenderChecks" android:targetPackage="io.github.initdv.lectura" />
+  <instrumentation android:name="io.github.initdv.lectura.HoloCaptureChecks" android:targetPackage="io.github.initdv.lectura" />
 </manifest>
