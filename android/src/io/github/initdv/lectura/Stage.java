@@ -155,6 +155,35 @@ final class Stage extends FrameLayout {
     // Hologramme de l’Atlas téléchargeable : WebView posée sur la zone de l’Atlas.
     private HoloView holo;
     private HoloPlan.Window holoShown;
+    // Taille et décalages de l’hologramme (réglages persistés) ; zone de la dernière image pour le geste.
+    private double holoTaille=-1,holoX,holoY;
+    private float holoZw,holoZh;
+    private final HoloView.Placement holoPlacement=new HoloView.Placement(){
+        @Override public void drag(float dx,float dy){
+            if(holoZw<=0||holoZh<=0)return;
+            holoSet(holoTaille,holoX+dx/holoZw*100,holoY+dy/holoZh*100,false);
+        }
+        @Override public void scale(float factor){holoSet(holoTaille*factor,holoX,holoY,false);}
+        @Override public void release(){holoSet(holoTaille,holoX,holoY,true);}
+    };
+    private void holoLoad(){
+        if(holoTaille>=0)return;
+        JSONObject s=a.db.settings;
+        holoTaille=HoloPlacement.clampSize(s.optDouble("holoTaille",HoloPlacement.SIZE_DEFAULT));
+        holoX=HoloPlacement.clampOffset(s.optDouble("holoX",0));
+        holoY=HoloPlacement.clampOffset(s.optDouble("holoY",0));
+    }
+    double holoTaille(){holoLoad();return holoTaille;}
+    double holoX(){holoLoad();return holoX;}
+    double holoY(){holoLoad();return holoY;}
+    /** Applique le placement en direct ; {@code save} le conserve entre les sessions. */
+    void holoSet(double taille,double x,double y,boolean save){
+        holoLoad();
+        holoTaille=HoloPlacement.clampSize(taille);holoX=HoloPlacement.clampOffset(x);holoY=HoloPlacement.clampOffset(y);
+        if(save){a.db.set("holoTaille",holoTaille);a.db.set("holoX",holoX);a.db.set("holoY",holoY);}
+        invalidate();
+    }
+    void holoReset(){holoSet(HoloPlacement.SIZE_DEFAULT,0,0,true);}
     private int holoL=-1,holoT=-1,holoW=-1,holoH=-1;
     private void holoUpdate(HoloPlan plan,double ms){
         HoloPlan.Window w=atlasMode&&plan!=null?plan.at(ms):null;
@@ -163,7 +192,7 @@ final class Stage extends FrameLayout {
         if(w==null){if(holo!=null)holo.clear();return;}
         byte[] svg=plan.catalog.svg(w.id);
         if(svg==null){holoShown=null;return;}
-        if(holo==null){holo=new HoloView(a);addView(holo,new FrameLayout.LayoutParams(0,0));}
+        if(holo==null){holo=new HoloView(a,holoPlacement);addView(holo,new FrameLayout.LayoutParams(0,0));}
         holo.show(svg,atlasReduced);
     }
     private void placeHolo(float x,float y,float w,float h){
@@ -323,7 +352,10 @@ final class Stage extends FrameLayout {
         c.save();c.clipRect(l,t,r,b);
         if(frame.actorOnRight){rect(c,r-1,t,r,b,AtlasProjection.RULE);r-=1;}
         else{rect(c,l,t,l+1,b,AtlasProjection.RULE);l+=1;}
-        placeHolo(l,t,r-l,b-t);
+        // Zone libre : à l’intérieur de la règle, avec 2 px de retrait ; l’hologramme n’y touche jamais.
+        holoZw=r-l-4;holoZh=b-t-4;
+        float[] p=HoloPlacement.rect(l+2,t+2,r-2,b-2,holoTaille(),holoX(),holoY());
+        placeHolo(p[0],p[1],p[2],p[3]);
         // Un hologramme occupe la zone entière : le texte n’est pas dessiné dessous.
         if(holoShown!=null){c.restore();return;}
         // Exactly one content rectangle: no texture or overlay remains on top of the text.

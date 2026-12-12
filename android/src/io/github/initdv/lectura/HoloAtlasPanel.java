@@ -3,6 +3,7 @@ package io.github.initdv.lectura;
 import android.app.AlertDialog;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -65,6 +66,7 @@ final class HoloAtlasPanel {
                 delays.addView(choice, lp);
             }
             u.add(body, delays, 8);
+            placement();
             TextView disable = u.button(t("holo.atlas.disable"), null, false, true, this::deactivate);
             u.add(body, disable, 16);
         }
@@ -94,6 +96,44 @@ final class HoloAtlasPanel {
             if (state == HoloAtlas.State.UPDATE) u.add(card, u.button(t("holo.atlas.update"), "download", true, false, () -> download(pack)), 8);
             u.add(card, u.button(t("holo.atlas.delete"), null, false, true, () -> remove(pack)), 8);
         }
+    }
+
+    /** Taille et position de l’hologramme : appliquées en direct, conservées entre les sessions. */
+    private void placement() {
+        if (a.stage == null) return;
+        u.add(body, u.heading(t("holo.place.title"), 3), 16);
+        slider(t("holo.place.size"), 50, 200, (int) Math.round(a.stage.holoTaille()), (v, commit) ->
+            a.stage.holoSet(v, a.stage.holoX(), a.stage.holoY(), commit));
+        slider(t("holo.place.x"), -50, 50, (int) Math.round(a.stage.holoX()), (v, commit) ->
+            a.stage.holoSet(a.stage.holoTaille(), v, a.stage.holoY(), commit));
+        slider(t("holo.place.y"), -50, 50, (int) Math.round(a.stage.holoY()), (v, commit) ->
+            a.stage.holoSet(a.stage.holoTaille(), a.stage.holoX(), v, commit));
+        TextView reset = u.button(t("holo.place.reset"), null, false, true, () -> {
+            a.stage.holoReset();
+            render();
+        });
+        u.add(body, reset, 8);
+    }
+
+    private interface Change { void apply(int value, boolean commit); }
+
+    private void slider(String label, int min, int max, int value, Change change) {
+        LinearLayout row = u.col();
+        row.addView(u.small(label));
+        SeekBar bar = new SeekBar(a);
+        bar.setMax(max - min);
+        bar.setProgress(Math.max(0, Math.min(max - min, value - min)));
+        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
+                if (fromUser) change.apply(progress + min, false);
+            }
+            @Override public void onStartTrackingTouch(SeekBar seek) {}
+            @Override public void onStopTrackingTouch(SeekBar seek) {
+                change.apply(seek.getProgress() + min, true);
+            }
+        });
+        row.addView(bar);
+        u.add(body, row, 8);
     }
 
     private void setDelay(int seconds) {
