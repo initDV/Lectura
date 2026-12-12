@@ -1,0 +1,94 @@
+name: Atlas pack integrity
+
+# Contrôle d’intégrité des packs de l’Atlas HOLO : téléchargement depuis la Release de initDV/atlas,
+# SHA-256 lu dans packs-index.json (jamais en dur), reprise d’un .part, refus d’une empreinte fausse.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - 'android/src/io/github/initdv/lectura/HoloAtlas.java'
+      - 'android/tests/host/AtlasPackCheck.java'
+      - '.github/workflows/atlas-pack.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-pack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pack:
+    if: github.repository == 'initDV/Lectura'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Récupérer org.json (bibliothèque JSON utilisée par HoloAtlas, fournie par Android)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jars"
+          curl -fsSL -o "$RUNNER_TEMP/jars/json.jar" \
+            https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+          sha256sum "$RUNNER_TEMP/jars/json.jar"
+
+      - name: Compiler le code réel et le harnais
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/atlas-classes"
+          javac -encoding UTF-8 -Xlint:-options -cp "$RUNNER_TEMP/jars/json.jar" \
+            -d "$RUNNER_TEMP/atlas-classes" \
+            android/src/io/github/initdv/lectura/HoloAtlas.java \
+            android/tests/host/AtlasPackCheck.java
+
+      - name: Index et ZIP de la Release : cohérence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rel=$(gh api repos/initDV/atlas/releases/latest --jq '.tag_name')
+          echo "Release initDV/atlas : $rel"
+          gh api repos/initDV/atlas/releases/latest --jq '.assets[] | "\(.name)\t\(.size)\t\(.digest)"'
+          mkdir -p "$RUNNER_TEMP/release"
+          curl -fsSL -o "$RUNNER_TEMP/release/packs-index.json" \
+            https://github.com/initDV/atlas/releases/latest/download/packs-index.json
+          curl -fsSL -o "$RUNNER_TEMP/release/001-processeur-latest.zip" \
+            https://github.com/initDV/atlas/releases/latest/download/001-processeur-latest.zip
+          echo "--- téléchargé par curl"
+          sha256sum "$RUNNER_TEMP/release/packs-index.json" "$RUNNER_TEMP/release/001-processeur-latest.zip"
+          ls -l "$RUNNER_TEMP/release"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const d = process.argv[1];
+            const idx = JSON.parse(readFileSync(d + "/packs-index.json", "utf8"));
+            const pack = (idx.packs || []).find((p) => p.slug === "001-processeur");
+            if (!pack) { console.error("domaine 001-processeur absent de l’index"); process.exit(1); }
+            console.log("index : schema_version=" + idx.schema_version + " packs=" + idx.packs.length);
+            console.log("index : pack 001-processeur version=" + pack.version + " file=" + pack.file + " size_bytes=" + pack.size_bytes + " sha256=" + pack.sha256);
+            console.log("index : url=" + pack.url);
+          ' "$RUNNER_TEMP/release"
+
+      - name: Contrôle d’intégrité du pack (code de l’application)
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.AtlasPackCheck 001-processeur 2>&1 | tee "$RUNNER_TEMP/atlas-pack.log"
+
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo '### Atlas : contrôle d’intégrité du pack'
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/atlas-pack.log" 2>/dev/null || echo 'Harnais non exécuté.'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
