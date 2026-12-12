@@ -91,6 +91,7 @@ public final class HoloCaptureChecks extends Instrumentation {
             return b;
         }))).append(" ; ");
         s.append(overlap(a, view, w, h)).append(" ; ");
+        s.append(delayed(view, w, h)).append(" ; ");
         s.append(measure("E2 PixelCopy", () -> capture(a, view))).append(" ; ");
         s.append(measure("E3 View.draw dans Picture", () -> onMain(() -> {
             Picture p = new Picture();
@@ -137,6 +138,37 @@ public final class HoloCaptureChecks extends Instrumentation {
         } catch (Throwable e) {
             return "E1/E2 erreur " + e.getClass().getSimpleName() + " " + e.getMessage();
         }
+    }
+
+    /** Export : le Picture enregistré pendant l’image est rejoué plus tard sur un autre fil. */
+    private String delayed(View view, int w, int h) {
+        try {
+            Picture p = onMain(() -> {
+                Picture q = new Picture();
+                Canvas rc = q.beginRecording(w, h);
+                view.draw(rc);
+                q.endRecording();
+                return q;
+            });
+            Bitmap now = raster(p, w, h);
+            Thread.sleep(400);
+            Bitmap later = raster(p, w, h);
+            int[] pa = pixels(now), pb = pixels(later);
+            int same = 0;
+            for (int i = 0; i < pa.length; i++) if (pa[i] == pb[i]) same++;
+            return "E5 rejoué 400 ms plus tard : fond " + nonBackground(later) + " px (immédiat " + nonBackground(now)
+                + " px), identiques " + (100 * same / pa.length) + " %";
+        } catch (Throwable e) {
+            return "E5 erreur " + e.getClass().getSimpleName() + " " + e.getMessage();
+        }
+    }
+
+    private static Bitmap raster(Picture p, int w, int h) {
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.drawColor(BG);
+        c.drawPicture(p);
+        return b;
     }
 
     private static int[] pixels(Bitmap b) {
