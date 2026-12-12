@@ -128,6 +128,12 @@ final class HoloAtlas {
         return "";
     }
 
+    /** Fichier ZIP installé d’un domaine, ou null. Seul le ZIP installé sert à l’affichage hors ligne. */
+    File installedZip(Pack p) {
+        String installed = installedVersion(p);
+        return installed.isEmpty() ? null : new File(dir(p), installed + ".zip");
+    }
+
     State state(Pack p) {
         String installed = installedVersion(p);
         if (installed.isEmpty()) return State.NOT_INSTALLED;

@@ -13,6 +13,8 @@ on:
       - 'android/src/io/github/initdv/lectura/HoloTriggers.java'
       - 'android/tests/host/HoloTriggersCheck.java'
       - 'tests/fixtures/holo/processeur-declencheurs.json'
+      - 'android/src/io/github/initdv/lectura/HoloCatalog.java'
+      - 'android/tests/host/HoloCatalogCheck.java'
       - '.github/workflows/atlas-pack.yml'
 
 permissions:
@@ -70,8 +72,10 @@ jobs:
             -d "$RUNNER_TEMP/atlas-classes" \
             android/src/io/github/initdv/lectura/HoloAtlas.java \
             android/src/io/github/initdv/lectura/HoloTriggers.java \
+            android/src/io/github/initdv/lectura/HoloCatalog.java \
             android/tests/host/AtlasPackCheck.java \
-            android/tests/host/HoloTriggersCheck.java
+            android/tests/host/HoloTriggersCheck.java \
+            android/tests/host/HoloCatalogCheck.java
 
       - name: Moteur de déclencheurs (tests JVM sur les 100 hologrammes du processeur)
         run: |
@@ -114,6 +118,14 @@ jobs:
             console.log("index : url=" + pack.url);
           ' "$RUNNER_TEMP/release"
 
+      - name: "Catalogue : hologrammes lus dans le ZIP vérifié de la Release"
+        run: |
+          set -euo pipefail
+          sha=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const i = JSON.parse(readFileSync(process.argv[1], "utf8")); console.log(i.packs.find((p) => p.slug === "001-processeur").sha256)' "$RUNNER_TEMP/release/packs-index.json")
+          size=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const i = JSON.parse(readFileSync(process.argv[1], "utf8")); console.log(i.packs.find((p) => p.slug === "001-processeur").size_bytes)' "$RUNNER_TEMP/release/packs-index.json")
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" io.github.initdv.lectura.HoloCatalogCheck \
+            "$RUNNER_TEMP/release/001-processeur-latest.zip" "$sha" "$size" 2>&1 | tee "$RUNNER_TEMP/catalog.log"
+
       - name: Contrôle d’intégrité du pack (code de l’application)
         run: |
           set -euo pipefail
@@ -138,6 +150,8 @@ jobs:
             cat "$RUNNER_TEMP/atlas-pack.log" 2>/dev/null || echo 'Harnais non exécuté.'
             echo "--- Moteur de déclencheurs"
             cat "$RUNNER_TEMP/triggers.log" 2>/dev/null || echo 'Tests non exécutés.'
+            echo "--- Catalogue (ZIP de la Release)"
+            cat "$RUNNER_TEMP/catalog.log" 2>/dev/null || echo 'Non exécuté.'
             echo "--- org.json"
             cat "$RUNNER_TEMP/org-json-sha256.txt" 2>/dev/null || echo 'Empreinte non calculée.'
           } > "$out"

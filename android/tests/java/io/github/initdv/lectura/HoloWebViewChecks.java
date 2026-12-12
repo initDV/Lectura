@@ -28,10 +28,21 @@ public final class HoloWebViewChecks extends Instrumentation {
         int code = Activity.RESULT_OK;
         try {
             byte[] svg = read(getContext().getAssets().open("holo-cpu-013.svg"));
-            HoloProbeActivity a = (HoloProbeActivity) startActivitySync(
-                new Intent(getContext(), HoloProbeActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            // L’instrumentation tourne dans le processus de l’application : l’hôte est MainActivity,
+            // lancée comme dans les autres contrôles ; la sonde est posée par-dessus, en plein écran magenta.
+            Activity a = startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitForIdleSync();
-            HoloView view = a.holo;
+            HoloView[] holder = new HoloView[1];
+            runOnMainSync(() -> {
+                android.widget.FrameLayout root = new android.widget.FrameLayout(a);
+                root.setBackgroundColor(android.graphics.Color.MAGENTA);
+                holder[0] = new HoloView(a);
+                root.addView(holder[0], new android.widget.FrameLayout.LayoutParams(480, 250, android.view.Gravity.CENTER));
+                a.addContentView(root, new android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
+            });
+            waitForIdleSync();
+            HoloView view = holder[0];
             android.webkit.WebSettings s = view.getSettings();
             require(!s.getJavaScriptEnabled(), "JavaScript actif dans la WebView de l’Atlas");
             require(s.getBlockNetworkLoads(), "Réseau non bloqué dans la WebView de l’Atlas");

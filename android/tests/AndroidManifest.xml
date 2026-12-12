@@ -2,7 +2,6 @@
   <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="37" />
   <application android:label="Tests Lectura" android:largeHeap="true">
     <activity android:name="io.github.initdv.lectura.ShareReceiver" android:exported="true" />
-    <activity android:name="io.github.initdv.lectura.HoloProbeActivity" android:exported="false" />
   </application>
   <instrumentation android:name="io.github.initdv.lectura.DeviceChecks" android:targetPackage="io.github.initdv.lectura" />
   <instrumentation android:name="io.github.initdv.lectura.UpgradeChecks" android:targetPackage="io.github.initdv.lectura" />

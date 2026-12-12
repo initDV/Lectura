@@ -56,6 +56,15 @@ final class HoloAtlasPanel {
             if (!notice.isEmpty()) u.add(body, u.small(notice), 8);
             if (packs.isEmpty() && !loading) u.add(body, u.small(t("holo.atlas.empty")), 8);
             for (HoloAtlas.Pack pack : packs) renderPack(pack);
+            u.add(body, u.small(t("holo.atlas.delay", "s", a.holoDelayMs() / 1000)), 16);
+            LinearLayout delays = u.row();
+            for (int seconds : new int[] {10, 20, 40}) {
+                TextView choice = u.button(seconds + " s", null, seconds * 1000L == a.holoDelayMs(), false, () -> setDelay(seconds));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+                lp.rightMargin = u.d(6);
+                delays.addView(choice, lp);
+            }
+            u.add(body, delays, 8);
             TextView disable = u.button(t("holo.atlas.disable"), null, false, true, this::deactivate);
             u.add(body, disable, 16);
         }
@@ -85,6 +94,15 @@ final class HoloAtlasPanel {
             if (state == HoloAtlas.State.UPDATE) u.add(card, u.button(t("holo.atlas.update"), "download", true, false, () -> download(pack)), 8);
             u.add(card, u.button(t("holo.atlas.delete"), null, false, true, () -> remove(pack)), 8);
         }
+    }
+
+    private void setDelay(int seconds) {
+        try {
+            a.db.set("holoDelai", seconds);
+        } catch (RuntimeException e) {
+            notice = t("holo.atlas.error.storage");
+        }
+        render();
     }
 
     private void activate() {

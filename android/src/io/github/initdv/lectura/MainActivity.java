@@ -408,10 +408,21 @@ public final class MainActivity extends Activity {
         if(preparingStream!=null){preparingStream.close();preparingStream=null;}
     }
     AtlasPlan prepareAtlas(List<Script.Segment> parts){
-        try{return refs.atlas().compile(parts);}
+        try{
+            // Atlas téléchargeable activé : seuls les domaines installés, sans planches embarquées.
+            HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
+            if(holoAtlas.enabled()){
+                AtlasPlan plan=new AtlasPlan(new java.util.ArrayList<>());
+                plan.holo=HoloPlan.compile(parts,HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex()),holoDelayMs());
+                return plan;
+            }
+            return refs.atlas().compile(parts);
+        }
         catch(java.util.concurrent.CancellationException ignored){return null;}
         catch(RuntimeException e){handler.post(()->log("atlas",e));return null;} // A missing drawing never prevents reading.
     }
+    /** Délai avant qu’un même hologramme ne réapparaisse (réglage de l’Atlas, 20 s par défaut). */
+    long holoDelayMs(){return Math.max(0,db.settings.optInt("holoDelai",20))*1000L;}
     void setAtlas(boolean enabled){
         if(stage==null)return;
         db.set("modeAtlas",enabled);stage.setAtlas(enabled);scene.update();

@@ -147,13 +147,39 @@ final class Stage extends FrameLayout {
     }
     void present(boolean yes){presenting=yes;face.removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}
     private void onSingle(){if(presenting)a.launch(false);}
-    @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();face.removeCallbacks(singleClick);cancelAtlasPlan();}
+    @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();face.removeCallbacks(singleClick);cancelAtlasPlan();releaseHolo();}
     private void cancelAtlasPlan(){
         if(atlasTask!=null)atlasTask.cancel(true);
         atlasTask=null;atlasRequested=null;
     }
+    // Hologramme de l’Atlas téléchargeable : WebView posée sur la zone de l’Atlas.
+    private HoloView holo;
+    private HoloPlan.Window holoShown;
+    private int holoL=-1,holoT=-1,holoW=-1,holoH=-1;
+    private void holoUpdate(HoloPlan plan,double ms){
+        HoloPlan.Window w=atlasMode&&plan!=null?plan.at(ms):null;
+        if(w==holoShown)return;
+        holoShown=w;
+        if(w==null){if(holo!=null)holo.clear();return;}
+        byte[] svg=plan.catalog.svg(w.id);
+        if(svg==null){holoShown=null;return;}
+        if(holo==null){holo=new HoloView(a);addView(holo,new FrameLayout.LayoutParams(0,0));}
+        holo.show(svg,atlasReduced);
+    }
+    private void placeHolo(float x,float y,float w,float h){
+        if(holo==null)return;
+        int L=Math.round(x),T=Math.round(y),W=Math.max(0,Math.round(w)),H=Math.max(0,Math.round(h));
+        if(L!=holoL||T!=holoT||W!=holoW||H!=holoH){
+            holoL=L;holoT=T;holoW=W;holoH=H;
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(W,H,Gravity.LEFT|Gravity.TOP);
+            lp.leftMargin=L;lp.topMargin=T;holo.setLayoutParams(lp);
+        }
+        int visibility=holoShown!=null&&W>0&&H>0?VISIBLE:GONE;
+        if(holo.getVisibility()!=visibility)holo.setVisibility(visibility);
+    }
+    private void releaseHolo(){if(holo!=null){holo.clear();holo.setVisibility(GONE);}}
     private void atlasPose(Reading r,double ms){
-        if(!atlasMode)return;
+        if(!atlasMode){holoUpdate(null,0);return;}
         if(atlasRequested!=null&&atlasRequested!=r)cancelAtlasPlan();
         if(r!=null&&!r.rendering()&&r.atlas==null&&atlasRequested==null){
             atlasRequested=r;
@@ -168,6 +194,7 @@ final class Stage extends FrameLayout {
             });
         }
         projection.update(r==null?null:r.atlas,ms,atlasReduced);
+        holoUpdate(r==null||r.atlas==null?null:r.atlas.holo,ms);
     }
     AtlasPlan.Card atlasCard(){return atlasMode?projection.card():null;}
     private boolean forceTerminal,terminalWasShown;
@@ -296,6 +323,9 @@ final class Stage extends FrameLayout {
         c.save();c.clipRect(l,t,r,b);
         if(frame.actorOnRight){rect(c,r-1,t,r,b,AtlasProjection.RULE);r-=1;}
         else{rect(c,l,t,l+1,b,AtlasProjection.RULE);l+=1;}
+        placeHolo(l,t,r-l,b-t);
+        // Un hologramme occupe la zone entière : le texte n’est pas dessiné dessous.
+        if(holoShown!=null){c.restore();return;}
         // Exactly one content rectangle: no texture or overlay remains on top of the text.
         if(!projection.draw(c,l,t,r-l,b-t)&&a.reading!=null){
             float pad=clamp((r-l)*.035f,10,22);
