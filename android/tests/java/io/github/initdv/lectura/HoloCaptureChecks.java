@@ -86,9 +86,11 @@ public final class HoloCaptureChecks extends Instrumentation {
         StringBuilder s = new StringBuilder("taille " + w + "x" + h + " ; ");
         s.append(measure("E1 View.draw", () -> onMain(() -> {
             Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            b.eraseColor(BG);
             view.draw(new Canvas(b));
             return b;
         }))).append(" ; ");
+        s.append(overlap(a, view, w, h)).append(" ; ");
         s.append(measure("E2 PixelCopy", () -> capture(a, view))).append(" ; ");
         s.append(measure("E3 View.draw dans Picture", () -> onMain(() -> {
             Picture p = new Picture();
@@ -96,7 +98,9 @@ public final class HoloCaptureChecks extends Instrumentation {
             view.draw(rc);
             p.endRecording();
             Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            new Canvas(b).drawPicture(p);
+            Canvas cb = new Canvas(b);
+            cb.drawColor(BG);
+            cb.drawPicture(p);
             return b;
         }))).append(" ; ");
         s.append(measure("E4 PixelCopy dans Picture", () -> {
@@ -110,6 +114,36 @@ public final class HoloCaptureChecks extends Instrumentation {
             return b;
         }));
         return s.toString();
+    }
+
+    /** Copie de la vue et capture de l’écran prises à la suite : pixels de l’hologramme communs aux deux (en %). */
+    private String overlap(Activity a, HoloView view, int w, int h) {
+        try {
+            Bitmap copy = onMain(() -> {
+                Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                b.eraseColor(BG);
+                view.draw(new Canvas(b));
+                return b;
+            });
+            Bitmap shot = capture(a, view);
+            int[] pa = pixels(copy), pb = pixels(shot);
+            int inter = 0, union = 0;
+            for (int i = 0; i < pa.length && i < pb.length; i++) {
+                boolean ma = pa[i] != BG, mb = pb[i] != BG;
+                if (ma && mb) inter++;
+                if (ma || mb) union++;
+            }
+            return "E1/E2 chevauchement " + (union == 0 ? 0 : 100 * inter / union) + " %";
+        } catch (Throwable e) {
+            return "E1/E2 erreur " + e.getClass().getSimpleName() + " " + e.getMessage();
+        }
+    }
+
+    private static int[] pixels(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        return px;
     }
 
     /** Deux images à 1 s d’écart (mouvement), puis 30 images pour le débit. */
