@@ -160,6 +160,10 @@ if ((check)) || [[ -n ${TEST_OUTPUT:-} ]]; then
   node android/tests/fixtures.mjs "$WORK/assets-test/fixtures.json"
   cp tests/fixtures/train-minuit.txt "$WORK/assets-test/"
   cp tests/fixtures/holo/cpu-013-alu-addition.svg "$WORK/assets-test/holo-cpu-013.svg"
+  mkdir -p "$WORK/assets-test/planches" "$WORK/assets-test/characters"
+  cp android/atlas-hologrammes/dessins/*.svg "$WORK/assets-test/planches/"
+  cp characters/*.svg "$WORK/assets-test/characters/"
+  if [[ -f tests/fixtures/svg-rendu-reference.txt ]]; then cp tests/fixtures/svg-rendu-reference.txt "$WORK/assets-test/"; fi
   if [[ -n ${LECTURA_TEST_SPEECH_WAV:-} ]]; then cp "$LECTURA_TEST_SPEECH_WAV" "$WORK/assets-test/lips-spoken.wav"; fi
   "$AAPT2" link -I "$PLATFORM" --manifest "$test_manifest" \
     --min-sdk-version 31 --target-sdk-version 37 -A "$WORK/assets-test" -o "$WORK/tests.apk"
