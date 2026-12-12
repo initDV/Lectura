@@ -155,13 +155,15 @@ final class Stage extends FrameLayout {
     // Hologramme de l’Atlas téléchargeable : WebView posée sur la zone de l’Atlas.
     private HoloView holo;
     private HoloPlan.Window holoShown;
+    // Vrai pendant le rendu de l’export : la WebView de l’écran ne doit pas être repositionnée à ce moment.
+    private boolean exporting;
     // Taille et décalages de l’hologramme (réglages persistés) ; zone de la dernière image pour le geste.
     private double holoTaille=-1,holoX,holoY;
     private float holoZw,holoZh;
     private final HoloView.Placement holoPlacement=new HoloView.Placement(){
         @Override public void drag(float dx,float dy){
-            if(holoZw<=0||holoZh<=0)return;
-            holoSet(holoTaille,holoX+dx/holoZw*100,holoY+dy/holoZh*100,false);
+            if(holoZw<=0||holoZh<=0||frameScale<=0)return;
+            holoSet(holoTaille,holoX+dx/(holoZw*frameScale)*100,holoY+dy/(holoZh*frameScale)*100,false);
         }
         @Override public void scale(float factor){holoSet(holoTaille*factor,holoX,holoY,false);}
         @Override public void release(){holoSet(holoTaille,holoX,holoY,true);}
@@ -197,7 +199,8 @@ final class Stage extends FrameLayout {
     }
     private void placeHolo(float x,float y,float w,float h){
         if(holo==null)return;
-        int L=Math.round(x),T=Math.round(y),W=Math.max(0,Math.round(w)),H=Math.max(0,Math.round(h));
+        // x, y, w, h sont en unités de repère (960 × 540) : conversion en pixels écran.
+        int L=Math.round(viewX(x)),T=Math.round(viewY(y)),W=Math.max(0,Math.round(w*frameScale)),H=Math.max(0,Math.round(h*frameScale));
         if(L!=holoL||T!=holoT||W!=holoW||H!=holoH){
             holoL=L;holoT=T;holoW=W;holoH=H;
             FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(W,H,Gravity.LEFT|Gravity.TOP);
@@ -353,9 +356,8 @@ final class Stage extends FrameLayout {
         if(frame.actorOnRight){rect(c,r-1,t,r,b,AtlasProjection.RULE);r-=1;}
         else{rect(c,l,t,l+1,b,AtlasProjection.RULE);l+=1;}
         // Zone libre : à l’intérieur de la règle, avec 2 px de retrait ; l’hologramme n’y touche jamais.
-        holoZw=r-l-4;holoZh=b-t-4;
         float[] p=HoloPlacement.rect(l+2,t+2,r-2,b-2,holoTaille(),holoX(),holoY());
-        placeHolo(p[0],p[1],p[2],p[3]);
+        if(!exporting){holoZw=r-l-4;holoZh=b-t-4;placeHolo(p[0],p[1],p[2],p[3]);}
         // Un hologramme occupe la zone entière : le texte n’est pas dessiné dessous.
         if(holoShown!=null){c.restore();return;}
         // Exactly one content rectangle: no texture or overlay remains on top of the text.
@@ -387,6 +389,10 @@ final class Stage extends FrameLayout {
         try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
     }
     void drawVideoFrame(Canvas c,int w,int h,double now){
+        exporting=true;
+        try{drawComposition(c,w,h,now);}finally{exporting=false;}
+    }
+    private void drawComposition(Canvas c,int w,int h,double now){
         // Each output size has its own composition. The frame has exactly the output ratio,
         // so one uniform scale fills it without bands.
         c.drawColor(atlasMode&&!a.db.settings.optBoolean("fondUni")?AtlasProjection.BACKGROUND:color(project.background));
