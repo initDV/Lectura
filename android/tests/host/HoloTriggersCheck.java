@@ -55,12 +55,16 @@ public final class HoloTriggersCheck {
         HoloTriggers cpu = new HoloTriggers(real, HoloTriggers.DEFAULT_COOLDOWN_MS);
         check(!has(cpu, "Le cache L1 accélère les lectures", "cpu-001-system-overview"),
             "« le cache L1 » ne fait pas apparaître le processeur complet (CPU-001)");
+        // « cache L1 » seul : CPU-031 (instructions) et CPU-032 (données) sont à égalité, ce qui est juste.
         List<HoloTriggers.Pick> cache = cpu.scores("Le cache L1 accélère les lectures");
-        check(!cache.isEmpty() && cache.get(0).id.equals("cpu-032-l1-data-cache"),
-            "« le cache L1 » choisit CPU-032 Cache L1 de données (meilleur : " + idOf(cache.isEmpty() ? null : cache.get(0)) + ")");
-        check(new HoloTriggers(real, 0).pick("Le cache L1 accélère les lectures", 0) != null
-            && idOf(new HoloTriggers(real, 0).pick("Le cache L1 accélère les lectures", 0)).equals("cpu-032-l1-data-cache"),
-            "« le cache L1 » affiche CPU-032 au moteur réel");
+        check(!cache.isEmpty() && (cache.get(0).id.equals("cpu-031-cache-l1-instructions") || cache.get(0).id.equals("cpu-032-l1-data-cache")),
+            "« le cache L1 » choisit un cache L1 (meilleur : " + idOf(cache.isEmpty() ? null : cache.get(0)) + ")");
+        check(cache.size() == 2 && Math.abs(cache.get(0).score - cache.get(1).score) < 1e-9,
+            "« le cache L1 » : les deux caches L1 sont à égalité (départage par délai)");
+        check(idOf(new HoloTriggers(real, 0).pick("le cache L1 de données", 0)).equals("cpu-032-l1-data-cache"),
+            "« cache L1 de données » choisit CPU-032");
+        check(idOf(new HoloTriggers(real, 0).pick("le cache L1 d’instruction", 0)).equals("cpu-031-cache-l1-instructions"),
+            "« cache L1 d’instruction » choisit CPU-031");
 
         List<HoloTriggers.Pick> alu = cpu.scores("L'ALU et l'addition des entiers");
         check(!alu.isEmpty() && alu.get(0).id.equals("cpu-013-alu-addition"),
@@ -111,10 +115,12 @@ public final class HoloTriggersCheck {
             "égalité : les deux sont libres, le moins récemment affiché (a, à 0 ms) gagne");
 
         // Un seul affichage à la fois : pick ne renvoie qu’un hologramme, et le meilleur.
-        HoloTriggers best = new HoloTriggers(Arrays.asList(entry("fort", "rouge", "bleu"), entry("faible", "rouge")), 0);
+        List<HoloTriggers.Entry> ranking = new ArrayList<>(Arrays.asList(entry("fort", "rouge", "bleu"), entry("faible", "rouge", "vert")));
+        for (int i = 0; i < 8; i++) ranking.add(entry("remplissage-" + i, "mot" + i));
+        HoloTriggers best = new HoloTriggers(ranking, 0);
         List<HoloTriggers.Pick> ranked = best.scores("rouge bleu");
         check(ranked.size() == 2 && ranked.get(0).id.equals("fort") && ranked.get(0).score > ranked.get(1).score,
-            "classement : le meilleur score est en tête");
+            "classement : le meilleur score est en tête, « faible » reste au-dessus du seuil");
         check(idOf(best.pick("rouge bleu", 0)).equals("fort"), "un seul hologramme est choisi (le meilleur)");
 
         System.out.println(failures == 0
