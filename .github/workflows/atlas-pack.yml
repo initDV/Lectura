@@ -17,6 +17,8 @@ on:
       - 'android/tests/host/HoloCatalogCheck.java'
       - 'android/src/io/github/initdv/lectura/HoloPlacement.java'
       - 'android/tests/host/HoloPlacementCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloMotion.java'
+      - 'android/tests/host/HoloMotionCheck.java'
       - '.github/workflows/atlas-pack.yml'
 
 permissions:
@@ -79,7 +81,9 @@ jobs:
             android/tests/host/HoloTriggersCheck.java \
             android/tests/host/HoloCatalogCheck.java \
             android/src/io/github/initdv/lectura/HoloPlacement.java \
-            android/tests/host/HoloPlacementCheck.java
+            android/tests/host/HoloPlacementCheck.java \
+            android/src/io/github/initdv/lectura/HoloMotion.java \
+            android/tests/host/HoloMotionCheck.java
 
       - name: Moteur de déclencheurs (tests JVM sur les 100 hologrammes du processeur)
         run: |
@@ -134,6 +138,11 @@ jobs:
         run: |
           set -euo pipefail
           java -cp "$RUNNER_TEMP/atlas-classes" io.github.initdv.lectura.HoloPlacementCheck 2>&1 | tee "$RUNNER_TEMP/placement.log"
+
+      - name: "Animations de l’hologramme : lecture des @keyframes (CPU-013)"
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes" io.github.initdv.lectura.HoloMotionCheck tests/fixtures/holo/cpu-013-alu-addition.svg 2>&1 | tee "$RUNNER_TEMP/motion.log"
 
       - name: Contrôle d’intégrité du pack (code de l’application)
         run: |
