@@ -37,33 +37,30 @@ jobs:
 
       - name: Récupérer org.json (bibliothèque JSON utilisée par HoloAtlas, fournie par Android)
         env:
-          ORG_JSON_SHA256: ""   # Épinglé ci-dessous après première lecture de l’empreinte publiée.
+          # Empreinte SHA-256 du jar org.json 20240303, relevée sur le miroir Google de Maven Central
+          # et recoupée avec le SHA-1 publié par repo1.maven.org (voir l’étape suivante du script).
+          ORG_JSON_SHA256: "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed"
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jars"
-          diag=""
-          for url in https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar \
-            https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar; do
-            code=$(curl -sS -L -o "$RUNNER_TEMP/jars/probe.jar" -w '%{http_code}' "$url" 2>"$RUNNER_TEMP/jars/err.txt" || true)
-            diag+="HTTP $code $url | $(tr '\n' ' ' < "$RUNNER_TEMP/jars/err.txt") | "
-          done
-          meta=$(curl -sS -L https://repo1.maven.org/maven2/org/json/json/maven-metadata.xml 2>&1 | grep -o '<version>[^<]*' | tail -6 | tr '\n' ' ' || true)
-          diag+="versions: $meta"
-          echo "::error title=DIAG org.json::${diag//%/%25}"
-          curl -fsSL -o "$RUNNER_TEMP/jars/json.jar" \
-            https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar
+          base=org/json/json/20240303/json-20240303.jar
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/jars/json.jar" \
+            "https://maven-central.storage-download.googleapis.com/maven2/$base"
           actual=$(sha256sum "$RUNNER_TEMP/jars/json.jar" | cut -d' ' -f1)
           echo "org.json 20240303 sha256=$actual"
           printf '%s\n' "$actual" > "$RUNNER_TEMP/org-json-sha256.txt"
-          if [[ -z "$ORG_JSON_SHA256" ]]; then
-            echo "::error title=org.json non épinglé::Empreinte attendue absente ; empreinte reçue : $actual"
-            exit 1
-          fi
           if [[ "$actual" != "$ORG_JSON_SHA256" ]]; then
             echo "::error title=org.json : empreinte différente::attendue $ORG_JSON_SHA256, reçue $actual"
             exit 1
           fi
-          echo "org.json : empreinte conforme à l’épinglage."
+          # Recoupement indépendant : SHA-1 publié par Maven Central (repo1), accessible avec reprises.
+          expected_sha1=$(curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 "https://repo1.maven.org/maven2/$base.sha1" | tr -d '\r\n ')
+          actual_sha1=$(sha1sum "$RUNNER_TEMP/jars/json.jar" | cut -d' ' -f1)
+          if [[ "$actual_sha1" != "$expected_sha1" ]]; then
+            echo "::error title=org.json : SHA-1 différent de Maven Central::attendu $expected_sha1, reçu $actual_sha1"
+            exit 1
+          fi
+          echo "org.json : SHA-256 conforme à l’épinglage et SHA-1 conforme à Maven Central."
 
       - name: Compiler le code réel et le harnais
         run: |
