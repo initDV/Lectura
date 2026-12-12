@@ -59,6 +59,7 @@ final class ScenePage {
     TextView panelLeftButton,panelRightButton;
     TextView presentationButton;
     TextView soundSettingsButton,holoPageButton,zoomValue,characterButton,landscapeProgressiveStatus;
+    private HoloAtlasPanel holoAtlas;
     android.widget.Switch startPresentationSwitch;
     TextView[] studioTabs=new TextView[9];
     View[] studioPages=new View[9];
@@ -529,6 +530,7 @@ final class ScenePage {
 
     private View buildHoloPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.holo"));
+        TextView holoAtlasButton=u.button(a.t("holo.atlas.open"),"sparkle",true,false,this::openHoloAtlas);holoAtlasButton.setMinimumHeight(u.d(48));u.add(body,holoAtlasButton,4);
         holoPageButton=u.button("","sparkle",false,true,this::toggleAtlas);holoPageButton.setMinimumHeight(u.d(48));u.add(body,holoPageButton,4);
         u.add(body,u.small(a.t("android.studio.holoHelp")),8);
         return pageScroll(body);
@@ -732,6 +734,9 @@ final class ScenePage {
     }
 
     private void toggleAtlas(){a.setAtlas(!stage.atlasMode);update();}
+
+    /** Atlas HOLO téléchargeable : activation, liste des domaines, mises à jour. */
+    private void openHoloAtlas(){if(holoAtlas==null)holoAtlas=new HoloAtlasPanel(a,u);holoAtlas.open();}
 
     private void zoomBy(int delta){
         String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
