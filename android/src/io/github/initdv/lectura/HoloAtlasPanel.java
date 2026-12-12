@@ -113,6 +113,8 @@ final class HoloAtlasPanel {
             render();
             return;
         }
+        // Les hologrammes s’affichent dans la zone Atlas : l’activation l’ouvre si elle est fermée.
+        if (a.stage != null && !a.stage.atlasMode) a.setAtlas(true);
         notice = "";
         render();
         refresh();
