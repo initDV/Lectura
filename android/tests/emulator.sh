@@ -194,6 +194,8 @@ for ((i=0;i<150;i++)); do
         adb shell am force-stop "$package"
         adb shell wm size 390x780
         adb shell wm density 160
+        phase=holo-webview
+        if ! instrument holo-webview HoloWebViewChecks; then failures=1; fi
         phase=atlas-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         if instrument atlas-en-avion DeviceChecks -e mode atlas; then
