@@ -41,8 +41,14 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jars"
+          for url in https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar \
+            https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar; do
+            code=$(curl -sSL -o "$RUNNER_TEMP/jars/probe.jar" -w '%{http_code}' "$url" || true)
+            echo "HTTP $code $url"
+          done
+          curl -sSL https://repo1.maven.org/maven2/org/json/json/maven-metadata.xml | grep -o '<version>[^<]*' | tail -8 || true
           curl -fsSL -o "$RUNNER_TEMP/jars/json.jar" \
-            https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
+            https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar
           actual=$(sha256sum "$RUNNER_TEMP/jars/json.jar" | cut -d' ' -f1)
           echo "org.json 20240303 sha256=$actual"
           printf '%s\n' "$actual" > "$RUNNER_TEMP/org-json-sha256.txt"
