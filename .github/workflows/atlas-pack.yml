@@ -41,12 +41,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jars"
+          diag=""
           for url in https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar \
             https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar; do
-            code=$(curl -sSL -o "$RUNNER_TEMP/jars/probe.jar" -w '%{http_code}' "$url" || true)
-            echo "HTTP $code $url"
+            code=$(curl -sS -L -o "$RUNNER_TEMP/jars/probe.jar" -w '%{http_code}' "$url" 2>"$RUNNER_TEMP/jars/err.txt" || true)
+            diag+="HTTP $code $url | $(tr '\n' ' ' < "$RUNNER_TEMP/jars/err.txt") | "
           done
-          curl -sSL https://repo1.maven.org/maven2/org/json/json/maven-metadata.xml | grep -o '<version>[^<]*' | tail -8 || true
+          meta=$(curl -sS -L https://repo1.maven.org/maven2/org/json/json/maven-metadata.xml 2>&1 | grep -o '<version>[^<]*' | tail -6 | tr '\n' ' ' || true)
+          diag+="versions: $meta"
+          echo "::error title=DIAG org.json::${diag//%/%25}"
           curl -fsSL -o "$RUNNER_TEMP/jars/json.jar" \
             https://maven-central.storage-download.googleapis.com/maven2/org/json/json/20240303/json-20240303.jar
           actual=$(sha256sum "$RUNNER_TEMP/jars/json.jar" | cut -d' ' -f1)
