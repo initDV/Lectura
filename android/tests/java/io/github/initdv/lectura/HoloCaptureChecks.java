@@ -1,0 +1,185 @@
+package io.github.initdv.lectura;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Picture;
+import android.graphics.Rect;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.PixelCopy;
+import android.view.View;
+import android.widget.FrameLayout;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Expérience (aucun code livré) : quelles méthodes font entrer l’hologramme CPU-013, animé, dans un enregistrement
+ * d’export ? Mesures dans les trois formats, sur l’émulateur. Pixels « fond » = pixels différents du fond uni.
+ * E1 : View.draw sur un canevas logiciel. E2 : PixelCopy de la fenêtre. E3 : View.draw dans un Picture, puis rastérisé.
+ * E4 : PixelCopy puis dessin dans un Picture, comme l’export.
+ */
+public final class HoloCaptureChecks extends Instrumentation {
+    private static final int BG = 0xff102030;
+    private static final String[] FORMAT = {"16:9", "9:16", "1:1"};
+    // Zones de placement (pixels) : tiennent dans la fenêtre de l’émulateur 390 × 780.
+    private static final int[][] ZONE = {{360, 202}, {200, 356}, {300, 300}};
+
+    private interface Shot { Bitmap take() throws Exception; }
+
+    @Override public void onCreate(Bundle args) { start(); }
+
+    @Override public void onStart() {
+        Bundle out = new Bundle();
+        int code = Activity.RESULT_OK;
+        StringBuilder log = new StringBuilder();
+        try {
+            byte[] svg = readAll(getContext().getAssets().open("holo-cpu-013.svg"));
+            Activity a = startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            waitForIdleSync();
+            HoloView[] holder = new HoloView[1];
+            runOnMainSync(() -> {
+                FrameLayout root = new FrameLayout(a);
+                root.setBackgroundColor(BG);
+                holder[0] = new HoloView(a);
+                root.addView(holder[0], new FrameLayout.LayoutParams(10, 10, Gravity.LEFT | Gravity.TOP));
+                a.addContentView(root, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            });
+            waitForIdleSync();
+            HoloView view = holder[0];
+            runOnMainSync(() -> view.show(svg, false));
+            Thread.sleep(1500);
+            for (int f = 0; f < FORMAT.length; f++) {
+                log.append("\nLECTURA_OK holo-capture ").append(FORMAT[f]).append(" : ").append(format(a, view, f));
+            }
+            log.append("\nLECTURA_OK holo-capture : fin des mesures");
+            log.append("\nLECTURA_COMPLETE");
+            runOnMainSync(a::finish);
+        } catch (Throwable e) {
+            code = Activity.RESULT_CANCELED;
+            log.append("\nLECTURA_ERROR holo-capture : ").append(android.util.Log.getStackTraceString(e));
+        }
+        out.putString("stream", log + "\n");
+        finish(code, out);
+    }
+
+    private String format(Activity a, HoloView view, int f) throws Exception {
+        float[] r = HoloPlacement.rect(0, 0, ZONE[f][0], ZONE[f][1], 100, 0, 0);
+        final int x = Math.round(r[0]), y = Math.round(r[1]), w = Math.round(r[2]), h = Math.round(r[3]);
+        runOnMainSync(() -> {
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.LEFT | Gravity.TOP);
+            lp.leftMargin = x;
+            lp.topMargin = y;
+            view.setLayoutParams(lp);
+            view.requestLayout();
+        });
+        waitForIdleSync();
+        Thread.sleep(1200);
+        StringBuilder s = new StringBuilder("taille " + w + "x" + h + " ; ");
+        s.append(measure("E1 View.draw", () -> onMain(() -> {
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            view.draw(new Canvas(b));
+            return b;
+        }))).append(" ; ");
+        s.append(measure("E2 PixelCopy", () -> capture(a, view))).append(" ; ");
+        s.append(measure("E3 View.draw dans Picture", () -> onMain(() -> {
+            Picture p = new Picture();
+            Canvas rc = p.beginRecording(w, h);
+            view.draw(rc);
+            p.endRecording();
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            new Canvas(b).drawPicture(p);
+            return b;
+        }))).append(" ; ");
+        s.append(measure("E4 PixelCopy dans Picture", () -> {
+            Bitmap cap = capture(a, view);
+            Picture p = new Picture();
+            Canvas rc = p.beginRecording(w, h);
+            rc.drawBitmap(cap, 0, 0, null);
+            p.endRecording();
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            new Canvas(b).drawPicture(p);
+            return b;
+        }));
+        return s.toString();
+    }
+
+    /** Deux images à 1 s d’écart (mouvement), puis 30 images pour le débit. */
+    private String measure(String label, Shot shot) {
+        try {
+            Bitmap first = shot.take();
+            Thread.sleep(1000);
+            Bitmap second = shot.take();
+            int fond = nonBackground(first), moving = differing(first, second);
+            long t0 = System.nanoTime();
+            for (int i = 0; i < 30; i++) shot.take();
+            double fps = 30 / ((System.nanoTime() - t0) / 1e9);
+            return label + " : fond " + fond + " px, mouvement 1 s " + moving + " px, "
+                + String.format(Locale.ROOT, "%.1f", fps) + " i/s";
+        } catch (Throwable e) {
+            return label + " : erreur " + e.getClass().getSimpleName() + " " + e.getMessage();
+        }
+    }
+
+    private <T> T onMain(Callable<T> c) throws Exception {
+        Object[] box = new Object[1];
+        Exception[] error = new Exception[1];
+        runOnMainSync(() -> {
+            try { box[0] = c.call(); } catch (Exception e) { error[0] = e; }
+        });
+        if (error[0] != null) throw error[0];
+        @SuppressWarnings("unchecked") T result = (T) box[0];
+        return result;
+    }
+
+    private Bitmap capture(Activity a, View v) throws Exception {
+        int[] location = new int[2];
+        v.getLocationInWindow(location);
+        Rect rect = new Rect(location[0], location[1], location[0] + v.getWidth(), location[1] + v.getHeight());
+        Bitmap bitmap = Bitmap.createBitmap(rect.width(), rect.height(), Bitmap.Config.ARGB_8888);
+        CountDownLatch done = new CountDownLatch(1);
+        int[] result = {-1};
+        PixelCopy.request(a.getWindow(), rect, bitmap, r -> { result[0] = r; done.countDown(); },
+            new Handler(Looper.getMainLooper()));
+        if (!done.await(5, TimeUnit.SECONDS) || result[0] != PixelCopy.SUCCESS) {
+            throw new IllegalStateException("PixelCopy " + result[0]);
+        }
+        return bitmap;
+    }
+
+    private static int nonBackground(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        int[] px = new int[w * h];
+        b.getPixels(px, 0, w, 0, 0, w, h);
+        int n = 0;
+        for (int p : px) if (p != BG) n++;
+        return n;
+    }
+
+    private static int differing(Bitmap a, Bitmap b) {
+        int w = a.getWidth(), h = a.getHeight();
+        int[] pa = new int[w * h], pb = new int[w * h];
+        a.getPixels(pa, 0, w, 0, 0, w, h);
+        b.getPixels(pb, 0, w, 0, 0, w, h);
+        int n = 0;
+        for (int i = 0; i < pa.length; i++) if (pa[i] != pb[i]) n++;
+        return n;
+    }
+
+    private static byte[] readAll(InputStream in) throws java.io.IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) bytes.write(buf, 0, n);
+        in.close();
+        return bytes.toByteArray();
+    }
+}

@@ -49,7 +49,7 @@ instrument() {
     done < <(grep -E '^LECTURA_(OK|ERROR|SKIP)' "$check_log" || true)
     # Relever les mesures de cadrage, les preuves Atlas et les mises à jour.
     # Les autres succès sont déjà écrits par tee dans le journal et le rapport.
-    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage || $phase == svg-rendu ) ]]; then
+    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage || $phase == svg-rendu || $phase == holo-capture ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
     if ((rc)) || grep -q 'LECTURA_ERROR' "$check_log" || ! grep -q '^LECTURA_COMPLETE' "$check_log"; then
@@ -198,6 +198,8 @@ for ((i=0;i<150;i++)); do
         if ! instrument holo-webview HoloWebViewChecks; then failures=1; fi
         phase=svg-rendu
         if ! instrument svg-rendu SvgRenderChecks; then failures=1; fi
+        phase=holo-capture
+        instrument holo-capture HoloCaptureChecks || true
         phase=atlas-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         if instrument atlas-en-avion DeviceChecks -e mode atlas; then
