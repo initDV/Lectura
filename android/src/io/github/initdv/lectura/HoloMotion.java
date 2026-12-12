@@ -48,6 +48,14 @@ final class HoloMotion {
 
     private HoloMotion() {}
 
+    /** Lit les balises style d’un SVG complet. */
+    static HoloMotion fromSvg(String svg) {
+        Matcher m = Pattern.compile("<style[^>]*>(.*?)</style>", Pattern.DOTALL).matcher(svg);
+        StringBuilder css = new StringBuilder();
+        while (m.find()) css.append(m.group(1));
+        return parse(css.toString());
+    }
+
     /** Lit le CSS d’un SVG (contenu des balises style). */
     static HoloMotion parse(String css) {
         HoloMotion motion = new HoloMotion();
