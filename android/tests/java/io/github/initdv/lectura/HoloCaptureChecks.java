@@ -176,7 +176,12 @@ public final class HoloCaptureChecks extends Instrumentation {
         final int x = Math.round(r[0]), y = Math.round(r[1]), tw = Math.round(r[2]), th = Math.round(r[3]);
         StringBuilder s = new StringBuilder("sortie " + cw + "x" + ch + ", hologramme " + tw + "x" + th + " ; ");
         try {
-            final int[] screen = onMain(() -> new int[] {view.getWidth(), view.getHeight()});
+            // Avant : la vue de test faisait 10×10 px, ce qui exagérait le flou. On part de la zone réelle de l’écran.
+            final int[] screen = onMain(() -> {
+                view.measure(View.MeasureSpec.makeMeasureSpec(ZONE[f][0], View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ZONE[f][1], View.MeasureSpec.EXACTLY));
+                view.layout(0, 0, ZONE[f][0], ZONE[f][1]);
+                return new int[] {ZONE[f][0], ZONE[f][1]};
+            });
             s.append(sharpMeasure("E7 mise à l’échelle (" + screen[0] + "x" + screen[1] + ")", () -> onMain(() -> {
                 Picture p = new Picture();
                 Canvas rc = p.beginRecording(cw, ch);
