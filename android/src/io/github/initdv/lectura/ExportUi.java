@@ -106,6 +106,7 @@ final class ExportUi implements AutoCloseable {
                     recording=null;finishing=false;stage.recording=false;
                     if(mediaToOffer!=null)mediaToOffer.delete();mediaToOffer=file;offerName=title;offerInfo=session.info();
                     a.note(t("scene.video.verifOk","detail",MediaExport.dimensions(offerInfo.width,offerInfo.height)+" · "+SharedMedia.extension(file.getName()).toUpperCase(Locale.ROOT)),"ok",8000);
+                    a.note(t("scene.video.fluidite","detail",session.fluency()),"info",9000);
                     syncControls();foreground();
                 });
             }catch(Exception|OutOfMemoryError e){a.handler.post(()->failed(session,e));}});
@@ -136,6 +137,8 @@ final class ExportUi implements AutoCloseable {
     void frame(double sceneTime){
         MediaExport.Recording r=recording;if(r==null||origin==0||finishing||a.stage==null)return;
         long index=nowUs()*MediaExport.FPS/1_000_000;if(index<=lastFrame)return;
+        // Images de la cadence jamais produites (rendu en retard) : comptées comme sautées.
+        if(lastFrame>=0&&index>lastFrame+1)r.skip(index-lastFrame-1);
         long timestamp=lastFrame<0?0:index*1_000_000/MediaExport.FPS;
         try{
             Picture picture=r.buffer();if(picture==null)return;

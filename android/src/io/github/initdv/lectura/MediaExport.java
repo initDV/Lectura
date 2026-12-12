@@ -145,9 +145,16 @@ final class MediaExport {
         private boolean stopped,cancelled,begun;
         private long stopAt;
         private volatile String timings="";
+        // Pour le message de fluidité : images réellement encodées, durée, et images sautées (lues et écrites sur le fil de l’interface).
+        private volatile int encodedFrames;private volatile double seconds;private int skipped;
         private VideoInfo info;
         private final ArrayList<Mark> marks=new ArrayList<>();
         String timings(){return timings;}
+        /** Images par seconde réellement encodées, et nombre d’images sautées pendant l’enregistrement. */
+        String fluency(){
+            double rate=seconds>0?encodedFrames/seconds:0;
+            return String.format(Locale.ROOT,"%.1f i/s · %d images sautées",rate,skipped);
+        }
         VideoInfo info(){return info;}
         Recording(int w,int h,File dir,Pcm sound)throws IOException{
             this.w=w;this.h=h;this.dir=dir;this.sound=sound==null?null:new Pcm(sound.file,sound.channels,sound.rate,sound.frames,false);
@@ -160,7 +167,9 @@ final class MediaExport {
             if(!room())return null;
             Picture p=spare;spare=null;return p==null?new Picture():p;
         }
-        synchronized void offer(Picture p,long us){if(room()){next=new Frame(p,us);notifyAll();}}
+        // Une image offerte pendant que l’encodeur travaille encore est abandonnée : elle compte comme sautée.
+        synchronized void offer(Picture p,long us){if(room()){next=new Frame(p,us);notifyAll();}else skipped++;}
+        synchronized void skip(long count){skipped+=(int)Math.max(0,count);}
         synchronized void mark(Mark mark){if(!stopped&&!cancelled&&sound!=null)marks.add(mark);}
         synchronized void end(long us){stopped=true;stopAt=us;spare=null;notifyAll();}
         synchronized void cancel(){
@@ -208,6 +217,7 @@ final class MediaExport {
                 if(f.ext.equals("mp4"))fastStart(merged);
                 info=verify(merged,f,w,h,sound!=null);check();
                 // Diagnostic wall time per submitted frame, not the codec's asynchronous CPU time.
+                encodedFrames=n;seconds=length/1_000_000.;
                 timings=String.format(Locale.ROOT,"%d images (%.1f i/s), raster %.2f ms, transfert GL %.2f ms, soumission GL/codec %.2f ms par image",
                     n,n*1_000_000./length,rasterNs/(n*1_000_000.),uploadNs/(n*1_000_000.),(feedNs-uploadNs)/(n*1_000_000.));
                 finalFile=merged;return finalFile;

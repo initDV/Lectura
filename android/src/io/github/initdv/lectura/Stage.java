@@ -155,6 +155,8 @@ final class Stage extends FrameLayout {
     // Hologramme de l’Atlas téléchargeable : WebView posée sur la zone de l’Atlas.
     private HoloView holo;
     private HoloPlan.Window holoShown;
+    // Export seulement : vue de service à la taille de sortie (netteté 1080p), dessinée dans le Picture, jamais affichée.
+    private HoloView holoExport;private byte[] holoSvg;private int holoExportW=-1,holoExportH=-1;private float exportScale=1;
     // Vrai pendant le rendu de l’export : la WebView de l’écran ne doit pas être repositionnée à ce moment.
     private boolean exporting;
     // Taille et décalages de l’hologramme (réglages persistés) ; zone de la dernière image pour le geste.
@@ -191,11 +193,27 @@ final class Stage extends FrameLayout {
         HoloPlan.Window w=atlasMode&&plan!=null?plan.at(ms):null;
         if(w==holoShown)return;
         holoShown=w;
-        if(w==null){if(holo!=null)holo.clear();return;}
+        if(w==null){if(holo!=null)holo.clear();holoSvg=null;if(holoExport!=null)holoExport.clear();return;}
         byte[] svg=plan.catalog.svg(w.id);
-        if(svg==null){holoShown=null;return;}
+        if(svg==null){holoShown=null;holoSvg=null;return;}
         if(holo==null){holo=new HoloView(a,holoPlacement);addView(holo,new FrameLayout.LayoutParams(0,0));}
         holo.show(svg,atlasReduced);
+        holoSvg=svg;if(holoExport!=null)holoExport.show(svg,atlasReduced);
+    }
+    private void exportHolo(Canvas c,float[] p){
+        if(holoSvg==null||holoShown==null)return;
+        int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);
+        if(W<=0||H<=0)return;
+        if(holoExport==null){holoExport=new HoloView(a);holoExport.show(holoSvg,atlasReduced);holoExportW=-1;holoExportH=-1;addView(holoExport,new FrameLayout.LayoutParams(0,0));}
+        if(W!=holoExportW||H!=holoExportH){
+            holoExportW=W;holoExportH=H;
+            // Taille de sortie, hors de l’écran : la vue n’est jamais affichée, seulement dessinée dans le Picture.
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(W,H,Gravity.LEFT|Gravity.TOP);
+            lp.leftMargin=-W-16;lp.topMargin=-H-16;holoExport.setLayoutParams(lp);
+            holoExport.measure(View.MeasureSpec.makeMeasureSpec(W,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(H,View.MeasureSpec.EXACTLY));
+            holoExport.layout(-W-16,-H-16,-16,-16);
+        }
+        c.save();c.translate(p[0],p[1]);c.scale(1/exportScale,1/exportScale);holoExport.draw(c);c.restore();
     }
     private void placeHolo(float x,float y,float w,float h){
         if(holo==null)return;
@@ -209,7 +227,7 @@ final class Stage extends FrameLayout {
         int visibility=holoShown!=null&&W>0&&H>0?VISIBLE:GONE;
         if(holo.getVisibility()!=visibility)holo.setVisibility(visibility);
     }
-    private void releaseHolo(){if(holo!=null){holo.clear();holo.setVisibility(GONE);}}
+    private void releaseHolo(){if(holo!=null){holo.clear();holo.setVisibility(GONE);}if(holoExport!=null)holoExport.clear();}
     private void atlasPose(Reading r,double ms){
         if(!atlasMode){holoUpdate(null,0);return;}
         if(atlasRequested!=null&&atlasRequested!=r)cancelAtlasPlan();
@@ -358,6 +376,7 @@ final class Stage extends FrameLayout {
         // Zone libre : à l’intérieur de la règle, avec 2 px de retrait ; l’hologramme n’y touche jamais.
         float[] p=HoloPlacement.rect(l+2,t+2,r-2,b-2,holoTaille(),holoX(),holoY());
         if(!exporting){holoZw=r-l-4;holoZh=b-t-4;placeHolo(p[0],p[1],p[2],p[3]);}
+        else exportHolo(c,p);
         // Un hologramme occupe la zone entière : le texte n’est pas dessiné dessous.
         if(holoShown!=null){c.restore();return;}
         // Exactly one content rectangle: no texture or overlay remains on top of the text.
@@ -400,6 +419,7 @@ final class Stage extends FrameLayout {
             a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode,closePortrait);
         if(frame.width<=0||frame.height<=0)return;
         float scale=Math.min(w/frame.width,h/frame.height);
+        exportScale=scale;
         c.save();c.translate((w-frame.width*scale)/2,(h-frame.height*scale)/2);c.scale(scale,scale);
         drawScreen(c,frame,now);c.restore();
     }

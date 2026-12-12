@@ -64,6 +64,7 @@ public final class HoloCaptureChecks extends Instrumentation {
             for (int f = 0; f < FORMAT.length; f++) {
                 log.append("\nLECTURA_OK holo-capture netteté ").append(FORMAT[f]).append(" : ").append(sharpness(a, view, f));
             }
+            log.append("\nLECTURA_OK holo-capture animation hors écran : ").append(animation(a, svg));
             log.append("\nLECTURA_OK holo-capture : fin des mesures");
             log.append("\nLECTURA_COMPLETE");
             runOnMainSync(a::finish);
@@ -73,6 +74,53 @@ public final class HoloCaptureChecks extends Instrumentation {
         }
         out.putString("stream", log + "\n");
         finish(code, out);
+    }
+
+    /** E9 : vue de service hors écran (comme dans l’export). Deux captures à 1 s d’écart : différentes si animée, identiques avec atlas-motion-off. */
+    private String animation(Activity a, byte[] svg) {
+        try {
+            int animated = offscreenDiff(a, svg, false);
+            int still = offscreenDiff(a, svg, true);
+            return "pixels qui diffèrent à 1 s d’écart : " + animated + " animée, " + still + " avec atlas-motion-off";
+        } catch (Throwable e) {
+            return "erreur " + e.getClass().getSimpleName() + " " + e.getMessage();
+        }
+    }
+
+    private int offscreenDiff(Activity a, byte[] svg, boolean reduce) throws Exception {
+        final int W = 518, H = 324;
+        final HoloView[] holder = new HoloView[1];
+        onMain(() -> {
+            FrameLayout layer = new FrameLayout(a);
+            HoloView hv = new HoloView(a);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(W, H, Gravity.LEFT | Gravity.TOP);
+            lp.leftMargin = -W - 16;
+            lp.topMargin = -H - 16;
+            layer.addView(hv, lp);
+            a.addContentView(layer, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            hv.measure(View.MeasureSpec.makeMeasureSpec(W, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(H, View.MeasureSpec.EXACTLY));
+            hv.layout(-W - 16, -H - 16, -16, -16);
+            hv.show(svg, reduce);
+            holder[0] = hv;
+            return null;
+        });
+        Thread.sleep(1500);
+        int[] first = pixels(snapshot(holder[0], W, H));
+        Thread.sleep(1000);
+        int[] second = pixels(snapshot(holder[0], W, H));
+        int diff = 0;
+        for (int i = 0; i < first.length; i++) if (first[i] != second[i]) diff++;
+        return diff;
+    }
+
+    private Bitmap snapshot(HoloView v, int w, int h) throws Exception {
+        return onMain(() -> {
+            Picture p = new Picture();
+            Canvas rc = p.beginRecording(w, h);
+            v.draw(rc);
+            p.endRecording();
+            return raster(p, w, h);
+        });
     }
 
     private String format(Activity a, HoloView view, int f) throws Exception {
