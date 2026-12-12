@@ -10,6 +10,9 @@ on:
     paths:
       - 'android/src/io/github/initdv/lectura/HoloAtlas.java'
       - 'android/tests/host/AtlasPackCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloTriggers.java'
+      - 'android/tests/host/HoloTriggersCheck.java'
+      - 'tests/fixtures/holo/processeur-declencheurs.json'
       - '.github/workflows/atlas-pack.yml'
 
 permissions:
@@ -33,12 +36,25 @@ jobs:
           java-version: '21'
 
       - name: Récupérer org.json (bibliothèque JSON utilisée par HoloAtlas, fournie par Android)
+        env:
+          ORG_JSON_SHA256: ""   # Épinglé ci-dessous après première lecture de l’empreinte publiée.
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/jars"
           curl -fsSL -o "$RUNNER_TEMP/jars/json.jar" \
             https://repo1.maven.org/maven2/org/json/json/20240303/json-20240303.jar
-          sha256sum "$RUNNER_TEMP/jars/json.jar"
+          actual=$(sha256sum "$RUNNER_TEMP/jars/json.jar" | cut -d' ' -f1)
+          echo "org.json 20240303 sha256=$actual"
+          printf '%s\n' "$actual" > "$RUNNER_TEMP/org-json-sha256.txt"
+          if [[ -z "$ORG_JSON_SHA256" ]]; then
+            echo "::error title=org.json non épinglé::Empreinte attendue absente ; empreinte reçue : $actual"
+            exit 1
+          fi
+          if [[ "$actual" != "$ORG_JSON_SHA256" ]]; then
+            echo "::error title=org.json : empreinte différente::attendue $ORG_JSON_SHA256, reçue $actual"
+            exit 1
+          fi
+          echo "org.json : empreinte conforme à l’épinglage."
 
       - name: Compiler le code réel et le harnais
         run: |
@@ -47,7 +63,16 @@ jobs:
           javac -encoding UTF-8 -Xlint:-options -cp "$RUNNER_TEMP/jars/json.jar" \
             -d "$RUNNER_TEMP/atlas-classes" \
             android/src/io/github/initdv/lectura/HoloAtlas.java \
-            android/tests/host/AtlasPackCheck.java
+            android/src/io/github/initdv/lectura/HoloTriggers.java \
+            android/tests/host/AtlasPackCheck.java \
+            android/tests/host/HoloTriggersCheck.java
+
+      - name: Moteur de déclencheurs (tests JVM sur les 100 hologrammes du processeur)
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.HoloTriggersCheck tests/fixtures/holo/processeur-declencheurs.json \
+            2>&1 | tee "$RUNNER_TEMP/triggers.log"
 
       - name: "Index et ZIP de la Release : cohérence"
         env:
@@ -98,6 +123,10 @@ jobs:
             gh api repos/initDV/atlas/contents/catalog/packs-index.json --jq .content 2>/dev/null | base64 -d 2>/dev/null | sha256sum
             echo "--- Harnais"
             cat "$RUNNER_TEMP/atlas-pack.log" 2>/dev/null || echo 'Harnais non exécuté.'
+            echo "--- Moteur de déclencheurs"
+            cat "$RUNNER_TEMP/triggers.log" 2>/dev/null || echo 'Tests non exécutés.'
+            echo "--- org.json"
+            cat "$RUNNER_TEMP/org-json-sha256.txt" 2>/dev/null || echo 'Empreinte non calculée.'
           } > "$out"
           {
             echo '### Atlas : contrôle d’intégrité du pack'

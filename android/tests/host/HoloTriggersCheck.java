@@ -1,0 +1,125 @@
+package io.github.initdv.lectura;
+
+import java.io.File;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Tests du moteur de déclencheurs (JVM). Données réelles : fixture des 100 hologrammes du processeur ;
+ * cas synthétiques pour les pièges (terme partagé, égalité, délai, mots entiers, accents).
+ * Usage : HoloTriggersCheck tests/fixtures/holo/processeur-declencheurs.json
+ */
+public final class HoloTriggersCheck {
+    private static int failures = 0;
+    private static int passed = 0;
+
+    private static void check(boolean ok, String label) {
+        System.out.println((ok ? "OK    " : "ECHEC ") + label);
+        if (ok) passed++; else failures++;
+    }
+
+    private static HoloTriggers.Entry entry(String id, String... triggers) {
+        return new HoloTriggers.Entry(id, id, Arrays.asList(triggers));
+    }
+
+    private static List<HoloTriggers.Entry> realEntries(File fixture) throws Exception {
+        JSONArray rows = new JSONArray(new String(Files.readAllBytes(fixture.toPath()), "UTF-8"));
+        List<HoloTriggers.Entry> out = new ArrayList<>();
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject o = rows.getJSONObject(i);
+            List<String> triggers = new ArrayList<>();
+            JSONArray t = o.getJSONArray("triggers");
+            for (int j = 0; j < t.length(); j++) triggers.add(t.getString(j));
+            out.add(new HoloTriggers.Entry(o.getString("id"), o.getString("title"), triggers));
+        }
+        return out;
+    }
+
+    private static String idOf(HoloTriggers.Pick p) { return p == null ? "" : p.id; }
+
+    private static boolean has(HoloTriggers engine, String phrase, String id) {
+        for (HoloTriggers.Pick p : engine.scores(phrase)) if (p.id.equals(id)) return true;
+        return false;
+    }
+
+    public static void main(String[] args) throws Exception {
+        File fixture = new File(args.length > 0 ? args[0] : "tests/fixtures/holo/processeur-declencheurs.json");
+        List<HoloTriggers.Entry> real = realEntries(fixture);
+        check(real.size() == 100, "fixture : 100 hologrammes du processeur (" + real.size() + ")");
+
+        // ---- Données réelles -------------------------------------------------------------
+        HoloTriggers cpu = new HoloTriggers(real, HoloTriggers.DEFAULT_COOLDOWN_MS);
+        check(!has(cpu, "Le cache L1 accélère les lectures", "cpu-001-system-overview"),
+            "« le cache L1 » ne fait pas apparaître le processeur complet (CPU-001)");
+        List<HoloTriggers.Pick> cache = cpu.scores("Le cache L1 accélère les lectures");
+        check(!cache.isEmpty() && cache.get(0).id.equals("cpu-032-l1-data-cache"),
+            "« le cache L1 » choisit CPU-032 Cache L1 de données (meilleur : " + idOf(cache.isEmpty() ? null : cache.get(0)) + ")");
+        check(new HoloTriggers(real, 0).pick("Le cache L1 accélère les lectures", 0) != null
+            && idOf(new HoloTriggers(real, 0).pick("Le cache L1 accélère les lectures", 0)).equals("cpu-032-l1-data-cache"),
+            "« le cache L1 » affiche CPU-032 au moteur réel");
+
+        List<HoloTriggers.Pick> alu = cpu.scores("L'ALU et l'addition des entiers");
+        check(!alu.isEmpty() && alu.get(0).id.equals("cpu-013-alu-addition"),
+            "« l'ALU et l'addition » choisit CPU-013 (meilleur : " + idOf(alu.isEmpty() ? null : alu.get(0)) + ")");
+
+        check(cpu.scores("Bonjour, comment ça va aujourd’hui ?").isEmpty(), "phrase sans aucun terme : aucun hologramme");
+        check(cpu.scores("le la les et du des").isEmpty(), "phrase de mots vides seulement : aucun hologramme");
+        check(cpu.weightOf("processeur") < cpu.minScore(),
+            "« processeur » (partagé par 26 hologrammes) ne déclenche rien seul : poids " + String.format("%.2f", cpu.weightOf("processeur"))
+                + " < seuil " + String.format("%.2f", cpu.minScore()));
+        check(cpu.weightOf("emib") > cpu.minScore(), "« emib » (terme rare) déclenche seul");
+
+        HoloTriggers timed = new HoloTriggers(real, HoloTriggers.DEFAULT_COOLDOWN_MS);
+        check(idOf(timed.pick("ALU addition", 0)).equals("cpu-013-alu-addition"), "délai : premier affichage de CPU-013");
+        check(timed.pick("ALU addition", 5_000) == null, "délai : pas de réaffichage de CPU-013 à 5 s");
+        check(idOf(timed.pick("ALU addition", 20_000)).equals("cpu-013-alu-addition"), "délai : réaffichage à 20 s");
+
+        // ---- Cas synthétiques -------------------------------------------------------------
+        List<HoloTriggers.Entry> shared = new ArrayList<>();
+        for (int i = 0; i < 9; i++) shared.add(entry("commun-" + i, "processeur"));
+        shared.add(entry("amd", "processeur amd"));
+        HoloTriggers s = new HoloTriggers(shared, 0);
+        check(s.scores("processeur").isEmpty(), "terme partagé par 10 hologrammes : seul, il ne déclenche rien");
+        check(idOf(s.pick("processeur amd", 0)).equals("amd"), "terme partagé + terme rare : le rare gagne");
+
+        HoloTriggers words = new HoloTriggers(Arrays.asList(entry("cache-rare", "cache", "fitvite"), entry("autre", "xylophone", "fitvite2")), 0);
+        check(!has(words, "une cachette secrète", "cache-rare"), "mots entiers : « cache » ne correspond pas à « cachette »");
+        check(has(words, "Le CACHE, s’il vous plaît", "cache-rare"), "casse et ponctuation : « CACHE, » correspond à « cache »");
+
+        HoloTriggers accents = new HoloTriggers(Arrays.asList(entry("memoire", "mémoire vive"), entry("autre", "disque dur")), 0);
+        check(has(accents, "la MEMOIRE VIVE est rapide", "memoire"), "accents : « MEMOIRE VIVE » correspond à « mémoire vive »");
+        check(has(accents, "de la mémoire vive", "memoire"), "accents : « mémoire vive » avec accents correspond aussi");
+
+        HoloTriggers sum = new HoloTriggers(Arrays.asList(entry("deux", "alpha", "beta"), entry("un", "alpha", "gamma"), entry("autre", "delta")), 0);
+        check(idOf(sum.pick("alpha beta", 0)).equals("deux"), "score : deux termes présents battent un seul");
+
+        HoloTriggers single = new HoloTriggers(Arrays.asList(entry("seul", "rare")), 0);
+        check(idOf(single.pick("un mot rare", 0)).equals("seul"), "un seul hologramme installé : son terme unique déclenche");
+
+        HoloTriggers all = new HoloTriggers(Arrays.asList(entry("a1", "outil"), entry("a2", "outil", "marteau"), entry("a3", "outil", "scie")), 0);
+        check(all.scores("outil").isEmpty(), "terme présent dans tous les hologrammes : jamais seul");
+
+        // Égalité : A et B portent chacun un terme unique de même poids.
+        HoloTriggers eq = new HoloTriggers(Arrays.asList(entry("a", "turbo", "vitesse"), entry("b", "turbo", "vitesse")), 1_000);
+        check(idOf(eq.pick("turbo vitesse", 0)).equals("a"), "égalité : premier choix, le plus ancien identifiant (a)");
+        check(idOf(eq.pick("turbo vitesse", 1_000)).equals("b"), "égalité : a est en délai, b est choisi");
+        check(idOf(eq.pick("turbo vitesse", 30_000)).equals("a"),
+            "égalité : les deux sont libres, le moins récemment affiché (a, à 0 ms) gagne");
+
+        // Un seul affichage à la fois : pick ne renvoie qu’un hologramme, et le meilleur.
+        HoloTriggers best = new HoloTriggers(Arrays.asList(entry("fort", "rouge", "bleu"), entry("faible", "rouge")), 0);
+        List<HoloTriggers.Pick> ranked = best.scores("rouge bleu");
+        check(ranked.size() == 2 && ranked.get(0).id.equals("fort") && ranked.get(0).score > ranked.get(1).score,
+            "classement : le meilleur score est en tête");
+        check(idOf(best.pick("rouge bleu", 0)).equals("fort"), "un seul hologramme est choisi (le meilleur)");
+
+        System.out.println(failures == 0
+            ? "RESULTAT : " + passed + " contrôles réussis."
+            : "RESULTAT : " + failures + " contrôle(s) en échec sur " + (passed + failures) + ".");
+        System.exit(failures == 0 ? 0 : 1);
+    }
+}
