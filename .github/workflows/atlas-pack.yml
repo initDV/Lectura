@@ -76,9 +76,16 @@ jobs:
       - name: Moteur de déclencheurs (tests JVM sur les 100 hologrammes du processeur)
         run: |
           set -euo pipefail
+          set +e
           java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
             io.github.initdv.lectura.HoloTriggersCheck tests/fixtures/holo/processeur-declencheurs.json \
-            2>&1 | tee "$RUNNER_TEMP/triggers.log"
+            > "$RUNNER_TEMP/triggers.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/triggers.log"
+          if ((rc)); then
+            echo "::error title=Moteur de déclencheurs::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/triggers.log" | awk '{printf "%s%%0A", $0}')"
+            exit $rc
+          fi
 
       - name: "Index et ZIP de la Release : cohérence"
         env:
