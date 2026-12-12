@@ -34,6 +34,9 @@ public final class HoloCaptureChecks extends Instrumentation {
     private static final int[][] ZONE = {{360, 202}, {200, 356}, {300, 300}};
 
     private interface Shot { Bitmap take() throws Exception; }
+    // Sorties 1080p (les trois formats) ; l’hologramme occupe la moitié gauche de la sortie.
+    private static final int[][] OUT = {{1920, 1080}, {1080, 1920}, {1080, 1080}};
+    private byte[] svgBytes;
 
     @Override public void onCreate(Bundle args) { start(); }
 
@@ -43,6 +46,7 @@ public final class HoloCaptureChecks extends Instrumentation {
         StringBuilder log = new StringBuilder();
         try {
             byte[] svg = readAll(getContext().getAssets().open("holo-cpu-013.svg"));
+            svgBytes = svg;
             Activity a = startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitForIdleSync();
             HoloView[] holder = new HoloView[1];
@@ -58,7 +62,7 @@ public final class HoloCaptureChecks extends Instrumentation {
             runOnMainSync(() -> view.show(svg, false));
             Thread.sleep(1500);
             for (int f = 0; f < FORMAT.length; f++) {
-                log.append("\nLECTURA_OK holo-capture ").append(FORMAT[f]).append(" : ").append(format(a, view, f));
+                log.append("\nLECTURA_OK holo-capture netteté ").append(FORMAT[f]).append(" : ").append(sharpness(a, view, f));
             }
             log.append("\nLECTURA_OK holo-capture : fin des mesures");
             log.append("\nLECTURA_COMPLETE");
@@ -115,6 +119,82 @@ public final class HoloCaptureChecks extends Instrumentation {
             return b;
         }));
         return s.toString();
+    }
+
+    /** Netteté en sortie 1080p : E7 vue à la taille de l’écran mise à l’échelle, E8 vue de service à la taille de sortie. */
+    private String sharpness(Activity a, HoloView view, int f) {
+        int cw = OUT[f][0], ch = OUT[f][1];
+        float[] r = HoloPlacement.rect(0, 0, cw / 2f, ch, 100, 0, 0);
+        final int x = Math.round(r[0]), y = Math.round(r[1]), tw = Math.round(r[2]), th = Math.round(r[3]);
+        StringBuilder s = new StringBuilder("sortie " + cw + "x" + ch + ", hologramme " + tw + "x" + th + " ; ");
+        try {
+            final int[] screen = onMain(() -> new int[] {view.getWidth(), view.getHeight()});
+            s.append(sharpMeasure("E7 mise à l’échelle (" + screen[0] + "x" + screen[1] + ")", () -> onMain(() -> {
+                Picture p = new Picture();
+                Canvas rc = p.beginRecording(cw, ch);
+                rc.translate(x, y);
+                rc.scale((float) tw / screen[0], (float) th / screen[1]);
+                view.draw(rc);
+                p.endRecording();
+                return raster(p, cw, ch);
+            }))).append(" ; ");
+            final HoloView[] service = new HoloView[1];
+            onMain(() -> {
+                HoloView v = new HoloView(a);
+                v.show(svgBytes, false);
+                v.measure(View.MeasureSpec.makeMeasureSpec(tw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(th, View.MeasureSpec.EXACTLY));
+                v.layout(0, 0, tw, th);
+                service[0] = v;
+                return null;
+            });
+            Thread.sleep(2000);
+            s.append(sharpMeasure("E8 vue de service (" + tw + "x" + th + ")", () -> onMain(() -> {
+                Picture p = new Picture();
+                Canvas rc = p.beginRecording(cw, ch);
+                rc.translate(x, y);
+                service[0].draw(rc);
+                p.endRecording();
+                return raster(p, cw, ch);
+            })));
+        } catch (Throwable e) {
+            s.append("erreur ").append(e.getClass().getSimpleName()).append(' ').append(e.getMessage());
+        }
+        return s.toString();
+    }
+
+    /** Pixels d’hologramme et bords nets (paires de pixels voisins, tous deux hors fond, écart > 120), pour 1000 pixels. */
+    private String sharpMeasure(String label, Shot shot) {
+        try {
+            Bitmap b = shot.take();
+            int fond = nonBackground(b), edges = hardEdges(b);
+            long t0 = System.nanoTime();
+            for (int i = 0; i < 10; i++) shot.take();
+            double ms = (System.nanoTime() - t0) / 1e6 / 10;
+            return label + " : fond " + fond + " px, bords nets " + (fond == 0 ? 0 : 1000L * edges / fond)
+                + " pour 1000 px, " + String.format(Locale.ROOT, "%.0f", ms) + " ms par image";
+        } catch (Throwable e) {
+            return label + " : erreur " + e.getClass().getSimpleName() + " " + e.getMessage();
+        }
+    }
+
+    private static int hardEdges(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight(), n = 0;
+        int[] px = pixels(b);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int p = px[y * w + x];
+                if (p == BG) continue;
+                if (x + 1 < w && px[y * w + x + 1] != BG && far(p, px[y * w + x + 1])) n++;
+                if (y + 1 < h && px[(y + 1) * w + x] != BG && far(p, px[(y + 1) * w + x])) n++;
+            }
+        }
+        return n;
+    }
+
+    private static boolean far(int p, int q) {
+        return Math.abs(((p >> 16) & 255) - ((q >> 16) & 255)) + Math.abs(((p >> 8) & 255) - ((q >> 8) & 255))
+            + Math.abs((p & 255) - (q & 255)) > 120;
     }
 
     /** Copie de la vue et capture de l’écran prises à la suite : pixels de l’hologramme communs aux deux (en %). */
