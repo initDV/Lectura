@@ -65,7 +65,7 @@ final class HoloCatalog {
                     String title = o.optString("title_fr", id);
                     out.add(new Item(id, title, zip, new HoloTriggers.Entry(id, title, triggers)));
                 }
-            } catch (IOException | RuntimeException ignored) {
+            } catch (Exception ignored) { // JSONException est vérifiée sur Android : catch générique
                 // Un ZIP illisible n’est pas utilisé ; le reste de l’Atlas continue.
             }
         }
