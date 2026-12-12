@@ -84,11 +84,27 @@ jobs:
 
       - name: Résumé
         if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/resume.txt"
+          {
+            echo "--- Release initDV/atlas (API)"
+            gh api repos/initDV/atlas/releases/latest --jq '.tag_name + " " + (.assets[] | "\(.name) \(.size) \(.digest)")' 2>&1
+            echo "--- Téléchargé"
+            sha256sum "$RUNNER_TEMP/release/packs-index.json" "$RUNNER_TEMP/release/001-processeur-latest.zip" 2>&1
+            echo "--- catalog/packs-index.json sur main (API) : empreinte"
+            gh api repos/initDV/atlas/contents/catalog/packs-index.json --jq .content 2>/dev/null | base64 -d 2>/dev/null | sha256sum
+            echo "--- Harnais"
+            cat "$RUNNER_TEMP/atlas-pack.log" 2>/dev/null || echo 'Harnais non exécuté.'
+          } > "$out"
           {
             echo '### Atlas : contrôle d’intégrité du pack'
             echo
             echo '```'
-            cat "$RUNNER_TEMP/atlas-pack.log" 2>/dev/null || echo 'Harnais non exécuté.'
+            cat "$out"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+          msg=$(sed -e 's/%/%25/g' -e 's/\r/%0D/g' "$out" | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=Atlas pack::${msg}"
