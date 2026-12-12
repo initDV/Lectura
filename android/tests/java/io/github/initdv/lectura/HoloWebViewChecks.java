@@ -43,10 +43,19 @@ public final class HoloWebViewChecks extends Instrumentation {
             });
             waitForIdleSync();
             HoloView view = holder[0];
-            android.webkit.WebSettings s = view.getSettings();
-            require(!s.getJavaScriptEnabled(), "JavaScript actif dans la WebView de l’Atlas");
-            require(s.getBlockNetworkLoads(), "Réseau non bloqué dans la WebView de l’Atlas");
-            require(!s.getAllowFileAccess() && !s.getAllowContentAccess(), "Accès aux fichiers actif dans la WebView de l’Atlas");
+            // Les méthodes WebView ne s’appellent que sur le fil principal.
+            boolean[] settings = new boolean[4];
+            runOnMainSync(() -> {
+                android.webkit.WebSettings s = view.getSettings();
+                settings[0] = s.getJavaScriptEnabled();
+                settings[1] = s.getBlockNetworkLoads();
+                settings[2] = s.getAllowFileAccess() || s.getAllowContentAccess();
+                settings[3] = s.getAllowUniversalAccessFromFileURLs();
+            });
+            require(!settings[0], "JavaScript actif dans la WebView de l’Atlas");
+            require(settings[1], "Réseau non bloqué dans la WebView de l’Atlas");
+            require(!settings[2], "Accès aux fichiers actif dans la WebView de l’Atlas");
+            require(!settings[3], "Accès universel aux fichiers actif dans la WebView de l’Atlas");
 
             runOnMainSync(() -> view.show(svg, false));
             Thread.sleep(1200);
