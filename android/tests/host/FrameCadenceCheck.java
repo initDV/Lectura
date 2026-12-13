@@ -71,6 +71,20 @@ public final class FrameCadenceCheck {
         FrameCadence.Stats.Summary old = stats.summary(t + 50, 0.5, 1000 / 60.0);
         check(old.frames <= 1, "fenêtre courte : les dessins anciens sont exclus");
 
+        // Cadenceur calé sur les battements (vsync 60 Hz, 16,7 ms) : 60 i/s tous les battements, 30 i/s un sur deux.
+        FrameCadence.Pacer p60 = new FrameCadence.Pacer(FrameCadence.intervalMs(60, 60));
+        int drawn60 = 0;
+        for (int b = 0; b < 600; b++) if (p60.due(b * 1000.0 / 60)) drawn60++;
+        check(drawn60 == 600, "cadenceur 60 i/s : un dessin à chaque battement (" + drawn60 + "/600)");
+        FrameCadence.Pacer p30 = new FrameCadence.Pacer(FrameCadence.intervalMs(30, 60));
+        int drawn30 = 0;
+        for (int b = 0; b < 600; b++) if (p30.due(b * 1000.0 / 60)) drawn30++;
+        check(drawn30 == 300, "cadenceur 30 i/s : un dessin sur deux battements (" + drawn30 + "/300)");
+        FrameCadence.Pacer p120 = new FrameCadence.Pacer(FrameCadence.intervalMs(60, 120));
+        int drawn120 = 0;
+        for (int b = 0; b < 1200; b++) if (p120.due(b * 1000.0 / 120)) drawn120++;
+        check(drawn120 == 600, "cadenceur 60 i/s sur écran 120 Hz : un dessin sur deux (" + drawn120 + "/600)");
+
         if (failures > 0) {
             System.out.println("ECHEC : " + failures + " vérification(s)");
             System.exit(1);

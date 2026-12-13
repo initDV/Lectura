@@ -41,6 +41,8 @@ public final class CadenceChecks extends Instrumentation {
             log.append(schedule(a, "ancien réglage 26 ms", 26, 33.3));
             log.append(schedule(a, "affichage 30 i/s (29 ms)", FrameCadence.delayFor(FrameCadence.intervalMs(30, 60)), 33.3));
             log.append(schedule(a, "affichage 60 i/s (13 ms)", FrameCadence.delayFor(FrameCadence.intervalMs(60, 60)), 16.7));
+            log.append(paced(a, "cadenceur 30 i/s (battements)", 30, 33.3));
+            log.append(paced(a, "cadenceur 60 i/s (battements)", 60, 16.7));
             log.append("\nLECTURA_OK cadence-mesure export (file réelle, scène synthétique, 720p, 30 s) :");
             log.append(exportRun(30));
             log.append(exportRun(60));
@@ -75,6 +77,36 @@ public final class CadenceChecks extends Instrumentation {
             a.addContentView(layer, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
             probe[0] = v;
             v.invalidate();
+        });
+        Thread.sleep(6000);
+        String result = "\nLECTURA_OK cadence-mesure " + label + " : " + summary(stats, expectedMs);
+        running[0] = false;
+        Thread.sleep(300);
+        return result;
+    }
+
+    /** Cadenceur calé sur les battements (FrameCadence.Pacer) : un passage par battement, dessin si l’intervalle est écoulé. */
+    private String paced(Activity a, String label, int fps, double expectedMs) throws Exception {
+        final FrameCadence.Stats stats = new FrameCadence.Stats(1000);
+        final FrameCadence.Pacer pacer = new FrameCadence.Pacer(FrameCadence.intervalMs(fps, 60));
+        final boolean[] running = {true};
+        runOnMainSync(() -> {
+            FrameLayout layer = new FrameLayout(a);
+            final Runnable[] tick = new Runnable[1];
+            View v = new View(a) {
+                @Override protected void onDraw(Canvas c) {
+                    stats.mark(System.nanoTime() / 1e6);
+                    c.drawColor(BG);
+                }
+            };
+            tick[0] = () -> {
+                if (!running[0]) return;
+                if (pacer.due(System.nanoTime() / 1e6)) v.invalidate();
+                v.postOnAnimation(tick[0]);
+            };
+            layer.addView(v, new FrameLayout.LayoutParams(10, 10, Gravity.LEFT | Gravity.TOP));
+            a.addContentView(layer, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            v.postOnAnimation(tick[0]);
         });
         Thread.sleep(6000);
         String result = "\nLECTURA_OK cadence-mesure " + label + " : " + summary(stats, expectedMs);

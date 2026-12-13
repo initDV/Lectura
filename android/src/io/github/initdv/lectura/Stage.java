@@ -298,6 +298,9 @@ final class Stage extends FrameLayout {
     }
     private final class Face extends View {
         private final Runnable redraw=this::invalidate;
+        // Lecture et enregistrement : un passage par battement d’écran, dessin si l’intervalle est écoulé.
+        private final FrameCadence.Pacer pacer=new FrameCadence.Pacer(FrameCadence.intervalMs(60,60));
+        private final Runnable paced=new Runnable(){@Override public void run(){if(pacer.due(SystemClock.uptimeMillis()))invalidate();else postOnAnimation(this);}};
         private float startY,origin;private boolean dragged,terminalTouch;
         Face(){super(a);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription(a.t("scene.terminal"));}
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(info);
@@ -306,11 +309,11 @@ final class Stage extends FrameLayout {
             Reading r=a.reading;if(r!=null&&(atlasMode||!masked))info.setText(r.text.substring(Math.max(0,r.terminal.shown-700),r.terminal.shown));}
         @Override protected void onWindowVisibilityChanged(int visibility){
             super.onWindowVisibilityChanged(visibility);
-            if(visibility==VISIBLE)invalidate();else removeCallbacks(redraw);
+            if(visibility==VISIBLE)invalidate();else{removeCallbacks(redraw);removeCallbacks(paced);}
         }
-        @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);super.onDetachedFromWindow();}
+        @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);removeCallbacks(paced);super.onDetachedFromWindow();}
         @Override protected void onDraw(Canvas c){
-            removeCallbacks(redraw);
+            removeCallbacks(redraw);removeCallbacks(paced);
             long start=SystemClock.uptimeMillis(),now=start-initial;drawStats.mark(start);Stage.this.updatePose(now);
             if(!outputRatio().equals(screenRatio))updateFraming();
             c.drawColor(ui.bg);  // Hors du cadre de sortie, rien de l’ancien format ne doit rester.
@@ -333,7 +336,10 @@ final class Stage extends FrameLayout {
                 :idle||settling?FrameCadence.IDLE_MS:0;
             if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,FrameCadence.DIMMED_MS);
             if(delay==0&&r!=null&&(atlasMode?!atlasReduced&&atlasCard()==null:!masked&&!reduced))delay=500-now%500;
-            if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
+            if(delay>0&&(recording||playing)&&!(a.dimmedScene&&!recording)){
+                pacer.setIntervalMs(recording?FrameCadence.intervalMs(recordingFps,refreshHz()):FrameCadence.intervalMs(displayTarget(),refreshHz()));
+                postOnAnimation(paced);
+            }else if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
         }
         @Override public boolean performClick(){super.performClick();if(presenting){long now=SystemClock.uptimeMillis();boolean twice=clickAt>0&&now-clickAt<280;removeCallbacks(singleClick);
             if(twice){clickAt=0;a.presentation(false);}else{clickAt=now;postDelayed(singleClick,280);}}return true;}

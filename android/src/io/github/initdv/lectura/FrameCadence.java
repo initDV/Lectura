@@ -78,6 +78,33 @@ final class FrameCadence {
     }
 
     /** Cadence réellement obtenue : instants de dessin conservés dans un anneau, lus dans l’ordre. */
+    /**
+     * Cadenceur calé sur les battements d’écran : appelé à chaque battement, il dit si l’intervalle
+     * visé est écoulé depuis le dernier dessin. Évite le décalage d’un délai fixe qui tombe entre deux battements.
+     */
+    static final class Pacer {
+        private double intervalMs;
+        private double last = Double.NEGATIVE_INFINITY;
+
+        Pacer(double intervalMs) {
+            this.intervalMs = intervalMs;
+        }
+
+        /** Change la cible sans effacer l’instant du dernier dessin. */
+        void setIntervalMs(double intervalMs) {
+            this.intervalMs = intervalMs;
+        }
+
+        /** Vrai si un dessin doit avoir lieu à {@code nowMs} ; le marque alors comme fait. */
+        boolean due(double nowMs) {
+            if (nowMs - last >= intervalMs - SLACK_MS) {
+                last = nowMs;
+                return true;
+            }
+            return false;
+        }
+    }
+
     static final class Stats {
         private final double[] times;
         private int count;
