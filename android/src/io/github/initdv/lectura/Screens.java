@@ -298,6 +298,7 @@ final class Screens {
     /** Menu Application : apparence, mise à jour, données d’usage, aide et À propos de Lectura. */
     private void appMenu(){
         appearance();
+        affichage();
         updates();
         privacy();
         help();
@@ -308,6 +309,67 @@ final class Screens {
         select(c,t("reglages.langue.choix"),List.of("Français","English"),a.db.locale().equals("en")?1:0,true,i->{a.db.set("langue",i==0?"fr":"en");a.appSettingsChanged();});
         u.add(c,selector(t("app.theme"),THEME_LABELS,THEME_IDS.indexOf(settings.optString("themeApp","noir-rouge")),true,i->{a.db.set("themeApp",THEME_IDS.get(i));a.appSettingsChanged();}),10);
         check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
+    }
+    private boolean diagnosticOpen;
+    /** Qualité, fréquence d’affichage, et diagnostic caché derrière un bouton. */
+    private void affichage(){
+        LinearLayout c=card(t("app.affichage"),14);
+        List<String> keys=List.of(FrameCadence.QUALITY_STANDARD,FrameCadence.QUALITY_HIGH,FrameCadence.QUALITY_MAX);
+        String quality=FrameCadence.qualityOf(a.displayTarget(),a.exports.fps());
+        select(c,t("app.affichage.qualite"),List.of(t("app.affichage.qualite.standard"),t("app.affichage.qualite.eleve"),t("app.affichage.qualite.maximal")),
+            Math.max(0,keys.indexOf(quality)),true,i->{
+                int[] v=FrameCadence.preset(keys.get(i));
+                a.db.set("qualiteAffichage",keys.get(i));a.db.set("fluiditeEcran",v[0]);a.db.set("cadenceExport",v[1]);
+                a.applyDisplayMode();refresh();});
+        int[] values={30,60,FrameCadence.MAX};
+        int current=a.displayTarget()==30?0:a.displayTarget()==60?1:2;
+        select(c,t("app.affichage.frequence"),List.of(t("app.affichage.frequence.30"),t("app.affichage.frequence.60"),t("app.affichage.frequence.max")),current,true,i->{
+            a.db.set("fluiditeEcran",values[i]);a.applyDisplayMode();refresh();});
+        addButton(c,diagnosticOpen?t("app.diagnostic.masquer"):t("app.diagnostic"),"settings",false,()->{diagnosticOpen=!diagnosticOpen;refresh();},10);
+        if(!diagnosticOpen)return;
+        TextView text=u.p(diagnosticText());u.add(c,text,10);
+        Runnable[] tick=new Runnable[1];
+        tick[0]=()->{text.setText(diagnosticText());if(text.isAttachedToWindow())text.postDelayed(tick[0],1000);};
+        text.postDelayed(tick[0],1000);
+    }
+    /** Texte du diagnostic : appareil, fréquence demandée et appliquée, cadence mesurée, export, chauffe. */
+    private String diagnosticText(){
+        StringBuilder s=new StringBuilder();
+        s.append(t("diag.appareil")).append(" : ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+            .append(" · Android ").append(android.os.Build.VERSION.RELEASE).append('\n');
+        android.view.Display d=a.getDisplay();
+        double hz=a.stage!=null?a.stage.refreshHz():60;
+        if(d!=null){
+            android.view.Display.Mode m=d.getMode();
+            s.append(t("diag.ecran")).append(" : ").append(m.getPhysicalWidth()).append(" × ").append(m.getPhysicalHeight())
+                .append(" · ").append(String.format(java.util.Locale.ROOT,"%.0f Hz",m.getRefreshRate())).append('\n');
+            java.util.TreeSet<Integer> rates=new java.util.TreeSet<>();
+            for(android.view.Display.Mode x:d.getSupportedModes())
+                if(x.getPhysicalWidth()==m.getPhysicalWidth()&&x.getPhysicalHeight()==m.getPhysicalHeight())rates.add(Math.round(x.getRefreshRate()));
+            StringBuilder list=new StringBuilder();for(int r:rates){if(list.length()>0)list.append(", ");list.append(r).append(" Hz");}
+            s.append(t("diag.modes")).append(" : ").append(list).append('\n');
+        }
+        int target=a.displayTarget();
+        s.append(t("diag.demande")).append(" : ").append(target==FrameCadence.MAX?t("diag.maximum"):target+" i/s")
+            .append(" · ").append(t("diag.appliquee")).append(" : ").append(String.format(java.util.Locale.ROOT,"%.0f Hz",hz)).append('\n');
+        FrameCadence.Stats.Summary sum=a.stage!=null?a.stage.drawStats.summary(android.os.SystemClock.uptimeMillis(),5000,FrameCadence.intervalMs(target,hz)):null;
+        if(sum!=null&&sum.frames>1){
+            s.append(t("diag.cadence")).append(" : ").append(String.format(java.util.Locale.ROOT,"%.1f",sum.fps)).append(" i/s · ")
+                .append(t("diag.min")).append(" ").append(String.format(java.util.Locale.ROOT,"%.1f",sum.minFps)).append(" · ")
+                .append(t("diag.trous")).append(" : ").append(sum.holes).append('\n');
+        }else s.append(t("diag.cadence")).append(" : ").append(t("diag.aucun")).append('\n');
+        MediaExport.Recording rec=a.exports.session();
+        s.append(t("diag.export")).append(" : ").append(rec==null?t("diag.aucun"):rec.fps+" i/s · "+t("diag.sautees")+" "+rec.skippedFrames()).append('\n');
+        android.os.PowerManager pm=(android.os.PowerManager)a.getSystemService(android.content.Context.POWER_SERVICE);
+        if(pm!=null&&android.os.Build.VERSION.SDK_INT>=29){
+            int status=pm.getCurrentThermalStatus();
+            String key=status<=1?"diag.therm.normal":status==2?"diag.therm.modere":status<=3?"diag.therm.eleve":"diag.therm.critique";
+            s.append(t("diag.thermique")).append(" : ").append(t(key)).append('\n');
+        }
+        android.content.Intent bat=a.registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
+        if(bat!=null)s.append(t("diag.temp")).append(" : ").append(String.format(java.util.Locale.ROOT,"%.1f °C",bat.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE,0)/10.0)).append('\n');
+        if(pm!=null)s.append(t("diag.economie")).append(" : ").append(t(pm.isPowerSaveMode()?"diag.oui":"diag.non"));
+        return s.toString();
     }
     private void updates(){
         LinearLayout c=card(t("app.maj"),14);

@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.speech.tts.Voice;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -97,7 +98,7 @@ public final class MainActivity extends Activity {
         });
         content=new FrameLayout(this);content.setFocusableInTouchMode(true);root.addView(content,new FrameLayout.LayoutParams(-1,-1));
         toasts=ui.col();FrameLayout.LayoutParams tp=ui.fp(Ui.MATCH,Ui.WRAP,Gravity.TOP|Gravity.CENTER_HORIZONTAL);tp.topMargin=ui.d(10);tp.leftMargin=tp.rightMargin=ui.d(12);root.addView(toasts,tp);
-        toasts.setElevation(ui.f(16));setContentView(root);
+        toasts.setElevation(ui.f(16));setContentView(root);applyDisplayMode();
         // On API 31, the DecorView does not exist until the activity's content is installed.
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
@@ -122,7 +123,7 @@ public final class MainActivity extends Activity {
         if(talk==null)talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages")&&settingsSection.equals("voix"))screens.refresh();});
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)applySystemBars();}
-    @Override protected void onResume(){super.onResume();applySystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
+    @Override protected void onResume(){super.onResume();applyDisplayMode();applySystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
         if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
     }
     @Override protected void onPause(){isForeground=false;exports.background();usage.flush();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
@@ -160,6 +161,24 @@ public final class MainActivity extends Activity {
     }
     /** Langue ou thème changé dans le menu Application : le studio est reconstruit avec les nouvelles couleurs, puis le menu revient. */
     void appSettingsChanged(){render("scene");appMenu();}
+    /** Cible d’affichage réglée par l’utilisateur : 30, 60, ou {@link FrameCadence#MAX} pour la fréquence maximale. */
+    int displayTarget(){return FrameCadence.displayTarget(db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));}
+    /**
+     * Demande à l’écran la fréquence choisie : même résolution que le mode actif, fréquence la plus haute
+     * sans dépasser la cible. Sans API, l’écran garde son réglage par défaut.
+     */
+    void applyDisplayMode(){
+        Display d=getDisplay();if(d==null)return;
+        Display.Mode current=d.getMode();Display.Mode[] modes=d.getSupportedModes();
+        int n=modes.length;int[] ids=new int[n],widths=new int[n],heights=new int[n];float[] rates=new float[n];
+        for(int i=0;i<n;i++){ids[i]=modes[i].getModeId();widths[i]=modes[i].getPhysicalWidth();heights[i]=modes[i].getPhysicalHeight();rates[i]=modes[i].getRefreshRate();}
+        int target=displayTarget();
+        int pick=FrameCadence.pickMode(widths,heights,rates,current.getPhysicalWidth(),current.getPhysicalHeight(),target);
+        WindowManager.LayoutParams lp=getWindow().getAttributes();
+        int id=pick>=0?ids[pick]:0;float hz=target>0?target:0;
+        if(lp.preferredDisplayModeId==id&&lp.preferredRefreshRate==hz)return;
+        lp.preferredDisplayModeId=id;lp.preferredRefreshRate=hz;getWindow().setAttributes(lp);
+    }
     void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
         dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen=false;disposeScene();applySystemBars();

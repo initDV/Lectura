@@ -16,6 +16,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.ReplacementSpan;
 import android.text.style.TypefaceSpan;
 import android.util.LruCache;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -155,6 +156,10 @@ final class Stage extends FrameLayout {
     // Hologramme de l’Atlas téléchargeable : WebView posée sur la zone de l’Atlas.
     private HoloView holo;
     private HoloPlan.Window holoShown;
+    /** Cadence d’export pendant l’enregistrement (30 ou 60), fixée par ExportUi. */
+    int recordingFps=30;
+    /** Instants des dessins à l’écran, pour le diagnostic de fluidité. */
+    final FrameCadence.Stats drawStats=new FrameCadence.Stats(900);
     // Export seulement : vue de service à la taille de sortie (netteté 1080p), dessinée dans le Picture, jamais affichée.
     private HoloView holoExport;private byte[] holoSvg;private int holoExportW=-1,holoExportH=-1;private float exportScale=1;
     // Vrai pendant le rendu de l’export : la WebView de l’écran ne doit pas être repositionnée à ce moment.
@@ -215,6 +220,10 @@ final class Stage extends FrameLayout {
         }
         c.save();c.translate(p[0],p[1]);c.scale(1/exportScale,1/exportScale);holoExport.draw(c);c.restore();
     }
+    /** Fréquence de l’écran actif (60 Hz si l’écran ne répond pas). */
+    double refreshHz(){Display d=getDisplay();return d==null||d.getRefreshRate()<=0?60:d.getRefreshRate();}
+    /** Cible d’affichage réglée par l’utilisateur ; 0 = fréquence maximale de l’écran. */
+    int displayTarget(){return FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));}
     private void placeHolo(float x,float y,float w,float h){
         if(holo==null)return;
         // x, y, w, h sont en unités de repère (960 × 540) : conversion en pixels écran.
@@ -302,7 +311,7 @@ final class Stage extends FrameLayout {
         @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);super.onDetachedFromWindow();}
         @Override protected void onDraw(Canvas c){
             removeCallbacks(redraw);
-            long start=SystemClock.uptimeMillis(),now=start-initial;Stage.this.updatePose(now);
+            long start=SystemClock.uptimeMillis(),now=start-initial;drawStats.mark(start);Stage.this.updatePose(now);
             if(!outputRatio().equals(screenRatio))updateFraming();
             c.drawColor(ui.bg);  // Hors du cadre de sortie, rien de l’ancien format ne doit rester.
             c.save();c.translate(frameLeft,frameTop);c.scale(frameScale,frameScale);
@@ -317,10 +326,12 @@ final class Stage extends FrameLayout {
             boolean animated=aicha!=null?!aicha.reduced:!sprite.reduced;
             boolean idle=animated&&!a.preparing&&(r==null||aicha!=null&&(a.stopped||r.ended));
             boolean settling=sprite!=null&&sprite.gliding(now);
-            // Leave room for vsync rounding on 60–120 Hz screens. The pose
-            // always comes from the playback clock, never from a frame counter.
-            long delay=recording||playing?26:idle||settling?60:0;
-            if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,125);
+            // Trois régimes : export (cadence d’export), lecture (cadence d’affichage), repos.
+            // La pose vient toujours de l’horloge, jamais d’un compteur d’images.
+            long delay=recording?FrameCadence.delayFor(FrameCadence.intervalMs(recordingFps,refreshHz()))
+                :playing?FrameCadence.delayFor(FrameCadence.intervalMs(displayTarget(),refreshHz()))
+                :idle||settling?FrameCadence.IDLE_MS:0;
+            if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,FrameCadence.DIMMED_MS);
             if(delay==0&&r!=null&&(atlasMode?!atlasReduced&&atlasCard()==null:!masked&&!reduced))delay=500-now%500;
             if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
         }

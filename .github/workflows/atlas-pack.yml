@@ -19,6 +19,8 @@ on:
       - 'android/tests/host/HoloPlacementCheck.java'
       - 'android/src/io/github/initdv/lectura/HoloMotion.java'
       - 'android/tests/host/HoloMotionCheck.java'
+      - 'android/src/io/github/initdv/lectura/FrameCadence.java'
+      - 'android/tests/host/FrameCadenceCheck.java'
       - '.github/workflows/atlas-pack.yml'
 
 permissions:
@@ -83,7 +85,14 @@ jobs:
             android/src/io/github/initdv/lectura/HoloPlacement.java \
             android/tests/host/HoloPlacementCheck.java \
             android/src/io/github/initdv/lectura/HoloMotion.java \
-            android/tests/host/HoloMotionCheck.java
+            android/tests/host/HoloMotionCheck.java \
+            android/src/io/github/initdv/lectura/FrameCadence.java \
+            android/tests/host/FrameCadenceCheck.java
+
+      - name: Cadences de dessin et d’export (logique pure, JVM)
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes" io.github.initdv.lectura.FrameCadenceCheck
 
       - name: Moteur de déclencheurs (tests JVM sur les 100 hologrammes du processeur)
         run: |

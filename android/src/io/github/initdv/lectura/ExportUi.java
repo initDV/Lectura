@@ -27,7 +27,7 @@ final class ExportUi implements AutoCloseable {
     final ExecutorService executor=Executors.newSingleThreadExecutor(r->new Thread(r,"Lectura-export"));
     MediaExport.Recording recording;
     Future<?> task;
-    private long origin,lastFrame=-1;
+    private long origin;
     private boolean finishing,markedPlaying,closed;
     private double markedRate;
     private File mediaToOffer;
@@ -46,6 +46,9 @@ final class ExportUi implements AutoCloseable {
         String value=a.db.settings.optString("formatVideo","9:16");
         return value.equals("16:9")||value.equals("1:1")?value:"9:16";
     }
+    /** Cadence d’export choisie : 30 ou 60 i/s (jamais 120 : TikTok et YouTube plafonnent à 60). */
+    int fps(){return a.db.settings.optInt("cadenceExport",30)==60?60:30;}
+    MediaExport.Recording session(){return recording;}
     private MediaExport.Quality quality(){return MediaExport.Quality.from(a.db.settings.optString(MediaExport.Quality.KEY));}
     void videoSettings(LinearLayout panel){
         String ratio=ratio();MediaExport.Quality selected=quality();
@@ -56,6 +59,7 @@ final class ExportUi implements AutoCloseable {
         int selectedFormat=ratio.equals("16:9")?0:ratio.equals("1:1")?1:2;
         videoChoice(panel,"scene.format",formats,selectedFormat,i->{a.db.set("formatVideo",i==0?"16:9":i==1?"1:1":"9:16");if(a.stage!=null)a.stage.formatChanged();});
         videoChoice(panel,"android.video.resolution",labels,selected.ordinal(),i->a.db.set(MediaExport.Quality.KEY,qualities[i].id));
+        videoChoice(panel,"android.video.cadence",java.util.List.of("30 i/s","60 i/s"),fps()==60?1:0,i->a.db.set("cadenceExport",i==1?60:30));
         u.add(panel,u.small(t("android.video.scene")),4);
     }
     private void videoChoice(LinearLayout panel,String key,java.util.List<String> choices,int selected,java.util.function.Consumer<Integer> changed){
@@ -89,8 +93,10 @@ final class ExportUi implements AutoCloseable {
         Reading reading=a.reading;Stage stage=a.stage;String ratio=ratio();MediaExport.Quality quality=quality();
         String title=a.project.base();
         try{
-            MediaExport.Recording session=new MediaExport.Recording(quality.width(ratio),quality.height(ratio),temp,reading.pcm);
-            recording=session;origin=0;lastFrame=-1;markedRate=0;markedPlaying=false;syncControls();
+            MediaExport.Recording session=new MediaExport.Recording(quality.width(ratio),quality.height(ratio),temp,reading.pcm,fps());
+            recording=session;origin=0;markedRate=0;markedPlaying=false;syncControls();
+            // La boucle d’écran suit la cadence de l’export pendant l’enregistrement.
+            if(a.stage!=null)a.stage.recordingFps=session.fps;
             task=executor.submit(()->{try{
                 File file=session.run(null,()->a.handler.post(()->{
                     if(closed||recording!=session||a.stage!=stage)return;
@@ -136,13 +142,9 @@ final class ExportUi implements AutoCloseable {
     private long nowUs(){return Math.max(0,(System.nanoTime()-origin)/1000);}
     void frame(double sceneTime){
         MediaExport.Recording r=recording;if(r==null||origin==0||finishing||a.stage==null)return;
-        long index=nowUs()*MediaExport.FPS/1_000_000;if(index<=lastFrame)return;
-        // Images de la cadence jamais produites (rendu en retard) : comptées comme sautées.
-        if(lastFrame>=0&&index>lastFrame+1)r.skip(index-lastFrame-1);
-        long timestamp=lastFrame<0?0:index*1_000_000/MediaExport.FPS;
         try{
-            Picture picture=r.buffer();if(picture==null)return;
-            a.stage.recordVideoFrame(picture,r.w,r.h,sceneTime);r.offer(picture,timestamp);lastFrame=index;
+            // Grille de la cadence d’export : le compte des images sautées est fait dans Recording.submit.
+            r.submit(nowUs(),picture->a.stage.recordVideoFrame(picture,r.w,r.h,sceneTime));
         }catch(RuntimeException|OutOfMemoryError e){a.handler.post(()->failed(r,e));}
     }
     void naturalEnd(){if(active()&&origin>0){MediaExport.Recording r=recording;a.handler.postDelayed(()->{if(recording==r)stop();},600);}}
