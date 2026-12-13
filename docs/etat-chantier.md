@@ -18,6 +18,13 @@ Mis à jour pendant le travail autonome. Branche : `arena/d2229c4f-lectura`.
 - Étape 6, diagnostic : menu « Affichage et fluidité » → « Diagnostic de fluidité » (appareil, modes d’écran,
   fréquence demandée et appliquée, cadence de dessin sur 5 s, trous, export, chauffe, batterie, économiseur).
 
+## Mesuré, non retenu dans l’application
+
+- Cadenceur calé sur les battements (`FrameCadence.Pacer`) : mesuré dans `CadenceChecks` (lignes « cadenceur »),
+  il réduit un peu les trous à 60 i/s sur émulateur, sans seuil de gain établi. Deux runs CI avec ce cadenceur dans
+  `Stage` ont échoué sur des tests de lecture ou d’export (`atlas-natif`, puis `quatre-gestes`) ; le code est retiré
+  de `Stage`, la classe reste pour la mesure. À reprendre seulement avec des chiffres sur téléphone.
+
 ## Non terminé
 
 - Étape 4, dessin matériel direct sur la surface de l’encodeur : non implémenté. Gain non chiffré sur téléphone.
