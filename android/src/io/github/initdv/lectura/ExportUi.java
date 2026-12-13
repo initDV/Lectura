@@ -75,6 +75,10 @@ final class ExportUi implements AutoCloseable {
         }),4);
     }
     boolean offerPending(){return mediaToOffer!=null;}
+    /** Dernier export réussi (pour le diagnostic copié après coup) et son instant (uptime, ms). */
+    MediaExport.Recording lastExport(){return lastExport;}
+    long lastExportAt(){return lastExportAt;}
+    private MediaExport.Recording lastExport;private long lastExportAt=-1;
     void syncControls(){if(a.framingPanel!=null)a.framingPanel.syncRecording();}
     void updateRecordButton(TextView button){
         boolean waiting=a.preparing&&!a.preparingVideo||a.reading!=null&&a.reading.rendering();
@@ -118,6 +122,8 @@ final class ExportUi implements AutoCloseable {
                 a.handler.post(()->{
                     if(recording!=session){file.delete();return;}
                     recording=null;finishing=false;stage.recording=false;
+                    // Dernier export gardé pour le diagnostic, avec ses temps par étape et le rafraîchissement de l’hologramme.
+                    session.holoNote=stage.holoExportSummary();lastExport=session;lastExportAt=android.os.SystemClock.uptimeMillis();
                     if(mediaToOffer!=null)mediaToOffer.delete();mediaToOffer=file;offerName=title;offerInfo=session.info();
                     a.note(t("scene.video.verifOk","detail",MediaExport.dimensions(offerInfo.width,offerInfo.height)+" · "+SharedMedia.extension(file.getName()).toUpperCase(Locale.ROOT)),"ok",8000);
                     a.note(t("scene.video.fluidite","detail",session.fluency()),"info",9000);

@@ -162,6 +162,11 @@ final class Stage extends FrameLayout {
     final FrameCadence.Stats drawStats=new FrameCadence.Stats(900);
     // Export seulement : vue de service à la taille de sortie (netteté 1080p), dessinée dans le Picture, jamais affichée.
     private HoloView holoExport;private byte[] holoSvg;private int holoExportW=-1,holoExportH=-1;private float exportScale=1;
+    // Hologramme de l’export : rafraîchi toutes les N images selon son coût (voir HoloExportCache).
+    private HoloExportCache holoCache;
+    // Régime de la dernière mesure de dessin et depuis quand ; dernière mesure de lecture (pour le diagnostic).
+    private String drawRegime="repos";private long regimeSince=-1;
+    private FrameCadence.Stats.Summary lastPlayback;private long lastPlaybackAt=-1;private int lastPlaybackTarget;
     // Vrai pendant le rendu de l’export : la WebView de l’écran ne doit pas être repositionnée à ce moment.
     private boolean exporting;
     // Taille et décalages de l’hologramme (réglages persistés) ; zone de la dernière image pour le geste.
@@ -198,6 +203,7 @@ final class Stage extends FrameLayout {
         HoloPlan.Window w=atlasMode&&plan!=null?plan.at(ms):null;
         if(w==holoShown)return;
         holoShown=w;
+        if(holoCache!=null)holoCache.invalidate();
         if(w==null){if(holo!=null)holo.clear();holoSvg=null;if(holoExport!=null)holoExport.clear();return;}
         byte[] svg=plan.catalog.svg(w.id);
         if(svg==null){holoShown=null;holoSvg=null;return;}
@@ -218,8 +224,17 @@ final class Stage extends FrameLayout {
             holoExport.measure(View.MeasureSpec.makeMeasureSpec(W,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(H,View.MeasureSpec.EXACTLY));
             holoExport.layout(-W-16,-H-16,-16,-16);
         }
-        c.save();c.translate(p[0],p[1]);c.scale(1/exportScale,1/exportScale);holoExport.draw(c);c.restore();
+        if(holoCache==null||holoCache.view()!=holoExport||holoCache.width()!=W||holoCache.height()!=H)holoCache=new HoloExportCache(holoExport,W,H);
+        holoCache.draw(c,p[0],p[1],1/exportScale,1000.0/Math.max(1,recordingFps));
     }
+    // Accès du diagnostic : régime de la mesure en cours, son âge, et la dernière mesure de lecture.
+    String drawRegime(){return drawRegime;}
+    long regimeAgeMs(long now){return regimeSince<0?0:Math.max(0,now-regimeSince);}
+    FrameCadence.Stats.Summary lastPlayback(){return lastPlayback;}
+    long lastPlaybackAt(){return lastPlaybackAt;}
+    int lastPlaybackTarget(){return lastPlaybackTarget;}
+    /** Résumé du rafraîchissement de l’hologramme à l’export (vide avant le premier export). */
+    String holoExportSummary(){return holoCache==null?"":holoCache.summary();}
     /** Fréquence de l’écran actif (60 Hz si l’écran ne répond pas). */
     double refreshHz(){Display d=getDisplay();return d==null||d.getRefreshRate()<=0?60:d.getRefreshRate();}
     /** Cible d’affichage effective : le réglage de l’utilisateur, ou la cadence du décideur automatique (60, 45 ou 30). */
@@ -236,12 +251,15 @@ final class Stage extends FrameLayout {
         if(screenGovernor==null)screenGovernor=new FrameCadence.Governor(60,60);
         return screenGovernor.target();
     }
+    /** Décideur d’écran et mesure de lecture : appelé pendant la lecture seulement (jamais au repos). */
     private void evaluateScreen(long now){
         if(a.compatibilityMode()||now-screenEvalMs<1000)return;
         screenEvalMs=now;
-        if(FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT))!=FrameCadence.AUTO)return;
         int target=screenAutoTarget();
+        // Mesure de lecture : appelée seulement quand la scène joue (voir onDraw), gardée pour le diagnostic.
         FrameCadence.Stats.Summary s=drawStats.summary(now,2000,FrameCadence.intervalMs(target,refreshHz()));
+        lastPlayback=s;lastPlaybackAt=now;lastPlaybackTarget=target;
+        if(FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT))!=FrameCadence.AUTO)return;
         double achieved=s.frames>=4?s.fps:s.frames/2.0;
         screenGovernor.update(now,achieved,a.thermal());
     }
@@ -341,7 +359,7 @@ final class Stage extends FrameLayout {
         @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);pacedOn=false;super.onDetachedFromWindow();}
         @Override protected void onDraw(Canvas c){
             removeCallbacks(redraw);
-            long start=SystemClock.uptimeMillis(),now=start-initial;drawStats.mark(start);Stage.this.updatePose(now);
+            long start=SystemClock.uptimeMillis(),now=start-initial;Stage.this.updatePose(now);
             if(!outputRatio().equals(screenRatio))updateFraming();
             c.drawColor(ui.bg);  // Hors du cadre de sortie, rien de l’ancien format ne doit rester.
             c.save();c.translate(frameLeft,frameTop);c.scale(frameScale,frameScale);
@@ -353,12 +371,16 @@ final class Stage extends FrameLayout {
             if(getWindowVisibility()!=VISIBLE||!a.isForeground)return;
             a.recordFrame(now);
             Reading r=a.reading;boolean playing=r!=null&&r.playing;
+            // Cadence mesurée seulement pendant la lecture ou l’enregistrement, jamais au repos.
+            if(playing||recording)drawStats.mark(start);
             boolean animated=aicha!=null?!aicha.reduced:!sprite.reduced;
             boolean idle=animated&&!a.preparing&&(r==null||aicha!=null&&(a.stopped||r.ended));
             boolean settling=sprite!=null&&sprite.gliding(now);
             // Trois régimes : export (cadence d’export), lecture (cadence d’affichage), repos.
             // La pose vient toujours de l’horloge, jamais d’un compteur d’images.
             if(playing&&!recording)evaluateScreen(start);
+            String regime=FrameCadence.regime(recording,playing);
+            if(regimeSince<0||!regime.equals(drawRegime)){drawRegime=regime;regimeSince=start;}
             long delay=recording?FrameCadence.delayFor(FrameCadence.intervalMs(recordingFps,refreshHz()))
                 :playing?FrameCadence.delayFor(FrameCadence.intervalMs(displayTarget(),refreshHz()))
                 :idle||settling?FrameCadence.IDLE_MS:0;
@@ -452,8 +474,11 @@ final class Stage extends FrameLayout {
         c.restore();
     }
     void recordVideoFrame(Picture picture,int w,int h,double now){
+        long t0=System.nanoTime();
         Canvas commands=picture.beginRecording(w,h);
         try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
+        // La part de la scène (sans l’hologramme) sert au choix de N : voir HoloExportCache.frameDone.
+        if(holoCache!=null)holoCache.frameDone((System.nanoTime()-t0)/1e6);
     }
     void drawVideoFrame(Canvas c,int w,int h,double now){
         exporting=true;

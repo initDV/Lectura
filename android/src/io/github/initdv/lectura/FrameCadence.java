@@ -57,6 +57,34 @@ final class FrameCadence {
         return Math.max(1, Math.round(intervalMs - SLACK_MS));
     }
 
+    /** Plus grand intervalle de rafraîchissement de l’hologramme à l’export : une image sur trois (10 i/s à 30). */
+    static final int HOLO_EVERY_MAX = 3;
+    /** Part de la durée d’une image que le dessin peut prendre ; le reste garde une marge. */
+    static final double HOLO_BUDGET = 0.8;
+
+    /**
+     * Rafraîchissement de l’hologramme à l’export : le plus petit nombre N d’images (1 à 3) entre deux rafraîchissements
+     * tel que {@code scène + hologramme / N} tienne dans le budget d’une image. Si même N = 3 ne tient pas, 3 est rendu.
+     * Entrées en ms : coût d’un rafraîchissement de l’hologramme, coût de la scène sans lui, durée d’une image.
+     */
+    static int holoEvery(double holoMs, double sceneMs, double slotMs) {
+        if (holoMs <= 0) return 1;
+        double room = HOLO_BUDGET * slotMs - Math.max(0, sceneMs);
+        if (room <= 0) return HOLO_EVERY_MAX;
+        int n = (int) Math.ceil(holoMs / room);
+        return Math.max(1, Math.min(HOLO_EVERY_MAX, n));
+    }
+
+    /** Vrai si la scène et l’hologramme rafraîchi toutes les {@code every} images tiennent le budget d’une image. */
+    static boolean holoFits(double holoMs, double sceneMs, double slotMs, int every) {
+        return Math.max(0, sceneMs) + Math.max(0, holoMs) / Math.max(1, every) <= HOLO_BUDGET * slotMs;
+    }
+
+    /** Régime de la mesure de dessin : export, lecture, ou repos (la scène ne se redessine qu’au besoin). */
+    static String regime(boolean recording, boolean playing) {
+        return recording ? "export" : playing ? "lecture" : "repos";
+    }
+
     /** Préréglage de qualité : {réglage d’écran, réglage d’export}, comme enregistrés. */
     static int[] preset(String quality) {
         if (QUALITY_STANDARD.equals(quality)) return new int[] {AUTO, 30};

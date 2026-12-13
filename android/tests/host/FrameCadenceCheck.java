@@ -189,6 +189,19 @@ public final class FrameCadenceCheck {
         for (int q = 60; q < 300 && back < 0; q++) if (recover[q] == 60) back = q;
         check(back > 0 && back <= 150, "reprise après 60 s à 70 i/s : revient à 60 i/s avant 150 s (" + back + " s)");
 
+        // Hologramme à l’export : rafraîchissement toutes les N images, selon le coût mesuré.
+        check(FrameCadence.holoEvery(10, 6, 1000.0 / 30) == 1, "hologramme léger (10 ms) : chaque image");
+        check(FrameCadence.holoEvery(40, 6, 1000.0 / 30) == 2, "hologramme de 40 ms : une image sur deux (15 i/s)");
+        check(FrameCadence.holoEvery(70, 6, 1000.0 / 30) == 3 && !FrameCadence.holoFits(70, 6, 1000.0 / 30, 3),
+            "hologramme de 70 ms : une image sur trois, et le budget n’est pas tenu (signalé)");
+        check(FrameCadence.holoEvery(40, 6, 1000.0 / 30) == 2 && FrameCadence.holoFits(40, 6, 1000.0 / 30, 2),
+            "hologramme de 40 ms à 30 i/s : tient avec N = 2");
+        check(FrameCadence.holoEvery(40, 6, 1000.0 / 60) == 3 && !FrameCadence.holoFits(40, 6, 1000.0 / 60, 3),
+            "même hologramme à 60 i/s : ne tient pas, le décideur baisse l’export");
+        check(FrameCadence.holoEvery(40, 30, 1000.0 / 30) == 3, "scène qui prend tout le budget : N = 3, non tenu");
+        check(FrameCadence.regime(true, false).equals("export") && FrameCadence.regime(false, true).equals("lecture")
+            && FrameCadence.regime(false, false).equals("repos"), "régime de la mesure : export, lecture, repos");
+
         if (failures > 0) {
             System.out.println("ECHEC : " + failures + " vérification(s)");
             System.exit(1);

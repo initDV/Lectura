@@ -369,16 +369,35 @@ final class Screens {
             .append(" · ").append(t("diag.qualite")).append(' ').append(a.db.settings.optString("qualiteAffichage","auto")).append('\n');
         s.append(t("diag.dessin")).append(" : ").append(a.compatibilityMode()?t("diag.dessin.compat"):t("diag.dessin.standard")).append('\n');
         int target=a.displayTarget();
-        s.append(t("diag.demande")).append(" : ").append(target==FrameCadence.MAX?t("diag.maximum"):target+" i/s")
+        // En automatique, la cible réelle est celle du décideur (jamais la valeur « automatique » elle-même).
+        int effective=a.stage!=null?a.stage.displayTarget():FrameCadence.LEVELS[0];
+        s.append(t("diag.demande")).append(" : ")
+            .append(target==FrameCadence.MAX?t("diag.maximum"):target==FrameCadence.AUTO?t("diag.auto")+" ("+effective+" i/s)":target+" i/s")
             .append(" · ").append(t("diag.appliquee")).append(" : ").append(String.format(fr,"%.0f Hz",hz));
         if(setting==FrameCadence.AUTO&&a.stage!=null)s.append(" · ").append(t("diag.raison")).append(" : ").append(a.stage.screenReason());
         s.append('\n');
-        FrameCadence.Stats.Summary sum=a.stage!=null?a.stage.drawStats.summary(android.os.SystemClock.uptimeMillis(),5000,FrameCadence.intervalMs(target,hz)):null;
+        long now=android.os.SystemClock.uptimeMillis();
+        // Cadence de dessin sur 5 s, avec le régime de la mesure (export, lecture, repos) et depuis quand il dure.
+        FrameCadence.Stats.Summary sum=a.stage!=null?a.stage.drawStats.summary(now,5000,FrameCadence.intervalMs(effective,hz)):null;
+        s.append(t("diag.cadence")).append(" : ");
         if(sum!=null&&sum.frames>1){
-            s.append(t("diag.cadence")).append(" : ").append(String.format(fr,"%.1f",sum.fps)).append(" i/s · ")
+            s.append(String.format(fr,"%.1f",sum.fps)).append(" i/s · ")
                 .append(t("diag.min")).append(" ").append(String.format(fr,"%.1f",sum.minFps)).append(" · ")
-                .append(t("diag.trous")).append(" : ").append(sum.holes).append('\n');
-        }else s.append(t("diag.cadence")).append(" : ").append(t("diag.aucun")).append('\n');
+                .append(t("diag.trous")).append(" : ").append(sum.holes);
+        }else s.append(t("diag.aucun"));
+        if(a.stage!=null)s.append(" · ").append(t("diag.regime")).append(" : ").append(t("diag.regime."+a.stage.drawRegime()))
+            .append(" (").append(t("diag.depuis")).append(" ").append(a.stage.regimeAgeMs(now)/1000).append(" s)");
+        s.append('\n');
+        // Dernière mesure de lecture (gardée après la lecture) : régime, âge, et ce que le décideur a fait.
+        long playAt=a.stage!=null?a.stage.lastPlaybackAt():-1;
+        s.append(t("diag.derniere.lecture")).append(" : ");
+        if(playAt<0)s.append(t("diag.aucun")).append('\n');
+        else{
+            FrameCadence.Stats.Summary p=a.stage.lastPlayback();
+            s.append(String.format(fr,"%.1f",p.fps)).append(" i/s · ").append(t("diag.min")).append(" ").append(String.format(fr,"%.1f",p.minFps))
+                .append(" · ").append(t("diag.trous")).append(" : ").append(p.holes)
+                .append(" · ").append(t("diag.ilya","s",(now-playAt)/1000)).append('\n');
+        }
         MediaExport.Recording rec=a.exports.session();
         s.append(t("diag.export")).append(" : ");
         if(rec==null)s.append(t("diag.aucun")).append('\n');
@@ -387,6 +406,16 @@ final class Screens {
             if(rec.automatic())s.append(" · ").append(t("diag.raison")).append(" : ").append(rec.governorReason());
             s.append('\n');
             s.append(t("diag.etapes")).append(" : ").append(rec.timings()).append('\n');
+            if(!rec.holoNote.isEmpty())s.append(rec.holoNote).append('\n');
+        }
+        // Dernier export réussi : gardé pour un diagnostic copié après coup.
+        MediaExport.Recording last=a.exports.lastExport();
+        if(rec==null&&last!=null){
+            s.append(t("diag.dernier.export")).append(" : ").append(last.fps).append(" i/s · ").append(last.fluency())
+                .append(" · ").append(t("diag.ilya","s",(now-a.exports.lastExportAt())/1000)).append('\n');
+            if(last.automatic())s.append(t("diag.raison")).append(" : ").append(last.governorReason()).append('\n');
+            s.append(t("diag.etapes")).append(" : ").append(last.timings()).append('\n');
+            if(!last.holoNote.isEmpty())s.append(last.holoNote).append('\n');
         }
         android.os.PowerManager pm=(android.os.PowerManager)a.getSystemService(android.content.Context.POWER_SERVICE);
         int status=a.thermal();

@@ -151,6 +151,8 @@ final class MediaExport {
         private boolean stopped,cancelled,begun;
         private long stopAt;
         private volatile String timings="";
+        /** Résumé du rafraîchissement de l’hologramme pendant cet export (diagnostic). */
+        volatile String holoNote="";
         // Pour le message de fluidité : images réellement encodées, durée, et images sautées (lues et écrites sur le fil de l’interface).
         private volatile int encodedFrames;private volatile double seconds;private int skipped;
         private VideoInfo info;
