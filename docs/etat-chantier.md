@@ -58,6 +58,13 @@ Décision de l’utilisateur : avancer sans attendre le téléphone ; la validat
 
 ## Chiffres
 
+Run `49143648325` sur `d426d6f` (émulateur, phase `cadence-mesure`, une passe) : 60 i/s moyenne 50,9, plus basse
+22,7, 40 trous ; 30 i/s moyenne 29,8, 2 trous ; cadenceur 30 i/s moyenne 30,0, 0 trou ; cadenceur 60 i/s moyenne 51,1,
+47 trous. Export 720p 30 s : 30 i/s, 899 encodées (30,0 i/s), 1 sautée ; 60 i/s, 1796 encodées (59,9 i/s), 4 sautées.
+Export automatique (départ 60, capacité simulée 40 i/s) : 960 encodées, 60 sautées, 4 bascules, cadence finale 30 i/s.
+Le panneau Atlas n’est pas couvert par l’émulateur : seule la compilation et les contrôles JVM du catalogue le
+vérifient.
+
 Mesures sur émulateur CI (Android 12, écran 60 Hz). Ce ne sont pas des mesures du téléphone : le diagnostic
 de l’application donnera celles du téléphone. Une seule passe de 6 s par ligne (sur un émulateur chargé, la
 variance d’une passe à l’autre est de l’ordre de 1 à 5 i/s, voir la ligne « ancien réglage » entre deux runs).
