@@ -37,19 +37,19 @@ public final class CadenceChecks extends Instrumentation {
         try {
             Activity a = startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitForIdleSync();
-            log.append("\nLECTURA_OK cadence planificateur (émulateur, 6 s par réglage) :");
+            log.append("\nLECTURA_OK cadence-mesure planificateur (émulateur, 6 s par réglage) :");
             log.append(schedule(a, "ancien réglage 26 ms", 26, 33.3));
             log.append(schedule(a, "affichage 30 i/s (29 ms)", FrameCadence.delayFor(FrameCadence.intervalMs(30, 60)), 33.3));
             log.append(schedule(a, "affichage 60 i/s (13 ms)", FrameCadence.delayFor(FrameCadence.intervalMs(60, 60)), 16.7));
-            log.append("\nLECTURA_OK cadence export (file réelle, scène synthétique, 720p, 30 s) :");
+            log.append("\nLECTURA_OK cadence-mesure export (file réelle, scène synthétique, 720p, 30 s) :");
             log.append(exportRun(30));
             log.append(exportRun(60));
-            log.append("\nLECTURA_OK cadence : fin des mesures");
+            log.append("\nLECTURA_OK cadence-mesure : fin des mesures");
             log.append("\nLECTURA_COMPLETE");
             runOnMainSync(a::finish);
         } catch (Throwable e) {
             code = Activity.RESULT_CANCELED;
-            log.append("\nLECTURA_ERROR cadence : ").append(android.util.Log.getStackTraceString(e));
+            log.append("\nLECTURA_ERROR cadence-mesure : ").append(android.util.Log.getStackTraceString(e));
         }
         out.putString("stream", log + "\n");
         finish(code, out);
@@ -77,10 +77,8 @@ public final class CadenceChecks extends Instrumentation {
             v.invalidate();
         });
         Thread.sleep(6000);
-        String result = "\n" + label + " : " + summary(stats, expectedMs);
-        runOnMainSync(() -> {
-            running[0] = false;
-        });
+        String result = "\nLECTURA_OK cadence-mesure " + label + " : " + summary(stats, expectedMs);
+        running[0] = false;
         Thread.sleep(300);
         return result;
     }
@@ -101,7 +99,7 @@ public final class CadenceChecks extends Instrumentation {
         ExecutorService worker = Executors.newSingleThreadExecutor();
         try {
             Future<File> task = worker.submit(() -> r.run("mp4", started::countDown));
-            if (!started.await(20, TimeUnit.SECONDS)) return "\nexport " + fps + " i/s : encodeur non démarré";
+            if (!started.await(20, TimeUnit.SECONDS)) return "\nLECTURA_ERROR cadence-mesure export " + fps + " i/s : encodeur non démarré";
             final int seconds = 30;
             long total = seconds * 1_000_000L;
             long t0 = System.nanoTime();
@@ -117,7 +115,7 @@ public final class CadenceChecks extends Instrumentation {
             task.get(180, TimeUnit.SECONDS);
             int encoded = r.encodedFrames();
             return String.format(Locale.ROOT,
-                "%nexport %d i/s : images encodées %d (%.1f i/s réels sur %d s) · images sautées %d · images prises %d",
+                "%nLECTURA_OK cadence-mesure export %d i/s : images encodées %d (%.1f i/s réels sur %d s) · images sautées %d · images prises %d",
                 fps, encoded, encoded / (double) seconds, seconds, r.skippedFrames(), taken);
         } finally {
             worker.shutdownNow();

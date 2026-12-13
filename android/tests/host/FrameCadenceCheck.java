@@ -67,7 +67,7 @@ public final class FrameCadenceCheck {
         check(s.frames == 61, "fenêtre : tous les dessins retenus");
         check(s.holes == 1, "un trou détecté (intervalle de 50 ms)");
         check(near(s.maxFps, 60, 0.5), "cadence instantanée la plus haute : 60 i/s");
-        check(s.minFps < 20, "cadence instantanée la plus basse reflète le trou");
+        check(s.minFps <= 20, "cadence instantanée la plus basse reflète le trou");
         FrameCadence.Stats.Summary old = stats.summary(t + 50, 0.5, 1000 / 60.0);
         check(old.frames <= 1, "fenêtre courte : les dessins anciens sont exclus");
 
