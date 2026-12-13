@@ -28,11 +28,39 @@ Mis à jour pendant le travail autonome. Branche : `arena/d2229c4f-lectura`.
 
 ## Chiffres
 
-Voir la section « Mesures » ci-dessous, complétée à chaque run CI.
+Mesures sur émulateur CI (Android 12, écran 60 Hz). Ce ne sont pas des mesures du téléphone : le diagnostic
+de l’application donnera celles du téléphone. Une seule passe de 6 s par ligne (sur un émulateur chargé, la
+variance d’une passe à l’autre est de l’ordre de 1 à 5 i/s, voir la ligne « ancien réglage » entre deux runs).
 
-## Mesures
+Planificateur d’écran (`CadenceChecks`, `cadence-mesure`), moyenne · plus basse · trous :
 
-_En cours._
+| Réglage | Run `9d9abba` | Run `bdb69f3` (cadenceur calé sur les battements) |
+|---|---|---|
+| Ancien délai 26 ms | 30,0 · 24,7 · 0 | 29,8 · 20,1 · 0 |
+| Délai 30 i/s (29 ms) | 30,0 · 28,4 · 0 | 29,8 · 20,1 · 0 |
+| Délai 60 i/s (13 ms) | 43,8 · 14,8 · 67 | 48,8 · 22,4 · 52 |
+| Cadenceur 30 i/s | — | 30,0 · 28,0 · 0 (relance : 30,0 · 29,1 · 0) |
+| Cadenceur 60 i/s | — | 49,3 · 19,5 · 42 (relance : 52,8 · 24,8 · 26) |
+
+Lecture honnête : **60 i/s n’est pas tenu sur l’émulateur, avec aucun des deux planificateurs**
+(45 à 53 i/s selon le run). Le 30 i/s tient. Le cadenceur réduit les trous à 60 i/s (moyenne des deux runs :
+34 trous contre 60 avec le délai ; moyenne 51 i/s contre 46 i/s) : gain faible, à confirmer. Il n’est pas chiffré
+comme un progrès établi, les runs varient beaucoup entre eux.
+La mesure est aussi faussée par la scène de l’application qui dessine en même temps (le planificateur de
+test partage la fenêtre). À refaire sur téléphone avec le diagnostic.
+
+Export (file réelle, scène synthétique 720p, 30 s) :
+
+| Cadence visée | Run `9d9abba` (images encodées, i/s réels, sautées) | Run `bdb69f3` |
+|---|---|---|
+| 30 i/s | 898 · 29,9 · 2 | 899 · 30,0 · 1 |
+| 60 i/s | 1794 · 59,8 · 6 | 1796 · 59,9 · 4 |
+
+Échec transitoire : le run `49046547399` a échoué une fois sur `atlas-natif` (dialogue d’export non ouvert, position 0 ms) ;
+la relance a réussi sans changement de code. Le test le signale lui-même comme sensible à un émulateur chargé.
+
+Netteté de l’hologramme (E7 contre E8, 16:9, 9:16, 1:1) : voir les journaux `holo-capture`
+(run `49043731927`, E8 à 33 ms par image en 16:9 : mesure émulateur).
 
 ## Prereleases
 
