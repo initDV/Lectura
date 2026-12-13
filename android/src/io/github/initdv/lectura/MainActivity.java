@@ -163,6 +163,11 @@ public final class MainActivity extends Activity {
     void appSettingsChanged(){render("scene");appMenu();}
     /** Cible d’affichage réglée par l’utilisateur : 30, 60, ou {@link FrameCadence#MAX} pour la fréquence maximale. */
     int displayTarget(){return FrameCadence.displayTarget(db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));}
+    /** Niveau thermique de l’appareil (0 à 6) ; 0 avant Android 10. */
+    int thermal(){
+        android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+        return pm!=null&&android.os.Build.VERSION.SDK_INT>=29?pm.getCurrentThermalStatus():FrameCadence.THERMAL_NONE;
+    }
     /**
      * Demande à l’écran la fréquence choisie : même résolution que le mode actif, fréquence la plus haute
      * sans dépasser la cible. Sans API, l’écran garde son réglage par défaut.
@@ -172,10 +177,11 @@ public final class MainActivity extends Activity {
         Display.Mode current=d.getMode();Display.Mode[] modes=d.getSupportedModes();
         int n=modes.length;int[] ids=new int[n],widths=new int[n],heights=new int[n];float[] rates=new float[n];
         for(int i=0;i<n;i++){ids[i]=modes[i].getModeId();widths[i]=modes[i].getPhysicalWidth();heights[i]=modes[i].getPhysicalHeight();rates[i]=modes[i].getRefreshRate();}
-        int target=displayTarget();
-        int pick=FrameCadence.pickMode(widths,heights,rates,current.getPhysicalWidth(),current.getPhysicalHeight(),target);
+        // Automatique : l’écran est demandé à 60 Hz au plus ; la cadence réelle est choisie par le décideur.
+        int target=displayTarget();int wanted=target==FrameCadence.AUTO?FrameCadence.LEVELS[0]:target;
+        int pick=FrameCadence.pickMode(widths,heights,rates,current.getPhysicalWidth(),current.getPhysicalHeight(),wanted);
         WindowManager.LayoutParams lp=getWindow().getAttributes();
-        int id=pick>=0?ids[pick]:0;float hz=target>0?target:0;
+        int id=pick>=0?ids[pick]:0;float hz=wanted>0?wanted:0;
         if(lp.preferredDisplayModeId==id&&lp.preferredRefreshRate==hz)return;
         lp.preferredDisplayModeId=id;lp.preferredRefreshRate=hz;getWindow().setAttributes(lp);
     }

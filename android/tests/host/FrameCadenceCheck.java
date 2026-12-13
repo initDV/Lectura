@@ -34,14 +34,22 @@ public final class FrameCadenceCheck {
 
         // Réglage d’affichage et préréglages.
         check(FrameCadence.displayTarget(30) == 30 && FrameCadence.displayTarget(60) == 60, "réglages 30 et 60 conservés");
-        check(FrameCadence.displayTarget(0) == FrameCadence.MAX && FrameCadence.displayTarget(7) == FrameCadence.MAX, "autre valeur = maximum");
-        check(FrameCadence.preset(FrameCadence.QUALITY_STANDARD)[0] == 60 && FrameCadence.preset(FrameCadence.QUALITY_STANDARD)[1] == 30,
-            "préréglage standard : écran 60, export 30");
+        check(FrameCadence.displayTarget(0) == FrameCadence.MAX, "réglage 0 = maximum de l’écran");
+        check(FrameCadence.displayTarget(7) == FrameCadence.AUTO && FrameCadence.displayTarget(-1) == FrameCadence.AUTO,
+            "valeur absente ou inconnue = automatique (défaut)");
+        check(FrameCadence.exportTarget(45) == FrameCadence.AUTO && FrameCadence.exportTarget(30) == 30, "export : 30 ou 60, sinon automatique");
+        check(FrameCadence.preset(FrameCadence.QUALITY_STANDARD)[0] == FrameCadence.AUTO && FrameCadence.preset(FrameCadence.QUALITY_STANDARD)[1] == 30,
+            "préréglage standard : écran automatique, export 30");
         check(FrameCadence.preset(FrameCadence.QUALITY_HIGH)[1] == 60, "préréglage élevé : export 60");
         check(FrameCadence.preset(FrameCadence.QUALITY_MAX)[0] == FrameCadence.MAX, "préréglage maximal : écran au maximum");
-        check(FrameCadence.qualityOf(60, 30).equals(FrameCadence.QUALITY_STANDARD)
-            && FrameCadence.qualityOf(60, 60).equals(FrameCadence.QUALITY_HIGH)
-            && FrameCadence.qualityOf(0, 60).equals(FrameCadence.QUALITY_MAX), "qualité retrouvée depuis les réglages");
+        check(FrameCadence.preset(FrameCadence.QUALITY_AUTO)[0] == FrameCadence.AUTO && FrameCadence.preset(FrameCadence.QUALITY_AUTO)[1] == FrameCadence.AUTO,
+            "préréglage automatique : tout automatique");
+        check(FrameCadence.qualityOf(FrameCadence.AUTO, 30).equals(FrameCadence.QUALITY_STANDARD)
+            && FrameCadence.qualityOf(FrameCadence.AUTO, 60).equals(FrameCadence.QUALITY_HIGH)
+            && FrameCadence.qualityOf(FrameCadence.MAX, 60).equals(FrameCadence.QUALITY_MAX)
+            && FrameCadence.qualityOf(FrameCadence.AUTO, FrameCadence.AUTO).equals(FrameCadence.QUALITY_AUTO),
+            "qualité retrouvée depuis les réglages");
+
 
         // Choix de mode : même résolution, fréquence la plus haute sans dépasser la cible.
         int[] w = {1080, 1080, 1080, 720};
@@ -85,11 +93,114 @@ public final class FrameCadenceCheck {
         for (int b = 0; b < 1200; b++) if (p120.due(b * 1000.0 / 120)) drawn120++;
         check(drawn120 == 600, "cadenceur 60 i/s sur écran 120 Hz : un dessin sur deux (" + drawn120 + "/600)");
 
+        // Cadenceur à 45 i/s sur écran 60 Hz : sans dérive, 450 dessins en 10 s (un délai fixe ne le peut pas).
+        FrameCadence.Pacer p45 = new FrameCadence.Pacer(FrameCadence.intervalMs(45, 60));
+        int d45 = 0;
+        for (int b = 0; b < 600; b++) if (p45.due(b * 1000.0 / 60)) d45++;
+        check(Math.abs(d45 - 450) <= 3, "cadenceur 45 i/s sur écran 60 Hz : ~450 dessins en 10 s (" + d45 + ")");
+
+        // Grille d’export : 30 i/s régulier ; une bascule 60 → 30 garde des horodatages croissants.
+        FrameCadence.Grid g30 = new FrameCadence.Grid(30);
+        long last = -1;
+        int taken = 0;
+        boolean regular = true;
+        for (long t = 0; t <= 3_000_000; t += 1000) {
+            long us = g30.due(t);
+            if (us >= 0) {
+                if (last >= 0 && us - last != 33333 && us - last != 33334) regular = false;
+                g30.commit(us);
+                last = us;
+                taken++;
+            }
+        }
+        check(taken == 90 || taken == 91, "grille 30 i/s : 90 images en 3 s (" + taken + ")");
+        check(regular, "grille 30 i/s : intervalles réguliers de 33 ms");
+
+        FrameCadence.Grid sw = new FrameCadence.Grid(60);
+        last = -1;
+        boolean increasing = true;
+        boolean afterRegular = true;
+        for (long t = 0; t <= 3_000_000; t += 1000) {
+            if (t == 1_000_000) sw.switchTo(30, t);
+            long us = sw.due(t);
+            if (us >= 0) {
+                if (last >= 0) {
+                    long d = us - last;
+                    if (d <= 0) increasing = false;
+                    if (t >= 1_040_000 && d != 33333 && d != 33334) afterRegular = false;
+                }
+                sw.commit(us);
+                last = us;
+            }
+        }
+        check(increasing, "bascule 60 → 30 : horodatages croissants");
+        check(afterRegular && sw.changes() == 1, "bascule 60 → 30 : régulier à 30 après la bascule");
+
+        FrameCadence.Grid miss = new FrameCadence.Grid(30);
+        miss.commit(miss.due(0));
+        long later = miss.due(100_000);
+        check(miss.missed(later) == 2, "100 ms sans image à 30 i/s : 2 cases manquées (" + miss.missed(later) + ")");
+
+        // Décideur, sur des appareils simulés : cadence obtenue = min(cible, capacité), une évaluation par seconde.
+        check(allEqual(govern(new FrameCadence.Governor(60, 60), 120, 100, 0, 0, 0), 60),
+            "appareil qui tient 60 : reste à 60 pendant 2 min");
+        int[] t45 = govern(new FrameCadence.Governor(60, 60), 120, 45, 0, 0, 0);
+        check(t45[119] == 45 && min(t45) >= 45 && changes(t45) <= 8,
+            "appareil qui tient 45 : finit à 45, jamais sous 45, ≤ 8 changements (" + changes(t45) + ")");
+        int[] collapse = govern(new FrameCadence.Governor(60, 60), 60, 20, 0, 0, 0);
+        check(collapse[59] == 30 && min(collapse) == 30, "appareil qui s’effondre à 20 : 60 → 45 → 30 et le plancher");
+        int[] hot = govern(new FrameCadence.Governor(60, 60), 180, 100, 10, 60, 0);
+        boolean cooling = true;
+        for (int s = 11; s < 60; s++) if (hot[s] > hot[s - 1]) cooling = false;
+        check(hot[12] == 30 && cooling, "appareil qui chauffe : baisse à 30 et ne remonte pas pendant la chauffe");
+        check(hot[179] == 60, "chauffe terminée : remonte à 60 après les paliers");
+        check(changes(govern(new FrameCadence.Governor(60, 45), 120, 42, 0, 0, 0)) == 0,
+            "42 i/s pour une cible de 45 (zone entre 90 et 96 %) : aucun changement");
+        check(max(govern(new FrameCadence.Governor(45, 60), 120, 100, 0, 0, 0)) == 45,
+            "plafond 45 : la cadence ne dépasse jamais 45");
+        check(changes(govern(new FrameCadence.Governor(60, 60), 60, 20, 0, 0, 60)) == 0,
+            "mesure inconnue pendant 60 s : aucun changement");
+
         if (failures > 0) {
             System.out.println("ECHEC : " + failures + " vérification(s)");
             System.exit(1);
         }
         System.out.println("LECTURA_OK frame-cadence : toutes les vérifications passent");
+    }
+
+    /** Décideur soumis à un appareil qui tient au plus {@code cap} i/s, avec une chauffe entre {@code hotFrom} et {@code hotTo}. */
+    static int[] govern(FrameCadence.Governor g, int seconds, double cap, int hotFrom, int hotTo, int unknownUntil) {
+        int[] targets = new int[seconds];
+        for (int s = 0; s < seconds; s++) {
+            double achieved = s < unknownUntil ? Double.NaN : Math.min(g.target(), cap);
+            int thermal = s >= hotFrom && s < hotTo ? FrameCadence.THERMAL_WARN : FrameCadence.THERMAL_NONE;
+            targets[s] = g.update(s * 1000L, achieved, thermal);
+        }
+        return targets;
+    }
+
+    static boolean allEqual(int[] values, int expected) {
+        for (int v : values) if (v != expected) return false;
+        return true;
+    }
+
+    static int min(int[] values) {
+        int m = Integer.MAX_VALUE;
+        for (int v : values) m = Math.min(m, v);
+        return m;
+    }
+
+    static int max(int[] values) {
+        int m = Integer.MIN_VALUE;
+        for (int v : values) m = Math.max(m, v);
+        return m;
+    }
+
+    /** Nombre de changements de cible d’une suite de cibles. */
+    static int changes(int[] values) {
+        int n = 0;
+        for (int i = 1; i < values.length; i++) if (values[i] != values[i - 1]) n++;
+        return n;
     }
 
     private static boolean near(double value, double expected, double tolerance) {

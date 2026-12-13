@@ -18,6 +18,18 @@ Mis à jour pendant le travail autonome. Branche : `arena/d2229c4f-lectura`.
 - Étape 6, diagnostic : menu « Affichage et fluidité » → « Diagnostic de fluidité » (appareil, modes d’écran,
   fréquence demandée et appliquée, cadence de dessin sur 5 s, trous, export, chauffe, batterie, économiseur).
 
+## Direction en cours (non commitée à la date de cette ligne, non validée)
+
+Décision de l’utilisateur : avancer sans attendre le téléphone ; la validation passe par la CI et l’émulateur.
+- Cadence automatique par défaut (60, puis 45, puis 30 i/s), décideur pur `FrameCadence.Governor`, testé dans
+  `FrameCadenceCheck` (tient 60, tient 45, s’effondre, chauffe, plafond, mesure inconnue).
+- `Stage` réintègre `FrameCadence.Pacer` pour la lecture et l’enregistrement, et ne dépend plus de `onDraw` pour
+  continuer. C’est le point qui avait échoué en CI (`49046547399`, `49049725528`) : il faut le voir passer.
+- Export : grille segmentée (`Recording.Grid`) ; une bascule de cadence ne fait pas reculer les horodatages.
+- Bouton « Copier le diagnostic » et temps par étape dans le rapport. Chauffe : baisse automatique, signalée.
+- Non fait : hologramme à cadence réduite (la WebView s’anime seule), fenêtre latérale de l’Atlas, mesure
+  sur téléphone. Le compilateur Java n’est pas disponible dans le bac à sable : la compilation réelle se fait en CI.
+
 ## Mesuré, non retenu dans l’application
 
 - Cadenceur calé sur les battements (`FrameCadence.Pacer`) : mesuré dans `CadenceChecks` (lignes « cadenceur »),
@@ -77,4 +89,4 @@ Netteté de l’hologramme (E7 contre E8, 16:9, 9:16, 1:1) : voir les journaux `
 
 ## Configuration minimale
 
-Voir `android/README.md`, section « Fluidité ».
+Voir `docs/FLUIDITE-ANDROID.md` (réglages, diagnostic, configuration minimale, vérifications).

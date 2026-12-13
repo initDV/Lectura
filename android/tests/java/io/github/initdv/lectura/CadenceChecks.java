@@ -46,6 +46,7 @@ public final class CadenceChecks extends Instrumentation {
             log.append("\nLECTURA_OK cadence-mesure export (file réelle, scène synthétique, 720p, 30 s) :");
             log.append(exportRun(30));
             log.append(exportRun(60));
+            log.append(adaptiveRun());
             log.append("\nLECTURA_OK cadence-mesure : fin des mesures");
             log.append("\nLECTURA_COMPLETE");
             runOnMainSync(a::finish);
@@ -149,6 +150,45 @@ public final class CadenceChecks extends Instrumentation {
             return String.format(Locale.ROOT,
                 "%nLECTURA_OK cadence-mesure export %d i/s : images encodées %d (%.1f i/s réels sur %d s) · images sautées %d · images prises %d",
                 fps, encoded, encoded / (double) seconds, seconds, r.skippedFrames(), taken);
+        } finally {
+            worker.shutdownNow();
+        }
+    }
+
+    /**
+     * Export automatique (décideur réel, encodeur réel) : départ à 60, mais l’appareil simulé ne dessine que
+     * 40 images par seconde. Le décideur doit descendre ; la vidéo doit rester régulière dans chaque segment.
+     */
+    private String adaptiveRun() throws Exception {
+        File dir = new File(getTargetContext().getCacheDir(), "cadence-auto");
+        dir.mkdirs();
+        MediaExport.Recording r = new MediaExport.Recording(W, H, dir, null, 60);
+        r.enableAutomatic();
+        CountDownLatch started = new CountDownLatch(1);
+        ExecutorService worker = Executors.newSingleThreadExecutor();
+        try {
+            Future<File> task = worker.submit(() -> r.run("mp4", started::countDown));
+            if (!started.await(20, TimeUnit.SECONDS)) return "\nLECTURA_ERROR cadence-mesure export automatique : encodeur non démarré";
+            final int seconds = 30;
+            long total = seconds * 1_000_000L;
+            long t0 = System.nanoTime();
+            long nextAllowed = 0;
+            while (true) {
+                long now = (System.nanoTime() - t0) / 1000;
+                if (now >= total) break;
+                r.evaluate(now, () -> 0);
+                if (now >= nextAllowed) {
+                    // Capacité simulée : au plus 40 dessins par seconde.
+                    r.submit(now, p -> draw(p, now));
+                    nextAllowed = now + 25_000;
+                }
+                Thread.sleep(1);
+            }
+            r.end(total);
+            task.get(180, TimeUnit.SECONDS);
+            return String.format(Locale.ROOT,
+                "%nLECTURA_OK cadence-mesure export automatique (départ 60, capacité simulée 40 i/s, 30 s) : images encodées %d · images sautées %d · bascules %d · cadence finale %d i/s",
+                r.encodedFrames(), r.skippedFrames(), r.switches(), r.fps);
         } finally {
             worker.shutdownNow();
         }

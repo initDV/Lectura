@@ -141,10 +141,12 @@ final class MediaExport {
         Mark(long us,double sourceMs,double rate,boolean playing){this.us=us;this.sourceMs=sourceMs;this.rate=rate;this.playing=playing;}
     }
     static final class Recording {
-        final int w,h,fps;final File dir;final Pcm sound;
+        final int w,h;volatile int fps;final File dir;final Pcm sound;
         private Frame next;
-        // Index de la dernière image prise sur la grille de cadence (-1 : aucune).
-        private long lastIndex=-1;
+        // Grille de cadence (une par segment : une bascule commence sur la case suivante), décideur en mode automatique,
+        // et cadence réellement obtenue sur 2 s.
+        private final FrameCadence.Grid grid;private FrameCadence.Governor governor;private long evaluatedMs=-1000000;
+        private final FrameCadence.Stats delivered=new FrameCadence.Stats(400);
         private Picture spare;
         private boolean stopped,cancelled,begun;
         private long stopAt;
@@ -157,12 +159,12 @@ final class MediaExport {
         /** Images par seconde réellement encodées, et nombre d’images sautées pendant l’enregistrement. */
         String fluency(){
             double rate=seconds>0?encodedFrames/seconds:0;
-            return String.format(Locale.ROOT,"%.1f i/s · %d images sautées",rate,skipped);
+            return String.format(Locale.ROOT,"%.1f i/s · %d images sautées · %d bascules de cadence",rate,skipped,grid.changes());
         }
         VideoInfo info(){return info;}
         Recording(int w,int h,File dir,Pcm sound)throws IOException{this(w,h,dir,sound,FPS);}
         Recording(int w,int h,File dir,Pcm sound,int fps)throws IOException{
-            this.w=w;this.h=h;this.fps=fps;this.dir=dir;this.sound=sound==null?null:new Pcm(sound.file,sound.channels,sound.rate,sound.frames,false);
+            this.w=w;this.h=h;this.fps=fps;this.grid=new FrameCadence.Grid(fps);this.dir=dir;this.sound=sound==null?null:new Pcm(sound.file,sound.channels,sound.rate,sound.frames,false);
         }
         /** Images encodées et images sautées, pour le diagnostic et le message de fin. */
         int encodedFrames(){return encodedFrames;}
@@ -173,14 +175,31 @@ final class MediaExport {
          */
         // Pas de verrou ici : le dessin de la scène ne doit pas bloquer l’encodeur. Seul le fil d’interface appelle cette méthode.
         boolean submit(long nowUs,java.util.function.Consumer<Picture> record){
-            long index=nowUs*fps/1_000_000;
-            if(index<=lastIndex)return false;
+            long us=grid.due(nowUs);if(us<0)return false;
             Picture picture=buffer();if(picture==null)return false;
-            long gap=lastIndex<0?0:index-lastIndex-1;
-            long timestamp=lastIndex<0?0:index*1_000_000/fps;
-            record.accept(picture);skipped+=(int)Math.max(0,gap);
-            offer(picture,timestamp);lastIndex=index;
+            int gap=grid.missed(us);
+            record.accept(picture);skipped+=gap;
+            offer(picture,us);grid.commit(us);delivered.mark(nowUs/1000.0);
             return true;
+        }
+        /** Cadence automatique : la cible suit ce que l’appareil tient, plafonnée à 60 i/s. */
+        void enableAutomatic(){governor=new FrameCadence.Governor(60,fps);}
+        boolean automatic(){return governor!=null;}
+        /** Bascules de cadence pendant l’export. */
+        int switches(){return grid.changes();}
+        String governorReason(){return governor==null?"":governor.reason();}
+        /**
+         * Mode automatique : une évaluation par seconde. La cadence obtenue sur 2 s et le niveau thermique décident ;
+         * une bascule commence sur la case suivante, de sorte que la vidéo reste régulière dans chaque segment.
+         * Appelée depuis le fil d’interface, comme {@link #submit}.
+         */
+        void evaluate(long nowUs,java.util.function.IntSupplier thermal){
+            if(governor==null||nowUs/1000-evaluatedMs<1000)return;
+            long nowMs=nowUs/1000;evaluatedMs=nowMs;
+            FrameCadence.Stats.Summary s=delivered.summary(nowMs,2000,FrameCadence.intervalMs(fps,60));
+            double achieved=s.frames>=4?s.fps:s.frames/2.0;
+            int target=governor.update(nowMs,achieved,thermal.getAsInt());
+            if(target!=fps){grid.switchTo(target,nowUs);fps=target;}
         }
         boolean uhd(){return MediaExport.uhd(w,h);}
         // The scene thread submits only vector commands. Keep one pending picture

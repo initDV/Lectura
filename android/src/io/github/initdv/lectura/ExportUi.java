@@ -47,7 +47,9 @@ final class ExportUi implements AutoCloseable {
         return value.equals("16:9")||value.equals("1:1")?value:"9:16";
     }
     /** Cadence d’export choisie : 30 ou 60 i/s (jamais 120 : TikTok et YouTube plafonnent à 60). */
-    int fps(){return a.db.settings.optInt("cadenceExport",30)==60?60:30;}
+    int fps(){int s=exportSetting();return s==FrameCadence.AUTO?60:s;}
+    /** Réglage d’export enregistré : 30, 60, ou automatique (défaut). */
+    int exportSetting(){return FrameCadence.exportTarget(a.db.settings.optInt("cadenceExport",FrameCadence.EXPORT_DEFAULT));}
     MediaExport.Recording session(){return recording;}
     private MediaExport.Quality quality(){return MediaExport.Quality.from(a.db.settings.optString(MediaExport.Quality.KEY));}
     void videoSettings(LinearLayout panel){
@@ -59,7 +61,9 @@ final class ExportUi implements AutoCloseable {
         int selectedFormat=ratio.equals("16:9")?0:ratio.equals("1:1")?1:2;
         videoChoice(panel,"scene.format",formats,selectedFormat,i->{a.db.set("formatVideo",i==0?"16:9":i==1?"1:1":"9:16");if(a.stage!=null)a.stage.formatChanged();});
         videoChoice(panel,"android.video.resolution",labels,selected.ordinal(),i->a.db.set(MediaExport.Quality.KEY,qualities[i].id));
-        videoChoice(panel,"android.video.cadence",java.util.List.of("30 i/s","60 i/s"),fps()==60?1:0,i->a.db.set("cadenceExport",i==1?60:30));
+        int cadence=exportSetting();
+        videoChoice(panel,"android.video.cadence",java.util.List.of(t("android.video.cadence.auto"),"30 i/s","60 i/s"),cadence==FrameCadence.AUTO?0:cadence==30?1:2,
+            i->a.db.set("cadenceExport",i==0?FrameCadence.AUTO:i==1?30:60));
         u.add(panel,u.small(t("android.video.scene")),4);
     }
     private void videoChoice(LinearLayout panel,String key,java.util.List<String> choices,int selected,java.util.function.Consumer<Integer> changed){
@@ -93,7 +97,11 @@ final class ExportUi implements AutoCloseable {
         Reading reading=a.reading;Stage stage=a.stage;String ratio=ratio();MediaExport.Quality quality=quality();
         String title=a.project.base();
         try{
-            MediaExport.Recording session=new MediaExport.Recording(quality.width(ratio),quality.height(ratio),temp,reading.pcm,fps());
+            // Automatique : la cadence part de celle que l’écran tient en lecture, puis suit l’appareil pendant l’export.
+            boolean auto=exportSetting()==FrameCadence.AUTO;
+            int start=auto&&a.stage!=null?a.stage.screenAutoTarget():fps();
+            MediaExport.Recording session=new MediaExport.Recording(quality.width(ratio),quality.height(ratio),temp,reading.pcm,start);
+            if(auto)session.enableAutomatic();
             recording=session;origin=0;markedRate=0;markedPlaying=false;syncControls();
             // La boucle d’écran suit la cadence de l’export pendant l’enregistrement.
             if(a.stage!=null)a.stage.recordingFps=session.fps;
@@ -145,6 +153,9 @@ final class ExportUi implements AutoCloseable {
         try{
             // Grille de la cadence d’export : le compte des images sautées est fait dans Recording.submit.
             r.submit(nowUs(),picture->a.stage.recordVideoFrame(picture,r.w,r.h,sceneTime));
+            // Mode automatique : évaluation une fois par seconde ; la scène suit la nouvelle cadence.
+            r.evaluate(nowUs(),a::thermal);
+            if(r.fps!=a.stage.recordingFps)a.stage.recordingFps=r.fps;
         }catch(RuntimeException|OutOfMemoryError e){a.handler.post(()->failed(r,e));}
     }
     void naturalEnd(){if(active()&&origin>0){MediaExport.Recording r=recording;a.handler.postDelayed(()->{if(recording==r)stop();},600);}}

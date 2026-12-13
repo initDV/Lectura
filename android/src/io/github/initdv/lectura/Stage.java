@@ -157,7 +157,7 @@ final class Stage extends FrameLayout {
     private HoloView holo;
     private HoloPlan.Window holoShown;
     /** Cadence d’export pendant l’enregistrement (30 ou 60), fixée par ExportUi. */
-    int recordingFps=30;
+    int recordingFps=60;
     /** Instants des dessins à l’écran, pour le diagnostic de fluidité. */
     final FrameCadence.Stats drawStats=new FrameCadence.Stats(900);
     // Export seulement : vue de service à la taille de sortie (netteté 1080p), dessinée dans le Picture, jamais affichée.
@@ -222,8 +222,28 @@ final class Stage extends FrameLayout {
     }
     /** Fréquence de l’écran actif (60 Hz si l’écran ne répond pas). */
     double refreshHz(){Display d=getDisplay();return d==null||d.getRefreshRate()<=0?60:d.getRefreshRate();}
-    /** Cible d’affichage réglée par l’utilisateur ; 0 = fréquence maximale de l’écran. */
-    int displayTarget(){return FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));}
+    /** Cible d’affichage effective : le réglage de l’utilisateur, ou la cadence du décideur automatique (60, 45 ou 30). */
+    int displayTarget(){
+        int setting=FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));
+        return setting==FrameCadence.AUTO?screenAutoTarget():setting;
+    }
+    // Décideur automatique de l’écran : une évaluation par seconde pendant la lecture.
+    private FrameCadence.Governor screenGovernor;
+    private long screenEvalMs=-1000000;
+    String screenReason(){return screenGovernor==null?"":screenGovernor.reason();}
+    int screenAutoTarget(){
+        if(screenGovernor==null)screenGovernor=new FrameCadence.Governor(60,60);
+        return screenGovernor.target();
+    }
+    private void evaluateScreen(long now){
+        if(now-screenEvalMs<1000)return;
+        screenEvalMs=now;
+        if(FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT))!=FrameCadence.AUTO)return;
+        int target=screenAutoTarget();
+        FrameCadence.Stats.Summary s=drawStats.summary(now,2000,FrameCadence.intervalMs(target,refreshHz()));
+        double achieved=s.frames>=4?s.fps:s.frames/2.0;
+        screenGovernor.update(now,achieved,a.thermal());
+    }
     private void placeHolo(float x,float y,float w,float h){
         if(holo==null)return;
         // x, y, w, h sont en unités de repère (960 × 540) : conversion en pixels écran.
@@ -298,6 +318,15 @@ final class Stage extends FrameLayout {
     }
     private final class Face extends View {
         private final Runnable redraw=this::invalidate;
+        // Lecture et enregistrement : boucle calée sur les battements, qui se reprogramme seule (ne dépend pas de onDraw).
+        private final FrameCadence.Pacer pacer=new FrameCadence.Pacer(FrameCadence.intervalMs(60,60));
+        private boolean pacedOn;
+        private final Runnable paced=new Runnable(){@Override public void run(){
+            if(!pacedOn)return;
+            if(getWindowVisibility()!=VISIBLE||!a.isForeground){pacedOn=false;return;}
+            if(pacer.due(SystemClock.uptimeMillis()))invalidate();
+            postOnAnimation(this);
+        }};
         private float startY,origin;private boolean dragged,terminalTouch;
         Face(){super(a);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription(a.t("scene.terminal"));}
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(info);
@@ -306,9 +335,9 @@ final class Stage extends FrameLayout {
             Reading r=a.reading;if(r!=null&&(atlasMode||!masked))info.setText(r.text.substring(Math.max(0,r.terminal.shown-700),r.terminal.shown));}
         @Override protected void onWindowVisibilityChanged(int visibility){
             super.onWindowVisibilityChanged(visibility);
-            if(visibility==VISIBLE)invalidate();else removeCallbacks(redraw);
+            if(visibility==VISIBLE)invalidate();else{removeCallbacks(redraw);pacedOn=false;}
         }
-        @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);super.onDetachedFromWindow();}
+        @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);pacedOn=false;super.onDetachedFromWindow();}
         @Override protected void onDraw(Canvas c){
             removeCallbacks(redraw);
             long start=SystemClock.uptimeMillis(),now=start-initial;drawStats.mark(start);Stage.this.updatePose(now);
@@ -328,12 +357,19 @@ final class Stage extends FrameLayout {
             boolean settling=sprite!=null&&sprite.gliding(now);
             // Trois régimes : export (cadence d’export), lecture (cadence d’affichage), repos.
             // La pose vient toujours de l’horloge, jamais d’un compteur d’images.
+            if(playing&&!recording)evaluateScreen(start);
             long delay=recording?FrameCadence.delayFor(FrameCadence.intervalMs(recordingFps,refreshHz()))
                 :playing?FrameCadence.delayFor(FrameCadence.intervalMs(displayTarget(),refreshHz()))
                 :idle||settling?FrameCadence.IDLE_MS:0;
             if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,FrameCadence.DIMMED_MS);
             if(delay==0&&r!=null&&(atlasMode?!atlasReduced&&atlasCard()==null:!masked&&!reduced))delay=500-now%500;
-            if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
+            if(delay>0&&(recording||playing)&&!(a.dimmedScene&&!recording)){
+                pacer.setIntervalMs(recording?FrameCadence.intervalMs(recordingFps,refreshHz()):FrameCadence.intervalMs(displayTarget(),refreshHz()));
+                if(!pacedOn){pacedOn=true;postOnAnimation(paced);}
+            }else{
+                pacedOn=false;
+                if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
+            }
         }
         @Override public boolean performClick(){super.performClick();if(presenting){long now=SystemClock.uptimeMillis();boolean twice=clickAt>0&&now-clickAt<280;removeCallbacks(singleClick);
             if(twice){clickAt=0;a.presentation(false);}else{clickAt=now;postDelayed(singleClick,280);}}return true;}

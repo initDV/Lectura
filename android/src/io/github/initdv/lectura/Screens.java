@@ -311,63 +311,89 @@ final class Screens {
         check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
     }
     private boolean diagnosticOpen;
-    /** Qualité, fréquence d’affichage, et diagnostic caché derrière un bouton. */
+    /** Qualité, fréquence d’affichage (automatique par défaut), et diagnostic caché derrière un bouton. */
     private void affichage(){
         LinearLayout c=card(t("app.affichage"),14);
-        List<String> keys=List.of(FrameCadence.QUALITY_STANDARD,FrameCadence.QUALITY_HIGH,FrameCadence.QUALITY_MAX);
-        String quality=FrameCadence.qualityOf(a.displayTarget(),a.exports.fps());
-        select(c,t("app.affichage.qualite"),List.of(t("app.affichage.qualite.standard"),t("app.affichage.qualite.eleve"),t("app.affichage.qualite.maximal")),
+        int displaySetting=FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));
+        int exportSetting=a.exports.exportSetting();
+        List<String> keys=List.of(FrameCadence.QUALITY_AUTO,FrameCadence.QUALITY_STANDARD,FrameCadence.QUALITY_HIGH,FrameCadence.QUALITY_MAX);
+        String quality=FrameCadence.qualityOf(displaySetting,exportSetting);
+        select(c,t("app.affichage.qualite"),List.of(t("app.affichage.qualite.auto"),t("app.affichage.qualite.standard"),t("app.affichage.qualite.eleve"),t("app.affichage.qualite.maximal")),
             Math.max(0,keys.indexOf(quality)),true,i->{
                 int[] v=FrameCadence.preset(keys.get(i));
                 a.db.set("qualiteAffichage",keys.get(i));a.db.set("fluiditeEcran",v[0]);a.db.set("cadenceExport",v[1]);
                 a.applyDisplayMode();refresh();});
-        int[] values={30,60,FrameCadence.MAX};
-        int current=a.displayTarget()==30?0:a.displayTarget()==60?1:2;
-        select(c,t("app.affichage.frequence"),List.of(t("app.affichage.frequence.30"),t("app.affichage.frequence.60"),t("app.affichage.frequence.max")),current,true,i->{
+        int[] values={FrameCadence.AUTO,30,60,FrameCadence.MAX};
+        int current=displaySetting==30?1:displaySetting==60?2:displaySetting==FrameCadence.MAX?3:0;
+        select(c,t("app.affichage.frequence"),List.of(t("app.affichage.frequence.auto"),t("app.affichage.frequence.30"),t("app.affichage.frequence.60"),t("app.affichage.frequence.max")),current,true,i->{
             a.db.set("fluiditeEcran",values[i]);a.applyDisplayMode();refresh();});
         addButton(c,diagnosticOpen?t("app.diagnostic.masquer"):t("app.diagnostic"),"settings",false,()->{diagnosticOpen=!diagnosticOpen;refresh();},10);
         if(!diagnosticOpen)return;
         TextView text=u.p(diagnosticText());u.add(c,text,10);
+        addButton(c,t("diag.copier"),"settings",false,()->{
+            android.content.ClipboardManager cm=(android.content.ClipboardManager)a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            if(cm!=null)cm.setPrimaryClip(android.content.ClipData.newPlainText("Lectura diagnostic",diagnosticText()));
+            a.note(t("diag.copie.ok"),"info",3000);},10);
         Runnable[] tick=new Runnable[1];
         tick[0]=()->{text.setText(diagnosticText());if(text.isAttachedToWindow())text.postDelayed(tick[0],1000);};
         text.postDelayed(tick[0],1000);
     }
-    /** Texte du diagnostic : appareil, fréquence demandée et appliquée, cadence mesurée, export, chauffe. */
+    /** Texte du diagnostic (aussi copié dans le presse-papiers) : appareil, écran, cadences demandées, obtenues, export, chauffe. */
     private String diagnosticText(){
+        java.util.Locale fr=java.util.Locale.ROOT;
         StringBuilder s=new StringBuilder();
         s.append(t("diag.appareil")).append(" : ").append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
-            .append(" · Android ").append(android.os.Build.VERSION.RELEASE).append('\n');
+            .append(" · Android ").append(android.os.Build.VERSION.RELEASE).append(" (SDK ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
+        android.app.ActivityManager am=(android.app.ActivityManager)a.getSystemService(android.content.Context.ACTIVITY_SERVICE);
+        if(am!=null){android.app.ActivityManager.MemoryInfo mi=new android.app.ActivityManager.MemoryInfo();am.getMemoryInfo(mi);
+            s.append(t("diag.memoire")).append(" : ").append(String.format(fr,"%.1f Go total, %.1f Go disponibles",mi.totalMem/1e9,mi.availMem/1e9)).append('\n');}
         android.view.Display d=a.getDisplay();
         double hz=a.stage!=null?a.stage.refreshHz():60;
         if(d!=null){
             android.view.Display.Mode m=d.getMode();
             s.append(t("diag.ecran")).append(" : ").append(m.getPhysicalWidth()).append(" × ").append(m.getPhysicalHeight())
-                .append(" · ").append(String.format(java.util.Locale.ROOT,"%.0f Hz",m.getRefreshRate())).append('\n');
+                .append(" · ").append(String.format(fr,"%.0f Hz",m.getRefreshRate())).append('\n');
             java.util.TreeSet<Integer> rates=new java.util.TreeSet<>();
             for(android.view.Display.Mode x:d.getSupportedModes())
                 if(x.getPhysicalWidth()==m.getPhysicalWidth()&&x.getPhysicalHeight()==m.getPhysicalHeight())rates.add(Math.round(x.getRefreshRate()));
             StringBuilder list=new StringBuilder();for(int r:rates){if(list.length()>0)list.append(", ");list.append(r).append(" Hz");}
             s.append(t("diag.modes")).append(" : ").append(list).append('\n');
         }
+        int setting=FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));
+        int export=a.exports.exportSetting();
+        s.append(t("diag.reglages")).append(" : ").append(t("diag.ecran.court")).append(' ').append(setting==FrameCadence.AUTO?t("diag.auto"):setting==FrameCadence.MAX?t("diag.maximum"):setting+" i/s")
+            .append(" · ").append(t("diag.export.court")).append(' ').append(export==FrameCadence.AUTO?t("diag.auto"):export+" i/s")
+            .append(" · ").append(t("diag.qualite")).append(' ').append(a.db.settings.optString("qualiteAffichage","auto")).append('\n');
         int target=a.displayTarget();
         s.append(t("diag.demande")).append(" : ").append(target==FrameCadence.MAX?t("diag.maximum"):target+" i/s")
-            .append(" · ").append(t("diag.appliquee")).append(" : ").append(String.format(java.util.Locale.ROOT,"%.0f Hz",hz)).append('\n');
+            .append(" · ").append(t("diag.appliquee")).append(" : ").append(String.format(fr,"%.0f Hz",hz));
+        if(setting==FrameCadence.AUTO&&a.stage!=null)s.append(" · ").append(t("diag.raison")).append(" : ").append(a.stage.screenReason());
+        s.append('\n');
         FrameCadence.Stats.Summary sum=a.stage!=null?a.stage.drawStats.summary(android.os.SystemClock.uptimeMillis(),5000,FrameCadence.intervalMs(target,hz)):null;
         if(sum!=null&&sum.frames>1){
-            s.append(t("diag.cadence")).append(" : ").append(String.format(java.util.Locale.ROOT,"%.1f",sum.fps)).append(" i/s · ")
-                .append(t("diag.min")).append(" ").append(String.format(java.util.Locale.ROOT,"%.1f",sum.minFps)).append(" · ")
+            s.append(t("diag.cadence")).append(" : ").append(String.format(fr,"%.1f",sum.fps)).append(" i/s · ")
+                .append(t("diag.min")).append(" ").append(String.format(fr,"%.1f",sum.minFps)).append(" · ")
                 .append(t("diag.trous")).append(" : ").append(sum.holes).append('\n');
         }else s.append(t("diag.cadence")).append(" : ").append(t("diag.aucun")).append('\n');
         MediaExport.Recording rec=a.exports.session();
-        s.append(t("diag.export")).append(" : ").append(rec==null?t("diag.aucun"):rec.fps+" i/s · "+t("diag.sautees")+" "+rec.skippedFrames()).append('\n');
+        s.append(t("diag.export")).append(" : ");
+        if(rec==null)s.append(t("diag.aucun")).append('\n');
+        else{
+            s.append(rec.fps).append(" i/s · ").append(rec.fluency());
+            if(rec.automatic())s.append(" · ").append(t("diag.raison")).append(" : ").append(rec.governorReason());
+            s.append('\n');
+            s.append(t("diag.etapes")).append(" : ").append(rec.timings()).append('\n');
+        }
         android.os.PowerManager pm=(android.os.PowerManager)a.getSystemService(android.content.Context.POWER_SERVICE);
+        int status=a.thermal();
         if(pm!=null&&android.os.Build.VERSION.SDK_INT>=29){
-            int status=pm.getCurrentThermalStatus();
             String key=status<=1?"diag.therm.normal":status==2?"diag.therm.modere":status<=3?"diag.therm.eleve":"diag.therm.critique";
-            s.append(t("diag.thermique")).append(" : ").append(t(key)).append('\n');
+            s.append(t("diag.thermique")).append(" : ").append(t(key)).append(" (").append(status).append(")");
+            if(status>=FrameCadence.THERMAL_WARN)s.append(" · ").append(t("diag.therm.baisse"));
+            s.append('\n');
         }
         android.content.Intent bat=a.registerReceiver(null,new android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED));
-        if(bat!=null)s.append(t("diag.temp")).append(" : ").append(String.format(java.util.Locale.ROOT,"%.1f °C",bat.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE,0)/10.0)).append('\n');
+        if(bat!=null)s.append(t("diag.temp")).append(" : ").append(String.format(fr,"%.1f °C",bat.getIntExtra(android.os.BatteryManager.EXTRA_TEMPERATURE,0)/10.0)).append('\n');
         if(pm!=null)s.append(t("diag.economie")).append(" : ").append(t(pm.isPowerSaveMode()?"diag.oui":"diag.non"));
         return s.toString();
     }

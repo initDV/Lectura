@@ -1,16 +1,23 @@
 package io.github.initdv.lectura;
 
 /**
- * Cadences de dessin à l’écran et d’export. Logique pure, sans Android : vérifiée sur la JVM (tests/host).
+ * Cadences de dessin à l’écran et d’export, et décision automatique. Logique pure, sans Android : vérifiée
+ * sur la JVM (tests/host).
  *
- * Un dessin est demandé {@link #SLACK_MS} avant le battement d’écran visé, pour tomber juste dessus.
- * Le temps vient toujours de l’horloge : la cadence ne change que la fréquence d’échantillonnage.
+ * Le temps vient toujours de l’horloge : la cadence ne change que la fréquence d’échantillonnage, jamais la
+ * durée ni la position de la lecture. La cadence visée est {@link #LEVELS} ; le décideur {@link Governor}
+ * baisse quand l’appareil ne tient pas la cible ou chauffe, et remonte après un palier stable.
  */
 final class FrameCadence {
     /** Réglage « fréquence maximale de l’écran ». */
     static final int MAX = 0;
-    /** Défaut : 60 i/s, même sur un écran plus rapide. */
-    static final int DISPLAY_DEFAULT = 60;
+    /** Réglage automatique : la cadence suit ce que l’appareil tient, en visant 60. */
+    static final int AUTO = -1;
+    /** Défaut : automatique. */
+    static final int DISPLAY_DEFAULT = AUTO;
+    static final int EXPORT_DEFAULT = AUTO;
+    /** Cadences que le mode automatique peut choisir, de la plus haute à la plus basse. */
+    static final int[] LEVELS = {60, 45, 30};
     /** Avance sur le battement d’écran, en ms. */
     static final double SLACK_MS = 4;
     /** Repos : 15 i/s suffisent pour les mouvements lents. */
@@ -18,39 +25,52 @@ final class FrameCadence {
     /** Écran assombri : 8 i/s. */
     static final long DIMMED_MS = 125;
 
+    static final String QUALITY_AUTO = "auto";
     static final String QUALITY_STANDARD = "standard";
     static final String QUALITY_HIGH = "eleve";
     static final String QUALITY_MAX = "maximal";
 
+    /** Niveaux thermiques (PowerManager.THERMAL_STATUS_*) : à partir de « modéré », on baisse la cadence. */
+    static final int THERMAL_NONE = 0;
+    static final int THERMAL_WARN = 2;
+    static final int THERMAL_SEVERE = 3;
+
     private FrameCadence() {}
 
-    /** Cible d’affichage à partir du réglage enregistré : 30, 60, ou {@link #MAX}. */
+    /** Réglage d’écran enregistré : 30, 60, {@link #MAX}, ou {@link #AUTO} (valeur inconnue comprise). */
     static int displayTarget(int setting) {
-        return setting == 30 || setting == 60 ? setting : MAX;
+        return setting == 30 || setting == 60 || setting == MAX ? setting : AUTO;
     }
 
-    /** Durée d’une image en ms, pour une cible (ou la fréquence de l’écran si la cible est {@link #MAX}). */
+    /** Réglage d’export enregistré : 30, 60, ou {@link #AUTO}. */
+    static int exportTarget(int setting) {
+        return setting == 30 || setting == 60 ? setting : AUTO;
+    }
+
+    /** Durée d’une image en ms, pour une cadence (ou la fréquence de l’écran si la cadence vaut 0). */
     static double intervalMs(int fps, double displayHz) {
         return 1000.0 / (fps > 0 ? fps : displayHz);
     }
 
-    /** Délai à passer au planificateur d’écran pour viser l’intervalle donné. */
+    /** Délai à passer au planificateur d’écran pour viser l’intervalle donné (repos et écran assombri). */
     static long delayFor(double intervalMs) {
         return Math.max(1, Math.round(intervalMs - SLACK_MS));
     }
 
-    /** Préréglage de qualité : {fréquence d’affichage, cadence d’export}. */
+    /** Préréglage de qualité : {réglage d’écran, réglage d’export}, comme enregistrés. */
     static int[] preset(String quality) {
-        if (QUALITY_HIGH.equals(quality)) return new int[] {60, 60};
+        if (QUALITY_STANDARD.equals(quality)) return new int[] {AUTO, 30};
+        if (QUALITY_HIGH.equals(quality)) return new int[] {AUTO, 60};
         if (QUALITY_MAX.equals(quality)) return new int[] {MAX, 60};
-        return new int[] {60, 30};
+        return new int[] {AUTO, AUTO};
     }
 
-    /** Qualité correspondant à deux réglages ; sans correspondance exacte, « standard ». */
+    /** Préréglage correspondant à deux réglages ; sans correspondance exacte, « automatique ». */
     static String qualityOf(int display, int export) {
         if (display == MAX) return QUALITY_MAX;
-        if (display == 60 && export == 60) return QUALITY_HIGH;
-        return QUALITY_STANDARD;
+        if (display == AUTO && export == 30) return QUALITY_STANDARD;
+        if (display == AUTO && export == 60) return QUALITY_HIGH;
+        return QUALITY_AUTO;
     }
 
     /**
@@ -77,34 +97,198 @@ final class FrameCadence {
         return best >= 0 ? best : above;
     }
 
-    /** Cadence réellement obtenue : instants de dessin conservés dans un anneau, lus dans l’ordre. */
     /**
-     * Cadenceur calé sur les battements d’écran : appelé à chaque battement, il dit si l’intervalle
-     * visé est écoulé depuis le dernier dessin. Évite le décalage d’un délai fixe qui tombe entre deux battements.
+     * Cadenceur calé sur les battements d’écran. Chaque créneau dure {@code intervalMs} ; un dessin a lieu au
+     * premier battement à moins de {@link #SLACK_MS} du créneau. Les créneaux s’enchaînent sans dérive, donc
+     * 45 i/s sur un écran à 60 Hz donne bien 45 dessins par seconde en moyenne (un délai fixe ne le peut pas).
      */
     static final class Pacer {
         private double intervalMs;
-        private double last = Double.NEGATIVE_INFINITY;
+        private double next = Double.NaN;
 
         Pacer(double intervalMs) {
             this.intervalMs = intervalMs;
         }
 
-        /** Change la cible sans effacer l’instant du dernier dessin. */
+        /** Change la cible sans effacer le créneau en cours. */
         void setIntervalMs(double intervalMs) {
             this.intervalMs = intervalMs;
         }
 
-        /** Vrai si un dessin doit avoir lieu à {@code nowMs} ; le marque alors comme fait. */
+        /** Vrai si un dessin doit avoir lieu au battement {@code nowMs} ; le créneau suivant est alors réservé. */
         boolean due(double nowMs) {
-            if (nowMs - last >= intervalMs - SLACK_MS) {
-                last = nowMs;
+            if (Double.isNaN(next) || nowMs - next >= -SLACK_MS) {
+                // En retard d’un créneau entier : on repart de maintenant au lieu de rattraper par rafales.
+                next = Double.isNaN(next) || nowMs - next > intervalMs ? nowMs + intervalMs : next + intervalMs;
                 return true;
             }
             return false;
         }
     }
 
+    /**
+     * Décideur de cadence. Appelé une fois par seconde avec la cadence obtenue sur 2 s (NaN si pas assez de
+     * dessins) et le niveau thermique. Baisse après deux mesures sous 90 % de la cible, ou tout de suite
+     * (une étape par deux secondes) si l’appareil chauffe. Remonte seulement après un palier stable de
+     * 10 s au moins, à plus de 96 % de la cible ; une remontée qui échoue double le délai avant la suivante
+     * (plafond 2 min), pour éviter les allers-retours.
+     */
+    static final class Governor {
+        static final double DROP_RATIO = 0.90;
+        static final double KEEP_RATIO = 0.96;
+        static final long WARMUP_MS = 2000;
+        static final long PROBE_MS = 8000;
+        static final long HOLD_MIN_MS = 10000;
+        static final long HOLD_MAX_MS = 120000;
+        private static final long NEVER = Long.MIN_VALUE / 4;
+
+        private final int ceiling;
+        private int level;
+        private long changedAt = NEVER;
+        private long hold = HOLD_MIN_MS;
+        private long probeUntil = NEVER;
+        private boolean probing;
+        private int low;
+        private int changes;
+        private String reason = "départ";
+
+        /** Décideur plafonné à {@code ceilingHz} (60, 45 ou 30) et démarrant à {@code startHz}. */
+        Governor(int ceilingHz, int startHz) {
+            ceiling = indexOf(ceilingHz);
+            level = Math.max(ceiling, indexOf(startHz));
+        }
+
+        private static int indexOf(int hz) {
+            if (hz <= 0 || hz >= LEVELS[0]) return 0;
+            return hz >= LEVELS[1] ? 1 : 2;
+        }
+
+        int target() {
+            return LEVELS[level];
+        }
+
+        String reason() {
+            return reason;
+        }
+
+        /** Nombre de changements de cadence depuis le départ. */
+        int changes() {
+            return changes;
+        }
+
+        /** Vrai pendant une remontée d’essai. */
+        boolean probing() {
+            return probing;
+        }
+
+        /**
+         * Une évaluation. {@code achieved} : cadence obtenue sur la fenêtre (NaN si inconnue) ;
+         * {@code thermal} : niveau thermique. Retourne la cible à appliquer.
+         */
+        int update(long nowMs, double achieved, int thermal) {
+            if (Double.isNaN(achieved)) return target();
+            if (thermal >= THERMAL_WARN) {
+                probing = false;
+                if (nowMs - changedAt >= WARMUP_MS && level < LEVELS.length - 1) step(nowMs, 1, "chaleur");
+                else if (level >= LEVELS.length - 1) reason = "chaleur, cadence la plus basse";
+                return target();
+            }
+            if (nowMs - changedAt < WARMUP_MS) return target();
+            if (probing && nowMs >= probeUntil) {
+                probing = false;
+                hold = HOLD_MIN_MS;
+            }
+            int target = LEVELS[level];
+            if (achieved < target * DROP_RATIO) {
+                low++;
+                if (low >= 2 && level < LEVELS.length - 1) {
+                    if (probing && nowMs < probeUntil) hold = Math.min(HOLD_MAX_MS, hold * 2);
+                    step(nowMs, 1, "ne tient pas " + target + " i/s");
+                }
+                return target();
+            }
+            low = 0;
+            if (achieved >= target * KEEP_RATIO && level > ceiling && nowMs - changedAt >= hold) {
+                step(nowMs, -1, "remonte à " + LEVELS[level - 1] + " i/s (essai)");
+                probing = true;
+                probeUntil = nowMs + PROBE_MS;
+            }
+            return target();
+        }
+
+        private void step(long nowMs, int direction, String why) {
+            level += direction;
+            changedAt = nowMs;
+            low = 0;
+            probing = false;
+            changes++;
+            reason = why;
+        }
+    }
+
+    /**
+     * Grille de cadence de l’export. Chaque segment a sa cadence ; une bascule commence sur la case suivante,
+     * de sorte que les horodatages restent croissants et réguliers dans chaque segment. Une case non prise
+     * (rendu en retard) apparaît comme une case manquée.
+     */
+    static final class Grid {
+        private long origin;
+        private long index0;
+        private int fps;
+        private long lastUs = -1;
+        private int changes;
+
+        Grid(int fps) {
+            this.fps = fps;
+        }
+
+        int fps() {
+            return fps;
+        }
+
+        /** Nombre de bascules de cadence pendant l’export. */
+        int changes() {
+            return changes;
+        }
+
+        private long indexAt(long nowUs) {
+            return index0 + (nowUs - origin) * fps / 1_000_000L;
+        }
+
+        private long timeOf(long index) {
+            return origin + (index - index0) * 1_000_000L / fps;
+        }
+
+        /** Horodatage (µs) de la dernière case due à {@code nowUs}, ou -1 si aucune nouvelle case n’est due. */
+        long due(long nowUs) {
+            if (nowUs < origin) return -1;
+            long us = timeOf(indexAt(nowUs));
+            return us > lastUs ? us : -1;
+        }
+
+        /** Nombre de cases manquées entre la dernière image prise et {@code us}. */
+        int missed(long us) {
+            if (lastUs < 0) return 0;
+            long slots = Math.round((us - lastUs) * (double) fps / 1_000_000.0);
+            return (int) Math.max(0, slots - 1);
+        }
+
+        void commit(long us) {
+            lastUs = us;
+        }
+
+        /** Bascule vers {@code newFps} ; le nouveau segment commence sur la case suivant {@code nowUs}. */
+        void switchTo(int newFps, long nowUs) {
+            if (newFps == fps) return;
+            long index = indexAt(nowUs) + 1;
+            origin = timeOf(index);
+            index0 = index;
+            fps = newFps;
+            changes++;
+        }
+    }
+
+    /** Cadence réellement obtenue : instants de dessin conservés dans un anneau, lus dans l’ordre. */
     static final class Stats {
         private final double[] times;
         private int count;
