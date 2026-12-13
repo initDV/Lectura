@@ -71,7 +71,9 @@ Netteté de l’hologramme (E7 contre E8, 16:9, 9:16, 1:1) : voir les journaux `
 
 ## Prereleases
 
-_À compléter._
+- `atlas-test-6b7ce64` (à installer) : https://github.com/initDV/Lectura/releases/tag/atlas-test-6b7ce64 ; fin des étapes 1 à 3 (fréquence d’écran, cadence d’export, qualité et diagnostic de fluidité inclus). Run `49051625146`, succès.
+- `atlas-test-095f2ae` : prerelease précédente (Atlas, placement, export). Garder pour comparaison.
+- `atlas-test-638e3b6` : supprimée (placement défectueux).
 
 ## Configuration minimale
 
