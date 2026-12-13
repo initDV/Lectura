@@ -5,8 +5,9 @@
 - **Cadence automatique (défaut).** L’écran vise 60 i/s. L’application mesure la cadence réellement obtenue sur
   2 secondes, une fois par seconde pendant la lecture et l’enregistrement, et choisit parmi 60, 45 et 30 i/s.
   - Elle baisse après deux mesures sous 90 % de la cible.
-  - Elle remonte après au moins 10 s de palier stable, à 96 % de la cible au moins. Si la remontée échoue, le délai
-    avant la suivante double (plafond 2 min) : pas d’allers-retours.
+  - Elle remonte après au moins 10 s de palier stable, à 96 % de la cible au moins. Une chute dans les 30 s qui
+    suivent une remontée est un essai raté : le délai avant la suivante double (plafond 2 min). Ce délai ne revient
+    au minimum qu’après 2 min sans remontée : pas d’allers-retours.
   - Si l’appareil atteint un niveau thermique de « modéré » ou plus, elle baisse d’une étape toutes les 2 s, et ne
     remonte pas tant que la chauffe dure.
 - **Réglage manuel.** Écran : automatique, 30, 60, ou maximum de l’écran. Export : automatique, 30 ou 60.
@@ -15,6 +16,9 @@
   sur une grille de temps réel. Si la cadence baisse en cours d’export, la grille passe à la nouvelle cadence sur la
   case suivante : la vidéo reste régulière dans chaque segment. Une image qui n’est pas prête à son échéance est
   comptée dans « images sautées » ; si cela persiste, le décideur baisse la cadence.
+- **Mode compatibilité** (« Affichage et fluidité »). Désactive le cadenceur et les décisions automatiques : l’écran
+  reprend l’ancienne boucle à délai fixe à 60 i/s, et l’export automatique passe à 30 i/s fixe. Le diagnostic écrit
+  « Boucle de dessin : compatibilité ». À utiliser si l’écran saccade davantage avec la cadence automatique.
 - **Hologramme.** Il s’anime dans une WebView, avec ses propres animations. Sa cadence ne se règle pas depuis la
   boucle de l’écran : une réduction réelle demande une copie hors écran, qui n’est pas encore mesurée.
 
@@ -25,6 +29,22 @@ court). Il contient : appareil et version d’Android, mémoire, fréquence de l
 actifs, cibles demandées et raison de la dernière décision, cadence mesurée sur 5 s (moyenne, minimum, trous),
 export (cadence, images sautées, bascules, temps par étape : raster, transfert GL, soumission GL/codec, par image),
 état thermique, température, économie d’énergie.
+
+## Bascules 45 → 30 : comportement attendu, et une correction
+
+Sur émulateur, l’export automatique de 30 s avec une capacité simulée de 40 i/s a fait 4 bascules (45 → 30, 30 → 45,
+45 → 30, puis attente doublée). Ce cas est attendu : 40 i/s est sous 45 × 0,90, donc le palier 45 ne tient pas, et la
+remontée d’essai échoue.
+
+Un défaut est apparu avec une capacité qui oscille (46 i/s pendant 9 s, 38 i/s pendant 3 s) : une remontée qui tenait
+les 8 s d’essai remettait l’attente au minimum (10 s), et la chute suivante ne doublait donc pas l’attente. En
+simulation, 24 bascules en 5 min. La correction : une chute dans les 30 s après une remontée compte comme un essai
+raté, et l’attente ne revient au minimum qu’après 2 min sans remontée. Même profil : 12 bascules en 5 min. Les cas
+stables (40, 46, 50, 70 i/s) ne changent pas. Coût accepté : après une baisse puis une reprise à 70 i/s, le retour à
+60 prend 120 s au lieu de 91 s.
+
+Ces chiffres viennent de simulations, pas d’un téléphone. Les tests JVM `FrameCadenceCheck` (oscillation : au plus 14
+bascules en 5 min ; reprise : retour à 60 avant 150 s) s’exécutent en CI.
 
 ## Configuration minimale
 

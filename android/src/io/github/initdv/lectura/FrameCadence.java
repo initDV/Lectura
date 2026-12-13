@@ -129,25 +129,27 @@ final class FrameCadence {
     /**
      * Décideur de cadence. Appelé une fois par seconde avec la cadence obtenue sur 2 s (NaN si pas assez de
      * dessins) et le niveau thermique. Baisse après deux mesures sous 90 % de la cible, ou tout de suite
-     * (une étape par deux secondes) si l’appareil chauffe. Remonte seulement après un palier stable de
-     * 10 s au moins, à plus de 96 % de la cible ; une remontée qui échoue double le délai avant la suivante
-     * (plafond 2 min), pour éviter les allers-retours.
+     * (une étape par deux secondes) si l’appareil chauffe. Remonte seulement si la cadence tient 96 % de la
+     * cible et que l’attente est écoulée. Une chute dans les 30 s qui suivent une remontée est un essai raté :
+     * l’attente double (plafond 2 min). L’attente ne revient au minimum qu’après 2 min sans remontée.
      */
     static final class Governor {
         static final double DROP_RATIO = 0.90;
         static final double KEEP_RATIO = 0.96;
         static final long WARMUP_MS = 2000;
-        static final long PROBE_MS = 8000;
         static final long HOLD_MIN_MS = 10000;
         static final long HOLD_MAX_MS = 120000;
+        /** Chute dans ce délai après une remontée : la remontée n’a pas tenu. */
+        static final long FAILED_WITHIN_MS = 30000;
+        /** Délai sans remontée au bout duquel l’attente revient au minimum. */
+        static final long RESET_MS = 120000;
         private static final long NEVER = Long.MIN_VALUE / 4;
 
         private final int ceiling;
         private int level;
         private long changedAt = NEVER;
+        private long liftedAt = NEVER;
         private long hold = HOLD_MIN_MS;
-        private long probeUntil = NEVER;
-        private boolean probing;
         private int low;
         private int changes;
         private String reason = "départ";
@@ -176,11 +178,6 @@ final class FrameCadence {
             return changes;
         }
 
-        /** Vrai pendant une remontée d’essai. */
-        boolean probing() {
-            return probing;
-        }
-
         /**
          * Une évaluation. {@code achieved} : cadence obtenue sur la fenêtre (NaN si inconnue) ;
          * {@code thermal} : niveau thermique. Retourne la cible à appliquer.
@@ -188,30 +185,26 @@ final class FrameCadence {
         int update(long nowMs, double achieved, int thermal) {
             if (Double.isNaN(achieved)) return target();
             if (thermal >= THERMAL_WARN) {
-                probing = false;
                 if (nowMs - changedAt >= WARMUP_MS && level < LEVELS.length - 1) step(nowMs, 1, "chaleur");
                 else if (level >= LEVELS.length - 1) reason = "chaleur, cadence la plus basse";
                 return target();
             }
             if (nowMs - changedAt < WARMUP_MS) return target();
-            if (probing && nowMs >= probeUntil) {
-                probing = false;
-                hold = HOLD_MIN_MS;
-            }
             int target = LEVELS[level];
             if (achieved < target * DROP_RATIO) {
                 low++;
                 if (low >= 2 && level < LEVELS.length - 1) {
-                    if (probing && nowMs < probeUntil) hold = Math.min(HOLD_MAX_MS, hold * 2);
+                    // Chute peu après une remontée : la remontée n’a pas tenu, l’attente double.
+                    if (nowMs - liftedAt < FAILED_WITHIN_MS) hold = Math.min(HOLD_MAX_MS, hold * 2);
                     step(nowMs, 1, "ne tient pas " + target + " i/s");
                 }
                 return target();
             }
             low = 0;
+            if (nowMs - liftedAt >= RESET_MS) hold = HOLD_MIN_MS;
             if (achieved >= target * KEEP_RATIO && level > ceiling && nowMs - changedAt >= hold) {
-                step(nowMs, -1, "remonte à " + LEVELS[level - 1] + " i/s (essai)");
-                probing = true;
-                probeUntil = nowMs + PROBE_MS;
+                step(nowMs, -1, "remonte à " + LEVELS[level - 1] + " i/s");
+                liftedAt = nowMs;
             }
             return target();
         }
@@ -220,7 +213,6 @@ final class FrameCadence {
             level += direction;
             changedAt = nowMs;
             low = 0;
-            probing = false;
             changes++;
             reason = why;
         }

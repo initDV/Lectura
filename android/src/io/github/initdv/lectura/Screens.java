@@ -327,6 +327,9 @@ final class Screens {
         int current=displaySetting==30?1:displaySetting==60?2:displaySetting==FrameCadence.MAX?3:0;
         select(c,t("app.affichage.frequence"),List.of(t("app.affichage.frequence.auto"),t("app.affichage.frequence.30"),t("app.affichage.frequence.60"),t("app.affichage.frequence.max")),current,true,i->{
             a.db.set("fluiditeEcran",values[i]);a.applyDisplayMode();refresh();});
+        // Interrupteur de secours : ancienne boucle à délai fixe, cadences fixes (30 export, 60 écran), sans décideur.
+        select(c,t("app.affichage.compat"),List.of(t("app.affichage.compat.standard"),t("app.affichage.compat.on")),a.compatibilityMode()?1:0,true,i->{
+            a.db.set("modeCompatibilite",i==1);a.applyDisplayMode();refresh();});
         addButton(c,diagnosticOpen?t("app.diagnostic.masquer"):t("app.diagnostic"),"settings",false,()->{diagnosticOpen=!diagnosticOpen;refresh();},10);
         if(!diagnosticOpen)return;
         TextView text=u.p(diagnosticText());u.add(c,text,10);
@@ -364,6 +367,7 @@ final class Screens {
         s.append(t("diag.reglages")).append(" : ").append(t("diag.ecran.court")).append(' ').append(setting==FrameCadence.AUTO?t("diag.auto"):setting==FrameCadence.MAX?t("diag.maximum"):setting+" i/s")
             .append(" · ").append(t("diag.export.court")).append(' ').append(export==FrameCadence.AUTO?t("diag.auto"):export+" i/s")
             .append(" · ").append(t("diag.qualite")).append(' ').append(a.db.settings.optString("qualiteAffichage","auto")).append('\n');
+        s.append(t("diag.dessin")).append(" : ").append(a.compatibilityMode()?t("diag.dessin.compat"):t("diag.dessin.standard")).append('\n');
         int target=a.displayTarget();
         s.append(t("diag.demande")).append(" : ").append(target==FrameCadence.MAX?t("diag.maximum"):target+" i/s")
             .append(" · ").append(t("diag.appliquee")).append(" : ").append(String.format(fr,"%.0f Hz",hz));

@@ -1,10 +1,12 @@
 package io.github.initdv.lectura;
 
 import java.io.File;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.List;
+import org.json.JSONObject;
 
 /**
  * Contrôle du catalogue sur le vrai ZIP du domaine processeur (téléchargé depuis la Release en CI) :
@@ -14,12 +16,56 @@ import java.util.List;
 public final class HoloCatalogCheck {
     private static int failures = 0;
 
+    private static boolean refused(String json, String domain) {
+        try {
+            HoloAtlas.parseCatalog(json.getBytes("UTF-8"), domain);
+            return false;
+        } catch (IOException e) {
+            return true;
+        }
+    }
+
+    /** Logique pure du catalogue, de la recherche et des fichiers publiés (sans réseau). */
+    private static void logicChecks() throws Exception {
+        String good = "{\"schema_version\":1,\"domain_id\":\"processor\",\"holograms\":["
+            + "{\"id\":\"cpu-001-system-overview\",\"title_fr\":\"Processeur dans un ordinateur\",\"thumb\":\"cpu-001.png\"},"
+            + "{\"id\":\"cpu-058\",\"title_fr\":\"Apple Silicon et SoC\",\"thumb\":\"cpu-058.png\"}]}";
+        List<HoloAtlas.Hologram> items = HoloAtlas.parseCatalog(good.getBytes("UTF-8"), "processor");
+        check(items.size() == 2 && items.get(1).id.equals("cpu-058"), "catalogue : deux entrées lues dans l’ordre");
+        check(refused(good.replace("\"processor\"", "\"autre\""), "processor"), "catalogue : domaine inattendu refusé");
+        check(refused(good.replace("\"schema_version\":1", "\"schema_version\":2"), "processor"), "catalogue : schéma 2 refusé");
+        check(refused(good.replace("\"cpu-058\"", "\"CPU 058\""), "processor"), "catalogue : identifiant invalide refusé");
+        check(refused(good.replace("cpu-058.png", "../cpu-058.png"), "processor"), "catalogue : miniature hors du ZIP refusée");
+        check(refused(good.replace("\"cpu-058\"", "\"cpu-001-system-overview\""), "processor"), "catalogue : identifiant en double refusé");
+        check(refused("{\"schema_version\":1,\"domain_id\":\"processor\",\"holograms\":[]}", "processor"), "catalogue : liste vide refusée");
+
+        check(HoloAtlas.filter(items, "  ").size() == 2, "recherche vide : tous les hologrammes");
+        check(HoloAtlas.filter(items, "APPLE").size() == 1, "recherche : casse ignorée");
+        check(HoloAtlas.filter(items, "ordinateur").size() == 1, "recherche : texte du titre");
+        check(HoloAtlas.filter(items, "cpu-058").size() == 1, "recherche : identifiant");
+        check(HoloAtlas.filter(items, "zzz").isEmpty(), "recherche sans résultat");
+        check(HoloAtlas.fold("Élément").equals("element"), "recherche : accents retirés");
+
+        String sha = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        String url = "https://github.com/initDV/atlas/releases/latest/download/icon-001-processeur.svg";
+        check(HoloAtlas.asset(asset(url, sha, 525)) != null, "fichier publié : valide accepté");
+        check(HoloAtlas.asset(asset("https://example.com/icon.svg", sha, 525)) == null, "fichier publié : hors Release refusé");
+        check(HoloAtlas.asset(asset(url, "xyz", 525)) == null, "fichier publié : empreinte invalide refusée");
+        check(HoloAtlas.asset(asset(url, sha, 0)) == null, "fichier publié : taille nulle refusée");
+        check(HoloAtlas.asset(asset(url, sha, 5L * 1024 * 1024)) == null, "fichier publié : trop gros refusé");
+    }
+
+    private static JSONObject asset(String url, String sha, long size) throws Exception {
+        return new JSONObject().put("url", url).put("sha256", sha).put("size_bytes", size);
+    }
+
     private static void check(boolean ok, String label) {
         System.out.println((ok ? "OK    " : "ECHEC ") + label);
         if (!ok) failures++;
     }
 
     public static void main(String[] args) throws Exception {
+        logicChecks();
         File zip = new File(args[0]);
         String sha = args[1];
         long size = Long.parseLong(args[2]);

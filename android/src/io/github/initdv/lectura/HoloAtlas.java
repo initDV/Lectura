@@ -12,11 +12,16 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -32,14 +37,41 @@ final class HoloAtlas {
     private static final Pattern SLUG = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
     private static final Pattern VERSION = Pattern.compile("[0-9]+(?:\\.[0-9]+)*");
     private static final int INDEX_LIMIT = 256 * 1024;
+    /** Identifiant d’hologramme (comme dans le ZIP du domaine) et nom de miniature publié dans le catalogue. */
+    private static final Pattern HOLOGRAM_ID = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
+    private static final Pattern THUMB = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,120}\\.png");
+    /** Plafonds : un fichier publié plus gros que cela est ignoré ; un catalogue ne dépasse pas 1000 entrées. */
+    static final long MAX_ASSET = 4L * 1024 * 1024;
+    static final int MAX_HOLOGRAMS = 1000;
 
     enum State { NOT_INSTALLED, INSTALLED, UPDATE }
+
+    /** Fichier publié à côté d’un domaine (icône, catalogue, miniatures) : taille et SHA-256 vérifiés avant usage. */
+    static final class Asset {
+        final String url, sha256;
+        final long size;
+
+        Asset(String url, String sha256, long size) {
+            this.url = url; this.sha256 = sha256; this.size = size;
+        }
+    }
+
+    /** Hologramme d’un catalogue publié. {@code thumb} : nom du fichier de miniature dans le ZIP des miniatures. */
+    static final class Hologram {
+        final String id, title, thumb;
+
+        Hologram(String id, String title, String thumb) {
+            this.id = id; this.title = title; this.thumb = thumb;
+        }
+    }
 
     /** Une entrée de l’index : un domaine publié, dans une version précise. */
     static final class Pack {
         final String domainId, slug, title, version, url, sha256;
         final long size;
         final int count;
+        /** Fichiers optionnels publiés avec le domaine ; null si absents ou invalides. */
+        Asset icon, catalog, miniatures;
 
         Pack(String domainId, String slug, String title, String version, String url, String sha256, long size, int count) {
             this.domainId = domainId; this.slug = slug; this.title = title; this.version = version;
@@ -87,12 +119,118 @@ final class HoloAtlas {
                     || !slugs.add(pack.slug)) {
                     throw new IOException("Index HOLO : entrée invalide.");
                 }
+                pack.icon = asset(p.optJSONObject("icon"));
+                pack.catalog = asset(p.optJSONObject("catalog"));
+                pack.miniatures = asset(p.optJSONObject("miniatures"));
                 out.add(pack);
             }
             return out;
         } catch (org.json.JSONException e) {
             throw new IOException("Index HOLO illisible.", e);
         }
+    }
+
+    /** Fichier optionnel publié avec un domaine. Absent, hors de la release d’origine ou trop gros : ignoré. */
+    static Asset asset(JSONObject o) {
+        if (o == null) return null;
+        String url = o.optString("url");
+        String sha = o.optString("sha256").toLowerCase(Locale.ROOT);
+        long size = o.optLong("size_bytes");
+        if (!url.startsWith(PACK_PREFIX) || !SHA.matcher(sha).matches() || size <= 0 || size > MAX_ASSET) return null;
+        return new Asset(url, sha, size);
+    }
+
+    /** Catalogue d’un domaine (schéma 1). Une entrée invalide refuse tout le catalogue. */
+    static List<Hologram> parseCatalog(byte[] bytes, String domainId) throws IOException {
+        try {
+            JSONObject o = new JSONObject(new String(bytes, "UTF-8"));
+            if (o.optInt("schema_version", -1) != 1 || !domainId.equals(o.optString("domain_id"))) {
+                throw new IOException("Catalogue HOLO : schéma ou domaine inattendu.");
+            }
+            JSONArray list = o.optJSONArray("holograms");
+            if (list == null || list.length() == 0 || list.length() > MAX_HOLOGRAMS) {
+                throw new IOException("Catalogue HOLO : liste vide ou trop longue.");
+            }
+            List<Hologram> out = new ArrayList<>();
+            Set<String> ids = new HashSet<>();
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject h = list.getJSONObject(i);
+                String id = h.optString("id"), title = h.optString("title_fr"), thumb = h.optString("thumb");
+                if (!HOLOGRAM_ID.matcher(id).matches() || title.isEmpty() || !THUMB.matcher(thumb).matches() || !ids.add(id)) {
+                    throw new IOException("Catalogue HOLO : entrée invalide.");
+                }
+                out.add(new Hologram(id, title, thumb));
+            }
+            return out;
+        } catch (org.json.JSONException e) {
+            throw new IOException("Catalogue HOLO illisible.", e);
+        }
+    }
+
+    /** Hologrammes dont le titre ou l’identifiant contient la recherche, sans accents ni casse. Recherche vide : tous. */
+    static List<Hologram> filter(List<Hologram> all, String query) {
+        String needle = fold(query);
+        List<Hologram> out = new ArrayList<>();
+        for (Hologram h : all) {
+            if (needle.isEmpty() || fold(h.title).contains(needle) || h.id.contains(needle)) out.add(h);
+        }
+        return out;
+    }
+
+    static String fold(String text) {
+        String decomposed = java.text.Normalizer.normalize(text.trim(), java.text.Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+    }
+
+    /** Miniatures d’un ZIP par nom de fichier, sans dossier. Le premier fichier de chaque nom est retenu. */
+    static Map<String, String> thumbEntries(ZipFile zip) {
+        Map<String, String> names = new HashMap<>();
+        for (Enumeration<? extends ZipEntry> e = zip.entries(); e.hasMoreElements(); ) {
+            ZipEntry entry = e.nextElement();
+            if (entry.isDirectory()) continue;
+            String name = entry.getName();
+            String base = name.substring(name.lastIndexOf('/') + 1);
+            if (!names.containsKey(base)) names.put(base, name);
+        }
+        return names;
+    }
+
+    /** Télécharge un petit fichier publié ; la taille et le SHA-256 doivent correspondre à l’index. */
+    static byte[] fetchVerified(Asset asset) throws IOException {
+        HttpURLConnection c = open(asset.url, 0);
+        try {
+            if (c.getResponseCode() != 200) throw new IOException("Réponse " + c.getResponseCode() + " du site de l’Atlas.");
+            byte[] bytes;
+            try (InputStream in = c.getInputStream()) { bytes = readAtMost(in, (int) asset.size); }
+            if (bytes.length != asset.size) throw new IOException("Taille incorrecte : fichier refusé.");
+            if (!asset.sha256.equals(digest(bytes))) throw new IOException("Empreinte incorrecte : fichier refusé.");
+            return bytes;
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    /**
+     * Fichier publié d’un domaine, gardé à part du pack (qui sert à l’installation). Téléchargé seulement s’il
+     * manque, et nommé par son SHA-256 : une version ancienne du même fichier est retirée.
+     */
+    File cached(Pack p, String kind, Asset asset, String ext) throws IOException {
+        File dir = new File(root, "holo-atlas-assets/" + p.slug);
+        File file = new File(dir, kind + "-" + asset.sha256 + ext);
+        if (file.isFile() && file.length() == asset.size) return file;
+        byte[] bytes = fetchVerified(asset);
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Stockage HOLO indisponible.");
+        File temp = new File(dir, file.getName() + ".part");
+        try (OutputStream out = new FileOutputStream(temp)) { out.write(bytes); }
+        if (file.exists() && !file.delete()) throw new IOException("Installation impossible.");
+        if (!temp.renameTo(file)) throw new IOException("Installation impossible.");
+        File[] others = dir.listFiles();
+        if (others != null) for (File other : others) if (other.getName().startsWith(kind + "-") && !other.equals(file)) other.delete();
+        return file;
+    }
+
+    static byte[] readFile(File file) throws IOException {
+        try (InputStream in = new FileInputStream(file)) { return readAtMost(in, (int) file.length()); }
     }
 
     /** Index récupéré sur le réseau, puis gardé pour l’affichage hors ligne. */
@@ -212,14 +350,25 @@ final class HoloAtlas {
         return c;
     }
 
-    private static byte[] readAtMost(InputStream in, int limit) throws IOException {
+    static byte[] readAtMost(InputStream in, int limit) throws IOException {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         byte[] buffer = new byte[8192];
         for (int n; (n = in.read(buffer)) != -1; ) {
             out.write(buffer, 0, n);
-            if (out.size() > limit) throw new IOException("Index HOLO trop volumineux.");
+            if (out.size() > limit) throw new IOException("Fichier HOLO trop volumineux.");
         }
         return out.toByteArray();
+    }
+
+    static String digest(byte[] bytes) throws IOException {
+        try {
+            java.security.MessageDigest sha = java.security.MessageDigest.getInstance("SHA-256");
+            StringBuilder hex = new StringBuilder();
+            for (byte b : sha.digest(bytes)) hex.append(String.format(Locale.ROOT, "%02x", b));
+            return hex.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IOException(e);
+        }
     }
 
     static String digest(File file) throws IOException {

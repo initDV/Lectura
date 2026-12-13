@@ -225,7 +225,8 @@ final class Stage extends FrameLayout {
     /** Cible d’affichage effective : le réglage de l’utilisateur, ou la cadence du décideur automatique (60, 45 ou 30). */
     int displayTarget(){
         int setting=FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));
-        return setting==FrameCadence.AUTO?screenAutoTarget():setting;
+        if(setting!=FrameCadence.AUTO)return setting;
+        return a.compatibilityMode()?FrameCadence.LEVELS[0]:screenAutoTarget();
     }
     // Décideur automatique de l’écran : une évaluation par seconde pendant la lecture.
     private FrameCadence.Governor screenGovernor;
@@ -236,7 +237,7 @@ final class Stage extends FrameLayout {
         return screenGovernor.target();
     }
     private void evaluateScreen(long now){
-        if(now-screenEvalMs<1000)return;
+        if(a.compatibilityMode()||now-screenEvalMs<1000)return;
         screenEvalMs=now;
         if(FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT))!=FrameCadence.AUTO)return;
         int target=screenAutoTarget();
@@ -363,7 +364,7 @@ final class Stage extends FrameLayout {
                 :idle||settling?FrameCadence.IDLE_MS:0;
             if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,FrameCadence.DIMMED_MS);
             if(delay==0&&r!=null&&(atlasMode?!atlasReduced&&atlasCard()==null:!masked&&!reduced))delay=500-now%500;
-            if(delay>0&&(recording||playing)&&!(a.dimmedScene&&!recording)){
+            if(delay>0&&(recording||playing)&&!a.compatibilityMode()&&!(a.dimmedScene&&!recording)){
                 pacer.setIntervalMs(recording?FrameCadence.intervalMs(recordingFps,refreshHz()):FrameCadence.intervalMs(displayTarget(),refreshHz()));
                 if(!pacedOn){pacedOn=true;postOnAnimation(paced);}
             }else{

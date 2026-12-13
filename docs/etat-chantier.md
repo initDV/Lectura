@@ -36,15 +36,15 @@ Décision de l’utilisateur : avancer sans attendre le téléphone ; la validat
   (45 → 30). À surveiller ; pas de conclusion sur un seul run.
 - Non vérifié : le menu « Copier le diagnostic » n’est pas testé sur appareil ; la cadence automatique de l’écran
   n’est pas mesurée sur téléphone.
-- Non fait : hologramme à cadence réduite (la WebView s’anime seule), fenêtre latérale de l’Atlas, mesure
-  sur téléphone. Le compilateur Java n’est pas disponible dans le bac à sable : la compilation réelle se fait en CI.
+- Non fait : hologramme à cadence réduite (la WebView s’anime seule), mesure sur téléphone. Le compilateur Java n’est pas disponible dans le bac à sable : la compilation réelle se fait en CI.
 
 ## Mesuré, non retenu dans l’application
 
 - Cadenceur calé sur les battements (`FrameCadence.Pacer`) : mesuré dans `CadenceChecks` (lignes « cadenceur »),
   il réduit un peu les trous à 60 i/s sur émulateur, sans seuil de gain établi. Deux runs CI avec ce cadenceur dans
   `Stage` ont échoué sur des tests de lecture ou d’export (`atlas-natif`, puis `quatre-gestes`) ; le code est retiré
-  de `Stage`, la classe reste pour la mesure. À reprendre seulement avec des chiffres sur téléphone.
+  de `Stage` dans un premier temps ; il y est réintégré depuis `3cf3af4` (CI `android` verte). Gain sur téléphone
+  non établi.
 
 ## Non terminé
 
@@ -52,7 +52,9 @@ Décision de l’utilisateur : avancer sans attendre le téléphone ; la validat
 - Étape 4, hologramme redessiné une image sur deux : non implémenté. Un Bitmap partagé entre le fil d’interface
   et l’encodeur risque une course ; à faire seulement si le 60 i/s n’est pas tenu.
 - Étape 5, cadence de l’hologramme dans les préréglages : non reliée (la vue hologramme est dessinée à chaque image).
-- Étape 7, fenêtre latérale du catalogue Atlas : non commencée à la date de cette note.
+- Étape 7, fenêtre latérale de l’Atlas HOLO : écrite (`HoloAtlasPanel`, index publié, catalogue par domaine avec
+  miniatures vérifiées par SHA-256, recherche). Validée seulement par la compilation et l’émulateur de la CI, pas sur
+  téléphone.
 
 ## Chiffres
 

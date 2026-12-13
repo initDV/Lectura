@@ -162,7 +162,12 @@ public final class MainActivity extends Activity {
     /** Langue ou thème changé dans le menu Application : le studio est reconstruit avec les nouvelles couleurs, puis le menu revient. */
     void appSettingsChanged(){render("scene");appMenu();}
     /** Cible d’affichage réglée par l’utilisateur : 30, 60, ou {@link FrameCadence#MAX} pour la fréquence maximale. */
-    int displayTarget(){return FrameCadence.displayTarget(db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));}
+    int displayTarget(){
+        int setting=FrameCadence.displayTarget(db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));
+        return setting==FrameCadence.AUTO&&compatibilityMode()?FrameCadence.LEVELS[0]:setting;
+    }
+    /** Mode compatibilité (réglage « Affichage et fluidité ») : ancienne boucle à délai fixe, cadences fixes, sans décideur. */
+    boolean compatibilityMode(){return db.settings.optBoolean("modeCompatibilite",false);}
     /** Niveau thermique de l’appareil (0 à 6) ; 0 avant Android 10. */
     int thermal(){
         android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);

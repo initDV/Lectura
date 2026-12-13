@@ -47,7 +47,7 @@ final class ExportUi implements AutoCloseable {
         return value.equals("16:9")||value.equals("1:1")?value:"9:16";
     }
     /** Cadence d’export choisie : 30 ou 60 i/s (jamais 120 : TikTok et YouTube plafonnent à 60). */
-    int fps(){int s=exportSetting();return s==FrameCadence.AUTO?60:s;}
+    int fps(){int s=exportSetting();if(s!=FrameCadence.AUTO)return s;return a.compatibilityMode()?30:60;}
     /** Réglage d’export enregistré : 30, 60, ou automatique (défaut). */
     int exportSetting(){return FrameCadence.exportTarget(a.db.settings.optInt("cadenceExport",FrameCadence.EXPORT_DEFAULT));}
     MediaExport.Recording session(){return recording;}
@@ -98,7 +98,7 @@ final class ExportUi implements AutoCloseable {
         String title=a.project.base();
         try{
             // Automatique : la cadence part de celle que l’écran tient en lecture, puis suit l’appareil pendant l’export.
-            boolean auto=exportSetting()==FrameCadence.AUTO;
+            boolean auto=exportSetting()==FrameCadence.AUTO&&!a.compatibilityMode();
             int start=auto&&a.stage!=null?a.stage.screenAutoTarget():fps();
             MediaExport.Recording session=new MediaExport.Recording(quality.width(ratio),quality.height(ratio),temp,reading.pcm,start);
             if(auto)session.enableAutomatic();

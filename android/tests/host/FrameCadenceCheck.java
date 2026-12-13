@@ -161,6 +161,15 @@ public final class FrameCadenceCheck {
         check(changes(govern(new FrameCadence.Governor(60, 60), 60, 20, 0, 0, 60)) == 0,
             "mesure inconnue pendant 60 s : aucun changement");
 
+        // Capacité qui oscille (46 i/s pendant 9 s, 38 i/s pendant 3 s) : les remontées ratées espacent les essais.
+        int[] flap = governVarying(new FrameCadence.Governor(60, 60), 300, sec -> sec % 12 < 9 ? 46 : 38);
+        check(changes(flap) <= 14, "capacité qui oscille 46/38 : au plus 14 bascules en 5 min (" + changes(flap) + ")");
+        // Reprise : 30 i/s pendant 60 s, puis 70 i/s ; la cadence 60 revient avant 150 s.
+        int[] recover = governVarying(new FrameCadence.Governor(60, 60), 300, sec -> sec < 60 ? 30 : 70);
+        int back = -1;
+        for (int q = 60; q < 300 && back < 0; q++) if (recover[q] == 60) back = q;
+        check(back > 0 && back <= 150, "reprise après 60 s à 70 i/s : revient à 60 i/s avant 150 s (" + back + " s)");
+
         if (failures > 0) {
             System.out.println("ECHEC : " + failures + " vérification(s)");
             System.exit(1);
@@ -175,6 +184,16 @@ public final class FrameCadenceCheck {
             double achieved = s < unknownUntil ? Double.NaN : Math.min(g.target(), cap);
             int thermal = s >= hotFrom && s < hotTo ? FrameCadence.THERMAL_WARN : FrameCadence.THERMAL_NONE;
             targets[s] = g.update(s * 1000L, achieved, thermal);
+        }
+        return targets;
+    }
+
+    /** Décideur soumis à une capacité qui varie d’une seconde à l’autre ({@code cap} donne i/s pour la seconde donnée). */
+    static int[] governVarying(FrameCadence.Governor g, int seconds, java.util.function.IntToDoubleFunction cap) {
+        int[] targets = new int[seconds];
+        for (int sec = 0; sec < seconds; sec++) {
+            double achieved = Math.min(g.target(), cap.applyAsDouble(sec));
+            targets[sec] = g.update(sec * 1000L, achieved, FrameCadence.THERMAL_NONE);
         }
         return targets;
     }
