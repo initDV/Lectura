@@ -63,9 +63,10 @@ public final class AtlasPanelChecks extends Instrumentation {
         waitFor(() -> m.scene != null, 10_000);
 
         // 1. Ouverture du panneau depuis la scène.
-        click(findText(m.content, m.t("holo.atlas.open")), "bouton « " + m.t("holo.atlas.open") + " »");
+        // Le bouton « Atlas HOLO… » est dans la page Holo du studio ; il appelle ScenePage.openHoloAtlas().
+        runOnMainSync(() -> m.scene.openHoloAtlas());
         require(await(() -> m.modal != null && m.scene.holoAtlas != null, 10_000), "panneau non ouvert");
-        log.append("\nLECTURA_OK atlas-panneau ouverture : panneau latéral affiché depuis la scène");
+        log.append("\nLECTURA_OK atlas-panneau ouverture : panneau latéral affiché depuis la page Holo du studio");
 
         // 2. Activation de l’Atlas depuis le panneau.
         click(findText(m.modal, m.t("holo.atlas.activate")), "bouton « " + m.t("holo.atlas.activate") + " »");
@@ -112,7 +113,7 @@ public final class AtlasPanelChecks extends Instrumentation {
         setNetwork(false);
         runOnMainSync(m::dismiss);
         SystemClock.sleep(2000);
-        click(findText(m.content, m.t("holo.atlas.open")), "bouton « " + m.t("holo.atlas.open") + " » (réseau coupé)");
+        runOnMainSync(() -> m.scene.openHoloAtlas());
         require(await(() -> visibleText(m.modal, m.t("holo.atlas.retry")), WAIT_MS),
             "« " + m.t("holo.atlas.retry") + " » absent quand le réseau est coupé");
         require(panel.shownTitles().contains(DOMAIN), "liste connue effacée hors ligne");

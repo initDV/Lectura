@@ -736,7 +736,8 @@ final class ScenePage {
     private void toggleAtlas(){a.setAtlas(!stage.atlasMode);update();}
 
     /** Atlas HOLO téléchargeable : activation, liste des domaines, mises à jour. */
-    private void openHoloAtlas(){if(holoAtlas==null)holoAtlas=new HoloAtlasPanel(a,u);holoAtlas.open();}
+    /** Ouvre le panneau Atlas HOLO (bouton de la page Holo du studio). Accès de test : même code. */
+    void openHoloAtlas(){if(holoAtlas==null)holoAtlas=new HoloAtlasPanel(a,u);holoAtlas.open();}
 
     private void zoomBy(int delta){
         String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
