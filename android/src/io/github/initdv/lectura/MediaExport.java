@@ -183,7 +183,7 @@ final class MediaExport {
             return true;
         }
         /** Cadence automatique : la cible suit ce que l’appareil tient, plafonnée à 60 i/s. */
-        void enableAutomatic(){governor=new FrameCadence.Governor(60,fps);}
+        void enableAutomatic(){governor=FrameCadence.Governor.forExport(fps);}
         boolean automatic(){return governor!=null;}
         /** Bascules de cadence pendant l’export. */
         int switches(){return grid.changes();}

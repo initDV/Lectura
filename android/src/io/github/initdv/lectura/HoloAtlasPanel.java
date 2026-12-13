@@ -26,8 +26,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipFile;
 
 /**
  * Atlas HOLO en panneau latéral : une ligne par domaine (icône, nom, nombre, action), un catalogue par domaine
@@ -36,7 +34,6 @@ import java.util.zip.ZipFile;
  */
 final class HoloAtlasPanel {
     private static final int SHADE = 0x8c06060a;
-    private static final long MAX_THUMB = 2L * 1024 * 1024;
 
     private final MainActivity a;
     private final Ui u;
@@ -53,6 +50,9 @@ final class HoloAtlasPanel {
     private String query = "", notice = "", busySlug = "";
     private long busyDone, busyTotal;
     private boolean loading, catalogLoading, catalogFailed;
+    /** Ce qui est affiché dans la liste (titres) et comment : pour le contrôle de bout en bout. */
+    private final List<String> shownTitles = new ArrayList<>();
+    private int shownSymbols, shownPictures, shownPlaceholders;
 
     HoloAtlasPanel(MainActivity a, Ui u) {
         this.a = a;
@@ -181,6 +181,10 @@ final class HoloAtlasPanel {
     private void renderList() {
         if (list == null) return;
         list.removeAllViews();
+        shownTitles.clear();
+        shownSymbols = 0;
+        shownPictures = 0;
+        shownPlaceholders = 0;
         if (openPack != null) {
             renderHolograms();
             return;
@@ -236,6 +240,8 @@ final class HoloAtlasPanel {
             ViewGroup.LayoutParams.WRAP_CONTENT));
         u.click(row, () -> openCatalog(pack));
         u.add(list, row, 8);
+        shownTitles.add(pack.title);
+        if (symbol != null) shownSymbols++;
     }
 
     private void renderHolograms() {
@@ -247,16 +253,30 @@ final class HoloAtlasPanel {
         LinearLayout row = u.row();
         row.setBackground(u.shape(u.surface, 14, u.border, 1));
         u.pad(row, 10, 8);
-        ImageView thumb = new ImageView(a);
-        thumb.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        thumb.setBackground(u.shape(u.surface2, 8, 0, 0));
         Bitmap picture = thumbs.get(hologram.id);
-        if (picture != null) thumb.setImageBitmap(picture);
-        row.addView(thumb, u.lp(64, 48));
+        if (picture != null) {
+            ImageView thumb = new ImageView(a);
+            thumb.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            thumb.setBackground(u.shape(u.surface2, 8, 0, 0));
+            thumb.setImageBitmap(picture);
+            row.addView(thumb, u.lp(64, 48));
+            shownPictures++;
+        } else {
+            // Miniature absente ou non conforme : image de remplacement avec le symbole du domaine.
+            LinearLayout box = u.col();
+            box.setGravity(Gravity.CENTER);
+            box.setBackground(u.shape(u.surface2, 8, 0, 0));
+            Svg symbol = openPack == null ? null : icons.get(openPack.slug);
+            View mark = symbol != null ? new Glyph(a, symbol, u.muted) : u.icon("sparkle", 20, u.muted);
+            box.addView(mark, u.lp(24, 24));
+            row.addView(box, u.lp(64, 48));
+            shownPlaceholders++;
+        }
         TextView title = u.heading(hologram.title, 3);
         title.setPadding(u.d(12), 0, 0, 0);
         u.grow(row, title);
         u.add(list, row, 8);
+        shownTitles.add(hologram.title);
     }
 
     /** Réglages : délai de réapparition, placement de l’hologramme, désactivation. */
@@ -437,7 +457,8 @@ final class HoloAtlasPanel {
             }
             if (!failed) {
                 try {
-                    pictures = thumbnails(atlas.cached(pack, "miniatures", pack.miniatures, ".zip"), items);
+                    pictures = decodeThumbnails(HoloAtlas.thumbnails(
+                        atlas.cached(pack, "miniatures", pack.miniatures, ".zip"), items));
                 } catch (IOException | RuntimeException e) {
                     // Miniatures indisponibles : le catalogue reste lisible avec les seuls titres.
                 }
@@ -457,26 +478,24 @@ final class HoloAtlasPanel {
         });
     }
 
-    /** Décode les miniatures du catalogue présentes dans le ZIP ; une miniature trop lourde est ignorée. */
-    private static Map<String, Bitmap> thumbnails(File file, List<HoloAtlas.Hologram> items) throws IOException {
+    /** Décode les miniatures validées par {@link HoloAtlas#thumbnails} ; une miniature illisible est omise. */
+    private static Map<String, Bitmap> decodeThumbnails(Map<String, byte[]> raw) {
         Map<String, Bitmap> out = new HashMap<>();
-        try (ZipFile zip = new ZipFile(file)) {
-            Map<String, String> names = HoloAtlas.thumbEntries(zip);
-            for (HoloAtlas.Hologram hologram : items) {
-                String name = names.get(hologram.thumb);
-                if (name == null) continue;
-                ZipEntry entry = zip.getEntry(name);
-                if (entry == null || entry.getSize() > MAX_THUMB) continue;
-                byte[] bytes;
-                try (InputStream in = zip.getInputStream(entry)) {
-                    bytes = HoloAtlas.readAtMost(in, (int) MAX_THUMB);
-                }
-                Bitmap picture = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
-                if (picture != null) out.put(hologram.id, picture);
-            }
+        for (Map.Entry<String, byte[]> entry : raw.entrySet()) {
+            Bitmap picture = BitmapFactory.decodeByteArray(entry.getValue(), 0, entry.getValue().length);
+            if (picture != null) out.put(entry.getKey(), picture);
         }
         return out;
     }
+
+    /** Titres affichés dans la liste, dans l’ordre. Accès de test. */
+    List<String> shownTitles() { return new ArrayList<>(shownTitles); }
+
+    /** Nombre de lignes de domaine avec leur symbole, de miniatures réelles et d’images de remplacement. */
+    int[] shownCounts() { return new int[] {shownSymbols, shownPictures, shownPlaceholders}; }
+
+    /** Vrai pendant l’ouverture d’un catalogue ou la lecture de l’index. Accès de test. */
+    boolean busy() { return loading || catalogLoading; }
 
     private void download(HoloAtlas.Pack pack) {
         busySlug = pack.slug;
@@ -518,7 +537,7 @@ final class HoloAtlasPanel {
     }
 
     /** Symbole SVG de l’Atlas, dessiné dans la couleur de l’application ; la transparence du dessin est conservée. */
-    private static final class Glyph extends View {
+    static final class Glyph extends View {
         private final Svg svg;
         private final Paint tint = new Paint(Paint.ANTI_ALIAS_FLAG);
 

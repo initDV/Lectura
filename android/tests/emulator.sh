@@ -49,7 +49,7 @@ instrument() {
     done < <(grep -E '^LECTURA_(OK|ERROR|SKIP)' "$check_log" || true)
     # Relever les mesures de cadrage, les preuves Atlas et les mises à jour.
     # Les autres succès sont déjà écrits par tee dans le journal et le rapport.
-    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage || $phase == svg-rendu || $phase == holo-capture || $phase == cadence-mesure ) ]]; then
+    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage || $phase == svg-rendu || $phase == holo-capture || $phase == cadence-mesure || $phase == atlas-panneau ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
     if ((rc)) || grep -q 'LECTURA_ERROR' "$check_log" || ! grep -q '^LECTURA_COMPLETE' "$check_log"; then
@@ -256,6 +256,9 @@ for ((i=0;i<150;i++)); do
         adb shell cmd connectivity airplane-mode disable
         adb shell svc wifi enable
         adb shell svc data enable
+        # Fenêtre Atlas HOLO de bout en bout : réseau requis (index, catalogue, miniatures), puis réseau coupé.
+        phase=atlas-panneau
+        if ! instrument atlas-panneau AtlasPanelChecks; then failures=1; fi
         phase=telechargement
         if instrument telechargement DeviceChecks -e mode download; then
             phase=voix-en-avion

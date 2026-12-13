@@ -42,6 +42,8 @@ final class HoloAtlas {
     private static final Pattern THUMB = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,120}\\.png");
     /** Plafonds : un fichier publié plus gros que cela est ignoré ; un catalogue ne dépasse pas 1000 entrées. */
     static final long MAX_ASSET = 4L * 1024 * 1024;
+    /** Une miniature publiée fait quelques dizaines de ko ; au-delà, le fichier est refusé. */
+    static final long MAX_THUMB = 2L * 1024 * 1024;
     static final int MAX_HOLOGRAMS = 1000;
 
     enum State { NOT_INSTALLED, INSTALLED, UPDATE }
@@ -227,6 +229,73 @@ final class HoloAtlas {
         File[] others = dir.listFiles();
         if (others != null) for (File other : others) if (other.getName().startsWith(kind + "-") && !other.equals(file)) other.delete();
         return file;
+    }
+
+    /** Dimensions attendues des miniatures publiées : PNG 240 × 150, avec transparence. */
+    static final int THUMB_WIDTH = 240, THUMB_HEIGHT = 150;
+
+    /**
+     * En-tête d’un PNG : {largeur, hauteur, type de couleur, 1 si un bloc tRNS est présent}. IOException si ce
+     * n’est pas un PNG lisible. Lecture pure, sans décodage : utilisable sur JVM comme dans l’application.
+     */
+    static int[] pngHeader(byte[] png) throws IOException {
+        byte[] signature = {(byte) 137, 80, 78, 71, 13, 10, 26, 10};
+        if (png.length < 33) throw new IOException("PNG trop court.");
+        for (int i = 0; i < 8; i++) if (png[i] != signature[i]) throw new IOException("Signature PNG absente.");
+        if (png[12] != 'I' || png[13] != 'H' || png[14] != 'D' || png[15] != 'R') {
+            throw new IOException("Premier bloc PNG différent de IHDR.");
+        }
+        int width = be32(png, 16), height = be32(png, 20);
+        int colorType = png[25] & 0xff;
+        boolean transparent = false;
+        int pos = 8;
+        while (pos + 12 <= png.length) {
+            int length = be32(png, pos);
+            if (length < 0 || pos + 12L + length > png.length) break;
+            String type = new String(png, pos + 4, 4, "US-ASCII");
+            if (type.equals("tRNS")) transparent = true;
+            if (type.equals("IDAT")) break;
+            pos += 12 + length;
+        }
+        return new int[] {width, height, colorType, transparent ? 1 : 0};
+    }
+
+    private static int be32(byte[] b, int o) {
+        return ((b[o] & 0xff) << 24) | ((b[o + 1] & 0xff) << 16) | ((b[o + 2] & 0xff) << 8) | (b[o + 3] & 0xff);
+    }
+
+    /** Vrai si l’en-tête est 240 × 150 et porte une transparence (RGBA, ou palette avec tRNS). */
+    static boolean conformingThumb(int[] header) {
+        boolean alpha = header[2] == 4 || header[2] == 6 || (header[2] == 3 && header[3] == 1);
+        return header[0] == THUMB_WIDTH && header[1] == THUMB_HEIGHT && alpha;
+    }
+
+    /**
+     * Miniatures du catalogue lues dans le ZIP publié. Chaque entrée est {@code <id>.png} à la racine (un dossier
+     * éventuel est toléré). Une miniature absente, trop lourde ou non conforme est omise : l’appelant affiche
+     * alors une image de remplacement, jamais un trou.
+     */
+    static Map<String, byte[]> thumbnails(File zipFile, List<Hologram> items) throws IOException {
+        Map<String, byte[]> out = new HashMap<>();
+        try (ZipFile zip = new ZipFile(zipFile)) {
+            Map<String, String> names = thumbEntries(zip);
+            for (Hologram hologram : items) {
+                String name = names.get(hologram.thumb);
+                if (name == null) continue;
+                ZipEntry entry = zip.getEntry(name);
+                if (entry == null || entry.getSize() > MAX_THUMB) continue;
+                byte[] bytes;
+                try (InputStream in = zip.getInputStream(entry)) {
+                    bytes = readAtMost(in, (int) MAX_THUMB);
+                }
+                try {
+                    if (conformingThumb(pngHeader(bytes))) out.put(hologram.id, bytes);
+                } catch (IOException e) {
+                    // Fichier non conforme : omis, l’image de remplacement prend sa place.
+                }
+            }
+        }
+        return out;
     }
 
     static byte[] readFile(File file) throws IOException {

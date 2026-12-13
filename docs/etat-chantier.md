@@ -52,9 +52,9 @@ Décision de l’utilisateur : avancer sans attendre le téléphone ; la validat
 - Étape 4, hologramme redessiné une image sur deux : non implémenté. Un Bitmap partagé entre le fil d’interface
   et l’encodeur risque une course ; à faire seulement si le 60 i/s n’est pas tenu.
 - Étape 5, cadence de l’hologramme dans les préréglages : non reliée (la vue hologramme est dessinée à chaque image).
-- Étape 7, fenêtre latérale de l’Atlas HOLO : écrite (`HoloAtlasPanel`, index publié, catalogue par domaine avec
-  miniatures vérifiées par SHA-256, recherche). Validée seulement par la compilation et l’émulateur de la CI, pas sur
-  téléphone.
+- Étape 7, fenêtre latérale de l’Atlas HOLO : écrite (`HoloAtlasPanel`). Contrôlée en CI : ZIP réel des miniatures
+  (`AtlasThumbCheck`) et parcours complet dans l’émulateur (`AtlasPanelChecks`, phase `atlas-panneau`). Pas encore
+  vérifiée sur téléphone.
 
 ## Chiffres
 

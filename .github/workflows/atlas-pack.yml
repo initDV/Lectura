@@ -21,6 +21,7 @@ on:
       - 'android/tests/host/HoloMotionCheck.java'
       - 'android/src/io/github/initdv/lectura/FrameCadence.java'
       - 'android/tests/host/FrameCadenceCheck.java'
+      - 'android/tests/host/AtlasThumbCheck.java'
       - '.github/workflows/atlas-pack.yml'
 
 permissions:
@@ -87,7 +88,8 @@ jobs:
             android/src/io/github/initdv/lectura/HoloMotion.java \
             android/tests/host/HoloMotionCheck.java \
             android/src/io/github/initdv/lectura/FrameCadence.java \
-            android/tests/host/FrameCadenceCheck.java
+            android/tests/host/FrameCadenceCheck.java \
+            android/tests/host/AtlasThumbCheck.java
 
       - name: Cadences de dessin et d’export (logique pure, JVM)
         run: |
@@ -153,6 +155,39 @@ jobs:
           set -euo pipefail
           java -cp "$RUNNER_TEMP/atlas-classes" io.github.initdv.lectura.HoloMotionCheck tests/fixtures/holo/cpu-013-alu-addition.svg 2>&1 | tee "$RUNNER_TEMP/motion.log"
 
+      - name: "Miniatures : ZIP publié lu par le code de l’application (CPU-013)"
+        run: |
+          set -euo pipefail
+          set +e
+          mkdir -p "$RUNNER_TEMP/release" "$RUNNER_TEMP/thumbs-out"
+          curl -fsSL -o "$RUNNER_TEMP/release/packs-index.json" \
+            https://github.com/initDV/atlas/releases/latest/download/packs-index.json
+          set -e
+          urls=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const i = JSON.parse(readFileSync(process.argv[1], "utf8")); const p = i.packs.find((x) => x.slug === "001-processeur"); console.log(p.catalog.url); console.log(p.miniatures.url);' "$RUNNER_TEMP/release/packs-index.json")
+          catalog_url=$(sed -n 1p <<< "$urls")
+          zip_url=$(sed -n 2p <<< "$urls")
+          curl -fsSL -o "$RUNNER_TEMP/release/001-processeur-catalog.json" "$catalog_url"
+          curl -fsSL -o "$RUNNER_TEMP/release/miniatures-001-processeur.zip" "$zip_url"
+          set +e
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.AtlasThumbCheck \
+            "$RUNNER_TEMP/release/packs-index.json" \
+            "$RUNNER_TEMP/release/001-processeur-catalog.json" \
+            "$RUNNER_TEMP/release/miniatures-001-processeur.zip" \
+            "$RUNNER_TEMP/thumbs-out" 2>&1 | tee "$RUNNER_TEMP/thumbs.log"
+          rc=${PIPESTATUS[0]}
+          if ((rc)); then
+            echo "::error title=Miniatures publiées::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/thumbs.log" | tail -n 40 | awk '{printf "%s%%0A", $0}')"
+            exit $rc
+          fi
+
+      - name: Conserver la miniature de CPU-013
+        uses: actions/upload-artifact@v4
+        with:
+          name: miniature-cpu-013
+          path: ${{ runner.temp }}/thumbs-out/cpu-013-*.png
+          if-no-files-found: error
+
       - name: Contrôle d’intégrité du pack (code de l’application)
         run: |
           set -euo pipefail
@@ -179,6 +214,8 @@ jobs:
             cat "$RUNNER_TEMP/triggers.log" 2>/dev/null || echo 'Tests non exécutés.'
             echo "--- Catalogue (ZIP de la Release)"
             cat "$RUNNER_TEMP/catalog.log" 2>/dev/null || echo 'Non exécuté.'
+            echo "--- Miniatures (ZIP publié, code de l’application)"
+            cat "$RUNNER_TEMP/thumbs.log" 2>/dev/null || echo 'Non exécuté.'
             echo "--- org.json"
             cat "$RUNNER_TEMP/org-json-sha256.txt" 2>/dev/null || echo 'Empreinte non calculée.'
           } > "$out"

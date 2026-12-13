@@ -12,6 +12,9 @@
     remonte pas tant que la chauffe dure.
 - **Réglage manuel.** Écran : automatique, 30, 60, ou maximum de l’écran. Export : automatique, 30 ou 60.
   Les préréglages (Automatique, Standard, Élevée, Maximale) règlent ces deux choix d’un seul geste.
+- **Export automatique : 60 ou 30 seulement.** Le palier 45 n’existe pas à l’export. Un export qui ne tient pas 60
+  passe à 30 i/s et y reste jusqu’à la fin, sans remontée : pas de segment à 60 avec des trous, pas d’essai à 60.
+  La cadence de l’écran garde ses trois paliers (60, 45, 30).
 - **Export.** La durée de la vidéo et le son restent exacts quelle que soit la cadence : les images sont horodatées
   sur une grille de temps réel. Si la cadence baisse en cours d’export, la grille passe à la nouvelle cadence sur la
   case suivante : la vidéo reste régulière dans chaque segment. Une image qui n’est pas prête à son échéance est
@@ -29,6 +32,18 @@ court). Il contient : appareil et version d’Android, mémoire, fréquence de l
 actifs, cibles demandées et raison de la dernière décision, cadence mesurée sur 5 s (moyenne, minimum, trous),
 export (cadence, images sautées, bascules, temps par étape : raster, transfert GL, soumission GL/codec, par image),
 état thermique, température, économie d’énergie.
+
+## Miniatures de l’Atlas HOLO
+
+Le ZIP `miniatures-001-processeur.zip` est à plat : une entrée `<id>.png` par hologramme du catalogue, PNG 240 × 150
+avec transparence (RGBA, ou palette avec tRNS). L’application lit ce format (`HoloAtlas.thumbnails`). Une miniature
+absente ou non conforme est remplacée par une image de remplacement (symbole du domaine), jamais par un trou.
+
+## Fenêtre Atlas HOLO
+
+Panneau à droite : une ligne par domaine (icône, nom, nombre d’hologrammes, action), catalogue du domaine avec
+miniatures, recherche en haut. Les miniatures ne sont téléchargées qu’à l’ouverture d’un catalogue, et vérifiées par
+taille et SHA-256 d’après l’index. Si le réseau manque, la liste connue reste affichée et « Réessayer » apparaît.
 
 ## Bascules 45 → 30 : comportement attendu, et une correction
 
@@ -61,5 +76,11 @@ bascules en 5 min ; reprise : retour à 60 avant 150 s) s’exécutent en CI.
 
 - Logique pure (décideur, cadenceur, grille d’export) : `android/tests/host/FrameCadenceCheck.java`, sur des
   appareils simulés (tient 60, tient 45, s’effondre, chauffe, zone morte, plafond, mesure inconnue).
+- Miniatures publiées : `android/tests/host/AtlasThumbCheck.java` lit le ZIP réel de la Release (CI `atlas-pack`) avec le
+  code de l’application : taille et SHA-256 d’après l’index, 100 entrées à plat, correspondance avec le catalogue,
+  PNG 240 × 150 avec transparence, miniature de CPU-013 conservée en artefact.
+- Fenêtre Atlas de bout en bout (émulateur) : `android/tests/java/io/github/initdv/lectura/AtlasPanelChecks.java`
+  (phase `atlas-panneau`) : ouverture, activation, index, icône de la ligne, catalogue avec miniatures, recherche
+  « cache », puis réseau coupé et « Réessayer ».
 - Émulateur : phase `cadence-mesure` (`android/tests/java/io/github/initdv/lectura/CadenceChecks.java`), y compris un
   export automatique avec une capacité simulée de 40 i/s.

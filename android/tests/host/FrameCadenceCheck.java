@@ -161,6 +161,25 @@ public final class FrameCadenceCheck {
         check(changes(govern(new FrameCadence.Governor(60, 60), 60, 20, 0, 0, 60)) == 0,
             "mesure inconnue pendant 60 s : aucun changement");
 
+        // Export : paliers 60 et 30 seulement. Jamais 45, même si la capacité le tient.
+        check(allEqual(govern(FrameCadence.Governor.forExport(60), 120, 100, 0, 0, 0), 60),
+            "export qui tient 60 : reste à 60 pendant 2 min");
+        int[] exp45 = govern(FrameCadence.Governor.forExport(60), 120, 45, 0, 0, 0);
+        check(!contains(exp45, 45) && exp45[119] == 30 && changes(exp45) == 1,
+            "export qui tient 45 : passe à 30 et reste à 30, jamais 45 (" + changes(exp45) + " changement)");
+        int[] exp20 = govern(FrameCadence.Governor.forExport(60), 60, 20, 0, 0, 0);
+        check(allEqual(exp20, 30) || (exp20[59] == 30 && min(exp20) == 30 && !contains(exp20, 45)),
+            "export qui s’effondre à 20 : 30, sans palier 45");
+        int[] exp30 = govern(FrameCadence.Governor.forExport(30), 120, 30, 0, 0, 0);
+        check(allEqual(exp30, 30), "export à 30 qui tient 30 : reste à 30");
+        // Export qui a baissé à 30, puis retrouve 70 i/s : reste à 30 jusqu’à la fin (aucun essai à 60).
+        int[] exp70 = governVarying(FrameCadence.Governor.forExport(60), 300, sec -> sec < 20 ? 30 : 70);
+        boolean stayed = true;
+        for (int q = 2; q < 300; q++) if (exp70[q] != 30) stayed = false;
+        check(stayed && !contains(exp70, 45), "export baissé à 30 puis capacité 70 : reste à 30, aucun essai à 60");
+        int[] hotExp = govern(FrameCadence.Governor.forExport(60), 120, 100, 5, 120, 0);
+        check(!contains(hotExp, 45) && hotExp[10] == 30, "export qui chauffe : 30 sans palier 45");
+
         // Capacité qui oscille (46 i/s pendant 9 s, 38 i/s pendant 3 s) : les remontées ratées espacent les essais.
         int[] flap = governVarying(new FrameCadence.Governor(60, 60), 300, sec -> sec % 12 < 9 ? 46 : 38);
         check(changes(flap) <= 14, "capacité qui oscille 46/38 : au plus 14 bascules en 5 min (" + changes(flap) + ")");
@@ -196,6 +215,11 @@ public final class FrameCadenceCheck {
             targets[sec] = g.update(sec * 1000L, achieved, FrameCadence.THERMAL_NONE);
         }
         return targets;
+    }
+
+    static boolean contains(int[] values, int value) {
+        for (int v : values) if (v == value) return true;
+        return false;
     }
 
     static boolean allEqual(int[] values, int expected) {

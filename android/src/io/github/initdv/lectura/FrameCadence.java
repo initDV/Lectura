@@ -145,6 +145,10 @@ final class FrameCadence {
         static final long RESET_MS = 120000;
         private static final long NEVER = Long.MIN_VALUE / 4;
 
+        /** Paliers de ce décideur : écran {@link #LEVELS} ; export {60, 30} (voir {@link #forExport}). */
+        private final int[] ladder;
+        /** Remontée possible après une baisse. Non pour l’export : un essai à 60 y ferait des trous. */
+        private final boolean lifts;
         private final int ceiling;
         private int level;
         private long changedAt = NEVER;
@@ -154,19 +158,35 @@ final class FrameCadence {
         private int changes;
         private String reason = "départ";
 
-        /** Décideur plafonné à {@code ceilingHz} (60, 45 ou 30) et démarrant à {@code startHz}. */
+        /** Décideur d’écran, plafonné à {@code ceilingHz} (60, 45 ou 30), démarrant à {@code startHz}. */
         Governor(int ceilingHz, int startHz) {
+            this(ceilingHz, startHz, LEVELS, true);
+        }
+
+        /**
+         * Décideur d’export : seulement 60 et 30 i/s, sans remontée. Un export qui ne tient pas 60 passe à 30 et
+         * y reste jusqu’à la fin : pas de segment à 60 avec des trous, pas de palier 45.
+         */
+        static Governor forExport(int startHz) {
+            return new Governor(60, startHz, new int[] {60, 30}, false);
+        }
+
+        private Governor(int ceilingHz, int startHz, int[] ladder, boolean lifts) {
+            this.ladder = ladder;
+            this.lifts = lifts;
             ceiling = indexOf(ceilingHz);
             level = Math.max(ceiling, indexOf(startHz));
         }
 
-        private static int indexOf(int hz) {
-            if (hz <= 0 || hz >= LEVELS[0]) return 0;
-            return hz >= LEVELS[1] ? 1 : 2;
+        /** Index du plus haut palier que {@code hz} tient : hz ≥ palier. */
+        private int indexOf(int hz) {
+            if (hz <= 0 || hz >= ladder[0]) return 0;
+            for (int i = 1; i < ladder.length; i++) if (hz >= ladder[i]) return i;
+            return ladder.length - 1;
         }
 
         int target() {
-            return LEVELS[level];
+            return ladder[level];
         }
 
         String reason() {
@@ -185,15 +205,15 @@ final class FrameCadence {
         int update(long nowMs, double achieved, int thermal) {
             if (Double.isNaN(achieved)) return target();
             if (thermal >= THERMAL_WARN) {
-                if (nowMs - changedAt >= WARMUP_MS && level < LEVELS.length - 1) step(nowMs, 1, "chaleur");
-                else if (level >= LEVELS.length - 1) reason = "chaleur, cadence la plus basse";
+                if (nowMs - changedAt >= WARMUP_MS && level < ladder.length - 1) step(nowMs, 1, "chaleur");
+                else if (level >= ladder.length - 1) reason = "chaleur, cadence la plus basse";
                 return target();
             }
             if (nowMs - changedAt < WARMUP_MS) return target();
-            int target = LEVELS[level];
+            int target = ladder[level];
             if (achieved < target * DROP_RATIO) {
                 low++;
-                if (low >= 2 && level < LEVELS.length - 1) {
+                if (low >= 2 && level < ladder.length - 1) {
                     // Chute peu après une remontée : la remontée n’a pas tenu, l’attente double.
                     if (nowMs - liftedAt < FAILED_WITHIN_MS) hold = Math.min(HOLD_MAX_MS, hold * 2);
                     step(nowMs, 1, "ne tient pas " + target + " i/s");
@@ -202,8 +222,8 @@ final class FrameCadence {
             }
             low = 0;
             if (nowMs - liftedAt >= RESET_MS) hold = HOLD_MIN_MS;
-            if (achieved >= target * KEEP_RATIO && level > ceiling && nowMs - changedAt >= hold) {
-                step(nowMs, -1, "remonte à " + LEVELS[level - 1] + " i/s");
+            if (lifts && achieved >= target * KEEP_RATIO && level > ceiling && nowMs - changedAt >= hold) {
+                step(nowMs, -1, "remonte à " + ladder[level - 1] + " i/s");
                 liftedAt = nowMs;
             }
             return target();

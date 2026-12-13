@@ -59,7 +59,7 @@ final class ScenePage {
     TextView panelLeftButton,panelRightButton;
     TextView presentationButton;
     TextView soundSettingsButton,holoPageButton,zoomValue,characterButton,landscapeProgressiveStatus;
-    private HoloAtlasPanel holoAtlas;
+    HoloAtlasPanel holoAtlas;
     android.widget.Switch startPresentationSwitch;
     TextView[] studioTabs=new TextView[9];
     View[] studioPages=new View[9];
