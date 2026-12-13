@@ -104,8 +104,8 @@ public final class FrameCadenceCheck {
         long last = -1;
         int taken = 0;
         boolean regular = true;
-        for (long t = 0; t <= 3_000_000; t += 1000) {
-            long us = g30.due(t);
+        for (long tm = 0; tm <= 3_000_000; tm += 1000) {
+            long us = g30.due(tm);
             if (us >= 0) {
                 if (last >= 0 && us - last != 33333 && us - last != 33334) regular = false;
                 g30.commit(us);
@@ -120,14 +120,14 @@ public final class FrameCadenceCheck {
         last = -1;
         boolean increasing = true;
         boolean afterRegular = true;
-        for (long t = 0; t <= 3_000_000; t += 1000) {
-            if (t == 1_000_000) sw.switchTo(30, t);
-            long us = sw.due(t);
+        for (long tm = 0; tm <= 3_000_000; tm += 1000) {
+            if (tm == 1_000_000) sw.switchTo(30, tm);
+            long us = sw.due(tm);
             if (us >= 0) {
                 if (last >= 0) {
                     long d = us - last;
                     if (d <= 0) increasing = false;
-                    if (t >= 1_040_000 && d != 33333 && d != 33334) afterRegular = false;
+                    if (tm >= 1_040_000 && d != 33333 && d != 33334) afterRegular = false;
                 }
                 sw.commit(us);
                 last = us;
@@ -151,7 +151,7 @@ public final class FrameCadenceCheck {
         check(collapse[59] == 30 && min(collapse) == 30, "appareil qui s’effondre à 20 : 60 → 45 → 30 et le plancher");
         int[] hot = govern(new FrameCadence.Governor(60, 60), 180, 100, 10, 60, 0);
         boolean cooling = true;
-        for (int s = 11; s < 60; s++) if (hot[s] > hot[s - 1]) cooling = false;
+        for (int k = 11; k < 60; k++) if (hot[k] > hot[k - 1]) cooling = false;
         check(hot[12] == 30 && cooling, "appareil qui chauffe : baisse à 30 et ne remonte pas pendant la chauffe");
         check(hot[179] == 60, "chauffe terminée : remonte à 60 après les paliers");
         check(changes(govern(new FrameCadence.Governor(60, 45), 120, 42, 0, 0, 0)) == 0,
