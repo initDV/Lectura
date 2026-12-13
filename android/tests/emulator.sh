@@ -36,7 +36,7 @@ instrument() {
         printf '::error title=Préparation de l’instrumentation · %s::%s\n' "$phase" "${detail//%/%25}"
         return 1
     fi
-    timeout 330 adb shell am instrument -w -r "$@" "$package.tests/$package.$class" 2>&1 | tee -a "$check_log" || rc=$?
+    timeout "${LECTURA_TIMEOUT:-330}" adb shell am instrument -w -r "$@" "$package.tests/$package.$class" 2>&1 | tee -a "$check_log" || rc=$?
     cat "$check_log" >> "$LECTURA_REPORT/android-checks.txt"
     local result summary=''
     while IFS= read -r result; do
@@ -203,11 +203,11 @@ for ((i=0;i<150;i++)); do
         phase=cadence-mesure
         instrument cadence-mesure CadenceChecks || true
         phase=holo-cout
-        instrument holo-cout HoloCostChecks || true
+        LECTURA_TIMEOUT=900 instrument holo-cout HoloCostChecks || true
         phase=holo-export
-        instrument holo-export HoloExportChecks || true
+        LECTURA_TIMEOUT=1200 instrument holo-export HoloExportChecks || true
         phase=surface-directe
-        instrument surface-directe DirectSurfaceChecks || true
+        LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
         phase=atlas-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         if instrument atlas-en-avion DeviceChecks -e mode atlas; then

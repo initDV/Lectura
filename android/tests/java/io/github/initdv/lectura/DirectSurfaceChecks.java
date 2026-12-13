@@ -133,7 +133,7 @@ public final class DirectSurfaceChecks extends Instrumentation {
             runOnMainSync(a::finish);
         } catch (Throwable e) {
             code = Activity.RESULT_CANCELED;
-            log.append("\nLECTURA_ERROR surface-directe : ").append(android.util.Log.getStackTraceString(e));
+            log.append("\nLECTURA_ERROR surface-directe : ").append(HoloCostChecks.oneLine(e));
         } finally {
             if (drainer != null) drainer.finish();
             if (codec != null) {

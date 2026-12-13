@@ -58,6 +58,8 @@ public final class HoloExportChecks extends Instrumentation {
             log.append("\nLECTURA_OK holo-export : ").append(SECONDS).append(" s, 720p, terminal à gauche, hologramme ")
                 .append(hw).append(" × ").append(hh).append(" à droite, hologrammes ").append(java.util.Arrays.toString(HOLOS));
             // Trois runs à 60 i/s (N fixe 1, 2, 3) et automatique ; 30 i/s à N = 1 (la référence du palier 30).
+            // Ancien chemin : l’hologramme est dessiné dans le Picture, rastérisé sur le fil de l’encodeur (fixed = -1).
+            log.append(run(view[0], svgs, 60, -1, "ancien chemin (dans le Picture)"));
             log.append(run(view[0], svgs, 60, 1, "N = 1 (chaque image)"));
             log.append(run(view[0], svgs, 60, 2, "N = 2"));
             log.append(run(view[0], svgs, 60, 3, "N = 3"));
@@ -68,7 +70,7 @@ public final class HoloExportChecks extends Instrumentation {
             runOnMainSync(a::finish);
         } catch (Throwable e) {
             code = Activity.RESULT_CANCELED;
-            log.append("\nLECTURA_ERROR holo-export : ").append(android.util.Log.getStackTraceString(e));
+            log.append("\nLECTURA_ERROR holo-export : ").append(HoloCostChecks.oneLine(e));
         }
         out.putString("stream", log + "\n");
         finish(code, out);
@@ -87,8 +89,8 @@ public final class HoloExportChecks extends Instrumentation {
         try {
             Future<File> task = worker.submit(() -> r.run("mp4", started::countDown));
             if (!started.await(20, TimeUnit.SECONDS)) return "\nLECTURA_ERROR holo-export " + fps + " i/s : encodeur non démarré";
-            final HoloExportCache cache = new HoloExportCache(view, W / 2, H);
-            cache.fixEvery(fixed);
+            final HoloExportCache cache = fixed < 0 ? null : new HoloExportCache(view, W / 2, H);
+            if (cache != null) cache.fixEvery(fixed);
             final double slotMs = 1000.0 / fps;
             final long total = SECONDS * 1_000_000L;
             // Hologramme initial, chargé avant le début de la mesure.
@@ -114,16 +116,17 @@ public final class HoloExportChecks extends Instrumentation {
                     view.show(svgs[swaps[0] % svgs.length], false);
                     nextSwap[0] = now + SWAP_US;
                 }
-                if (r.submit(now, p -> record(p, cache, slotMs))) taken[0]++;
+                if (r.submit(now, p -> record(p, view, cache, slotMs))) taken[0]++;
                 handler.postDelayed(tick[0], 1);
             };
             runOnMainSync(() -> tick[0].run());
             if (!finished.await(SECONDS + 60, TimeUnit.SECONDS)) return "\nLECTURA_ERROR holo-export " + fps + " i/s : export bloqué";
             task.get(180, TimeUnit.SECONDS);
             int encoded = r.encodedFrames();
+            String holo = cache == null ? "hologramme : ancien chemin, sans cache" : cache.summary();
             return String.format(Locale.ROOT,
-                "%nLECTURA_OK holo-export %d i/s, %s : images encodées %d (%.1f i/s réels) · images sautées %d · images prises %d · %s · étapes : %s%n    %s",
-                fps, label, encoded, encoded / (double) SECONDS, r.skippedFrames(), taken[0], cache.summary(),
+                "%nLECTURA_OK holo-export %d i/s, %s : images encodées %d (%.1f i/s réels) · images sautées %d · images prises %d%n    %s%n    étapes : %s%n    %s",
+                fps, label, encoded, encoded / (double) SECONDS, r.skippedFrames(), taken[0], holo,
                 r.timings(), r.fluency());
         } finally {
             worker.shutdownNow();
@@ -131,7 +134,7 @@ public final class HoloExportChecks extends Instrumentation {
     }
 
     /** Scène : terminal à gauche (texte qui s’écrit, 30 lignes), hologramme à droite par {@link HoloExportCache}. */
-    private static void record(Picture p, HoloExportCache cache, double slotMs) {
+    private static void record(Picture p, HoloView view, HoloExportCache cache, double slotMs) {
         long t0 = System.nanoTime();
         Canvas c = p.beginRecording(W, H);
         c.drawColor(Color.rgb(16, 32, 48));
@@ -144,6 +147,15 @@ public final class HoloExportChecks extends Instrumentation {
         }
         for (int line = 0; line < 30; line++) {
             c.drawText("LSU load/store ligne " + line + " " + (line * 13 % 97), 16, 30 + line * 24, text);
+        }
+        if (cache == null) {
+            // Ancien chemin : la WebView est dessinée dans le Picture, donc rastérisée plus tard, sur le fil de l’encodeur.
+            c.save();
+            c.translate(W / 2f, 0);
+            view.draw(c);
+            c.restore();
+            p.endRecording();
+            return;
         }
         cache.draw(c, W / 2f, 0, 1f, slotMs);
         p.endRecording();

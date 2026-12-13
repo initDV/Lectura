@@ -14,6 +14,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -40,7 +41,7 @@ import org.json.JSONObject;
 public final class HoloCostChecks extends Instrumentation {
     private static final int W = 922, H = 576;
     private static final int TURNS = 4;
-    private static final long LOAD_MS = 600;
+    private static final long LOAD_MS = 500;
     private static final String DOMAIN = "001-processeur";
 
     static final class Holo {
@@ -57,47 +58,64 @@ public final class HoloCostChecks extends Instrumentation {
         Bundle out = new Bundle();
         int code = Activity.RESULT_OK;
         StringBuilder log = new StringBuilder();
+        String step = "pack";
         try {
             File zip = installedPack(getTargetContext());
+            step = "lecture du ZIP";
             List<Holo> holos = readHolograms(zip);
-            log.append("\nLECTURA_OK holo-cout pack : ").append(holos.size()).append(" hologrammes lus dans le ZIP installé (")
+            log.append("\nLECTURA_OK holo-cout : ").append(holos.size()).append(" hologrammes lus dans le ZIP installé (")
                 .append(zip.getName()).append(", ").append(zip.length()).append(" octets)");
+            step = "activité";
             Activity a = startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitForIdleSync();
+            step = "vue hors écran";
             final HoloView[] holder = new HoloView[1];
             onMain(() -> { holder[0] = offscreenView(a, W, H); return null; });
             HoloView view = holder[0];
             for (Holo h : holos) {
+                step = "mesure " + h.id;
                 onMain(() -> { view.show(h.svg, false); return null; });
                 Thread.sleep(LOAD_MS);
                 double[] t = measure(view, W, H);
                 h.recordMs = t[0];
                 h.rasterMs = t[1];
-                // Une ligne par hologramme, envoyée tout de suite : un arrêt par délai garde les mesures déjà faites.
-                status(String.format(Locale.ROOT, "LECTURA_OK holo-cout mesure %s : dessin %.1f ms + rastérisation %.1f ms", h.id, h.recordMs, h.rasterMs));
+                // Une ligne par hologramme, dans le journal : un arrêt par délai garde les mesures déjà faites.
+                status("  holo-cout " + h.id + " : dessin " + f1(t[0]) + " ms + rastérisation " + f1(t[1]) + " ms");
             }
-            // Tableau : un hologramme par ligne, du plus lourd au plus léger.
+            step = "tableau";
             List<Holo> sorted = new ArrayList<>(holos);
             Collections.sort(sorted, new Comparator<Holo>() {
                 @Override public int compare(Holo x, Holo y) { return Double.compare(y.totalMs(), x.totalMs()); }
             });
-            for (int i = 0; i < sorted.size(); i++) {
-                Holo h = sorted.get(i);
-                log.append("\nLECTURA_OK holo-cout ").append(String.format(Locale.ROOT, "%03d", i + 1)).append(" ")
-                    .append(h.id).append(" (").append(h.title).append(") : dessin ")
-                    .append(String.format(Locale.ROOT, "%.1f", h.recordMs)).append(" ms + rastérisation ")
-                    .append(String.format(Locale.ROOT, "%.1f", h.rasterMs)).append(" ms = ")
-                    .append(String.format(Locale.ROOT, "%.1f", h.totalMs())).append(" ms par image");
+            for (int i = 0; i < 10 && i < sorted.size(); i++) {
+                log.append("\nLECTURA_OK holo-cout top ").append(i + 1).append(" : ").append(describe(sorted.get(i)));
+            }
+            // Les cent, du plus lourd au plus léger, en quatre lignes (id et temps par image).
+            for (int c = 0; c * 25 < sorted.size(); c++) {
+                StringBuilder row = new StringBuilder();
+                for (int i = c * 25; i < Math.min(sorted.size(), c * 25 + 25); i++) {
+                    if (row.length() > 0) row.append(" · ");
+                    row.append(sorted.get(i).id).append(' ').append(f1(sorted.get(i).totalMs()));
+                }
+                log.append("\nLECTURA_OK holo-cout tous, rangs ").append(c * 25 + 1).append(" à ").append(Math.min(sorted.size(), c * 25 + 25))
+                    .append(" (ms par image) : ").append(row);
             }
             double sum = 0;
             for (Holo h : holos) sum += h.totalMs();
-            log.append("\nLECTURA_OK holo-cout moyenne sur ").append(holos.size()).append(" hologrammes : ")
-                .append(String.format(Locale.ROOT, "%.1f", sum / holos.size())).append(" ms par image");
-            // Expérience 3 : rendu réduit puis agrandi, pour trois hologrammes (le plus lourd, le plus léger, CPU-013).
+            log.append("\nLECTURA_OK holo-cout moyenne sur ").append(holos.size()).append(" hologrammes : ").append(f1(sum / holos.size()))
+                .append(" ms par image (dessin + rastérisation)");
+            // Comparaison demandée : CPU-020 (lent) et CPU-062.
+            for (String id : new String[] {"cpu-020", "cpu-062"}) {
+                Holo h = find(holos, id);
+                if (h != null) log.append("\nLECTURA_OK holo-cout comparaison ").append(describe(h));
+            }
+            // Expérience 3 : rendu à la moitié puis agrandi, pour le plus lourd, le plus léger et CPU-013.
+            step = "rendu réduit";
             HoloView half = onMain(() -> offscreenView(a, W / 2, H / 2));
             for (String id : new String[] {sorted.get(0).id, sorted.get(sorted.size() - 1).id, "cpu-013"}) {
                 Holo h = find(holos, id);
                 if (h == null) continue;
+                step = "rendu réduit " + id;
                 log.append("\nLECTURA_OK holo-cout moitié ").append(h.id).append(" : ").append(halfExperiment(a, view, half, h));
             }
             log.append("\nLECTURA_OK holo-cout : fin des mesures");
@@ -105,10 +123,43 @@ public final class HoloCostChecks extends Instrumentation {
             runOnMainSync(a::finish);
         } catch (Throwable e) {
             code = Activity.RESULT_CANCELED;
-            log.append("\nLECTURA_ERROR holo-cout : ").append(android.util.Log.getStackTraceString(e));
+            log.append("\nLECTURA_ERROR holo-cout (étape : ").append(step).append(") : ").append(oneLine(e));
         }
         out.putString("stream", log + "\n");
         finish(code, out);
+    }
+
+    /** Une ligne : classe, message et premier cadre de chaque exception de la chaîne (les annotations gardent une ligne). */
+    static String oneLine(Throwable e) {
+        StringBuilder s = new StringBuilder();
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            s.append(t.getClass().getSimpleName()).append(": ").append(t.getMessage());
+            StackTraceElement[] st = t.getStackTrace();
+            if (st.length > 0) s.append(" @ ").append(st[0].getFileName()).append(':').append(st[0].getLineNumber());
+            if (t.getCause() != null) s.append(" <- ");
+        }
+        return s.toString();
+    }
+
+    private static String f1(double v) {
+        return String.format(Locale.ROOT, "%.1f", v);
+    }
+
+    /** Dessin, rastérisation, total, et ce que contient le SVG : filtres de flou, dégradés, animations, masques. */
+    private static String describe(Holo h) {
+        String svg = new String(h.svg, StandardCharsets.UTF_8);
+        return h.id + " (" + h.title + ") : dessin " + f1(h.recordMs) + " ms + rastérisation " + f1(h.rasterMs) + " ms = "
+            + f1(h.totalMs()) + " ms · " + (h.svg.length / 1024) + " Ko · filtres " + count(svg, "<filter")
+            + " · flou " + (count(svg, "feGaussianBlur") + count(svg, "feDropShadow")) + " · dégradés "
+            + (count(svg, "<linearGradient") + count(svg, "<radialGradient")) + " · animations @keyframes " + count(svg, "@keyframes")
+            + " / <animate " + count(svg, "<animate") + " · masques/découpes " + (count(svg, "<mask") + count(svg, "<clipPath"))
+            + " · éléments " + count(svg, "<path") + " chemins, " + count(svg, "<text") + " textes";
+    }
+
+    private static int count(String s, String needle) {
+        int n = 0;
+        for (int i = s.indexOf(needle); i >= 0; i = s.indexOf(needle, i + needle.length())) n++;
+        return n;
     }
 
     private void status(String line) {
