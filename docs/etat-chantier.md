@@ -27,6 +27,15 @@ Décision de l’utilisateur : avancer sans attendre le téléphone ; la validat
   continuer. C’est le point qui avait échoué en CI (`49046547399`, `49049725528`) : il faut le voir passer.
 - Export : grille segmentée (`Recording.Grid`) ; une bascule de cadence ne fait pas reculer les horodatages.
 - Bouton « Copier le diagnostic » et temps par étape dans le rapport. Chauffe : baisse automatique, signalée.
+- Vérifié en CI : `android` (`49137329732`, commit `3cf3af4`) vert, compile tout le code et les tests, émulateur
+  compris. `atlas-pack` (`49139343479`, commit `a6f628d`) vert : les tests JVM de `FrameCadenceCheck` passent.
+  Le premier essai (`49137327893`) avait échoué à la compilation : trois variables de boucle en conflit
+  (corrigé dans `a6f628d`, sans changement de logique).
+- Émulateur, export automatique (départ 60, capacité simulée 40 i/s, 30 s) : 960 images encodées, 59 sautées,
+  4 bascules, cadence finale 30 i/s. Quatre bascules pour une capacité fixe : probable essai de remontée raté
+  (45 → 30). À surveiller ; pas de conclusion sur un seul run.
+- Non vérifié : le menu « Copier le diagnostic » n’est pas testé sur appareil ; la cadence automatique de l’écran
+  n’est pas mesurée sur téléphone.
 - Non fait : hologramme à cadence réduite (la WebView s’anime seule), fenêtre latérale de l’Atlas, mesure
   sur téléphone. Le compilateur Java n’est pas disponible dans le bac à sable : la compilation réelle se fait en CI.
 
