@@ -156,6 +156,20 @@ for ((i=0;i<150;i++)); do
         adb logcat -c
         no_radios
         : > "$LECTURA_REPORT/android-checks.txt"
+        if [[ ${LECTURA_MESURES_SEULES:-} == 1 ]]; then
+            # Mesures d’hologramme seules (rapport court) : la suite complète est sautée.
+            phase=holo-cout
+            adb shell cmd connectivity airplane-mode disable
+            adb shell svc wifi enable
+            adb shell svc data enable
+            sleep 30
+            LECTURA_TIMEOUT=900 instrument holo-cout HoloCostChecks || true
+            phase=holo-export
+            LECTURA_TIMEOUT=1200 instrument holo-export HoloExportChecks || true
+            phase=surface-directe
+            LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
+            exit 0
+        fi
         failures=0
         phase=mise-a-jour
         if [[ -n ${LECTURA_PREDECESSOR_APK:-} ]]; then

@@ -169,8 +169,9 @@ public final class HoloCostChecks extends Instrumentation {
         sendStatus(0, b);
     }
 
-    private static Holo find(List<Holo> holos, String id) {
-        for (Holo h : holos) if (h.id.equals(id)) return h;
+    /** Hologramme dont l’identifiant commence par {@code prefix} (cpu-013 trouve cpu-013-…). */
+    static Holo find(List<Holo> holos, String prefix) {
+        for (Holo h : holos) if (h.id.equals(prefix) || h.id.startsWith(prefix + "-")) return h;
         return null;
     }
 

@@ -47,7 +47,8 @@ public final class HoloExportChecks extends Instrumentation {
             byte[][] svgs = new byte[HOLOS.length][];
             for (int i = 0; i < HOLOS.length; i++) {
                 svgs[i] = null;
-                for (HoloCostChecks.Holo h : all) if (h.id.equals(HOLOS[i])) svgs[i] = h.svg;
+                HoloCostChecks.Holo h = HoloCostChecks.find(all, HOLOS[i]);
+                if (h != null) svgs[i] = h.svg;
                 if (svgs[i] == null) svgs[i] = all.get(i).svg;
             }
             Activity a = startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));

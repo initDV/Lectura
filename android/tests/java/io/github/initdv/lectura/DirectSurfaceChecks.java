@@ -46,7 +46,8 @@ public final class DirectSurfaceChecks extends Instrumentation {
         try {
             byte[] svg = null;
             List<HoloCostChecks.Holo> all = HoloCostChecks.readHolograms(HoloCostChecks.installedPack(getTargetContext()));
-            for (HoloCostChecks.Holo h : all) if (h.id.equals(HOLO)) svg = h.svg;
+            HoloCostChecks.Holo chosen = HoloCostChecks.find(all, HOLO);
+            if (chosen != null) svg = chosen.svg;
             if (svg == null) throw new IllegalStateException(HOLO + " absent du pack");
             Activity a = startActivitySync(new Intent(getTargetContext(), MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             waitForIdleSync();

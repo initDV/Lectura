@@ -3,6 +3,10 @@ name: Lectura Android
 on:
   workflow_dispatch:
     inputs:
+      mesures_seules:
+        description: 'Mesures d’hologramme seulement (cohérence et export holo, dessin direct) : rapport court'
+        type: boolean
+        default: false
       predecessor_run:
         description: 'Run candidat à tester en plus de la v1.1.6 publique (facultatif)'
         type: string
@@ -387,6 +391,7 @@ jobs:
         timeout-minutes: 75
         env:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
+          LECTURA_MESURES_SEULES: ${{ inputs.mesures_seules && '1' || '' }}
         run: |
           echo "::notice file=docs/ANDROID_PARITE.md,title=SDK CI::$(command -v sdkmanager) ; $(command -v adb) ; $(pwd)"
           ls -l android/tests
