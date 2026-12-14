@@ -109,6 +109,37 @@ sont désactivés dans ce mode.
 Non vérifié : `atlas-panneau` absent de ce run ; `surface-directe` et `holo-export` mesurés une seule fois ; aucune
 mesure sur téléphone pour cette passe.
 
+## Passe 2 : N = 2, test d’export, sûreté, mesures versionnées
+
+- Cache de l’hologramme à l’export : N = 2 fixe (`HoloExportCache.EVERY`), validé. Pas d’autre changement de cadence.
+  L’écran reste à 60 Hz en automatique ; 90 ou 120 Hz seulement avec « Maximale ».
+- Diagnostic : bouton « Test d’export de 10 secondes » (`ExportProbe`). Scène synthétique, 30 puis 60 i/s, chemin
+  d’export actuel. Affiche les images réelles, les trous (images sautées) et les temps par étape. Rien n’est enregistré.
+- Test de sûreté (`HoloCacheSafetyChecks`, phase `holo-securite`) : encodeur ralenti (60 ms par image), hologramme plein
+  qui change d’état toutes les 6 images enregistrées. Chaque image de la vidéo est relue ; une image où deux couleurs se
+  mêlent dans la zone de l’hologramme fait échouer le test.
+- Mesures (`HoloCostChecks`, `mesures.py`) : chemin d’export réel (rafraîchissement du cache, enregistrement, rastérisation),
+  640 × 720, 4 passages sur les 100 hologrammes du pack `001-processeur`. Le job `mesures` versionne les résultats dans
+  `docs/mesures/<sha7>/` sur la branche courante (`holo-cout.csv`, `holo-cout-resume.md`, `resultats-*.txt`).
+  Pas de branche `mesures` dédiée : le dépôt de cette session n’autorise que la branche courante.
+- Dessin matériel direct : non intégré (voir la section précédente). À tester sur téléphone avec le bouton du diagnostic.
+
+Run `49367322540` (commit `8c63499`, vert ; prerelease `atlas-test-8c63499`) :
+
+- Export 720p, 20 s, 60 i/s visés : ancien chemin 18,4 i/s réels ; N = 1 : 23,0 ; N = 2 : 26,3 ; N = 3 : 26,2 ; valeur
+  validée (N = 2) : 26,3. À 30 i/s, seul N = 1 a été mesuré : 22,5 i/s réels, 150 images sautées. Le run précédent donnait
+  27,8 et 37,5 i/s : les niveaux absolus varient d’un run à l’autre (charge de l’émulateur). Le sens reste le même.
+- Test de sûreté : 150 images relues, 4 états vus, 4 images de fond avant chargement, 0 image mélangée. Pas de contrôle
+  négatif (un cache volontairement cassé qui devrait échouer) : le test n’a pas encore prouvé qu’il détecte un mélange.
+- Mesures par hologramme (`docs/mesures/8c63499/`) : CPU-020 rang 74 (22,5 ms), CPU-062 rang 65 (23,4 ms), dix plus lourds
+  entre 30,1 et 43,3 ms. Ils ont tous 2 filtres, 2 flous, 0 SMIL, 0 masque ; les compteurs du SVG ne prédisent pas le
+  temps (corrélations proches de 0). Écart entre passages (2 à 4) : médiane 3,7 ms, maximum 60 ms (`cpu-046`). Le haut du
+  classement n’est donc pas fiable au-delà de quelques ms.
+- La rastérisation du Picture coûte environ 10 à 12 ms pour tous les hologrammes : coût fixe de l’émulateur, indépendant
+  du contenu. Le rafraîchissement de la WebView porte l’écart entre hologrammes.
+- Non vérifié : compilation des nouveaux harnais et de la classe `ExportProbe` (uniquement en CI) ; test de sûreté
+  jamais exécuté avant ce run ; probe jamais exécuté sur téléphone.
+
 ## Chiffres
 
 Run `49143648325` sur `d426d6f` (émulateur, phase `cadence-mesure`, une passe) : 60 i/s moyenne 50,9, plus basse
@@ -154,9 +185,12 @@ Netteté de l’hologramme (E7 contre E8, 16:9, 9:16, 1:1) : voir les journaux `
 
 ## Prereleases
 
-- `atlas-test-6b7ce64` (à installer) : https://github.com/initDV/Lectura/releases/tag/atlas-test-6b7ce64 ; fin des étapes 1 à 3 (fréquence d’écran, cadence d’export, qualité et diagnostic de fluidité inclus). Run `49051625146`, succès.
-- `atlas-test-095f2ae` : prerelease précédente (Atlas, placement, export). Garder pour comparaison.
-- `atlas-test-638e3b6` : supprimée (placement défectueux).
+Deux au plus. État vérifié par `gh release list` :
+
+- `atlas-test-8c63499` : nouvelle prerelease (cache N = 2, test d’export de 10 s dans le diagnostic, test de sûreté du cache, mesures versionnées). À installer. Lien : https://github.com/initDV/Lectura/releases/tag/atlas-test-8c63499
+- `atlas-test-d426d6f` : gardée pour comparaison. https://github.com/initDV/Lectura/releases/tag/atlas-test-d426d6f
+- `atlas-test-b6e0062` : retirée après publication de `atlas-test-8c63499` (deux prereleases au plus).
+- `atlas-test-6b7ce64` : n’existe pas en ligne (ni release, ni tag). Mention erronée dans une note antérieure.
 
 ## Configuration minimale
 
