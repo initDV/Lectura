@@ -1,9 +1,8 @@
 name: Atlas Lectura — vérification publique (5 domaines)
 
-# Contrôle manuel des assets publiés par initDV/atlas (Release latest) pour Lectura :
-# lance tooling/verify_lectura_public_release.py du dépôt Atlas sur main. Ce script télécharge
-# l’index, les ZIP, les icônes, les catalogues et les miniatures, puis vérifie tailles, SHA-256,
-# identifiants, PNG 240 × 150 transparents et coins vides, pour chaque domaine de l’index.
+# Contrôle manuel des assets publiés par initDV/atlas (Release latest) pour Lectura, pour chaque domaine de l’index :
+# 1) tooling/verify_lectura_public_release.py du dépôt Atlas (main) : tailles, SHA-256, identifiants, PNG 240 × 150.
+# 2) HoloIndexCheck : code réel de l’application (HoloAtlas) lit l’index, les catalogues, les ZIP et les miniatures.
 # Lecture seule : aucune publication, aucun import.
 
 on:
@@ -12,6 +11,8 @@ on:
     branches: [arena/d2229c4f-lectura]
     paths:
       - '.github/workflows/atlas-verify-lectura.yml'
+      - 'android/tests/host/HoloIndexCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloAtlas.java'
 
 permissions:
   contents: read
@@ -24,8 +25,11 @@ jobs:
   verify:
     if: github.repository == 'initDV/Lectura'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
+      - name: Dépôt Lectura
+        uses: actions/checkout@v5
+
       - name: Dépôt Atlas (main)
         uses: actions/checkout@v5
         with:
@@ -37,13 +41,69 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Dépendances du script (Pillow)
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Dépendances du script Atlas (Pillow)
         run: python3 -m pip install --quiet pillow
 
-      - name: Vérification publique des cinq domaines
+      - name: Vérification publique des cinq domaines (script Atlas)
         working-directory: atlas
         run: |
           set -euo pipefail
           echo "main Atlas : $(git rev-parse HEAD)"
           echo "Index local (main) : $(sha256sum catalog/packs-index.json)"
           python3 tooling/verify_lectura_public_release.py --local-index catalog/packs-index.json
+
+      - name: Récupérer org.json (épinglé, même empreinte que atlas-pack)
+        env:
+          ORG_JSON_SHA256: "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed"
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jars"
+          base=org/json/json/20240303/json-20240303.jar
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/jars/json.jar" \
+            "https://maven-central.storage-download.googleapis.com/maven2/$base"
+          actual=$(sha256sum "$RUNNER_TEMP/jars/json.jar" | cut -d' ' -f1)
+          if [[ "$actual" != "$ORG_JSON_SHA256" ]]; then
+            echo "::error title=org.json : empreinte différente::attendue $ORG_JSON_SHA256, reçue $actual"
+            exit 1
+          fi
+
+      - name: Télécharger les fichiers publiés de chaque domaine (noms de la Release)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release"
+          curl -fsSL -o "$RUNNER_TEMP/release/packs-index.json" \
+            https://github.com/initDV/atlas/releases/latest/download/packs-index.json
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const idx = JSON.parse(readFileSync(process.argv[1], "utf8"));
+            for (const p of idx.packs) {
+              console.log(p.url);
+              console.log(p.icon.url);
+              console.log(p.catalog.url);
+              console.log(p.miniatures.url);
+            }
+          ' "$RUNNER_TEMP/release/packs-index.json" > "$RUNNER_TEMP/urls.txt"
+          while read -r url; do
+            curl -fsSL --retry 4 --retry-all-errors -o "$RUNNER_TEMP/release/$(basename "$url")" "$url"
+          done < "$RUNNER_TEMP/urls.txt"
+          ls -l "$RUNNER_TEMP/release"
+
+      - name: Compiler le code réel de l’application et le contrôle
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/classes"
+          javac -encoding UTF-8 -Xlint:-options -cp "$RUNNER_TEMP/jars/json.jar" \
+            -sourcepath android/src -d "$RUNNER_TEMP/classes" \
+            android/src/io/github/initdv/lectura/HoloAtlas.java \
+            android/tests/host/HoloIndexCheck.java
+
+      - name: Contrôle des cinq domaines avec le code de l’application
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.HoloIndexCheck "$RUNNER_TEMP/release" 2>&1 | tee "$RUNNER_TEMP/index-check.log"
