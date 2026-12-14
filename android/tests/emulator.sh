@@ -157,7 +157,9 @@ for ((i=0;i<150;i++)); do
         no_radios
         : > "$LECTURA_REPORT/android-checks.txt"
         if [[ ${LECTURA_MESURES_SEULES:-} == 1 ]]; then
-            # Mesures d’hologramme seules (rapport court) : la suite complète est sautée.
+            # Mesures d’hologramme seules (rapport court) : la suite complète est sautée. Les deux APK sont installés ici.
+            adb install -r "$1" | tee -a "$log"
+            adb install -r "$2" | tee -a "$log"
             phase=holo-cout
             adb shell cmd connectivity airplane-mode disable
             adb shell svc wifi enable
