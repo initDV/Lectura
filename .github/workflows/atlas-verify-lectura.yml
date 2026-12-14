@@ -8,6 +8,10 @@ name: Atlas Lectura — vérification publique (5 domaines)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - '.github/workflows/atlas-verify-lectura.yml'
 
 permissions:
   contents: read
