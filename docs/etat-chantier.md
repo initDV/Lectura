@@ -102,8 +102,9 @@ l’invariant tient seulement avec cette file de profondeur 1 et cet anneau de 3
 ou ajouter 90 comme palier si l’appareil l’expose.
 
 **Outils** : `gh workflow run android.yml -f mesures_seules=true` lance seulement `holo-cout`, `holo-export` et
-`surface-directe` (rapport court). Les trois runs précédents ont échoué avant de lancer les mesures (installation de
-l’APK de test absente de ce chemin, corrigé en `55388c2`).
+`surface-directe` (rapport court). Le premier essai (`49188655098`) a échoué avant les mesures : l’APK de test n’était pas installé
+sur ce chemin (corrigé en `55388c2`). Les contrôles de la suite complète (recette Atlas, mise à jour, comparaison)
+sont désactivés dans ce mode.
 
 Non vérifié : `atlas-panneau` absent de ce run ; `surface-directe` et `holo-export` mesurés une seule fois ; aucune
 mesure sur téléphone pour cette passe.

@@ -396,6 +396,8 @@ jobs:
           echo "::notice file=docs/ANDROID_PARITE.md,title=SDK CI::$(command -v sdkmanager) ; $(command -v adb) ; $(pwd)"
           ls -l android/tests
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
+          # Mesures seules : la recette Atlas et la mise à jour ne sont pas lancées, leurs preuves ne sont pas attendues.
+          if [[ -n "${LECTURA_MESURES_SEULES:-}" ]]; then exit 0; fi
           total_android=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; import { chargerHologrammesAndroid } from './android/atlas-assets.mjs'; console.log(totalAttendu + (await chargerHologrammesAndroid()).length)")
           if ! grep -E "^LECTURA_OK atlas-natif : ${total_android} planches .*MP4 avec son décodé" "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
             echo "::error title=Recette Atlas manquante::Le rapport ne confirme pas les ${total_android} fiches et le MP4 décodé."
@@ -410,7 +412,7 @@ jobs:
             exit 1
           fi
       - name: Comparer les surfaces de l’application
-        if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != ''
+        if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != '' && !inputs.mesures_seules
         # Pages is an external read-only reference. A missing reference capture cannot
         # invalidate a signed APK that passed every native assertion.
         continue-on-error: true
