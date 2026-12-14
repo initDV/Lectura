@@ -56,6 +56,58 @@ Décision de l’utilisateur : avancer sans attendre le téléphone ; la validat
   (`AtlasThumbCheck`) et parcours complet dans l’émulateur (`AtlasPanelChecks`, phase `atlas-panneau`). Pas encore
   vérifiée sur téléphone.
 
+## Passe de performance de l’hologramme à l’export (émulateur, run `49189449089`, commit `55388c2`)
+
+Mesures d’émulateur (x86, rendu logiciel, encodeur AVC logiciel). Elles comparent des chemins entre eux ; elles ne
+donnent pas un chiffre pour téléphone.
+
+**Point 1, cache de l’hologramme à l’export** (`holo-export`, 60 i/s visés, 20 s, 720p, hologramme 640 × 720) :
+
+| Chemin | Images encodées | i/s réels | Sautées |
+|---|---|---|---|
+| Ancien (dessin de la WebView dans le Picture à chaque image) | 556 | 27,8 | 644 |
+| Cache, N = 1 (chaque image) | 713 | 35,7 | 487 |
+| Cache, N = 2 | 750 | 37,5 | 450 |
+| Cache, N = 3 | 744 | 37,2 | 454 |
+| Cache, automatique | 655 | 32,8 | 545 |
+| 30 i/s, N = 1 | 592 | 29,6 | 8 |
+
+Le cache gagne environ 30 % (N = 2 : 37,5 contre 27,8 i/s) sur émulateur. Il ne tient pas le 60 i/s ici : la scène
+seule prend une part du budget. Sûreté de `HoloExportCache` (anneau de 3 bitmaps) : argument, non testé. La file
+entre le fil d’interface et l’encodeur ne contient qu’une image en attente (`Recording.room`). Une case n’est réécrite
+qu’après deux rafraîchissements, donc après que les images qui la lisent sont encodées. Pas de verrou sur les pixels :
+l’invariant tient seulement avec cette file de profondeur 1 et cet anneau de 3. À garder en tête si l’un des deux change.
+
+**Point 2, coût de l’hologramme** (`holo-cout`, 100 hologrammes du pack `001-processeur` 0.7.1, ZIP installé) :
+
+- Top 1 à 10 (ms par image, dessin + rastérisation) : `cpu-066` 72,4 · `cpu-067` 63,6 · `cpu-068` 62,1 ·
+  `cpu-078` 51,2 · `cpu-039` 50,3 · `cpu-079` 49,8 · `cpu-093` 48,9 · `cpu-095` 48,5 · `cpu-082` 46,9 · `cpu-056` 46,7.
+- Tous les hologrammes ont 2 filtres, 2 flous gaussiens (`stdDeviation`), 0 `<animate` et 2 `@keyframes`. Le coût vient
+  donc des flous et des dégradés, pas des animations SMIL.
+- `CPU-020` (`cpu-020-unite-load-store`, 17 Ko, ≈ 20 dégradés, 9 chemins) et `CPU-062` (`cpu-062-ring-mesh-fabric`,
+  13 Ko, ≈ 9 dégradés) : leurs temps ne sont pas lisibles, la ligne des rangs 26 à 50 est coupée dans les annotations.
+  Les compteurs de dégradés sont ceux des SVG du dépôt `initDV/atlas` (chaque balise ouvrante et fermante comptée,
+  donc divisée par deux). Non mesuré : leur place dans le classement.
+
+**Point 4, dessin matériel direct** (`surface-directe`, 120 images par chemin, 720p, `cpu-013`) :
+
+- Chemin A (actuel, Picture puis bitmap) : 15,2 ms par image (enregistrement 14,5 + rastérisation 0,7).
+- Chemin B (`lockHardwareCanvas` sur la surface d’entrée de l’encodeur AVC) : 36,1 ms par image (p90 78,0).
+- Résultat : B est plus lent sur émulateur. L’encodeur AVC de l’émulateur est logiciel, donc ce résultat ne dit rien du
+  matériel d’un téléphone. Rien n’est intégré. Décision reportée à une mesure sur téléphone.
+
+**Point 5, diagnostic de cadence** : non observé. Pas encore lu sur un run.
+
+**Point 6, 60 Hz** : règle volontaire inchangée (automatique = 60 i/s). Décision de l’utilisateur ouverte : garder 60,
+ou ajouter 90 comme palier si l’appareil l’expose.
+
+**Outils** : `gh workflow run android.yml -f mesures_seules=true` lance seulement `holo-cout`, `holo-export` et
+`surface-directe` (rapport court). Les trois runs précédents ont échoué avant de lancer les mesures (installation de
+l’APK de test absente de ce chemin, corrigé en `55388c2`).
+
+Non vérifié : `atlas-panneau` absent de ce run ; `surface-directe` et `holo-export` mesurés une seule fois ; aucune
+mesure sur téléphone pour cette passe.
+
 ## Chiffres
 
 Run `49143648325` sur `d426d6f` (émulateur, phase `cadence-mesure`, une passe) : 60 i/s moyenne 50,9, plus basse
