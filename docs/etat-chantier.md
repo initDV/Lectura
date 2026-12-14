@@ -56,9 +56,9 @@ Décision de l’utilisateur : avancer sans attendre le téléphone ; la validat
   (`AtlasThumbCheck`) et parcours complet dans l’émulateur (`AtlasPanelChecks`, phase `atlas-panneau`). Pas encore
   vérifiée sur téléphone.
 
-## Passe de performance de l’hologramme à l’export (émulateur, run `49189449089`, commit `55388c2`)
+## Passe de performance de l’hologramme à l’export (émulateur, run `49191240906` vert, commit `1870343`)
 
-Mesures d’émulateur (x86, rendu logiciel, encodeur AVC logiciel). Elles comparent des chemins entre eux ; elles ne
+Mesures d’émulateur (x86, rendu logiciel, encodeur AVC logiciel). Chiffres du run `49189449089` (même code de mesure, avant `1870343`). Elles comparent des chemins entre eux ; elles ne
 donnent pas un chiffre pour téléphone.
 
 **Point 1, cache de l’hologramme à l’export** (`holo-export`, 60 i/s visés, 20 s, 720p, hologramme 640 × 720) :
