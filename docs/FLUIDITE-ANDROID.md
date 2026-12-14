@@ -22,16 +22,40 @@
 - **Mode compatibilité** (« Affichage et fluidité »). Désactive le cadenceur et les décisions automatiques : l’écran
   reprend l’ancienne boucle à délai fixe à 60 i/s, et l’export automatique passe à 30 i/s fixe. Le diagnostic écrit
   « Boucle de dessin : compatibilité ». À utiliser si l’écran saccade davantage avec la cadence automatique.
-- **Hologramme.** Il s’anime dans une WebView, avec ses propres animations. Sa cadence ne se règle pas depuis la
-  boucle de l’écran : une réduction réelle demande une copie hors écran, qui n’est pas encore mesurée.
+- **Hologramme à l’export.** L’hologramme est dessiné dans la WebView et rafraîchi une image sur N (N de 1 à 3) : N
+  est le plus petit nombre tel que la scène et l’hologramme tiennent le budget d’une image (80 % de sa durée). Entre
+  deux rafraîchissements, la dernière image rendue est réutilisée ; le reste de la vidéo garde sa cadence. Si même N = 3
+  ne tient pas, N = 3 est gardé et le diagnostic le signale (« budget non tenu »). L’hologramme à l’écran ne change pas.
+
+## Pourquoi 60 Hz et non 90 Hz
+
+C’est une règle volontaire, pas un défaut de réglage. En mode automatique, l’application demande à l’écran
+**60 Hz au plus** (`applyDisplayMode` dans `MainActivity`) : la cadence visée est 60 i/s, avec les paliers 45 et 30, et
+le décideur ne monte jamais au-dessus. Le « Diagnostic » indique donc « Écran : 60 Hz » sur un écran qui sait faire 90.
+
+Raisons. Sur le Pixel 6 de l’utilisateur, 60 i/s n’a pas été tenu pendant l’export (décidé 30 i/s), et sur l’émulateur
+la cadence de lecture à 60 i/s a des trous. Viser 90 i/s doublerait la charge de dessin et la chauffe, pour un gain que
+l’export ne peut pas enregistrer : il est plafonné à 60 i/s, jamais 120.
+
+Le réglage **Écran : maximum** demande la fréquence la plus haute de l’écran, à la même résolution (90 Hz si l’appareil
+la propose). Il n’est pas le défaut, et il n’a pas encore été mesuré sur téléphone.
+
+Proposition : garder 60 Hz en automatique. Ne proposer 90 Hz au décideur que pour un appareil où le diagnostic montre
+90 i/s tenus pendant la lecture (96 % de la cible ou plus), et sans rien changer à l’export.
 
 ## Diagnostic
 
 Dans la carte « Affichage et fluidité » (réglages), ouvrir **Diagnostic de fluidité**, puis **Copier le diagnostic** (presse-papiers, texte
 court). Il contient : appareil et version d’Android, mémoire, fréquence de l’écran et modes disponibles, réglages
-actifs, cibles demandées et raison de la dernière décision, cadence mesurée sur 5 s (moyenne, minimum, trous),
+actifs, cibles demandées (en automatique : la cible réelle du décideur, pas le mot « automatique ») et raison de la
+dernière décision, cadence de dessin sur 5 s (moyenne, minimum, trous) avec son **régime** (export, lecture ou repos)
+et depuis quand il dure, **dernière mesure de lecture** (cadence, minimum, trous, il y a combien de secondes),
 export (cadence, images sautées, bascules, temps par étape : raster, transfert GL, soumission GL/codec, par image),
-état thermique, température, économie d’énergie.
+**dernier export** s’il n’y en a pas d’en cours, avec son rafraîchissement d’hologramme, état thermique, température,
+économie d’énergie.
+
+La cadence n’est mesurée que pendant la lecture ou l’enregistrement. Au repos, rien n’est mesuré : cinq secondes après
+l’arrêt, le diagnostic n’affiche plus de cadence de dessin, seulement le régime « repos » et la dernière mesure de lecture.
 
 ## Miniatures de l’Atlas HOLO
 

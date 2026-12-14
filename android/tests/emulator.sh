@@ -202,12 +202,17 @@ for ((i=0;i<150;i++)); do
         instrument holo-capture HoloCaptureChecks || true
         phase=cadence-mesure
         instrument cadence-mesure CadenceChecks || true
+        # Ces trois mesures lisent le pack Atlas (index, ZIP) : le réseau est rétabli le temps de ces phases, puis coupé.
         phase=holo-cout
+        adb shell cmd connectivity airplane-mode disable
+        adb shell svc wifi enable
+        adb shell svc data enable
         LECTURA_TIMEOUT=900 instrument holo-cout HoloCostChecks || true
         phase=holo-export
         LECTURA_TIMEOUT=1200 instrument holo-export HoloExportChecks || true
         phase=surface-directe
         LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
+        no_radios
         phase=atlas-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         if instrument atlas-en-avion DeviceChecks -e mode atlas; then
