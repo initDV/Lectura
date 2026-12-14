@@ -176,8 +176,20 @@ public final class HoloCostChecks extends Instrumentation {
     /** Le ZIP du domaine installé par l’application (téléchargé et vérifié par HoloAtlas, comme pour l’utilisateur). */
     static File installedPack(android.content.Context context) throws Exception {
         HoloAtlas atlas = new HoloAtlas(context.getFilesDir());
+        // Le réseau de l’émulateur revient après le basculement du mode avion : on réessaie l’index quelques fois.
+        List<HoloAtlas.Pack> packs = null;
+        IOException last = null;
+        for (int attempt = 0; attempt < 12 && packs == null; attempt++) {
+            try {
+                packs = atlas.fetchIndex();
+            } catch (IOException e) {
+                last = e;
+                Thread.sleep(10_000);
+            }
+        }
+        if (packs == null) throw last;
         HoloAtlas.Pack pack = null;
-        for (HoloAtlas.Pack p : atlas.fetchIndex()) if (DOMAIN.equals(p.slug)) pack = p;
+        for (HoloAtlas.Pack p : packs) if (DOMAIN.equals(p.slug)) pack = p;
         if (pack == null) throw new IllegalStateException("domaine " + DOMAIN + " absent de l’index");
         if (atlas.installedZip(pack) == null || !atlas.installedZip(pack).isFile()) atlas.download(pack, (done, total) -> { });
         File zip = atlas.installedZip(pack);

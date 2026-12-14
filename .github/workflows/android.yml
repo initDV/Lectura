@@ -384,7 +384,7 @@ jobs:
           echo "LECTURA_TEST_TTS_APK=$RUNNER_TEMP/espeak.apk" >> "$GITHUB_ENV"
       - name: Test Android 12
         id: android_checks
-        timeout-minutes: 24
+        timeout-minutes: 75
         env:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
         run: |

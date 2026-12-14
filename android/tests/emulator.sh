@@ -49,6 +49,11 @@ instrument() {
     done < <(grep -E '^LECTURA_(OK|ERROR|SKIP)' "$check_log" || true)
     # Relever les mesures de cadrage, les preuves Atlas et les mises à jour.
     # Les autres succès sont déjà écrits par tee dans le journal et le rapport.
+    # Une notice par appel : code de retour, nombre de résultats LECTURA_OK, fin atteinte ou non. Sans elle, une phase
+    # qui n’écrit rien reste invisible dans le rapport.
+    local complete=non
+    grep -q '^LECTURA_COMPLETE' "$check_log" && complete=oui
+    printf '::notice file=docs/ANDROID_PARITE.md,title=Instrumentation · %s::code %s, résultats %s, fin %s\n' "$phase" "$rc" "$(grep -c '^LECTURA_OK' "$check_log" || true)" "$complete"
     if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage || $phase == svg-rendu || $phase == holo-capture || $phase == cadence-mesure || $phase == holo-cout || $phase == holo-export || $phase == surface-directe || $phase == atlas-panneau ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
@@ -207,6 +212,7 @@ for ((i=0;i<150;i++)); do
         adb shell cmd connectivity airplane-mode disable
         adb shell svc wifi enable
         adb shell svc data enable
+        sleep 30
         LECTURA_TIMEOUT=900 instrument holo-cout HoloCostChecks || true
         phase=holo-export
         LECTURA_TIMEOUT=1200 instrument holo-export HoloExportChecks || true
