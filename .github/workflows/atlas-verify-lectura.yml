@@ -1,0 +1,45 @@
+name: Atlas Lectura — vérification publique (5 domaines)
+
+# Contrôle manuel des assets publiés par initDV/atlas (Release latest) pour Lectura :
+# lance tooling/verify_lectura_public_release.py du dépôt Atlas sur main. Ce script télécharge
+# l’index, les ZIP, les icônes, les catalogues et les miniatures, puis vérifie tailles, SHA-256,
+# identifiants, PNG 240 × 150 transparents et coins vides, pour chaque domaine de l’index.
+# Lecture seule : aucune publication, aucun import.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-verify-lectura-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    if: github.repository == 'initDV/Lectura'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Dépôt Atlas (main)
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/atlas
+          ref: main
+          path: atlas
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Dépendances du script (Pillow)
+        run: python3 -m pip install --quiet pillow
+
+      - name: Vérification publique des cinq domaines
+        working-directory: atlas
+        run: |
+          set -euo pipefail
+          echo "main Atlas : $(git rev-parse HEAD)"
+          echo "Index local (main) : $(sha256sum catalog/packs-index.json)"
+          python3 tooling/verify_lectura_public_release.py --local-index catalog/packs-index.json
