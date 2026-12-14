@@ -6,14 +6,16 @@ import android.graphics.Color;
 import java.util.Locale;
 
 /**
- * Hologramme de l’export, rafraîchi seulement toutes les N images de la vidéo. Entre deux rafraîchissements, la
- * dernière image rendue est réutilisée. N vient du coût mesuré du rafraîchissement et de la scène
- * ({@link FrameCadence#holoEvery}) : l’image entière garde sa cadence, et seul l’hologramme se rafraîchit moins souvent.
+ * Hologramme de l’export, rafraîchi seulement une image sur {@link #EVERY} de la vidéo. Entre deux rafraîchissements, la
+ * dernière image rendue est réutilisée. L’image entière garde sa cadence ; seul l’hologramme se rafraîchit moins souvent.
+ * N = 2 est le choix validé par les mesures d’émulateur (run 49191240906) : plus de 30 % d’images de plus que sans cache.
  *
  * Le rendu de la WebView se fait sur le fil d’interface, dans le même appel que la scène. Trois images tournent : une
  * image déjà posée dans un enregistrement n’est jamais réécrite tant que l’encodeur peut la lire.
  */
 final class HoloExportCache {
+    /** Un rafraîchissement de l’hologramme toutes les EVERY images (N validé). */
+    static final int EVERY = 2;
     private static final int RING = 3;
     private static final double ALPHA = 0.25;
 
@@ -23,7 +25,7 @@ final class HoloExportCache {
     private int nextSlot, shownSlot = -1;
     private long frame;
     private boolean dirty = true;
-    private int every = 1;
+    private int every = EVERY;
     private int fixedEvery;
     private double holoMs = -1, sceneMs = -1, slotMs = 1000.0 / 30;
     private double thisFrameHoloMs;
@@ -42,7 +44,7 @@ final class HoloExportCache {
     /** Nouvel hologramme affiché (ou effacé) : le prochain tour le rend à nouveau. */
     void invalidate() { dirty = true; }
 
-    /** Expérience seulement : impose N au lieu de la décision automatique (0 = automatique). */
+    /** Expérience seulement : impose N au lieu de la valeur validée (0 = valeur validée, {@link #EVERY}). */
     void fixEvery(int n) { fixedEvery = Math.max(0, n); }
 
     /**
@@ -91,11 +93,7 @@ final class HoloExportCache {
     }
 
     private void decide() {
-        if (fixedEvery > 0) {
-            every = fixedEvery;
-            return;
-        }
-        every = FrameCadence.holoEvery(holoMs, sceneMs < 0 ? 0 : sceneMs, slotMs);
+        every = fixedEvery > 0 ? fixedEvery : EVERY;
     }
 
     /** Images d’hologramme par seconde à la cadence de l’export, pour le diagnostic. */

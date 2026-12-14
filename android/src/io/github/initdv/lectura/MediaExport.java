@@ -141,6 +141,8 @@ final class MediaExport {
         Mark(long us,double sourceMs,double rate,boolean playing){this.us=us;this.sourceMs=sourceMs;this.rate=rate;this.playing=playing;}
     }
     static final class Recording {
+        /** Test de sûreté seulement : pause de l’encodeur après chaque image, en ms. Toujours 0 dans l’application. */
+        static volatile long testEncodeDelayMs;
         final int w,h;volatile int fps;final File dir;final Pcm sound;
         private Frame next;
         // Grille de cadence (une par segment : une bascule commence sur la case suivante), décideur en mode automatique,
@@ -249,6 +251,7 @@ final class MediaExport {
                             long feed=System.nanoTime();rasterNs+=feed-draw;
                             uploadNs+=destination.write(bitmap,frame.us);feedNs+=System.nanoTime()-feed;
                             n++;last=frame.us;
+                            long pause=testEncodeDelayMs;if(pause>0)Thread.sleep(pause);
                         }
                     }finally{bitmap.recycle();}
                     if(n==0)throw new IOException("Enregistrement vide.");

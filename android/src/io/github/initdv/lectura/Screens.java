@@ -311,6 +311,8 @@ final class Screens {
         check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
     }
     private boolean diagnosticOpen;
+    // Test d’export de 10 secondes (bouton du diagnostic) : créé à la demande, son résultat reste affiché.
+    private ExportProbe probe;
     /** Qualité, fréquence d’affichage (automatique par défaut), et diagnostic caché derrière un bouton. */
     private void affichage(){
         LinearLayout c=card(t("app.affichage"),14);
@@ -337,6 +339,9 @@ final class Screens {
             android.content.ClipboardManager cm=(android.content.ClipboardManager)a.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
             if(cm!=null)cm.setPrimaryClip(android.content.ClipData.newPlainText("Lectura diagnostic",diagnosticText()));
             a.note(t("diag.copie.ok"),"info",3000);},10);
+        // Le diagnostic se relit chaque seconde : pas besoin de reconstruire la page à chaque étape.
+        if(probe==null)probe=new ExportProbe(a,()->{});
+        addButton(c,t("diag.probe.bouton"),"settings",false,()->probe.start(),10);
         Runnable[] tick=new Runnable[1];
         tick[0]=()->{text.setText(diagnosticText());if(text.isAttachedToWindow())text.postDelayed(tick[0],1000);};
         text.postDelayed(tick[0],1000);
@@ -417,6 +422,8 @@ final class Screens {
             s.append(t("diag.etapes")).append(" : ").append(last.timings()).append('\n');
             if(!last.holoNote.isEmpty())s.append(last.holoNote).append('\n');
         }
+        // Test d’export de 10 secondes : résultat du dernier test (vide avant le premier).
+        if(probe!=null&&!probe.report().isEmpty())s.append(probe.report()).append('\n');
         android.os.PowerManager pm=(android.os.PowerManager)a.getSystemService(android.content.Context.POWER_SERVICE);
         int status=a.thermal();
         if(pm!=null&&android.os.Build.VERSION.SDK_INT>=29){

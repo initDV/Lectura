@@ -388,7 +388,7 @@ jobs:
           echo "LECTURA_TEST_TTS_APK=$RUNNER_TEMP/espeak.apk" >> "$GITHUB_ENV"
       - name: Test Android 12
         id: android_checks
-        timeout-minutes: 75
+        timeout-minutes: 90
         env:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
           LECTURA_MESURES_SEULES: ${{ inputs.mesures_seules && '1' || '' }}
@@ -411,6 +411,18 @@ jobs:
             echo '::error title=Preuve MP4 manquante::Le MP4 Atlas décodé sur l’émulateur n’est pas dans le rapport.'
             exit 1
           fi
+      - name: Journaux bruts des mesures à publier
+        if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-mesures-brutes
+          path: |
+            ${{ runner.temp }}/lectura-report/android-holo-cout.txt
+            ${{ runner.temp }}/lectura-report/android-holo-export.txt
+            ${{ runner.temp }}/lectura-report/android-holo-securite.txt
+            ${{ runner.temp }}/lectura-report/android-surface-directe.txt
+          if-no-files-found: warn
+          retention-days: 30
       - name: Comparer les surfaces de l’application
         if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != '' && !inputs.mesures_seules
         # Pages is an external read-only reference. A missing reference capture cannot
@@ -494,6 +506,44 @@ jobs:
           name: Lectura-Android-API31+
           path: ${{ runner.temp }}/Lectura.apk
           if-no-files-found: error
+
+  mesures:
+    # Les mesures d’émulateur sont versionnées sur la branche courante : docs/mesures/<sha7>/ (CSV et résumé).
+    name: Publier les mesures d’hologramme
+    if: always() && github.event_name == 'workflow_dispatch' && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    needs: android
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-mesures-brutes
+          path: mesures-brut
+      - name: Mettre en forme les mesures
+        run: |
+          set -euo pipefail
+          sha=${GITHUB_SHA::7}
+          python3 android/tests/mesures.py mesures-brut "docs/mesures/$sha" "$GITHUB_SHA"
+          ls -l "docs/mesures/$sha"
+      - name: Versionner les mesures sur cette branche
+        run: |
+          set -euo pipefail
+          sha=${GITHUB_SHA::7}
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "docs/mesures/$sha"
+          if git diff --cached --quiet; then
+            echo "Aucune mesure nouvelle à versionner."
+            exit 0
+          fi
+          git commit -m "Mesures d’hologramme du commit $sha (run $GITHUB_RUN_ID)"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
 
   release:
     name: Publier la release Android

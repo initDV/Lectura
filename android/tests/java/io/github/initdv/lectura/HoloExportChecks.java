@@ -26,7 +26,7 @@ import java.util.List;
  * {@link HoloExportCache} (le même code que Stage) et change toutes les 2 s entre trois hologrammes du domaine.
  *
  * Comparaison : 60 i/s avec un rafraîchissement de l’hologramme à chaque image (N = 1, l’ancien comportement),
- * puis toutes les 2 et 3 images, puis décision automatique (N choisi par {@link FrameCadence#holoEvery}) ; et 30 i/s
+ * puis toutes les 2 et 3 images, puis la valeur validée (N = 2, {@link HoloExportCache#EVERY}) ; et 30 i/s
  * avec N = 1. Pour chaque run : images encodées, cadence réelle, images sautées, rafraîchissements, temps par étape.
  */
 public final class HoloExportChecks extends Instrumentation {
@@ -64,7 +64,7 @@ public final class HoloExportChecks extends Instrumentation {
             log.append(run(view[0], svgs, 60, 1, "N = 1 (chaque image)"));
             log.append(run(view[0], svgs, 60, 2, "N = 2"));
             log.append(run(view[0], svgs, 60, 3, "N = 3"));
-            log.append(run(view[0], svgs, 60, 0, "automatique"));
+            log.append(run(view[0], svgs, 60, 0, "valeur validée (N = 2 par défaut)"));
             log.append(run(view[0], svgs, 30, 1, "N = 1"));
             log.append("\nLECTURA_OK holo-export : fin des mesures");
             log.append("\nLECTURA_COMPLETE");

@@ -54,7 +54,7 @@ instrument() {
     local complete=non
     grep -q '^LECTURA_COMPLETE' "$check_log" && complete=oui
     printf '::notice file=docs/ANDROID_PARITE.md,title=Instrumentation · %s::code %s, résultats %s, fin %s\n' "$phase" "$rc" "$(grep -c '^LECTURA_OK' "$check_log" || true)" "$complete"
-    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage || $phase == svg-rendu || $phase == holo-capture || $phase == cadence-mesure || $phase == holo-cout || $phase == holo-export || $phase == surface-directe || $phase == atlas-panneau ) ]]; then
+    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage || $phase == svg-rendu || $phase == holo-capture || $phase == cadence-mesure || $phase == holo-cout || $phase == holo-export || $phase == holo-securite || $phase == surface-directe || $phase == atlas-panneau ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
     if ((rc)) || grep -q 'LECTURA_ERROR' "$check_log" || ! grep -q '^LECTURA_COMPLETE' "$check_log"; then
@@ -168,6 +168,8 @@ for ((i=0;i<150;i++)); do
             LECTURA_TIMEOUT=900 instrument holo-cout HoloCostChecks || true
             phase=holo-export
             LECTURA_TIMEOUT=1200 instrument holo-export HoloExportChecks || true
+            phase=holo-securite
+            LECTURA_TIMEOUT=600 instrument holo-securite HoloCacheSafetyChecks || true
             phase=surface-directe
             LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
             exit 0
@@ -232,6 +234,8 @@ for ((i=0;i<150;i++)); do
         LECTURA_TIMEOUT=900 instrument holo-cout HoloCostChecks || true
         phase=holo-export
         LECTURA_TIMEOUT=1200 instrument holo-export HoloExportChecks || true
+        phase=holo-securite
+        LECTURA_TIMEOUT=600 instrument holo-securite HoloCacheSafetyChecks || true
         phase=surface-directe
         LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
         no_radios

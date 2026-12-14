@@ -13,4 +13,5 @@
   <instrumentation android:name="io.github.initdv.lectura.HoloCostChecks" android:targetPackage="io.github.initdv.lectura" />
   <instrumentation android:name="io.github.initdv.lectura.HoloExportChecks" android:targetPackage="io.github.initdv.lectura" />
   <instrumentation android:name="io.github.initdv.lectura.DirectSurfaceChecks" android:targetPackage="io.github.initdv.lectura" />
+  <instrumentation android:name="io.github.initdv.lectura.HoloCacheSafetyChecks" android:targetPackage="io.github.initdv.lectura" />
 </manifest>
