@@ -1,170 +1,176 @@
 [
- {
-  "id": "informatique-generale",
-  "genre": "technique",
-  "source": "tests/fixtures/atlas-informatique-generale.mjs",
-  "texte": "On prépare un poste pour suivre le matériel d’une petite association.\nLe processeur informatique exécute les instructions des programmes.\nLa comparaison entre mémoire vive et stockage clarifie le rôle de chaque composant.\nLe système d’exploitation coordonne le matériel et les applications.\nUne arborescence de fichiers organise les documents du projet.\nLe gestionnaire de paquets installe les outils nécessaires.\nLes permissions de fichier déterminent qui peut lire ou modifier un document.\nUne mise à jour de sécurité corrige une vulnérabilité connue.\nLe réseau local relie le poste au routeur et aux autres appareils.\nUne adresse IP identifie le poste sur le réseau.\nLa résolution DNS retrouve le serveur à partir du nom du service.\nUn certificat TLS aide à vérifier l’identité du serveur pendant la connexion.\nL’authentification à deux facteurs ajoute une seconde preuve à la connexion du compte.\nLe principe du moindre privilège limite les droits accordés à chaque compte.\nLe chiffrement du stockage protège les données en cas de perte de l’appareil.\nUne sauvegarde hors ligne permet de récupérer les fichiers après une panne.\nLe code source décrit les opérations du programme de suivi.\nLa base de données conserve la liste des équipements et leur état.\nUne requête SQL paramétrée recherche un équipement à partir d’une valeur saisie.\nUn test unitaire vérifie les calculs avant la livraison.\nLa commande git fetch récupère les références du dépôt distant.\nGitHub Actions exécute les tests à chaque changement proposé.\nL’infrastructure cloud fournit les ressources nécessaires pour héberger le service.\nUne page web adaptative affiche l’inventaire sur téléphone et ordinateur.\nL’interface utilisateur rend la liste compréhensible pour l’équipe.\nLe poste est prêt à être documenté et transmis à l’équipe."
- },
- {
-  "id": "pratique-kali",
-  "genre": "technique",
-  "source": "tests/fixtures/atlas-pratique.mjs",
-  "texte": "Dans Kali Linux, la base Debian est adaptée avant la publication d’une image.\nUn logiciel open source est redistribué selon les conditions de sa licence.\nPour x86-64 et ARM, on choisit des images différentes.\nAvec Kali Purple, la collecte centrale met les journaux à disposition du triage.\nKali NetHunter accompagne certains usages sur Android.\nLa machine virtuelle garde un disque invité distinct du système hôte.\nJe prépare ensuite le projet de démonstration.\nUne source APT deb822 sépare ses champs sur plusieurs lignes.\nLe cycle de publication Ubuntu distingue les éditions intermédiaires des LTS.\nPRoot Distro dans Termux utilise le noyau Android.\nUn paquet Termux jq servira à lire les données JSON locales.\nLe dépôt GitHub reste distinct de la copie de travail.\nGitHub Actions répartit les étapes entre deux jobs.\nLe code de sortie d’un script shell peut valoir zéro alors que le texte produit indique sept.\nLe guide indique Node fs readFile pour ouvrir un fichier.\nLa présentation reprend."
- },
- {
-  "id": "lecture-mers",
-  "genre": "litteraire",
-  "source": "tests/fixtures/atlas-lectures.json",
-  "texte": "Nous étions enfin arrivés à la lisière de cette forêt, sans doute l'une des plus belles de l'immense domaine du capitaine Nemo. Il la considérait comme étant sienne, et s'attribuait sur elle les mêmes droits qu'avaient les premiers hommes aux premiers jours du monde. D'ailleurs, qui lui eût disputé la possession de cette propriété sous-marine ? Quel autre pionnier plus hardi serait venu, la hache à la main, en défricher les sombres taillis ?\n\nCette forêt se composait de grandes plantes arborescentes, et, dès que nous eûmes pénétré sous ses vastes arceaux, mes regards furent tout d'abord frappés d'une singulière disposition de leurs ramures - disposition que je n'avais pas encore observée jusqu'alors.\n\nAucune des herbes qui tapissaient le sol, aucune des branches qui hérissaient les arbrisseaux, ne rampait, ni ne se courbait, ni ne s'étendait dans un plan horizontal. Toutes montaient vers la surface de l'Océan. Pas de filaments, pas de rubans, si minces qu'ils fussent, qui ne se tinssent droit comme des tiges de fer. Les fucus et les lianes se développaient suivant une ligne rigide et perpendiculaire, commandée par la densité de l'élément qui les avait produits. Immobiles, d'ailleurs, lorsque je les écartais de la main, ces plantes reprenaient aussitôt leur position première. C'était ici le règne de la verticalité.\n\nBientôt, je m'habituai à cette disposition bizarre, ainsi qu'à l'obscurité relative qui nous enveloppait. Le sol de la forêt était semé de blocs aigus, difficiles à éviter. La flore sous-marine m'y parut être assez complète, plus riche même qu'elle ne l'eût été sous les zones arctiques ou tropicales, où ses produits sont moins nombreux. Mais, pendant quelques minutes, je confondis involontairement les règnes entre eux, prenant des zoophytes pour des hydrophytes, des animaux pour des plantes. Et qui ne s'y fût pas trompé ? La faune et la flore se touchent de si près dans ce monde sous-marin !\n\nJ'observai que toutes ces productions du règne végétal ne tenaient au sol que par un empâtement superficiel. Dépourvues de racines, indifférentes au corps solide, sable, coquillage, test ou galet, qui les supporte, elles ne lui demandent qu'un point d'appui, non la vitalité. Ces plantes ne procèdent que d'elles-mêmes, et le principe de leur existence est dans cette eau qui les soutient, qui les nourrit. La plupart, au lieu de feuilles, poussaient des lamelles de formes capricieuses, circonscrites dans une gamme restreinte de couleurs, qui ne comprenait que le rose, le carmin, le vert, l'olivâtre, le fauve et le brun. Je revis là, mais non plus desséchées comme les échantillons du Nautilus, des padines-paons, déployées en éventails qui semblaient solliciter la brise, des céramies écarlates, des laminaires allongeant leurs jeunes pousses comestibles, des néréocystées filiformes et fluxueuses, qui s'épanouissaient à une hauteur de quinze mètres, des bouquets s'acétabules, dont les tiges grandissent par le sommet, et nombre d'autres plantes pélagiennes, toutes dépourvues de fleurs. « Curieuse anomalie, bizarre élément, a dit un spirituel naturaliste, où le règne animal fleurit, et où le règne végétal ne fleurit pas ! »\n\nEntre ces divers arbrisseaux, grands comme les arbres des zones tempérées, et sous leur ombre humide, se massaient de véritables buissons à fleurs vivantes, des haies de zoophytes, sur lesquels s'épanouissaient des méandrines zébrées de sillons tortueux, des cariophylles jaunâtres à tentacules diaphanes, des touffes gazonnantes de zoanthaires, et pour compléter l'illusion -, les poissons-mouches volaient de branches en branches, comme un essaim de colibris, tandis que de jaunes lépisacanthes, à la mâchoire hérissée, aux écailles aiguës, des dactyloptères et des monocentres, se levaient sous nos pas, semblables à une troupe de bécassines."
- },
- {
-  "id": "lecture-abeilles",
-  "genre": "litteraire",
-  "source": "tests/fixtures/atlas-lectures.json",
-  "texte": "Les abeilles de la ruche que nous avons choisie ont donc secoué la torpeur de l'hiver. La reine s'est remise à pondre dès les premiers jours de février. Les ouvrières ont visité les anémones, les pulmonaires, les ajoncs, les violettes, les saules, les noisetiers. Puis le printemps a envahi la terre; les greniers et les caves débordent de miel et de pollen, des milliers d'abeilles naissent chaque jour. Les mâles, gros et lourds, sortent de leurs vastes cellules, parcourent les rayons, et l'encombrement de la cité trop prospère devient tel que, le soir, à leur retour des fleurs, des centaines de travailleuses attardées ne trouvent plus à se loger et sont obligées de passer la nuit sur le seuil, où le froid les décime.\n\nUne inquiétude ébranle tout le peuple, et la vieille reine s'agite. Elle sent qu'un destin nouveau se prépare. Elle a fait religieusement son devoir de bonne créatrice, et maintenant, du devoir accompli sortent la tristesse et la tribulation. Une force invincible menace son repos; il va falloir bientôt quitter la ville où elle règne. Et pourtant cette ville, c'est son œuvre, et c'est elle tout entière.--Elle n'en est pas la reine au sens où nous l'entendrions parmi les hommes. Elle n'y donne point d'ordres, et s'y trouve soumise, comme le dernier de ses sujets, à cette puissance masquée et souverainement sage que nous appellerons, en attendant que nous essayions de découvrir où elle réside, \"l'esprit de la ruche\". Mais elle en est la mère et l'unique organe de l'amour. Elle l'a fondée dans l'incertitude et la pauvreté. Sans cesse elle l'a repeuplée de sa substance, et tous ceux qui l'animent, ouvrières, mâles, larves, nymphes, et les jeunes princesses dont la naissance prochaine va précipiter son départ et dont l'une lui succède déjà dans la pensée immortelle de l'Espèce, sont sortis de ses flancs."
- },
- {
-  "id": "lecture-voyage",
-  "genre": "litteraire",
-  "source": "tests/fixtures/atlas-lectures.json",
-  "texte": "Le guide, afin d'abréger la distance à parcourir, laissa sur sa droite le tracé de la voie dont les travaux étaient en cours d'exécution. Ce tracé, très contrarié par les capricieuses ramifications des monts Vindhias, ne suivait pas le plus court chemin, que Phileas Fogg avait intérêt à prendre. Le Parsi, très familiarisé avec les routes et sentiers du pays, prétendait gagner une vingtaine de milles en coupant à travers la forêt, et on s'en rapporta à lui.\n\nPhileas Fogg et Sir Francis Cromarty, enfouis jusqu'au cou dans leurs cacolets, étaient fort secoués par le trot raide de l'éléphant, auquel son mahout imprimait une allure rapide. Mais ils enduraient la situation avec le flegme le plus britannique, causant peu d'ailleurs, et se voyant à peine l'un l'autre.\n\nQuant à Passepartout, posté sur le dos de la bête et directement soumis aux coups et aux contrecoups, il se gardait bien, sur une recommandation de son maître, de tenir sa langue entre ses dents, car elle eût été coupée net. Le brave garçon, tantôt lancé sur le cou de l'éléphant, tantôt rejeté sur la croupe, faisait de la voltige, comme un clown sur un tremplin. Mais il plaisantait, il riait au milieu de ses sauts de carpe, et, de temps en temps, il tirait de son sac un morceau de sucre, que l'intelligent Kiouni prenait du bout de sa trompe, sans interrompre un instant son trot régulier.\n\nAprès deux heures de marche, le guide arrêta l'éléphant et lui donna une heure de repos. L'animal dévora des branchages et des arbrisseaux, après s'être d'abord désaltéré à une mare voisine. Sir Francis Cromarty ne se plaignit pas de cette halte. Il était brisé. Mr. Fogg paraissait être aussi dispos que s'il fût sorti de son lit."
- },
- {
-  "id": "lecture-http",
-  "genre": "technique",
-  "source": "tests/fixtures/atlas-lectures.json",
-  "texte": "HTTP est un protocole qui permet de récupérer des ressources telles que des documents HTML. Il est à la base de tout échange de données sur le Web. C'est un protocole de type client-serveur, ce qui signifie que les requêtes sont initiées par le destinataire (qui est généralement un navigateur web). Un document complet est construit à partir de différents sous-documents qui sont récupérés, par exemple du texte, des descriptions de mise en page, des images, des vidéos, des scripts et bien plus.\n\nLes clients et serveurs communiquent par l'échange de messages individuels (en opposition à un flux de données). Les messages envoyés par le client, généralement un navigateur web, sont appelés des requêtes et les messages retournés par le serveur sont appelés réponses.\n\nConçu au début des années 1990, HTTP est un protocole extensible qui a évolué au cours du temps. C'est un protocole de la couche application dont les données transitent par TCP ou à travers une connexion TCP chiffrée avec TLS. En théorie, tout protocole de transport fiable peut être utilisé. En raison de son extensibilité, il n'est pas seulement utilisé pour récupérer des documents, mais aussi pour des images, des vidéos ou bien pour retourner des contenus vers des serveurs, comme des résultats de formulaires HTML. HTTP peut aussi être utilisé pour récupérer des parties de documents pour mettre à jour à la demande des pages web."
- },
- {
-  "id": "lecture-javascript",
-  "genre": "technique",
-  "source": "tests/fixtures/atlas-lectures.json",
-  "texte": "JavaScript est un langage de programmation qui permet d'implémenter des mécanismes complexes sur une page web. À chaque fois qu'une page web fait plus que simplement afficher du contenu statique — afficher du contenu mis à jour à des temps déterminés, des cartes interactives, des animations 2D/3D, des menus vidéo défilants, ou autre, JavaScript a de bonnes chances d'être impliqué. C'est la troisième couche des technologies standards du web, les deux premières (HTML et CSS) étant couvertes bien plus en détail dans d'autres tutoriels sur MDN.\n\nHTML est un langage de balises utilisé pour structurer et donner du sens au contenu web. Par exemple : définir des paragraphes, titres et tables de données ou encore intégrer des images ou des vidéos dans une page.\n\nCSS est un langage de règles de style utilisé pour mettre en forme le contenu HTML. Par exemple : en modifiant la couleur d'arrière-plan ou les polices, ou en disposant le contenu en plusieurs colonnes.\n\nJavaScript est un langage de programmation qui permet de créer du contenu mis à jour de façon dynamique, de contrôler le contenu multimédia, d'animer des images, et tout ce à quoi on peut penser. Bon, peut-être pas tout, mais vous pouvez faire bien des choses avec quelques lignes de JavaScript.\n\nLes trois couches se superposent naturellement. Prenons pour exemple une simple étiquette texte. Les balises HTML lui donnent une structure et un but :"
- },
- {
-  "id": "lecture-json",
-  "genre": "technique",
-  "source": "tests/fixtures/atlas-lectures.json",
-  "texte": "JSON est un format de données semblable à la syntaxe des objets JavaScript, qui a été popularisé par Douglas Crockford. Malgré sa syntaxe très similaire à celle des objets littéraux JavaScript, JSON peut être utilisé indépendamment de ce langage et ainsi, de nombreux autres langages de programmation disposent de fonctionnalités permettant d'analyser la syntaxe du JSON et d'en générer.\n\nLe JSON se présente sous la forme d'une chaîne de caractères —utile lorsque vous souhaitez transmettre les données sur un réseau. Il a donc besoin d'être converti en un objet JavaScript natif lorsque vous souhaitez accéder aux données. Ce n'est pas vraiment un souci puisque le JavaScript fournit un objet global JSON disposant des méthodes pour assurer la conversion entre les deux."
- },
- {
-  "id": "train-minuit",
-  "genre": "narratif",
-  "source": "tests/fixtures/train-minuit.txt",
-  "texte": "Voici une histoire originale qui traverse le plus grand éventail possible de sentiments humains.\n\nLe dernier train de minuit\n\nLéa monta dans le train de nuit sans vraiment savoir pourquoi. Elle n’avait nulle part où aller, et pourtant quelque chose dans son ventre lui criait qu’elle devait partir.\n\nUne inquiétude sourde la suivait depuis des semaines.\n\nDans le wagon presque vide, un homme plus âgé lisait un journal jauni. Lorsqu’il leva les yeux, Léa ressentit d’abord une méfiance instinctive, puis, bizarrement, une vague de curiosité.\n\n— Vous fuyez quelque chose ? demanda-t-il simplement.\n\nLa question la prit de court. Une bouffade de colère lui monta à la gorge — colère contre elle-même, contre sa vie, contre cette question trop juste. Puis vint la honte. Elle baissa les yeux.\n\n— Je ne sais plus, murmura-t-elle.\n\nL’homme sourit avec une tendresse inattendue.\n\n— Moi non plus. Il y a trente ans, j’ai pris ce même train. J’avais peur. Une peur tellement grande que j’en avais envie de vomir. Aujourd’hui, je regarde en arrière et je ressens surtout de la nostalgie… et un peu de regret.\n\nLéa sentit ses yeux piquer. Une tristesse ancienne, qu’elle croyait enterrée, remonta d’un coup. Elle pensa à sa mère, à la dernière fois qu’elles s’étaient disputées, à la culpabilité qui n’avait jamais vraiment disparu.\n\nLe train freina brusquement.\n\nLéa sursauta. Une pure surprise, presque de la panique. Les lumières clignotèrent. Dans le silence qui suivit, elle entendit un enfant pleurer quelque part dans le wagon voisin. Ce son lui arracha une compassion soudaine, presque douloureuse.\n\nL’homme sortit une vieille photo de sa poche et la lui tendit.\n\nSur l’image, une jeune femme riait au soleil.\n\n— C’était ma femme. Elle est morte il y a longtemps. Chaque fois que je regarde cette photo, je ressens encore de l’amour. Et de la fierté, aussi. Elle était si courageuse.\n\nLéa prit la photo. Ses doigts tremblaient. Elle éprouva une envie étrange, presque de la jalousie — jalousie de cette intensité d’amour qu’elle n’avait jamais vraiment connue. Puis, immédiatement, de la honte d’avoir ressenti ça.\n\nLe train repartit. Dehors, la nuit était noire et froide. Léa appuya son front contre la vitre et laissa monter en elle un mélange confus d’espoir et de désespoir. Peut-être que demain serait différent. Peut-être que non.\n\nSoudain, le contrôleur entra.\n\n— Billets, s’il vous plaît.\n\nLéa chercha frénétiquement dans son sac. Elle n’avait plus de billet. Une vague de terreur la submergea, suivie d’une humiliation brûlante. Elle s’apprêtait à s’excuser quand l’homme posa deux billets sur le plateau.\n\n— C’est mon invitation, dit-il.\n\nLéa le regarda, stupéfaite. Puis un soulagement immense la traversa, si fort qu’elle en eut les larmes aux yeux. Derrière les larmes, quelque chose de plus rare apparut : de la gratitude. Pure, simple, bouleversante.\n\nIls restèrent silencieux un long moment.\n\nPuis Léa se mit à raconter. Tout. Les mensonges, les abandons, les petites trahisons qu’elle s’était faites à elle-même. En parlant, elle passa de la rage à la tristesse, puis à une sorte de légèreté inattendue. Comme si les mots, une fois sortis, perdaient un peu de leur poids.\n\nQuand le train s’arrêta enfin dans une petite gare de province, l’aube commençait à peine.\n\nLéa descendit. L’air était frais. Elle inspira profondément.\n\nPour la première fois depuis très longtemps, elle ressentit quelque chose qui ressemblait à de la paix. Pas une paix parfaite. Juste… possible.\n\nElle se retourna. L’homme était toujours à la fenêtre. Il lui fit un petit signe de la main.\n\nLéa sourit. Un vrai sourire, teinté d’amusement, de mélancolie, et d’un tout petit brin de joie.\n\nElle ne savait toujours pas où elle allait.\n\nMais pour la première fois, elle n’avait plus peur de ne pas le savoir.\n\nDans cette histoire, on traverse notamment :\n\nl’inquiétude, la méfiance, la curiosité, la colère, la honte, la tendresse, la peur, le dégoût, la nostalgie, le regret, la tristesse, la culpabilité, la surprise, la panique, la compassion, l’amour, la fierté, l’envie, la jalousie, l’espoir, le désespoir, la terreur, l’humiliation, le soulagement, la gratitude, la rage, la légèreté, la paix, l’amusement, la mélancolie et la joie.\n\nSi tu veux une version plus longue, plus sombre, plus drôle, ou centrée sur certains sentiments en particulier, dis-moi.\n"
- },
- {
-  "id": "recit-00",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Puis vint la honte."
- },
- {
-  "id": "recit-01",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "L’homme sourit avec une tendresse inattendue."
- },
- {
-  "id": "recit-02",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "J’avais peur."
- },
- {
-  "id": "recit-03",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Aujourd’hui, je regarde en arrière et je ressens surtout de la nostalgie…"
- },
- {
-  "id": "recit-04",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Elle soupira de soulagement en retrouvant le quai."
- },
- {
-  "id": "recit-05",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Le dernier train de minuit"
- },
- {
-  "id": "recit-06",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Liste : j’avais peur."
- },
- {
-  "id": "recit-08",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Peur. Honte. Tendresse."
- },
- {
-  "id": "recit-09",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "On cite « j’avais peur »."
- },
- {
-  "id": "recit-10",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Elle cite `je ressens surtout de la nostalgie`."
- },
- {
-  "id": "recit-13",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Vint la, honte."
- },
- {
-  "id": "recit-14",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Vint la **honte."
- },
- {
-  "id": "recit-15",
-  "genre": "emotionnel",
-  "source": "tests/fixtures/atlas-recits.mjs",
-  "texte": "Elle avait peur devant le prisme optique."
- },
- {
-  "id": "exclusion-00",
-  "genre": "exclusion",
-  "source": "tests/fixtures/atlas-informatique-generale.mjs",
-  "texte": "On ne montre pas le processeur informatique."
- },
- {
-  "id": "exclusion-01",
-  "genre": "exclusion",
-  "source": "tests/fixtures/atlas-informatique-generale.mjs",
-  "texte": "Que montre le réseau local ?"
- },
- {
-  "id": "exclusion-02",
-  "genre": "exclusion",
-  "source": "tests/fixtures/atlas-informatique-generale.mjs",
-  "texte": "On cite « résolution DNS » sans l’illustrer."
- },
- {
-  "id": "exclusion-03",
-  "genre": "exclusion",
-  "source": "tests/fixtures/atlas-informatique-generale.mjs",
-  "texte": "Le code source n’est pas développé ici."
- },
- {
-  "id": "exclusion-04",
-  "genre": "exclusion",
-  "source": "tests/fixtures/atlas-informatique-generale.mjs",
-  "texte": "Le réseau local et l’adresse IP sont deux notions du projet."
- },
- {
-  "id": "exclusion-05",
-  "genre": "exclusion",
-  "source": "tests/fixtures/atlas-informatique-generale.mjs",
-  "texte": "Titre : sauvegarde hors ligne"
- }
+  {
+    "id": "informatique-generale",
+    "genre": "technique",
+    "source": "tests/fixtures/atlas-informatique-generale.mjs",
+    "texte": "On prépare un poste pour suivre le matériel d’une petite association.\nLe processeur informatique exécute les instructions des programmes.\nLa comparaison entre mémoire vive et stockage clarifie le rôle de chaque composant.\nLe système d’exploitation coordonne le matériel et les applications.\nUne arborescence de fichiers organise les documents du projet.\nLe gestionnaire de paquets installe les outils nécessaires.\nLes permissions de fichier déterminent qui peut lire ou modifier un document.\nUne mise à jour de sécurité corrige une vulnérabilité connue.\nLe réseau local relie le poste au routeur et aux autres appareils.\nUne adresse IP identifie le poste sur le réseau.\nLa résolution DNS retrouve le serveur à partir du nom du service.\nUn certificat TLS aide à vérifier l’identité du serveur pendant la connexion.\nL’authentification à deux facteurs ajoute une seconde preuve à la connexion du compte.\nLe principe du moindre privilège limite les droits accordés à chaque compte.\nLe chiffrement du stockage protège les données en cas de perte de l’appareil.\nUne sauvegarde hors ligne permet de récupérer les fichiers après une panne.\nLe code source décrit les opérations du programme de suivi.\nLa base de données conserve la liste des équipements et leur état.\nUne requête SQL paramétrée recherche un équipement à partir d’une valeur saisie.\nUn test unitaire vérifie les calculs avant la livraison.\nLa commande git fetch récupère les références du dépôt distant.\nGitHub Actions exécute les tests à chaque changement proposé.\nL’infrastructure cloud fournit les ressources nécessaires pour héberger le service.\nUne page web adaptative affiche l’inventaire sur téléphone et ordinateur.\nL’interface utilisateur rend la liste compréhensible pour l’équipe.\nLe poste est prêt à être documenté et transmis à l’équipe."
+  },
+  {
+    "id": "pratique-kali",
+    "genre": "technique",
+    "source": "tests/fixtures/atlas-pratique.mjs",
+    "texte": "Dans Kali Linux, la base Debian est adaptée avant la publication d’une image.\nUn logiciel open source est redistribué selon les conditions de sa licence.\nPour x86-64 et ARM, on choisit des images différentes.\nAvec Kali Purple, la collecte centrale met les journaux à disposition du triage.\nKali NetHunter accompagne certains usages sur Android.\nLa machine virtuelle garde un disque invité distinct du système hôte.\nJe prépare ensuite le projet de démonstration.\nUne source APT deb822 sépare ses champs sur plusieurs lignes.\nLe cycle de publication Ubuntu distingue les éditions intermédiaires des LTS.\nPRoot Distro dans Termux utilise le noyau Android.\nUn paquet Termux jq servira à lire les données JSON locales.\nLe dépôt GitHub reste distinct de la copie de travail.\nGitHub Actions répartit les étapes entre deux jobs.\nLe code de sortie d’un script shell peut valoir zéro alors que le texte produit indique sept.\nLe guide indique Node fs readFile pour ouvrir un fichier.\nLa présentation reprend."
+  },
+  {
+    "id": "lecture-mers",
+    "genre": "litteraire",
+    "source": "tests/fixtures/atlas-lectures.json",
+    "texte": "Nous étions enfin arrivés à la lisière de cette forêt, sans doute l'une des plus belles de l'immense domaine du capitaine Nemo. Il la considérait comme étant sienne, et s'attribuait sur elle les mêmes droits qu'avaient les premiers hommes aux premiers jours du monde. D'ailleurs, qui lui eût disputé la possession de cette propriété sous-marine ? Quel autre pionnier plus hardi serait venu, la hache à la main, en défricher les sombres taillis ?\n\nCette forêt se composait de grandes plantes arborescentes, et, dès que nous eûmes pénétré sous ses vastes arceaux, mes regards furent tout d'abord frappés d'une singulière disposition de leurs ramures - disposition que je n'avais pas encore observée jusqu'alors.\n\nAucune des herbes qui tapissaient le sol, aucune des branches qui hérissaient les arbrisseaux, ne rampait, ni ne se courbait, ni ne s'étendait dans un plan horizontal. Toutes montaient vers la surface de l'Océan. Pas de filaments, pas de rubans, si minces qu'ils fussent, qui ne se tinssent droit comme des tiges de fer. Les fucus et les lianes se développaient suivant une ligne rigide et perpendiculaire, commandée par la densité de l'élément qui les avait produits. Immobiles, d'ailleurs, lorsque je les écartais de la main, ces plantes reprenaient aussitôt leur position première. C'était ici le règne de la verticalité.\n\nBientôt, je m'habituai à cette disposition bizarre, ainsi qu'à l'obscurité relative qui nous enveloppait. Le sol de la forêt était semé de blocs aigus, difficiles à éviter. La flore sous-marine m'y parut être assez complète, plus riche même qu'elle ne l'eût été sous les zones arctiques ou tropicales, où ses produits sont moins nombreux. Mais, pendant quelques minutes, je confondis involontairement les règnes entre eux, prenant des zoophytes pour des hydrophytes, des animaux pour des plantes. Et qui ne s'y fût pas trompé ? La faune et la flore se touchent de si près dans ce monde sous-marin !\n\nJ'observai que toutes ces productions du règne végétal ne tenaient au sol que par un empâtement superficiel. Dépourvues de racines, indifférentes au corps solide, sable, coquillage, test ou galet, qui les supporte, elles ne lui demandent qu'un point d'appui, non la vitalité. Ces plantes ne procèdent que d'elles-mêmes, et le principe de leur existence est dans cette eau qui les soutient, qui les nourrit. La plupart, au lieu de feuilles, poussaient des lamelles de formes capricieuses, circonscrites dans une gamme restreinte de couleurs, qui ne comprenait que le rose, le carmin, le vert, l'olivâtre, le fauve et le brun. Je revis là, mais non plus desséchées comme les échantillons du Nautilus, des padines-paons, déployées en éventails qui semblaient solliciter la brise, des céramies écarlates, des laminaires allongeant leurs jeunes pousses comestibles, des néréocystées filiformes et fluxueuses, qui s'épanouissaient à une hauteur de quinze mètres, des bouquets s'acétabules, dont les tiges grandissent par le sommet, et nombre d'autres plantes pélagiennes, toutes dépourvues de fleurs. « Curieuse anomalie, bizarre élément, a dit un spirituel naturaliste, où le règne animal fleurit, et où le règne végétal ne fleurit pas ! »\n\nEntre ces divers arbrisseaux, grands comme les arbres des zones tempérées, et sous leur ombre humide, se massaient de véritables buissons à fleurs vivantes, des haies de zoophytes, sur lesquels s'épanouissaient des méandrines zébrées de sillons tortueux, des cariophylles jaunâtres à tentacules diaphanes, des touffes gazonnantes de zoanthaires, et pour compléter l'illusion -, les poissons-mouches volaient de branches en branches, comme un essaim de colibris, tandis que de jaunes lépisacanthes, à la mâchoire hérissée, aux écailles aiguës, des dactyloptères et des monocentres, se levaient sous nos pas, semblables à une troupe de bécassines."
+  },
+  {
+    "id": "lecture-abeilles",
+    "genre": "litteraire",
+    "source": "tests/fixtures/atlas-lectures.json",
+    "texte": "Les abeilles de la ruche que nous avons choisie ont donc secoué la torpeur de l'hiver. La reine s'est remise à pondre dès les premiers jours de février. Les ouvrières ont visité les anémones, les pulmonaires, les ajoncs, les violettes, les saules, les noisetiers. Puis le printemps a envahi la terre; les greniers et les caves débordent de miel et de pollen, des milliers d'abeilles naissent chaque jour. Les mâles, gros et lourds, sortent de leurs vastes cellules, parcourent les rayons, et l'encombrement de la cité trop prospère devient tel que, le soir, à leur retour des fleurs, des centaines de travailleuses attardées ne trouvent plus à se loger et sont obligées de passer la nuit sur le seuil, où le froid les décime.\n\nUne inquiétude ébranle tout le peuple, et la vieille reine s'agite. Elle sent qu'un destin nouveau se prépare. Elle a fait religieusement son devoir de bonne créatrice, et maintenant, du devoir accompli sortent la tristesse et la tribulation. Une force invincible menace son repos; il va falloir bientôt quitter la ville où elle règne. Et pourtant cette ville, c'est son œuvre, et c'est elle tout entière.--Elle n'en est pas la reine au sens où nous l'entendrions parmi les hommes. Elle n'y donne point d'ordres, et s'y trouve soumise, comme le dernier de ses sujets, à cette puissance masquée et souverainement sage que nous appellerons, en attendant que nous essayions de découvrir où elle réside, \"l'esprit de la ruche\". Mais elle en est la mère et l'unique organe de l'amour. Elle l'a fondée dans l'incertitude et la pauvreté. Sans cesse elle l'a repeuplée de sa substance, et tous ceux qui l'animent, ouvrières, mâles, larves, nymphes, et les jeunes princesses dont la naissance prochaine va précipiter son départ et dont l'une lui succède déjà dans la pensée immortelle de l'Espèce, sont sortis de ses flancs."
+  },
+  {
+    "id": "lecture-voyage",
+    "genre": "litteraire",
+    "source": "tests/fixtures/atlas-lectures.json",
+    "texte": "Le guide, afin d'abréger la distance à parcourir, laissa sur sa droite le tracé de la voie dont les travaux étaient en cours d'exécution. Ce tracé, très contrarié par les capricieuses ramifications des monts Vindhias, ne suivait pas le plus court chemin, que Phileas Fogg avait intérêt à prendre. Le Parsi, très familiarisé avec les routes et sentiers du pays, prétendait gagner une vingtaine de milles en coupant à travers la forêt, et on s'en rapporta à lui.\n\nPhileas Fogg et Sir Francis Cromarty, enfouis jusqu'au cou dans leurs cacolets, étaient fort secoués par le trot raide de l'éléphant, auquel son mahout imprimait une allure rapide. Mais ils enduraient la situation avec le flegme le plus britannique, causant peu d'ailleurs, et se voyant à peine l'un l'autre.\n\nQuant à Passepartout, posté sur le dos de la bête et directement soumis aux coups et aux contrecoups, il se gardait bien, sur une recommandation de son maître, de tenir sa langue entre ses dents, car elle eût été coupée net. Le brave garçon, tantôt lancé sur le cou de l'éléphant, tantôt rejeté sur la croupe, faisait de la voltige, comme un clown sur un tremplin. Mais il plaisantait, il riait au milieu de ses sauts de carpe, et, de temps en temps, il tirait de son sac un morceau de sucre, que l'intelligent Kiouni prenait du bout de sa trompe, sans interrompre un instant son trot régulier.\n\nAprès deux heures de marche, le guide arrêta l'éléphant et lui donna une heure de repos. L'animal dévora des branchages et des arbrisseaux, après s'être d'abord désaltéré à une mare voisine. Sir Francis Cromarty ne se plaignit pas de cette halte. Il était brisé. Mr. Fogg paraissait être aussi dispos que s'il fût sorti de son lit."
+  },
+  {
+    "id": "lecture-http",
+    "genre": "technique",
+    "source": "tests/fixtures/atlas-lectures.json",
+    "texte": "HTTP est un protocole qui permet de récupérer des ressources telles que des documents HTML. Il est à la base de tout échange de données sur le Web. C'est un protocole de type client-serveur, ce qui signifie que les requêtes sont initiées par le destinataire (qui est généralement un navigateur web). Un document complet est construit à partir de différents sous-documents qui sont récupérés, par exemple du texte, des descriptions de mise en page, des images, des vidéos, des scripts et bien plus.\n\nLes clients et serveurs communiquent par l'échange de messages individuels (en opposition à un flux de données). Les messages envoyés par le client, généralement un navigateur web, sont appelés des requêtes et les messages retournés par le serveur sont appelés réponses.\n\nConçu au début des années 1990, HTTP est un protocole extensible qui a évolué au cours du temps. C'est un protocole de la couche application dont les données transitent par TCP ou à travers une connexion TCP chiffrée avec TLS. En théorie, tout protocole de transport fiable peut être utilisé. En raison de son extensibilité, il n'est pas seulement utilisé pour récupérer des documents, mais aussi pour des images, des vidéos ou bien pour retourner des contenus vers des serveurs, comme des résultats de formulaires HTML. HTTP peut aussi être utilisé pour récupérer des parties de documents pour mettre à jour à la demande des pages web."
+  },
+  {
+    "id": "lecture-javascript",
+    "genre": "technique",
+    "source": "tests/fixtures/atlas-lectures.json",
+    "texte": "JavaScript est un langage de programmation qui permet d'implémenter des mécanismes complexes sur une page web. À chaque fois qu'une page web fait plus que simplement afficher du contenu statique — afficher du contenu mis à jour à des temps déterminés, des cartes interactives, des animations 2D/3D, des menus vidéo défilants, ou autre, JavaScript a de bonnes chances d'être impliqué. C'est la troisième couche des technologies standards du web, les deux premières (HTML et CSS) étant couvertes bien plus en détail dans d'autres tutoriels sur MDN.\n\nHTML est un langage de balises utilisé pour structurer et donner du sens au contenu web. Par exemple : définir des paragraphes, titres et tables de données ou encore intégrer des images ou des vidéos dans une page.\n\nCSS est un langage de règles de style utilisé pour mettre en forme le contenu HTML. Par exemple : en modifiant la couleur d'arrière-plan ou les polices, ou en disposant le contenu en plusieurs colonnes.\n\nJavaScript est un langage de programmation qui permet de créer du contenu mis à jour de façon dynamique, de contrôler le contenu multimédia, d'animer des images, et tout ce à quoi on peut penser. Bon, peut-être pas tout, mais vous pouvez faire bien des choses avec quelques lignes de JavaScript.\n\nLes trois couches se superposent naturellement. Prenons pour exemple une simple étiquette texte. Les balises HTML lui donnent une structure et un but :"
+  },
+  {
+    "id": "lecture-json",
+    "genre": "technique",
+    "source": "tests/fixtures/atlas-lectures.json",
+    "texte": "JSON est un format de données semblable à la syntaxe des objets JavaScript, qui a été popularisé par Douglas Crockford. Malgré sa syntaxe très similaire à celle des objets littéraux JavaScript, JSON peut être utilisé indépendamment de ce langage et ainsi, de nombreux autres langages de programmation disposent de fonctionnalités permettant d'analyser la syntaxe du JSON et d'en générer.\n\nLe JSON se présente sous la forme d'une chaîne de caractères —utile lorsque vous souhaitez transmettre les données sur un réseau. Il a donc besoin d'être converti en un objet JavaScript natif lorsque vous souhaitez accéder aux données. Ce n'est pas vraiment un souci puisque le JavaScript fournit un objet global JSON disposant des méthodes pour assurer la conversion entre les deux."
+  },
+  {
+    "id": "train-minuit",
+    "genre": "narratif",
+    "source": "tests/fixtures/train-minuit.txt",
+    "texte": "Voici une histoire originale qui traverse le plus grand éventail possible de sentiments humains.\n\nLe dernier train de minuit\n\nLéa monta dans le train de nuit sans vraiment savoir pourquoi. Elle n’avait nulle part où aller, et pourtant quelque chose dans son ventre lui criait qu’elle devait partir.\n\nUne inquiétude sourde la suivait depuis des semaines.\n\nDans le wagon presque vide, un homme plus âgé lisait un journal jauni. Lorsqu’il leva les yeux, Léa ressentit d’abord une méfiance instinctive, puis, bizarrement, une vague de curiosité.\n\n— Vous fuyez quelque chose ? demanda-t-il simplement.\n\nLa question la prit de court. Une bouffade de colère lui monta à la gorge — colère contre elle-même, contre sa vie, contre cette question trop juste. Puis vint la honte. Elle baissa les yeux.\n\n— Je ne sais plus, murmura-t-elle.\n\nL’homme sourit avec une tendresse inattendue.\n\n— Moi non plus. Il y a trente ans, j’ai pris ce même train. J’avais peur. Une peur tellement grande que j’en avais envie de vomir. Aujourd’hui, je regarde en arrière et je ressens surtout de la nostalgie… et un peu de regret.\n\nLéa sentit ses yeux piquer. Une tristesse ancienne, qu’elle croyait enterrée, remonta d’un coup. Elle pensa à sa mère, à la dernière fois qu’elles s’étaient disputées, à la culpabilité qui n’avait jamais vraiment disparu.\n\nLe train freina brusquement.\n\nLéa sursauta. Une pure surprise, presque de la panique. Les lumières clignotèrent. Dans le silence qui suivit, elle entendit un enfant pleurer quelque part dans le wagon voisin. Ce son lui arracha une compassion soudaine, presque douloureuse.\n\nL’homme sortit une vieille photo de sa poche et la lui tendit.\n\nSur l’image, une jeune femme riait au soleil.\n\n— C’était ma femme. Elle est morte il y a longtemps. Chaque fois que je regarde cette photo, je ressens encore de l’amour. Et de la fierté, aussi. Elle était si courageuse.\n\nLéa prit la photo. Ses doigts tremblaient. Elle éprouva une envie étrange, presque de la jalousie — jalousie de cette intensité d’amour qu’elle n’avait jamais vraiment connue. Puis, immédiatement, de la honte d’avoir ressenti ça.\n\nLe train repartit. Dehors, la nuit était noire et froide. Léa appuya son front contre la vitre et laissa monter en elle un mélange confus d’espoir et de désespoir. Peut-être que demain serait différent. Peut-être que non.\n\nSoudain, le contrôleur entra.\n\n— Billets, s’il vous plaît.\n\nLéa chercha frénétiquement dans son sac. Elle n’avait plus de billet. Une vague de terreur la submergea, suivie d’une humiliation brûlante. Elle s’apprêtait à s’excuser quand l’homme posa deux billets sur le plateau.\n\n— C’est mon invitation, dit-il.\n\nLéa le regarda, stupéfaite. Puis un soulagement immense la traversa, si fort qu’elle en eut les larmes aux yeux. Derrière les larmes, quelque chose de plus rare apparut : de la gratitude. Pure, simple, bouleversante.\n\nIls restèrent silencieux un long moment.\n\nPuis Léa se mit à raconter. Tout. Les mensonges, les abandons, les petites trahisons qu’elle s’était faites à elle-même. En parlant, elle passa de la rage à la tristesse, puis à une sorte de légèreté inattendue. Comme si les mots, une fois sortis, perdaient un peu de leur poids.\n\nQuand le train s’arrêta enfin dans une petite gare de province, l’aube commençait à peine.\n\nLéa descendit. L’air était frais. Elle inspira profondément.\n\nPour la première fois depuis très longtemps, elle ressentit quelque chose qui ressemblait à de la paix. Pas une paix parfaite. Juste… possible.\n\nElle se retourna. L’homme était toujours à la fenêtre. Il lui fit un petit signe de la main.\n\nLéa sourit. Un vrai sourire, teinté d’amusement, de mélancolie, et d’un tout petit brin de joie.\n\nElle ne savait toujours pas où elle allait.\n\nMais pour la première fois, elle n’avait plus peur de ne pas le savoir.\n\nDans cette histoire, on traverse notamment :\n\nl’inquiétude, la méfiance, la curiosité, la colère, la honte, la tendresse, la peur, le dégoût, la nostalgie, le regret, la tristesse, la culpabilité, la surprise, la panique, la compassion, l’amour, la fierté, l’envie, la jalousie, l’espoir, le désespoir, la terreur, l’humiliation, le soulagement, la gratitude, la rage, la légèreté, la paix, l’amusement, la mélancolie et la joie.\n\nSi tu veux une version plus longue, plus sombre, plus drôle, ou centrée sur certains sentiments en particulier, dis-moi.\n"
+  },
+  {
+    "id": "recit-00",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Puis vint la honte."
+  },
+  {
+    "id": "recit-01",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "L’homme sourit avec une tendresse inattendue."
+  },
+  {
+    "id": "recit-02",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "J’avais peur."
+  },
+  {
+    "id": "recit-03",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Aujourd’hui, je regarde en arrière et je ressens surtout de la nostalgie…"
+  },
+  {
+    "id": "recit-04",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Elle soupira de soulagement en retrouvant le quai."
+  },
+  {
+    "id": "recit-05",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Le dernier train de minuit"
+  },
+  {
+    "id": "recit-06",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Liste : j’avais peur."
+  },
+  {
+    "id": "recit-08",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Peur. Honte. Tendresse."
+  },
+  {
+    "id": "recit-09",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "On cite « j’avais peur »."
+  },
+  {
+    "id": "recit-10",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Elle cite `je ressens surtout de la nostalgie`."
+  },
+  {
+    "id": "recit-13",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Vint la, honte."
+  },
+  {
+    "id": "recit-14",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Vint la **honte."
+  },
+  {
+    "id": "recit-15",
+    "genre": "emotionnel",
+    "source": "tests/fixtures/atlas-recits.mjs",
+    "texte": "Elle avait peur devant le prisme optique."
+  },
+  {
+    "id": "exclusion-00",
+    "genre": "exclusion",
+    "source": "tests/fixtures/atlas-informatique-generale.mjs",
+    "texte": "On ne montre pas le processeur informatique."
+  },
+  {
+    "id": "exclusion-01",
+    "genre": "exclusion",
+    "source": "tests/fixtures/atlas-informatique-generale.mjs",
+    "texte": "Que montre le réseau local ?"
+  },
+  {
+    "id": "exclusion-02",
+    "genre": "exclusion",
+    "source": "tests/fixtures/atlas-informatique-generale.mjs",
+    "texte": "On cite « résolution DNS » sans l’illustrer."
+  },
+  {
+    "id": "exclusion-03",
+    "genre": "exclusion",
+    "source": "tests/fixtures/atlas-informatique-generale.mjs",
+    "texte": "Le code source n’est pas développé ici."
+  },
+  {
+    "id": "exclusion-04",
+    "genre": "exclusion",
+    "source": "tests/fixtures/atlas-informatique-generale.mjs",
+    "texte": "Le réseau local et l’adresse IP sont deux notions du projet."
+  },
+  {
+    "id": "exclusion-05",
+    "genre": "exclusion",
+    "source": "tests/fixtures/atlas-informatique-generale.mjs",
+    "texte": "Titre : sauvegarde hors ligne"
+  },
+  {
+    "id": "securite-plan",
+    "genre": "technique",
+    "source": "ajout 2026-12-16 : passage de cybersécurité (domaine absent du corpus)",
+    "texte": "Le plan de sécurité protège la confidentialité, l’intégrité et la disponibilité des données. Les identités font l’objet d’un cycle de vie contrôlé et d’une authentification forte."
+  }
 ]

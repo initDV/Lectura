@@ -148,10 +148,20 @@ public final class HoloPreplannerCheck {
         List<String> paragraphs = new ArrayList<>();
         for (int i = 0; i < 10; i++) paragraphs.add(para + para);
         HoloPreplanner.Result rep = HoloPreplanner.plan(String.join("\n\n", paragraphs), entries, gate);
-        Set<String> distinct = new HashSet<>();
-        for (HoloPreplanner.Placement p : rep.placements) distinct.add(p.id);
-        check(rep.placements.size() == 10 && distinct.size() == 10,
-            "répétition : 10 paragraphes, 10 hologrammes distincts (" + rep.placements.size() + ", " + distinct.size() + ")");
+        // Répétition progressive : le k-ième emploi d’un hologramme exige score/k >= seuil, donc k <= score du premier emploi / seuil.
+        double minScore = HoloTriggers.THRESHOLD_RATIO * Math.log(entries.size() + 1.0);
+        Map<String, Integer> uses = new HashMap<>();
+        Map<String, Double> firstScore = new HashMap<>();
+        for (HoloPreplanner.Placement p : rep.placements) {
+            uses.merge(p.id, 1, Integer::sum);
+            firstScore.putIfAbsent(p.id, p.score);
+        }
+        boolean progressive = true;
+        for (Map.Entry<String, Integer> u : uses.entrySet()) {
+            if (u.getValue() > Math.floor(firstScore.get(u.getKey()) / minScore + 1e-9)) progressive = false;
+        }
+        check(rep.placements.size() == 10 && progressive,
+            "répétition progressive : 10 paragraphes identiques, chaque emploi répété est justifié par son score (" + uses + ")");
 
         int banal = HoloPreplanner.plan("Plus de temps, ne pas attendre, non. Une histoire longue sans fin, sous le ciel.",
             entries, gate).placements.size();

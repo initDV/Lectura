@@ -153,5 +153,12 @@
   "genre": "exclusion",
   "placements": 0,
   "ids": []
+ },
+ "securite-plan": {
+  "genre": "technique",
+  "placements": 1,
+  "ids": [
+   "cyb-001-confidentialite-integrite-et-disponibilite"
+  ]
  }
 }
