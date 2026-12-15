@@ -236,30 +236,32 @@ def preplan(text, entries, lex, log=None, decisions=()):
                 options.sort(key=lambda x: (-x[1], x[0]))
                 cands.append((s0, s1, options[0][0], options[0][1], options))
 
-    # décisions manuelles : d'abord les blocages (toute fenêtre qui chevauche le texte bloqué est retirée),
-    # puis les forçages dans l'ordre (fenêtre placée avec l'hologramme donné, sans pénalité de répétition)
+    # décisions manuelles, priorité sur les règles automatiques (seuil, chevauchement, respiration) :
+    # 1) « forcer » : toutes les fenêtres de ce texte, fortes ou faibles, avant tout blocage ;
+    #    une fenêtre forcée ne se retire pas, sauf conflit avec une autre fenêtre forcée ;
+    # 2) « bloquer » : retire les autres fenêtres qui chevauchent le texte bloqué ;
+    # 3) les fenêtres forcées sont posées telles quelles ; les autres candidats qui les chevauchent (avec respiration) sont écartés.
+    forced = []
+    fixed_keys = set()
+    for action, window, hid in decisions:
+        if action != 'forcer' or not window:
+            continue
+        for c in [x for x in cands + weak if text[x[0]:x[1]] == window]:
+            opts = c[4]
+            pick = next((o for o in opts if o[0] == hid), opts[0])
+            if any(not (f[1] + gap_chars <= c[0] or c[1] + gap_chars <= f[0]) for f in forced):
+                continue
+            forced.append((c[0], c[1], pick[0], pick[1]))
+            fixed_keys.add((c[0], c[1]))
     for action, window, hid in decisions:
         if action != 'bloquer' or not window:
             continue
         i0 = text.find(window)
         while i0 >= 0:
-            cands = [c for c in cands if not (c[0] < i0 + len(window) and i0 < c[1])]
+            cands = [c for c in cands if (c[0], c[1]) in fixed_keys or not (c[0] < i0 + len(window) and i0 < c[1])]
             i0 = text.find(window, i0 + 1)
-    forced = []
-    for action, window, hid in decisions:
-        if action != 'forcer' or not window:
-            continue
-        hit = [c for c in cands + weak if text[c[0]:c[1]] == window]
-        if not hit:
-            continue
-        c = hit[0]
-        opts = c[4]
-        pick = next((o for o in opts if o[0] == hid), opts[0])
-        if any(not (f[1] + gap_chars <= c[0] or c[1] + gap_chars <= f[0]) for f in forced):
-            continue
-        forced.append((c[0], c[1], pick[0], pick[1]))
-        cands = [x for x in cands if x[1] + gap_chars <= c[0] or c[1] + gap_chars <= x[0] or x is c]
-    cands = [x for x in cands if not any(not (f[1] + gap_chars <= x[0] or x[1] + gap_chars <= f[0]) for f in forced)]
+    cands = [x for x in cands if (x[0], x[1]) not in fixed_keys
+             and not any(not (f[1] + gap_chars <= x[0] or x[1] + gap_chars <= f[0]) for f in forced)]
 
     # sélection optimale sans chevauchement, avec respiration (programmation pondérée)
     cands.sort(key=lambda c: (c[1], c[0]))

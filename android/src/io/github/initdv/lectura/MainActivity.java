@@ -344,7 +344,7 @@ public final class MainActivity extends Activity {
     void hideKeyboard(){if(getCurrentFocus()!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);}
 
     boolean progressiveEnabled(){return db.settings.optBoolean(ProgressivePlayback.SETTING,false);}
-    private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps+"|"+progressiveEnabled();}
+    private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps+"|"+progressiveEnabled()+"|"+project.holoContext+"|"+HoloPreplanner.decisionsKey(project.holoDecisions);}
     void launch(boolean silent){launch(silent,false);}
     private void launch(boolean silent,boolean video){
         if(scene==null||preparing)return;initTalk();if(!video&&reading!=null&&reading.playing&&!silent){reading.pause();playState();return;}
@@ -460,8 +460,7 @@ public final class MainActivity extends Activity {
     private String holoKey;private List<HoloPreplanner.Placement> holoPlaced;
     List<HoloPreplanner.Placement> holoPlacements(String text,String context,HoloCatalog catalog,List<HoloPreplanner.Decision> decisions){
         int ids=0;for(HoloTriggers.Entry e:catalog.entries())ids=31*ids+e.id.hashCode();
-        int dk=0;for(HoloPreplanner.Decision d:decisions)dk=31*dk+(d.action+"\u0001"+d.text+"\u0001"+d.id).hashCode();
-        String key=context+"|"+catalog.entries().size()+"|"+ids+"|"+text.length()+"|"+text.hashCode()+"|"+decisions.size()+"|"+dk;
+        String key=context+"|"+catalog.entries().size()+"|"+ids+"|"+text.length()+"|"+text.hashCode()+"|"+HoloPreplanner.decisionsKey(decisions);
         synchronized(holoLock){
             if(!key.equals(holoKey)){holoPlaced=HoloPreplanner.plan(text,catalog.entries(),holoGate(),context,decisions).placements;holoKey=key;}
             return holoPlaced;

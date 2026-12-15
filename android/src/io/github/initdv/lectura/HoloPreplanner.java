@@ -8,12 +8,17 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Pré-planificateur des hologrammes : décide, à partir du seul texte, où un hologramme peut apparaître.
@@ -333,47 +338,49 @@ final class HoloPreplanner {
         }
         List<Candidate> allStrong = new ArrayList<>(cands);
 
-        // Décisions manuelles : d’abord les blocages (toute fenêtre qui chevauche le texte bloqué est retirée),
-        // puis les forçages dans l’ordre (fenêtre placée avec l’hologramme donné, sans pénalité de répétition).
+        // Décisions manuelles, priorité sur les règles automatiques (seuil, chevauchement, respiration) :
+        // 1) « forcer » : toutes les fenêtres de ce texte, fortes ou faibles, avant tout blocage ;
+        //    une fenêtre forcée ne se retire pas, sauf si elle chevauche une autre fenêtre forcée (conflit) ;
+        // 2) « bloquer » : retire les autres fenêtres qui chevauchent le texte bloqué ;
+        // 3) les fenêtres forcées sont posées telles quelles, sans pénalité de répétition ; les autres candidats
+        //    qui les chevauchent (avec respiration) sont écartés.
+        List<Forced> forced = new ArrayList<>();
+        List<Candidate> conflicts = new ArrayList<>();
+        Set<Candidate> fixedSet = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
+        for (Decision d : decisions) {
+            if (!ACTION_FORCE.equals(d.action) || d.text.isEmpty()) continue;
+            for (Candidate hit : windowsOf(text, d.text, cands, weak)) {
+                Option pick = hit.options.get(0);
+                for (Option o : hit.options) if (o.id.equals(d.id)) { pick = o; break; }
+                boolean clash = false;
+                for (Forced f : forced) if (!(f.to + gapChars <= hit.from || hit.to + gapChars <= f.from)) clash = true;
+                if (clash) {
+                    conflicts.add(hit);
+                    continue;
+                }
+                forced.add(new Forced(hit.from, hit.to, pick.id, pick.score, hit));
+                fixedSet.add(hit);
+            }
+        }
         Set<Candidate> banned = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
         for (Decision d : decisions) {
             if (!ACTION_BLOCK.equals(d.action) || d.text.isEmpty()) continue;
-            int at = text.indexOf(d.text);
-            while (at >= 0) {
+            for (int at = text.indexOf(d.text); at >= 0; at = text.indexOf(d.text, at + 1)) {
                 int end = at + d.text.length();
                 Iterator<Candidate> it = cands.iterator();
                 while (it.hasNext()) {
                     Candidate c = it.next();
+                    if (fixedSet.contains(c)) continue;
                     if (c.from < end && at < c.to) {
                         banned.add(c);
                         it.remove();
                     }
                 }
-                at = text.indexOf(d.text, at + 1);
             }
-        }
-        List<Forced> forced = new ArrayList<>();
-        List<Candidate> conflicts = new ArrayList<>();
-        for (Decision d : decisions) {
-            if (!ACTION_FORCE.equals(d.action) || d.text.isEmpty()) continue;
-            Candidate hit = null;
-            for (Candidate c : cands) if (text.substring(c.from, c.to).equals(d.text)) { hit = c; break; }
-            if (hit == null) for (Candidate c : weak) if (text.substring(c.from, c.to).equals(d.text)) { hit = c; break; }
-            if (hit == null) continue;
-            Option pick = hit.options.get(0);
-            for (Option o : hit.options) if (o.id.equals(d.id)) { pick = o; break; }
-            boolean clash = false;
-            for (Forced f : forced) if (!(f.to + gapChars <= hit.from || hit.to + gapChars <= f.from)) clash = true;
-            if (clash) {
-                conflicts.add(hit);
-                continue;
-            }
-            forced.add(new Forced(hit.from, hit.to, pick.id, pick.score, hit));
-            final Candidate keep = hit;
-            cands.removeIf(x -> x != keep && !(x.to + gapChars <= keep.from || keep.to + gapChars <= x.from));
         }
         final List<Forced> fixed = forced;
         cands.removeIf(x -> {
+            if (fixedSet.contains(x)) return true;
             for (Forced f : fixed) if (!(f.to + gapChars <= x.from || x.to + gapChars <= f.from)) return true;
             return false;
         });
@@ -445,8 +452,6 @@ final class HoloPreplanner {
         r.placements.addAll(placed);
 
         // Diagnostic : bloqués, conflits, écartés par le chevauchement (les plus forts), candidats faibles.
-        Set<Candidate> fixedSet = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
-        for (Forced f : forced) fixedSet.add(f.source);
         for (Candidate c : banned) {
             Option top = c.options.get(0);
             c.owner.picks.add(new Pick(c.from, c.to, top.id, titles.get(top.id), top.score, "bloque"));
@@ -479,6 +484,14 @@ final class HoloPreplanner {
             }
         }
         return r;
+    }
+
+    /** Toutes les fenêtres (fortes puis faibles) dont le texte est exactement {@code window}, dans l’ordre du texte. */
+    private static List<Candidate> windowsOf(String text, String window, List<Candidate> strong, List<Candidate> weak) {
+        List<Candidate> out = new ArrayList<>();
+        for (Candidate c : strong) if (text.substring(c.from, c.to).equals(window)) out.add(c);
+        for (Candidate c : weak) if (text.substring(c.from, c.to).equals(window)) out.add(c);
+        return out;
     }
 
     /**
@@ -630,6 +643,51 @@ final class HoloPreplanner {
             }
         }
         return found;
+    }
+
+    /** Limites des décisions enregistrées : nombre, longueur d’une fenêtre, longueur d’un identifiant. */
+    static final int MAX_DECISIONS = 200, MAX_WINDOW = 2000, MAX_ID = 120;
+
+    /** Décisions au format enregistré (reglages.decisionsHolo) : une entrée par décision, dans l’ordre. */
+    static JSONArray decisionsJson(List<Decision> decisions) {
+        JSONArray out = new JSONArray();
+        for (Decision d : decisions) {
+            JSONObject x = new JSONObject();
+            try {
+                x.put("action", d.action);
+                x.put("texte", d.text);
+                x.put("id", d.id);
+            } catch (JSONException e) {
+                continue;
+            }
+            out.put(x);
+        }
+        return out;
+    }
+
+    /**
+     * Relit les décisions enregistrées. Entrées invalides ignorées ; une seule décision par texte de fenêtre
+     * (la dernière gagne), comme à la saisie.
+     */
+    static List<Decision> decisionsFromJson(JSONArray array) {
+        Map<String, Decision> byText = new LinkedHashMap<>();
+        if (array == null) return new ArrayList<>();
+        for (int i = 0; i < array.length() && byText.size() < MAX_DECISIONS; i++) {
+            JSONObject x = array.optJSONObject(i);
+            if (x == null) continue;
+            String action = x.optString("action", ""), text = x.optString("texte", ""), id = x.optString("id", "");
+            if (!(ACTION_BLOCK.equals(action) || ACTION_FORCE.equals(action)) || text.isEmpty() || text.length() > MAX_WINDOW) continue;
+            byText.remove(text);
+            byText.put(text, new Decision(action, text, id.length() > MAX_ID ? id.substring(0, MAX_ID) : id));
+        }
+        return new ArrayList<>(byText.values());
+    }
+
+    /** Empreinte exacte des décisions : deux listes identiques donnent la même clé, toute modification la change. */
+    static String decisionsKey(List<Decision> decisions) {
+        StringBuilder sb = new StringBuilder();
+        for (Decision d : decisions) sb.append(d.action).append('\u0001').append(d.text).append('\u0001').append(d.id).append('\u0002');
+        return sb.toString();
     }
 
     static Set<String> set(String words) {

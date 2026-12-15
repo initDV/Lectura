@@ -90,6 +90,12 @@ public final class HoloPreplannerCheck {
         }
     }
 
+    /** Vrai si le plan contient l’hologramme id, posé à from, marqué manuel (forçage). */
+    private static boolean placedManual(HoloPreplanner.Result r, String id, int from) {
+        for (HoloPreplanner.Placement p : r.placements) if (p.manual && p.id.equals(id) && p.from == from) return true;
+        return false;
+    }
+
     private static boolean sameRun(HoloPreplanner.Result a, HoloPreplanner.Result b) {
         if (a.placements.size() != b.placements.size()) return false;
         for (int i = 0; i < a.placements.size(); i++) {
@@ -244,6 +250,68 @@ public final class HoloPreplannerCheck {
         for (HoloPreplanner.Placement p : forced.placements) if (p.manual && p.id.equals("cpu-071-quartz-clock-pll")) manualKept = true;
         check(manualKept && forced.placements.size() == 1 && forced.placements.get(0).from == at,
             "décisions : forcer pose cpu-071 à sa fenêtre, marquée manuelle (" + forced.placements.size() + ")");
+
+        // Forçage manuel (texte de test : les 6 passages reconstruits) : candidat faible, priorité sur les blocages,
+        // persistance et actualisation du diagnostic.
+        String six = "Ce cours traite de l’ordinateur, de la manière dont il calcule, communique et apprend. Nous allons suivre le chemin d’une information, depuis le processeur jusqu’aux réseaux, puis jusqu’aux modèles d’intelligence artificielle.\n"
+            + "\n"
+            + "Le processeur exécute les instructions une à une. Son horloge à quartz bat à une fréquence de plusieurs gigahertz, et chaque battement synchronise les étapes du calcul. L’unité arithmétique et logique effectue les additions, les comparaisons et les opérations booléennes sur des registres de 64 bits.\n"
+            + "\n"
+            + "Un paquet traverse le réseau en plusieurs étapes. Le protocole TCP ouvre une connexion, numérote les segments et redemande ceux qui manquent. L’adresse IP indique la destination, tandis que la couche Ethernet transporte la trame sur le câble ou la liaison radio.\n"
+            + "\n"
+            + "La lectrice ne voyait plus la fin de la route. Elle avait peur, puis elle sourit en reconnaissant la lumière de la maison. Son cœur battait vite, et la joie revenait par vagues.\n"
+            + "\n"
+            + "Le cerveau compte environ quatre-vingt-six milliards de neurones. Chaque neurone reçoit des signaux par ses dendrites et transmet l’influx par son axone. Aux synapses, la transmission chimique renforce ou affaiblit la connexion selon l’activité passée.\n"
+            + "\n"
+            + "Un algorithme est une suite finie d’opérations qui résout un problème. Pour trier une liste, on compare les éléments deux à deux et l’on répète la comparaison jusqu’à ce que l’ordre soit atteint. La complexité mesure combien d’opérations croissent avec la taille des données.\n"
+            + "\n";
+        HoloPreplanner.Result sixBase = HoloPreplanner.plan(six, entries, gate, HoloPreplanner.CONTEXT_AUTO);
+        HoloPreplanner.Pick weakPick = null;
+        for (HoloPreplanner.Block blk : sixBase.detail) for (HoloPreplanner.Pick k : blk.picks) if (weakPick == null && k.status.equals("faible")) weakPick = k;
+        check(weakPick != null, "forçage : le texte de test contient un candidat faible");
+        if (weakPick != null) {
+            List<HoloPreplanner.Decision> forcedList = new ArrayList<>();
+            forcedList.add(new HoloPreplanner.Decision(HoloPreplanner.ACTION_FORCE, six.substring(weakPick.from, weakPick.to), weakPick.id));
+            HoloPreplanner.Result forcedWeak = HoloPreplanner.plan(six, entries, gate, HoloPreplanner.CONTEXT_AUTO, forcedList);
+            check(placedManual(forcedWeak, weakPick.id, weakPick.from), "forçage d’un candidat faible : posé et marqué manuel");
+            // Persistance : enregistrement, relecture, nouveau calcul (actualisation du diagnostic)
+            List<HoloPreplanner.Decision> reloaded = HoloPreplanner.decisionsFromJson(
+                new JSONArray(HoloPreplanner.decisionsJson(forcedList).toString()));
+            HoloPreplanner.Result again = HoloPreplanner.plan(six, entries, gate, HoloPreplanner.CONTEXT_AUTO, reloaded);
+            check(sameRun(forcedWeak, again) && placedManual(again, weakPick.id, weakPick.from),
+                "persistance : décision relue et nouveau calcul donnent le même plan forcé");
+            check(HoloPreplanner.decisionsKey(reloaded).equals(HoloPreplanner.decisionsKey(forcedList)),
+                "persistance : la clé de session est la même après relecture");
+            check(!HoloPreplanner.decisionsKey(new ArrayList<HoloPreplanner.Decision>()).equals(HoloPreplanner.decisionsKey(forcedList)),
+                "session : retirer la décision change la clé (lecture relancée)");
+            boolean shownManual = false;
+            for (HoloPreplanner.Block blk : again.detail) for (HoloPreplanner.Pick k : blk.picks)
+                if (k.status.equals("manuel") && k.from == weakPick.from) shownManual = true;
+            check(shownManual, "diagnostic : l’hologramme forcé apparaît « manuel » après actualisation");
+        }
+
+        // Priorité du forçage : un écarté qui chevauche un retenu bloqué est posé ; le bloqué ne l’est pas.
+        int pairs = 0, pairsOk = 0;
+        for (HoloPreplanner.Placement pB : sixBase.placements) for (HoloPreplanner.Block blk : sixBase.detail) for (HoloPreplanner.Pick pK : blk.picks) {
+            if (!pK.status.equals("chevauchement") || !(pK.from < pB.to && pB.from < pK.to)) continue;
+            pairs++;
+            List<HoloPreplanner.Decision> ds = new ArrayList<>();
+            ds.add(new HoloPreplanner.Decision(HoloPreplanner.ACTION_BLOCK, six.substring(pB.from, pB.to), null));
+            ds.add(new HoloPreplanner.Decision(HoloPreplanner.ACTION_FORCE, six.substring(pK.from, pK.to), pK.id));
+            HoloPreplanner.Result r = HoloPreplanner.plan(six, entries, gate, HoloPreplanner.CONTEXT_AUTO, ds);
+            boolean autoInside = false;
+            for (HoloPreplanner.Placement p : r.placements) if (!p.manual && p.from < pB.to && pB.from < p.to) autoInside = true;
+            if (placedManual(r, pK.id, pK.from) && !autoInside) pairsOk++;
+        }
+        check(pairs > 0 && pairsOk == pairs, "priorité : forçage sur fenêtre bloquée posé, bloqué écarté (" + pairsOk + "/" + pairs + ")");
+
+        // Relecture d’un enregistrement : entrées invalides ignorées, une décision par texte (la dernière gagne).
+        JSONArray raw = new JSONArray("[{\"action\":\"forcer\",\"texte\":\"abc def\",\"id\":\"x\"},"
+            + "{\"action\":\"inconnue\",\"texte\":\"a\"},{\"action\":\"bloquer\",\"texte\":\"\"},"
+            + "{\"action\":\"bloquer\",\"texte\":\"abc def\"}]");
+        List<HoloPreplanner.Decision> clean = HoloPreplanner.decisionsFromJson(raw);
+        check(clean.size() == 1 && clean.get(0).action.equals(HoloPreplanner.ACTION_BLOCK) && clean.get(0).text.equals("abc def"),
+            "relecture : entrées invalides ignorées, la dernière décision d’un texte l’emporte");
 
         System.out.println(passed + " OK, " + failures + " ECHEC");
         if (failures > 0) System.exit(1);

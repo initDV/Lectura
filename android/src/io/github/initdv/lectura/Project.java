@@ -31,16 +31,10 @@ final class Project {
     String holoContext=HoloPreplanner.CONTEXT_AUTO;
     /** Décisions manuelles du diagnostic (bloquer ou forcer), une par texte de fenêtre ; enregistrées avec le projet. */
     final List<HoloPreplanner.Decision> holoDecisions=new java.util.concurrent.CopyOnWriteArrayList<>();
-    static final int MAX_HOLO_DECISIONS=200;
     /** Décision sur une fenêtre (une seule par texte). action null : retirer la décision, retour au mode automatique. */
     void holoDecide(String action,String texte,String id){
         holoDecisions.removeIf(d->d.text.equals(texte));
-        if(action!=null&&holoDecisions.size()<MAX_HOLO_DECISIONS)holoDecisions.add(new HoloPreplanner.Decision(action,texte,id));
-    }
-    JSONArray holoDecisionsJson(){
-        JSONArray out=new JSONArray();
-        for(HoloPreplanner.Decision d:holoDecisions){JSONObject x=new JSONObject();put(x,"action",d.action);put(x,"texte",d.text);put(x,"id",d.id);out.put(x);}
-        return out;
+        if(action!=null&&holoDecisions.size()<HoloPreplanner.MAX_DECISIONS)holoDecisions.add(new HoloPreplanner.Decision(action,texte,id));
     }
     JSONArray segments=new JSONArray();
     Project(JSONObject settings){
@@ -57,7 +51,7 @@ final class Project {
         p.terminalTheme=s(t,"theme","sombre");p.font=s(t,"police","JetBrains Mono");p.fontSize=(int)bounded(t,"taille",18,12,40);p.cps=(int)bounded(t,"vitesseCps",28,5,120);
         p.prompt=cut(s(t,"prompt","$ "),12);p.motion=s(r,"mouvements","normal");if(!Set.of("calme","normal","vif").contains(p.motion))p.motion="normal";
         p.background=s(r,"fond",p.background);if(!p.background.matches("(?i)#[0-9a-f]{6}")||p.background.equals("#0b0f14"))p.background="#0d0d12";
-        p.emotions=!Boolean.FALSE.equals(r.opt("emotions"));p.holoContext=s(r,"contexteHolo",HoloPreplanner.CONTEXT_AUTO);if(!Set.of(HoloPreplanner.CONTEXT_AUTO,HoloPreplanner.CONTEXT_TECHNIQUE,HoloPreplanner.CONTEXT_RECIT).contains(p.holoContext))p.holoContext=HoloPreplanner.CONTEXT_AUTO;JSONArray dec=array(r,"decisionsHolo");for(int i=0;i<dec.length();i++){JSONObject x=dec.optJSONObject(i);if(x==null)continue;String action=s(x,"action",""),texte=s(x,"texte","");if(!(action.equals(HoloPreplanner.ACTION_BLOCK)||action.equals(HoloPreplanner.ACTION_FORCE))||texte.isEmpty()||texte.length()>2000)continue;p.holoDecide(action,texte,cut(s(x,"id",""),120));}p.subtitles="sous-titres".equals(o.optString("timing"));p.fileAudio="fichier".equals(a.optString("source"));
+        p.emotions=!Boolean.FALSE.equals(r.opt("emotions"));p.holoContext=s(r,"contexteHolo",HoloPreplanner.CONTEXT_AUTO);if(!Set.of(HoloPreplanner.CONTEXT_AUTO,HoloPreplanner.CONTEXT_TECHNIQUE,HoloPreplanner.CONTEXT_RECIT).contains(p.holoContext))p.holoContext=HoloPreplanner.CONTEXT_AUTO;p.holoDecisions.addAll(HoloPreplanner.decisionsFromJson(array(r,"decisionsHolo")));p.subtitles="sous-titres".equals(o.optString("timing"));p.fileAudio="fichier".equals(a.optString("source"));
         p.fileName=s(a,"nomFichier","");p.duration=(long)bounded(a,"dureeMs",0,0,1e9);p.engine=v.optString("moteur");if(!Hd.hdEngine(p.engine)&&!p.engine.equals("auto"))p.engine="webspeech";
         p.voice=s(v,"id","");p.speed=(float)bounded(v,"vitesse",1,.5,2);p.pitch=(float)bounded(v,"hauteur",1,0,2);
         JSONArray segs=array(o,"segments");for(int i=0;i<segs.length();i++){
@@ -74,7 +68,7 @@ final class Project {
         put(v,"moteur",engine);put(v,"id",voice);put(v,"vitesse",speed);put(v,"hauteur",pitch);
         put(p,"timing",subtitles?"sous-titres":"auto");put(p,"personnageId",character);put(p,"terminal",t);put(p,"reglages",r);
         put(t,"theme",terminalTheme);put(t,"police",font);put(t,"taille",fontSize);put(t,"vitesseCps",cps);put(t,"prompt",prompt);
-        put(r,"mouvements",motion);put(r,"emotions",emotions);put(r,"contexteHolo",holoContext);put(r,"decisionsHolo",holoDecisionsJson());put(r,"fond",background);return p;
+        put(r,"mouvements",motion);put(r,"emotions",emotions);put(r,"contexteHolo",holoContext);put(r,"decisionsHolo",HoloPreplanner.decisionsJson(holoDecisions));put(r,"fond",background);return p;
     }
     String base(){String base=ascii(title);return base.isEmpty()?"projet":base;}
     static String ascii(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD).replaceAll("[\\u0300-\\u036f]","").replaceAll("[^A-Za-z0-9]+","-").replaceAll("^-+|-+$","").toLowerCase(java.util.Locale.ROOT);}
