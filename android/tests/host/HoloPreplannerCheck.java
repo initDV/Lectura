@@ -148,6 +148,22 @@ public final class HoloPreplannerCheck {
             entries, gate).placements.size();
         check(banal == 0, "mots banals : aucun déclenchement seul (" + banal + ")");
 
+        // Non-régression des faux positifs : « ip » seul dans « suite tcp ip », « cellules » seul dans
+        // « reseau cellulaire et cellules ». Témoins positifs : les deux mots ensemble, et un déclencheur de deux mots.
+        int ipOnly = HoloPreplanner.plan("Le réseau local et l’adresse IP sont deux notions du projet.", entries, gate).placements.size();
+        check(ipOnly == 0, "non-régression : « ip » seul ne déclenche pas (" + ipOnly + ")");
+        int cellOnly = HoloPreplanner.plan("Les mâles, gros et lourds, sortent de leurs vastes cellules, parcourent les rayons.",
+            entries, gate).placements.size();
+        check(cellOnly == 0, "non-régression : « cellules » seul ne déclenche pas (" + cellOnly + ")");
+        HoloPreplanner.Result cell = HoloPreplanner.plan(
+            "Le réseau cellulaire découpe la zone en cellules reliées à une station de base.", entries, gate);
+        check(cell.placements.size() == 1 && cell.placements.get(0).id.equals("net-040-reseau-cellulaire-et-cellules"),
+            "témoin : « réseau cellulaire » et « cellules » ensemble déclenchent net-040");
+        HoloPreplanner.Result unit = HoloPreplanner.plan(
+            "Un test unitaire vérifie les calculs avant la livraison du logiciel.", entries, gate);
+        check(unit.placements.size() == 1 && unit.placements.get(0).id.equals("info-073-tests-unitaires"),
+            "témoin : déclencheur de plusieurs mots entendu en entier déclenche info-073");
+
         System.out.println(passed + " OK, " + failures + " ECHEC");
         if (failures > 0) System.exit(1);
     }

@@ -44,13 +44,22 @@ final class HoloTriggers {
     static final class Entry {
         final String id, title;
         final Set<String> terms;
+        /** Un ensemble de mots par déclencheur (sans doublon) : un déclencheur de plusieurs mots est une liste de mots. */
+        final List<Set<String>> phrases;
 
         Entry(String id, String title, List<String> triggers) {
             this.id = id;
             this.title = title;
             Set<String> set = new LinkedHashSet<>();
-            for (String trigger : triggers) for (String w : words(trigger)) if (!STOPWORDS.contains(w)) set.add(w);
+            List<Set<String>> ph = new ArrayList<>();
+            for (String trigger : triggers) {
+                Set<String> one = new LinkedHashSet<>();
+                for (String w : words(trigger)) if (!STOPWORDS.contains(w)) one.add(w);
+                set.addAll(one);
+                if (!one.isEmpty() && !ph.contains(one)) ph.add(one);
+            }
             this.terms = Collections.unmodifiableSet(set);
+            this.phrases = Collections.unmodifiableList(ph);
         }
     }
 

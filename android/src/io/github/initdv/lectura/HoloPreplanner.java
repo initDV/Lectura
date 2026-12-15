@@ -141,18 +141,24 @@ final class HoloPreplanner {
             for (int i = 0; i < sents.size(); i++) {
                 if (emo[i]) continue;
                 Set<String> tset = new HashSet<>();
+                List<Set<String>> sentSets = new ArrayList<>();
                 for (int j = i; j < sents.size(); j++) {
                     if (emo[j]) break;
                     int s0 = sents.get(i)[0], s1 = sents.get(j)[1];
-                    tset.addAll(termsIn(text, sents.get(j)[0], sents.get(j)[1], quotes, df.keySet()));
+                    Set<String> hits = termsIn(text, sents.get(j)[0], sents.get(j)[1], quotes, df.keySet());
+                    tset.addAll(hits);
+                    sentSets.add(hits);
                     if (s1 - s0 < minChars) continue;
                     List<Option> options = new ArrayList<>();
                     for (int k = 0; k < entries.size(); k++) {
+                        if (Collections.disjoint(entries.get(k).terms, tset)) continue;
+                        Map<String, Double> factors = termFactors(entries.get(k).phrases, tset, sentSets);
                         double sc = 0;
                         boolean strong = false;
                         for (String t : sortedTerms.get(k)) {
-                            if (!tset.contains(t)) continue;
-                            sc += weight.get(t);
+                            Double f = factors.get(t);
+                            if (f == null) continue;
+                            sc += weight.get(t) * f;
                             if (!BANAL.contains(t)) strong = true;
                         }
                         if (strong && sc > 0 && sc >= minScore) options.add(new Option(entries.get(k).id, sc));
@@ -217,6 +223,29 @@ final class HoloPreplanner {
             r.placements.add(new Placement(best.id, titles.get(best.id), c.from, c.to, bestAdj));
         }
         return r;
+    }
+
+    /**
+     * Facteur de poids des termes d’un hologramme entendus dans la fenêtre (règle de ref.py, term_factors).
+     * Facteur 1 : déclencheur d’un seul mot, ou deux mots d’un même déclencheur dans une même phrase.
+     * Facteur 0,5 : mot isolé d’un déclencheur de plusieurs mots (« ip » dans « suite tcp ip »).
+     */
+    static Map<String, Double> termFactors(List<Set<String>> phrases, Set<String> heard, List<Set<String>> sentences) {
+        Map<String, Double> out = new HashMap<>();
+        for (Set<String> ph : phrases) {
+            Set<String> hit = new HashSet<>(ph);
+            hit.retainAll(heard);
+            if (hit.isEmpty()) continue;
+            boolean full = ph.size() == 1;
+            for (int s = 0; s < sentences.size() && !full; s++) {
+                int c = 0;
+                for (String w : ph) if (sentences.get(s).contains(w)) c++;
+                if (c >= 2) full = true;
+            }
+            double f = full ? 1.0 : 0.5;
+            for (String t : hit) out.merge(t, f, Math::max);
+        }
+        return out;
     }
 
     /** Nombre d’éléments de a[0..hi) inférieurs ou égaux à key (a trié). */

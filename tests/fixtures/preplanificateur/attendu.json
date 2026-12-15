@@ -1,32 +1,22 @@
 {
  "informatique-generale": {
   "genre": "technique",
-  "placements": 11,
+  "placements": 5,
   "ids": [
    "cpu-100-classical-quantum-processor",
-   "cpu-094-linux-monitoring",
-   "cpu-048-interruptions-exceptions-traps",
    "info-090-chaine-mise-a-jour",
-   "elec-089-protection-esd-plan-bracelet",
    "info-087-moindre-privilege",
-   "elec-083-test-resistance-diode-hors-tension",
-   "info-065-index-btree",
-   "info-073-tests-unitaires",
-   "info-076-ci-pipeline",
-   "cyb-002-inventaire-des-actifs"
+   "info-089-injection-requetes",
+   "elec-097-commande-pwm-charge"
   ]
  },
  "pratique-kali": {
   "genre": "technique",
-  "placements": 7,
+  "placements": 3,
   "ids": [
-   "cpu-093-identify-linux-cpu",
    "cpu-052-modes-x86",
-   "info-050-bytecode-machine-virtuelle",
-   "cpu-023-format-instruction-binaire",
-   "elec-005-inductance-noyau",
-   "cpu-025-pipeline-isometrique",
-   "cpu-015-registres-generaux"
+   "cpu-093-identify-linux-cpu",
+   "cpu-025-pipeline-isometrique"
   ]
  },
  "lecture-mers": {
@@ -36,10 +26,8 @@
  },
  "lecture-abeilles": {
   "genre": "litteraire",
-  "placements": 1,
-  "ids": [
-   "net-040-reseau-cellulaire-et-cellules"
-  ]
+  "placements": 0,
+  "ids": []
  },
  "lecture-voyage": {
   "genre": "litteraire",
@@ -48,32 +36,22 @@
  },
  "lecture-http": {
   "genre": "technique",
-  "placements": 4,
+  "placements": 2,
   "ids": [
-   "net-035-http-et-echange-requete-reponse",
-   "info-069-document-store",
-   "net-030-quic-et-transport-sur-udp",
-   "cpu-040-tlb-traduction-adresse"
+   "info-065-index-btree",
+   "net-027-connexion-tcp-et-poignee-de-main"
   ]
  },
  "lecture-javascript": {
   "genre": "technique",
-  "placements": 5,
-  "ids": [
-   "info-019-programmation-dynamique",
-   "elec-027-igbt-grille-mos-conduction-bipolaire",
-   "info-061-modele-relationnel",
-   "elec-074-plan-masse-retour",
-   "cpu-063-pcie-cpu-lanes"
-  ]
+  "placements": 0,
+  "ids": []
  },
  "lecture-json": {
   "genre": "technique",
-  "placements": 3,
+  "placements": 1,
   "ids": [
-   "cpu-023-format-instruction-binaire",
-   "net-017-sous-reseau-ipv4",
-   "info-010-serialisation"
+   "net-017-sous-reseau-ipv4"
   ]
  },
  "train-minuit": {
@@ -168,10 +146,8 @@
  },
  "exclusion-04": {
   "genre": "exclusion",
-  "placements": 1,
-  "ids": [
-   "net-002-suite-tcp-ip"
-  ]
+  "placements": 0,
+  "ids": []
  },
  "exclusion-05": {
   "genre": "exclusion",

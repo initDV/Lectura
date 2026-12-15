@@ -41,7 +41,12 @@ def load_entries(path):
             for w in norm(t):
                 if w not in STOPWORDS and w not in terms:
                     terms.append(w)
-        out.append({'id': r['id'], 'title': r['titre'], 'terms': set(terms)})
+        phrases = []
+        for t in r['declencheurs']:
+            ph = {w for w in norm(t) if w not in STOPWORDS}
+            if ph and ph not in phrases:
+                phrases.append(ph)
+        out.append({'id': r['id'], 'title': r['titre'], 'terms': set(terms), 'phrases': phrases})
     return out
 
 
@@ -124,6 +129,23 @@ def terms_in(text, s0, s1, quotes, lex_terms):
     return found
 
 
+def term_factors(entry, heard, sentence_sets):
+    """Facteur de poids des termes d'un hologramme entendus dans la fenêtre.
+    Un déclencheur d'un seul mot compte plein. Un terme qui n'apparaît que dans un déclencheur de plusieurs mots,
+    et que rien d'autre dans ce déclencheur ne confirme, ne compte que pour la moitié
+    (« ip » seul dans « suite tcp ip », « cellules » seul dans « reseau cellulaire et cellules »)."""
+    out = {}
+    for ph in entry['phrases']:
+        hit = ph & heard
+        if not hit:
+            continue
+        full = len(ph) == 1 or any(len(ph & ss) >= 2 for ss in sentence_sets)
+        for t in hit:
+            f = 1.0 if full else 0.5
+            out[t] = max(out.get(t, 0.0), f)
+    return out
+
+
 def preplan(text, entries, lex, log=None):
     N = len(entries)
     df = {}
@@ -151,19 +173,23 @@ def preplan(text, entries, lex, log=None):
             if emo[i]:
                 continue
             tset = set()
+            sent_sets = []
             for j in range(i, len(sents)):
                 if emo[j]:
                     break
                 s0, s1 = sents[i][0], sents[j][1]
-                tset |= terms_in(text, sents[j][0], sents[j][1], quotes, lex_terms)
+                sent_hits = terms_in(text, sents[j][0], sents[j][1], quotes, lex_terms)
+                tset |= sent_hits
+                sent_sets.append(sent_hits)
                 if s1 - s0 < min_chars:
                     continue
                 options = []
                 for e in entries:
-                    present = [t for t in sorted(e['terms']) if t in tset]
+                    factors = term_factors(e, tset, sent_sets)
+                    present = sorted(factors)
                     if not any(t not in BANAL for t in present):
                         continue
-                    sc = sum(weight[t] for t in present)
+                    sc = sum(weight[t] * factors[t] for t in present)
                     if sc > 0 and sc >= min_score:
                         options.append((e['id'], sc))
                 if not options:
