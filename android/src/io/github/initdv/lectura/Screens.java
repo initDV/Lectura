@@ -299,6 +299,7 @@ final class Screens {
     private void appMenu(){
         appearance();
         affichage();
+        atlasCard();
         updates();
         privacy();
         help();
@@ -309,6 +310,18 @@ final class Screens {
         select(c,t("reglages.langue.choix"),List.of("Français","English"),a.db.locale().equals("en")?1:0,true,i->{a.db.set("langue",i==0?"fr":"en");a.appSettingsChanged();});
         u.add(c,selector(t("app.theme"),THEME_LABELS,THEME_IDS.indexOf(settings.optString("themeApp","noir-rouge")),true,i->{a.db.set("themeApp",THEME_IDS.get(i));a.appSettingsChanged();}),10);
         check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
+    }
+    /** Atlas HOLO : état et désactivation, dans les réglages et hors de l’écran de lecture. */
+    private void atlasCard(){
+        LinearLayout c=card(t("app.atlas.titre"),14);
+        boolean on=new HoloAtlas(a.getFilesDir()).enabled();
+        small(c,t(on?"app.atlas.actif":"app.atlas.inactif"),0);
+        if(on){
+            u.add(c,u.button(t("holo.atlas.disable"),null,false,true,()->{
+                try{new HoloAtlas(a.getFilesDir()).setEnabled(false);}catch(IOException e){/* stockage indisponible : l’état reste affiché */}
+                refresh();
+            }),10);
+        }
     }
     private boolean diagnosticOpen;
     // Test d’export de 10 secondes (bouton du diagnostic) : créé à la demande, son résultat reste affiché.

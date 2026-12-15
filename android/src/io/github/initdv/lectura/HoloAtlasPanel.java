@@ -294,7 +294,6 @@ final class HoloAtlasPanel {
         }
         u.add(footer, delays, 8);
         placement();
-        u.add(footer, u.button(t("holo.atlas.disable"), null, false, true, this::deactivate), 16);
     }
 
     /** Taille et position de l’hologramme : appliquées en direct, conservées entre les sessions. */
@@ -357,16 +356,6 @@ final class HoloAtlasPanel {
         packs = new ArrayList<>();
         render();
         refresh();
-    }
-
-    private void deactivate() {
-        try {
-            atlas.setEnabled(false);
-        } catch (IOException e) {
-            notice = t("holo.atlas.error.storage");
-        }
-        packs = new ArrayList<>();
-        render();
     }
 
     /** Lit l’index sur le réseau ; hors ligne, garde la dernière liste connue et l’indique. */
