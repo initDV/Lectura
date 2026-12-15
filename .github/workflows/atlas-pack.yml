@@ -24,6 +24,7 @@ on:
       - 'android/tests/host/AtlasThumbCheck.java'
       - 'android/src/io/github/initdv/lectura/HoloPreplanner.java'
       - 'android/tests/host/HoloPreplannerCheck.java'
+      - 'android/tests/host/HoloPlanCheck.java'
       - 'tests/fixtures/holo/atlas-declencheurs-400.json'
       - 'tests/fixtures/preplanificateur/corpus.json'
       - 'tests/fixtures/preplanificateur/attendu.json'
@@ -97,7 +98,8 @@ jobs:
             android/tests/host/FrameCadenceCheck.java \
             android/tests/host/AtlasThumbCheck.java \
             android/src/io/github/initdv/lectura/HoloPreplanner.java \
-            android/tests/host/HoloPreplannerCheck.java
+            android/tests/host/HoloPreplannerCheck.java \
+            android/tests/host/HoloPlanCheck.java
 
       - name: Cadences de dessin et d’export (logique pure, JVM)
         run: |
@@ -130,6 +132,20 @@ jobs:
           cat "$RUNNER_TEMP/preplanner.log"
           if [ "$rc" -ne 0 ]; then
             echo "::error title=Pré-planificateur::$(grep -E 'ECHEC|OK, ' "$RUNNER_TEMP/preplanner.log" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit $rc
+          fi
+
+      - name: "Plan d’hologrammes (JVM) : temps de planification sur textes longs"
+        run: |
+          set -euo pipefail
+          set +e
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.HoloPlanCheck tests/fixtures/holo/atlas-declencheurs-400.json \
+            tests/fixtures/preplanificateur/corpus.json data/sentiments_fr.json > "$RUNNER_TEMP/planplan.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/planplan.log"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error title=Plan d’hologrammes::$(grep -E 'ECHEC' "$RUNNER_TEMP/planplan.log" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit $rc
           fi
 
