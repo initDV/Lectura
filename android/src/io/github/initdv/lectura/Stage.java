@@ -283,7 +283,7 @@ final class Stage extends FrameLayout {
             atlasRequested=r;
             // Enabled in the middle of a reading: keep the text visible while the worker compiles its plan.
             atlasTask=a.queue.submit(()->{
-                AtlasPlan plan=a.prepareAtlas(r.timeline.text,r.timeline.parts,a.project.holoContext);
+                AtlasPlan plan=a.prepareAtlas(r.timeline.text,r.timeline.parts,a.project.holoContext,a.project.holoDecisions);
                 a.handler.post(()->{
                     if(a.stage!=this||a.reading!=r||!atlasMode)return;
                     if(r.atlas==null)r.atlas=plan;

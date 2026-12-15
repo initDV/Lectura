@@ -552,7 +552,17 @@ final class ScenePage {
     private void holoDiagnosis(){
         String text=a.project.text;
         // Calcul hors du fil principal : un long texte ne fige plus l’éditeur.
-        a.holoDiagnosticAsync(text,a.project.holoContext,r->showHoloDiagnosis(text,r));
+        a.holoDiagnosticAsync(text,a.project.holoContext,a.project.holoDecisions,r->showHoloDiagnosis(text,r));
+    }
+    private void holoAction(LinearLayout sheet,String key,Runnable action){
+        TextView b=u.button(a.t(key),"sparkle",false,true,action);b.setMinimumHeight(u.d(40));u.add(sheet,b,2);
+    }
+    /** Décision manuelle : enregistre le projet (brouillon) puis rouvre le diagnostic, recalculé avec la décision. */
+    private void holoDecide(String action,String window,String id){
+        a.project.holoDecide(action,window,id);
+        a.draft();
+        a.dismiss();
+        holoDiagnosis();
     }
     private void showHoloDiagnosis(String text,HoloPreplanner.Result r){
         LinearLayout sheet=a.sheet(a.t("holo.diagnostic"));
@@ -565,7 +575,20 @@ final class ScenePage {
             if(b.picks.isEmpty())u.add(sheet,u.small(a.t("holo.diagnostic.aucun")),2);
             List<HoloPreplanner.Pick> picks=new ArrayList<>(b.picks);
             picks.sort(java.util.Comparator.comparingInt((HoloPreplanner.Pick k)->k.from));
-            for(HoloPreplanner.Pick k:picks)u.add(sheet,u.small(a.t("holo.diag.pick","statut",a.t("holo.diag."+k.status),"titre",k.title,"score",String.format(Locale.FRANCE,"%.1f",k.score))),2);
+            for(HoloPreplanner.Pick k:picks){
+                u.add(sheet,u.small(a.t("holo.diag.pick","statut",a.t("holo.diag."+k.status),"titre",k.title,"score",String.format(Locale.FRANCE,"%.1f",k.score))),2);
+                if(k.to>text.length()||k.from<0)continue;
+                String window=text.substring(k.from,k.to);
+                // Contrôle manuel : une décision par fenêtre, rejouée par le planificateur (lecture, export, diagnostic).
+                switch(k.status){
+                    case "retenu": holoAction(sheet,"holo.diag.action.desactiver",()->holoDecide(HoloPreplanner.ACTION_BLOCK,window,null)); break;
+                    case "bloque": holoAction(sheet,"holo.diag.action.reactiver",()->holoDecide(null,window,null)); break;
+                    case "manuel": holoAction(sheet,"holo.diag.action.retirer",()->holoDecide(null,window,null)); break;
+                    case "chevauchement": case "repetition": case "faible": case "conflit":
+                        String id=k.id;holoAction(sheet,"holo.diag.action.forcer",()->holoDecide(HoloPreplanner.ACTION_FORCE,window,id)); break;
+                    default: break;
+                }
+            }
         }
     }
 
