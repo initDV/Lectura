@@ -76,7 +76,7 @@ public final class AtlasPanelChecks extends Instrumentation {
         // 3. Index lu : ligne du domaine avec son icône.
         require(await(() -> panel.shownTitles().contains(DOMAIN) && !panel.busy(), WAIT_MS),
             "index non lu ou domaine absent (titres : " + mainValue(() -> panel.shownTitles()) + ")");
-        require(await(() -> panel.shownCounts()[0] == 1, 30_000), "icône du domaine absente");
+        require(await(() -> panel.shownCounts()[0] == 1, 30_000), "icône du domaine absente : " + iconDiagnosis(atlas));
         int glyphs = count(m.modal, HoloAtlasPanel.Glyph.class, true);
         require(glyphs >= 1, "aucune icône SVG dessinée dans le panneau");
         log.append("\nLECTURA_OK atlas-panneau index : domaine « ").append(DOMAIN)
@@ -120,6 +120,36 @@ public final class AtlasPanelChecks extends Instrumentation {
         log.append("\nLECTURA_OK atlas-panneau hors ligne : « ").append(m.t("holo.atlas.retry"))
             .append(" » affiché, liste connue conservée (").append(panel.shownTitles().size()).append(" lignes)");
         runOnMainSync(m::dismiss);
+    }
+
+    /** Diagnostic de l’icône d’un domaine : index, téléchargement vérifié, lecture SVG (pour un échec explicite). */
+    private String iconDiagnosis(HoloAtlas atlas) {
+        StringBuilder s = new StringBuilder();
+        java.util.List<HoloAtlas.Pack> packs = atlas.cachedIndex();
+        if (packs.isEmpty()) return "index local vide";
+        try {
+            for (HoloAtlas.Pack p : packs) {
+                if (p.icon == null) {
+                    s.append(p.slug).append(" : aucune icône dans l’index ; ");
+                    continue;
+                }
+                try {
+                    java.io.File f = atlas.cached(p, "icon", p.icon, ".svg");
+                    s.append(p.slug).append(" : fichier ").append(f.length()).append(" o ; ");
+                    try (java.io.InputStream in = new java.io.FileInputStream(f)) {
+                        new Svg(in);
+                        s.append("SVG lu ; ");
+                    } catch (Throwable e) {
+                        s.append("SVG refusé : ").append(e).append(" ; ");
+                    }
+                } catch (Throwable e) {
+                    s.append(p.slug).append(" : téléchargement refusé : ").append(e).append(" ; ");
+                }
+            }
+        } catch (Throwable e) {
+            s.append("index illisible : ").append(e);
+        }
+        return s.toString();
     }
 
     private void restoreNetwork() throws Exception {
