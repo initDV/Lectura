@@ -144,6 +144,7 @@ jobs:
             tests/fixtures/preplanificateur/corpus.json data/sentiments_fr.json > "$RUNNER_TEMP/planplan.log" 2>&1
           rc=$?
           cat "$RUNNER_TEMP/planplan.log"
+          grep -E 'médiane|Tous les|échec' "$RUNNER_TEMP/planplan.log" | sed -e 's/%/%25/g' | while IFS= read -r l; do echo "::notice title=Plan d’hologrammes::$l"; done
           if [ "$rc" -ne 0 ]; then
             echo "::error title=Plan d’hologrammes::$(grep -E 'ECHEC' "$RUNNER_TEMP/planplan.log" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit $rc
