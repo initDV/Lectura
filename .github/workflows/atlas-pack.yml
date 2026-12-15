@@ -129,7 +129,7 @@ jobs:
           rc=$?
           cat "$RUNNER_TEMP/preplanner.log"
           if [ "$rc" -ne 0 ]; then
-            echo "::error title=Pré-planificateur::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/preplanner.log" | awk '{printf "%s%%0A", $0}')"
+            echo "::error title=Pré-planificateur::$(grep -E 'ECHEC|OK, ' "$RUNNER_TEMP/preplanner.log" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit $rc
           fi
 

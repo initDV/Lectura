@@ -128,7 +128,7 @@ public final class HoloPreplannerCheck {
             List<String> want = new ArrayList<>();
             JSONArray wa = exp.getJSONArray("ids");
             for (int k = 0; k < wa.length(); k++) want.add(wa.getString(k));
-            check(got.equals(want), "corpus « " + id + " » : " + got.size() + " hologramme(s), attendu " + want.size());
+            check(got.equals(want), "corpus « " + id + " » : obtenu " + got + ", attendu " + want);
             check(spaced && long_enough, "respiration et durée minimale : « " + id + " »");
             if (genre.equals("narratif") || genre.equals("emotionnel")) {
                 check(got.isEmpty(), "aucun hologramme dans un passage " + genre + " : « " + id + " »");
