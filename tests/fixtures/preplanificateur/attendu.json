@@ -1,0 +1,181 @@
+{
+ "informatique-generale": {
+  "genre": "technique",
+  "placements": 11,
+  "ids": [
+   "cpu-100-classical-quantum-processor",
+   "cpu-094-linux-monitoring",
+   "cpu-048-interruptions-exceptions-traps",
+   "info-090-chaine-mise-a-jour",
+   "elec-089-protection-esd-plan-bracelet",
+   "info-087-moindre-privilege",
+   "elec-083-test-resistance-diode-hors-tension",
+   "info-065-index-btree",
+   "info-073-tests-unitaires",
+   "info-076-ci-pipeline",
+   "cyb-002-inventaire-des-actifs"
+  ]
+ },
+ "pratique-kali": {
+  "genre": "technique",
+  "placements": 7,
+  "ids": [
+   "cpu-093-identify-linux-cpu",
+   "cpu-052-modes-x86",
+   "info-050-bytecode-machine-virtuelle",
+   "cpu-023-format-instruction-binaire",
+   "elec-005-inductance-noyau",
+   "cpu-025-pipeline-isometrique",
+   "cpu-015-registres-generaux"
+  ]
+ },
+ "lecture-mers": {
+  "genre": "litteraire",
+  "placements": 0,
+  "ids": []
+ },
+ "lecture-abeilles": {
+  "genre": "litteraire",
+  "placements": 1,
+  "ids": [
+   "net-040-reseau-cellulaire-et-cellules"
+  ]
+ },
+ "lecture-voyage": {
+  "genre": "litteraire",
+  "placements": 0,
+  "ids": []
+ },
+ "lecture-http": {
+  "genre": "technique",
+  "placements": 4,
+  "ids": [
+   "net-035-http-et-echange-requete-reponse",
+   "info-069-document-store",
+   "net-030-quic-et-transport-sur-udp",
+   "cpu-040-tlb-traduction-adresse"
+  ]
+ },
+ "lecture-javascript": {
+  "genre": "technique",
+  "placements": 5,
+  "ids": [
+   "info-019-programmation-dynamique",
+   "elec-027-igbt-grille-mos-conduction-bipolaire",
+   "info-061-modele-relationnel",
+   "elec-074-plan-masse-retour",
+   "cpu-063-pcie-cpu-lanes"
+  ]
+ },
+ "lecture-json": {
+  "genre": "technique",
+  "placements": 3,
+  "ids": [
+   "cpu-023-format-instruction-binaire",
+   "net-017-sous-reseau-ipv4",
+   "info-010-serialisation"
+  ]
+ },
+ "train-minuit": {
+  "genre": "narratif",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-00": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-01": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-02": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-03": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-04": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-05": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-06": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-08": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-09": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-10": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-13": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-14": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-15": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-00": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-01": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-02": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-03": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-04": {
+  "genre": "exclusion",
+  "placements": 1,
+  "ids": [
+   "net-002-suite-tcp-ip"
+  ]
+ },
+ "exclusion-05": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ }
+}

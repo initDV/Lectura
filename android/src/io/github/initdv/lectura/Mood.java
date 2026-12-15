@@ -132,6 +132,8 @@ final class Mood {
             if(t.stream().anyMatch(x->x.cat.equals("alerte")))a.expr="surpris";else if(CONTENT.matcher(s.text).find())a.expr="content";
             else if(CODE.matcher(s.text).find()||t.stream().anyMatch(x->x.cat.equals("commande"))){a.expr="concentre";a.force=.8;}}
         return a;});}
+    /** Analyse d’une phrase seule (émotions et négations), pour le pré-planificateur des hologrammes. */
+    Analysis textAnalysis(String text){Analysis a=new Analysis();analyse(text,a);return a;}
     boolean auto(){return automatic;}
     String question(String raw){
         String words=" "+key(raw)+" ";

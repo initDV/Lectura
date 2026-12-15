@@ -1,0 +1,154 @@
+package io.github.initdv.lectura;
+
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Tests du pré-planificateur (JVM). Données réelles : les 400 hologrammes des 5 domaines de l’Atlas
+ * (commit 6b98039), le corpus de textes de tests/fixtures/preplanificateur, et le lexique émotionnel
+ * data/sentiments_fr.json. Les résultats attendus viennent du prototype de référence (attendu.json).
+ * Usage : HoloPreplannerCheck <atlas-400.json> <corpus.json> <attendu.json> <sentiments_fr.json>
+ */
+public final class HoloPreplannerCheck {
+    private static int failures = 0;
+    private static int passed = 0;
+
+    private static void check(boolean ok, String label) {
+        System.out.println((ok ? "OK    " : "ECHEC ") + label);
+        if (ok) passed++; else failures++;
+    }
+
+    private static String read(File f) throws Exception {
+        return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+    }
+
+    /** Détecteur émotionnel de test : même règle que le pré-planificateur, avec le lexique du dépôt. */
+    static final class LexiconGate implements HoloPreplanner.Gate {
+        private final Map<String, Set<String>> exact = new HashMap<>();
+        private final List<String[]> prefixes = new ArrayList<>();
+
+        LexiconGate(JSONObject sentiments) {
+            JSONObject emotions = sentiments.getJSONObject("emotions");
+            Iterator<String> names = emotions.keys();
+            while (names.hasNext()) {
+                String name = names.next();
+                JSONObject emo = emotions.getJSONObject(name);
+                for (String key : new String[] {"mots", "forts"}) {
+                    if (!emo.has(key)) continue;
+                    JSONArray a = emo.getJSONArray(key);
+                    for (int i = 0; i < a.length(); i++) {
+                        String raw = a.getString(i).trim();
+                        if (raw.endsWith("*")) {
+                            prefixes.add(new String[] {String.join(" ", HoloTriggers.words(raw.replaceAll("\\*+$", ""))), name});
+                        } else {
+                            String k = String.join(" ", HoloTriggers.words(raw));
+                            if (!exact.containsKey(k)) exact.put(k, new HashSet<String>());
+                            exact.get(k).add(name);
+                        }
+                    }
+                }
+            }
+        }
+
+        @Override
+        public boolean emotional(String sentence) {
+            for (String w : HoloTriggers.words(sentence)) {
+                Set<String> emos = new HashSet<>();
+                if (exact.containsKey(w)) emos.addAll(exact.get(w));
+                for (String[] p : prefixes) if (!p[0].isEmpty() && w.startsWith(p[0])) emos.add(p[1]);
+                for (String e : emos) if (!HoloPreplanner.NON_GATING.contains(e)) return true;
+            }
+            return false;
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        JSONArray rows = new JSONArray(read(new File(args[0])));
+        List<HoloTriggers.Entry> entries = new ArrayList<>();
+        Map<String, String> domainOf = new HashMap<>();
+        Set<String> domains = new TreeSet<>();
+        Set<String> ids = new HashSet<>();
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject o = rows.getJSONObject(i);
+            List<String> triggers = new ArrayList<>();
+            JSONArray t = o.getJSONArray("declencheurs");
+            for (int j = 0; j < t.length(); j++) triggers.add(t.getString(j));
+            entries.add(new HoloTriggers.Entry(o.getString("id"), o.getString("titre"), triggers));
+            domainOf.put(o.getString("id"), o.getString("domaine"));
+            domains.add(o.getString("domaine"));
+            ids.add(o.getString("id"));
+        }
+        check(entries.size() == 400, "catalogue : 400 hologrammes (" + entries.size() + ")");
+        check(domains.size() == 5, "catalogue : 5 domaines " + domains);
+        check(ids.size() == 400, "catalogue : identifiants uniques");
+
+        LexiconGate gate = new LexiconGate(new JSONObject(read(new File(args[3]))));
+        check(gate.emotional("Elle était triste et seule."), "lexique : « triste » est émotionnel");
+        check(!gate.emotional("Le cache accélère les lectures."), "lexique : phrase technique non émotionnelle");
+
+        JSONArray corpus = new JSONArray(read(new File(args[1])));
+        JSONObject expected = new JSONObject(read(new File(args[2])));
+        Set<String> usedDomains = new TreeSet<>();
+        StringBuilder table = new StringBuilder();
+        for (int c = 0; c < corpus.length(); c++) {
+            JSONObject item = corpus.getJSONObject(c);
+            String id = item.getString("id"), genre = item.getString("genre");
+            HoloPreplanner.Result r = HoloPreplanner.plan(item.getString("texte"), entries, gate);
+            List<String> got = new ArrayList<>();
+            boolean spaced = true, long_enough = true;
+            for (int k = 0; k < r.placements.size(); k++) {
+                HoloPreplanner.Placement p = r.placements.get(k);
+                got.add(p.id);
+                usedDomains.add(domainOf.get(p.id));
+                if (p.to - p.from < 35) long_enough = false;
+                if (k > 0 && p.from - r.placements.get(k - 1).to < 42) spaced = false;
+            }
+            JSONObject exp = expected.getJSONObject(id);
+            List<String> want = new ArrayList<>();
+            JSONArray wa = exp.getJSONArray("ids");
+            for (int k = 0; k < wa.length(); k++) want.add(wa.getString(k));
+            check(got.equals(want), "corpus « " + id + " » : " + got.size() + " hologramme(s), attendu " + want.size());
+            check(spaced && long_enough, "respiration et durée minimale : « " + id + " »");
+            if (genre.equals("narratif") || genre.equals("emotionnel")) {
+                check(got.isEmpty(), "aucun hologramme dans un passage " + genre + " : « " + id + " »");
+            }
+            table.append(String.format("%-12s %-24s %d%n", genre, id, got.size()));
+        }
+        System.out.print(table);
+        check(usedDomains.size() == 5, "corpus : hologrammes placés dans les 5 domaines " + usedDomains);
+
+        // Cas synthétiques : densité sans plafond, répétition pénalisée, mots banals.
+        String dense = String.join(" ", Collections.nCopies(12,
+            "Le cache mémoire accélère les lectures du processeur, la mémoire vive stocke les données."));
+        int denseCount = HoloPreplanner.plan(dense, entries, gate).placements.size();
+        check(denseCount == 6, "densité : 12 phrases pertinentes, 6 hologrammes (sans plafond) -> " + denseCount);
+
+        String para = "Le processeur exécute chaque instruction du programme en lisant la mémoire cache. ";
+        List<String> paragraphs = new ArrayList<>();
+        for (int i = 0; i < 10; i++) paragraphs.add(para + para);
+        HoloPreplanner.Result rep = HoloPreplanner.plan(String.join("\n\n", paragraphs), entries, gate);
+        Set<String> distinct = new HashSet<>();
+        for (HoloPreplanner.Placement p : rep.placements) distinct.add(p.id);
+        check(rep.placements.size() == 10 && distinct.size() == 10,
+            "répétition : 10 paragraphes, 10 hologrammes distincts (" + rep.placements.size() + ", " + distinct.size() + ")");
+
+        int banal = HoloPreplanner.plan("Plus de temps, ne pas attendre, non. Une histoire longue sans fin, sous le ciel.",
+            entries, gate).placements.size();
+        check(banal == 0, "mots banals : aucun déclenchement seul (" + banal + ")");
+
+        System.out.println(passed + " OK, " + failures + " ECHEC");
+        if (failures > 0) System.exit(1);
+    }
+}
