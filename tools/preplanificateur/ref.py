@@ -12,6 +12,10 @@ CPS = 14.0            # caractères par seconde (Script.VOICE_CPS)
 MIN_SHOW_MS = 2500    # durée minimale d'un hologramme (HoloPlan.MIN_SHOW_MS)
 GAP_MS = 3000         # respiration minimale entre deux hologrammes
 THRESHOLD_RATIO = 0.55
+# Règles d'affinage du mode automatique (mêmes valeurs dans HoloPreplanner.java).
+NEAR_RATIO = 0.8      # plancher des candidats « bénéfice du doute » : 0,8 x seuil
+EMO_RULE = 'deux'     # phrase émotionnelle : deux indices lexicaux, ou un terme fort ('base' : un indice suffit)
+LEMMA = True          # pluriels : « algorithmes » et « algorithme » se rencontrent
 STOPWORDS = set("a au aux avec ce ces dans de des du elle en est et il ils la le les leur l d j m n s t c qu qui que ou par pour sa se ses son sur un une y the of and to in is a".split())
 NEG_WORDS = {"ne", "pas", "jamais", "aucun", "aucune", "sans", "ni", "guere", "plus", "rien"}
 PRONOUNS = {"il", "elle", "ils", "elles"}
@@ -27,9 +31,20 @@ PAST_SUFFIX = ("ait", "aient", "erent", "irent", "urent")
 DIALOGUE = ("—", "–")
 
 
-def norm(text):
+def norm_raw(text):
     plain = ''.join(c for c in unicodedata.normalize('NFD', text) if not unicodedata.combining(c)).lower()
     return [w for w in re.split(r'[^a-z0-9]+', plain) if w]
+
+
+def lemma(w):
+    """Pluriel français : « algorithmes » -> « algorithme » (mots de plus de 4 lettres en -s, hors -ss, -us, -is)."""
+    if len(w) > 4 and w.endswith('s') and not w.endswith(('ss', 'us', 'is')):
+        return w[:-1]
+    return w
+
+
+def norm(text):
+    return [lemma(w) for w in norm_raw(text)] if LEMMA else norm_raw(text)
 
 
 def load_entries(path):
@@ -54,9 +69,10 @@ NON_GATING = {"concentre", "curieux", "sceptique", "neutre"}
 
 
 def load_emotion_words():
-    """Lexique émotionnel : (mot -> ensemble d'émotions, [(préfixe, émotion)]), postures d'enseignement exclues du test."""
+    """Lexique émotionnel : (mot -> ensemble d'émotions, [(préfixe, émotion)], mots forts).
+    Postures d'enseignement exclues du test ; « forts » = entrées du lexique marquées forts."""
     s = json.loads((ROOT / 'data/sentiments_fr.json').read_text(encoding='utf-8'))
-    exact, prefix = {}, []
+    exact, prefix, strong = {}, [], set()
     for name, emo in s['emotions'].items():
         for key in ('mots', 'forts'):
             for raw in emo.get(key, []):
@@ -64,21 +80,28 @@ def load_emotion_words():
                     prefix.append((' '.join(norm(raw.rstrip('*'))), name))
                 else:
                     exact.setdefault(' '.join(norm(raw)), set()).add(name)
-    return exact, prefix
+                    if key == 'forts':
+                        strong.add(' '.join(norm(raw)))  # « fort » : seulement les mots exacts
+    return exact, prefix, strong
 
 
 def emotional(sentence, lex):
-    exact, prefix = lex
+    exact, prefix, strong = lex
+    hits = 0
     for w in norm(sentence):
         emos = set(exact.get(w, ()))
         emos.update(name for p, name in prefix if p and w.startswith(p))
         if any(e not in NON_GATING for e in emos):
-            return True
-    return False
+            if EMO_RULE == 'base':
+                return True
+            hits += 1
+            if w in strong:
+                return True
+    return hits >= 2
 
 
 def narrative_block(block):
-    words = norm(block)
+    words = norm_raw(block)
     cues = sum(1 for w in words if w in PRONOUNS or w in PAST or w.endswith(PAST_SUFFIX))
     return cues >= 2 or block.lstrip().startswith(DIALOGUE)
 
@@ -146,7 +169,10 @@ def term_factors(entry, heard, sentence_sets):
     return out
 
 
-def preplan(text, entries, lex, log=None):
+def preplan(text, entries, lex, log=None, decisions=()):
+    """Planifie les hologrammes d'un texte : candidats, sélection optimale sans chevauchement, pénalité de répétition.
+    decisions : suite de (action, texte_de_la_fenêtre, id). 'bloquer' retire toute fenêtre qui chevauche le texte ;
+    'forcer' place la fenêtre de ce texte avec l'hologramme donné (ou son meilleur candidat), avant la sélection."""
     N = len(entries)
     df = {}
     for e in entries:
@@ -154,13 +180,15 @@ def preplan(text, entries, lex, log=None):
             df[t] = df.get(t, 0) + 1
     weight = {t: math.log((N + 1.0) / df[t]) for t in df}
     min_score = THRESHOLD_RATIO * math.log(N + 1.0)
+    near_floor = NEAR_RATIO * min_score
     min_chars = math.ceil(MIN_SHOW_MS / 1000.0 * CPS)
     gap_chars = math.ceil(GAP_MS / 1000.0 * CPS)
     quotes = quoted_spans(text)
     lex_terms = set(df)
     stats = {'blocs': 0, 'exclus_narratif': 0, 'phrases_emotionnelles': 0}
 
-    cands = []  # (start, end, best_id, best_score, options[(id,score)])
+    cands = []  # (start, end, best_id, best_score, options[(id,score,plancher)])
+    weak = []   # candidats faibles : score positif sous le plancher, placés seulement par décision manuelle
     for a, b in blocks_of(text):
         stats['blocs'] += 1
         if narrative_block(text[a:b]):
@@ -183,19 +211,55 @@ def preplan(text, entries, lex, log=None):
                 sent_sets.append(sent_hits)
                 if s1 - s0 < min_chars:
                     continue
-                options = []
+                options, faible = [], None
                 for e in entries:
                     factors = term_factors(e, tset, sent_sets)
                     present = sorted(factors)
                     if not any(t not in BANAL for t in present):
                         continue
                     sc = sum(weight[t] * factors[t] for t in present)
-                    if sc > 0 and sc >= min_score:
-                        options.append((e['id'], sc))
+                    nb = sum(1 for t in present if t not in BANAL)
+                    if sc <= 0:
+                        continue
+                    if sc >= min_score:
+                        options.append((e['id'], sc, min_score))
+                    elif sc >= near_floor and nb >= 2:
+                        # bénéfice du doute : deux termes non banals au moins, jamais un terme isolé
+                        options.append((e['id'], sc, near_floor))
+                    elif faible is None or sc > faible[1] + 1e-12 or (abs(sc - faible[1]) <= 1e-12 and e['id'] < faible[0]):
+                        faible = (e['id'], sc)
                 if not options:
+                    # candidat faible : jamais placé seul, mais proposé à la décision manuelle
+                    if faible is not None:
+                        weak.append((s0, s1, faible[0], faible[1], [(faible[0], faible[1], 0.0)]))
                     continue
                 options.sort(key=lambda x: (-x[1], x[0]))
                 cands.append((s0, s1, options[0][0], options[0][1], options))
+
+    # décisions manuelles : d'abord les blocages (toute fenêtre qui chevauche le texte bloqué est retirée),
+    # puis les forçages dans l'ordre (fenêtre placée avec l'hologramme donné, sans pénalité de répétition)
+    for action, window, hid in decisions:
+        if action != 'bloquer' or not window:
+            continue
+        i0 = text.find(window)
+        while i0 >= 0:
+            cands = [c for c in cands if not (c[0] < i0 + len(window) and i0 < c[1])]
+            i0 = text.find(window, i0 + 1)
+    forced = []
+    for action, window, hid in decisions:
+        if action != 'forcer' or not window:
+            continue
+        hit = [c for c in cands + weak if text[c[0]:c[1]] == window]
+        if not hit:
+            continue
+        c = hit[0]
+        opts = c[4]
+        pick = next((o for o in opts if o[0] == hid), opts[0])
+        if any(not (f[1] + gap_chars <= c[0] or c[1] + gap_chars <= f[0]) for f in forced):
+            continue
+        forced.append((c[0], c[1], pick[0], pick[1]))
+        cands = [x for x in cands if x[1] + gap_chars <= c[0] or c[1] + gap_chars <= x[0] or x is c]
+    cands = [x for x in cands if not any(not (f[1] + gap_chars <= x[0] or x[1] + gap_chars <= f[0]) for f in forced)]
 
     # sélection optimale sans chevauchement, avec respiration (programmation pondérée)
     cands.sort(key=lambda c: (c[1], c[0]))
@@ -229,19 +293,23 @@ def preplan(text, entries, lex, log=None):
     counts = {}
     placed = []
     dropped = 0
+    for s0, s1, hid, sc in forced:
+        counts[hid] = counts.get(hid, 0) + 1
+        placed.append({'id': hid, 'de': s0, 'a': s1, 'score': round(sc, 4), 'manuel': True})
     for s0, s1, _, _, options in chosen:
         best = None
-        for hid, sc in options:
+        for hid, sc, floor in options:
             adj = sc / (counts.get(hid, 0) + 1)
-            if adj >= min_score and (best is None or adj > best[1] + 1e-12 or (abs(adj - best[1]) <= 1e-12 and hid < best[0])):
+            if adj >= floor and (best is None or adj > best[1] + 1e-12 or (abs(adj - best[1]) <= 1e-12 and hid < best[0])):
                 best = (hid, adj)
         if best is None:
             dropped += 1
             continue
         counts[best[0]] = counts.get(best[0], 0) + 1
         placed.append({'id': best[0], 'de': s0, 'a': s1, 'score': round(best[1], 4)})
-    stats.update({'candidats': len(cands), 'retenus_optimum': len(chosen), 'retires_repetition': dropped,
-                  'placements': len(placed), 'seuil': round(min_score, 4)})
+    placed.sort(key=lambda x: x['de'])
+    stats.update({'candidats': len(cands), 'retenus_optimum': len(chosen), 'manuels': len(forced),
+                  'retires_repetition': dropped, 'placements': len(placed), 'seuil': round(min_score, 4)})
     return placed, stats
 
 

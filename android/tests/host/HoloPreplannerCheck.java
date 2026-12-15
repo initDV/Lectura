@@ -38,6 +38,8 @@ public final class HoloPreplannerCheck {
     static final class LexiconGate implements HoloPreplanner.Gate {
         private final Map<String, Set<String>> exact = new HashMap<>();
         private final List<String[]> prefixes = new ArrayList<>();
+        /** Mots exacts marqués « forts » : un seul suffit à rendre la phrase émotionnelle (règle « deux », ref.py). */
+        private final Set<String> strong = new HashSet<>();
 
         LexiconGate(JSONObject sentiments) {
             JSONObject emotions = sentiments.getJSONObject("emotions");
@@ -51,26 +53,40 @@ public final class HoloPreplannerCheck {
                     for (int i = 0; i < a.length(); i++) {
                         String raw = a.getString(i).trim();
                         if (raw.endsWith("*")) {
-                            prefixes.add(new String[] {String.join(" ", HoloTriggers.words(raw.replaceAll("\\*+$", ""))), name});
+                            prefixes.add(new String[] {lemmas(raw.replaceAll("\\*+$", "")), name});
                         } else {
-                            String k = String.join(" ", HoloTriggers.words(raw));
+                            String k = lemmas(raw);
                             if (!exact.containsKey(k)) exact.put(k, new HashSet<String>());
                             exact.get(k).add(name);
+                            if (key.equals("forts")) strong.add(k);
                         }
                     }
                 }
             }
         }
 
+        private static String lemmas(String raw) {
+            List<String> out = new ArrayList<>();
+            for (String w : HoloTriggers.words(raw)) out.add(HoloPreplanner.lemma(w));
+            return String.join(" ", out);
+        }
+
+        /** Règle « deux » : deux indices lexicaux, ou un terme fort (mot exact). Postures d’enseignement exclues. */
         @Override
         public boolean emotional(String sentence) {
-            for (String w : HoloTriggers.words(sentence)) {
+            int hits = 0;
+            for (String raw : HoloTriggers.words(sentence)) {
+                String w = HoloPreplanner.lemma(raw);
                 Set<String> emos = new HashSet<>();
                 if (exact.containsKey(w)) emos.addAll(exact.get(w));
                 for (String[] p : prefixes) if (!p[0].isEmpty() && w.startsWith(p[0])) emos.add(p[1]);
-                for (String e : emos) if (!HoloPreplanner.NON_GATING.contains(e)) return true;
+                boolean indicated = false;
+                for (String e : emos) if (!HoloPreplanner.NON_GATING.contains(e)) indicated = true;
+                if (!indicated) continue;
+                hits++;
+                if (strong.contains(w)) return true;
             }
-            return false;
+            return hits >= 2;
         }
     }
 
@@ -104,7 +120,9 @@ public final class HoloPreplannerCheck {
         check(ids.size() == 400, "catalogue : identifiants uniques");
 
         LexiconGate gate = new LexiconGate(new JSONObject(read(new File(args[3]))));
-        check(gate.emotional("Elle était triste et seule."), "lexique : « triste » est émotionnel");
+        check(!gate.emotional("Il est triste."), "lexique : un seul indice émotionnel ne suffit pas (règle deux)");
+        check(gate.emotional("Elle était triste et en colère."), "lexique : deux indices émotionnels suffisent");
+        check(gate.emotional("Bravo, le cache accélère les lectures."), "lexique : un terme fort suffit");
         check(!gate.emotional("Le cache accélère les lectures."), "lexique : phrase technique non émotionnelle");
 
         JSONArray corpus = new JSONArray(read(new File(args[1])));
@@ -201,6 +219,31 @@ public final class HoloPreplannerCheck {
         check(mismatch == 0, "déterminisme et diagnostic cohérent avec les placements (écarts " + mismatch + ")");
         check(recitCount == 0, "contexte récit imposé : aucun hologramme (" + recitCount + ")");
         System.out.println("temps de planification des " + corpus.length() + " textes (hôte, indicatif) : " + millis + " ms");
+
+        // Décisions manuelles (même scénario que export_attendu.py) : bloquer retire la fenêtre, forcer la pose.
+        String demo = "Le processeur exécute les instructions une à une. Son horloge à quartz bat à une fréquence de plusieurs gigahertz, "
+            + "et chaque battement synchronise les étapes du calcul. L’unité arithmétique et logique effectue les additions, "
+            + "les comparaisons et les opérations booléennes sur des registres de 64 bits.";
+        HoloPreplanner.Result base = HoloPreplanner.plan(demo, entries, gate, HoloPreplanner.CONTEXT_AUTO);
+        check(base.placements.size() == 2 && base.placements.get(0).id.equals("cpu-072-frequency-ghz"),
+            "décisions : sans décision, la première fenêtre est cpu-072 (" + base.placements.size() + ")");
+        String firstWindow = demo.substring(base.placements.get(0).from, base.placements.get(0).to);
+        List<HoloPreplanner.Decision> block = new ArrayList<>();
+        block.add(new HoloPreplanner.Decision(HoloPreplanner.ACTION_BLOCK, firstWindow, null));
+        HoloPreplanner.Result blocked = HoloPreplanner.plan(demo, entries, gate, HoloPreplanner.CONTEXT_AUTO, block);
+        boolean overlapBlocked = false;
+        for (HoloPreplanner.Placement p : blocked.placements) if (p.from < base.placements.get(0).to && base.placements.get(0).from < p.to) overlapBlocked = true;
+        check(!overlapBlocked && blocked.placements.size() == 1 && blocked.placements.get(0).id.equals("cpu-071-quartz-clock-pll"),
+            "décisions : bloquer retire la fenêtre et libère le voisin cpu-071 (" + blocked.placements.size() + ")");
+        int at = demo.indexOf("Son horloge");
+        String forcedWindow = demo.substring(at, demo.indexOf("calcul.") + 7);
+        List<HoloPreplanner.Decision> force = new ArrayList<>();
+        force.add(new HoloPreplanner.Decision(HoloPreplanner.ACTION_FORCE, forcedWindow, "cpu-071-quartz-clock-pll"));
+        HoloPreplanner.Result forced = HoloPreplanner.plan(demo, entries, gate, HoloPreplanner.CONTEXT_AUTO, force);
+        boolean manualKept = false;
+        for (HoloPreplanner.Placement p : forced.placements) if (p.manual && p.id.equals("cpu-071-quartz-clock-pll")) manualKept = true;
+        check(manualKept && forced.placements.size() == 1 && forced.placements.get(0).from == at,
+            "décisions : forcer pose cpu-071 à sa fenêtre, marquée manuelle (" + forced.placements.size() + ")");
 
         System.out.println(passed + " OK, " + failures + " ECHEC");
         if (failures > 0) System.exit(1);

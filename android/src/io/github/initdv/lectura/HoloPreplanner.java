@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -16,17 +17,22 @@ import java.util.regex.Pattern;
 
 /**
  * Pré-planificateur des hologrammes : décide, à partir du seul texte, où un hologramme peut apparaître.
- * Pur calcul, sans Android : testable sur la machine de développement. Autonome : il n’est pas encore branché
- * sur la lecture.
+ * Pur calcul, sans Android : testable sur la machine de développement.
  *
- * Règles :
+ * Règles (référence : tools/preplanificateur/ref.py, mêmes valeurs) :
  * - le texte est découpé en paragraphes (ligne vide), puis en phrases ;
- * - un paragraphe narratif ou une phrase émotionnelle n’accueille jamais d’hologramme (règle dure) ;
+ * - un paragraphe narratif n’accueille aucun hologramme ; une phrase émotionnelle non plus (deux indices
+ *   lexicaux, ou un terme fort : une seule occurrence faible ne suffit plus à protéger une phrase explicative) ;
+ * - les mots sont ramenés au singulier (« algorithmes » = « algorithme ») ;
  * - une fenêtre est une suite de phrases d’un même paragraphe, assez longue pour être vue (MIN_SHOW_MS) ;
  * - le score d’un hologramme dans une fenêtre est la somme des poids (ln((N+1)/df)) de ses termes présents ;
  *   un terme banal ne suffit jamais seul ; une négation proche ou une citation ne compte pas ;
+ * - un candidat est retenu s’il atteint le seuil, ou, « bénéfice du doute », s’il atteint NEAR_RATIO × seuil avec
+ *   deux termes non banals au moins ; un terme isolé sous le seuil reste un candidat faible, proposé seulement
+ *   à la décision manuelle ;
  * - la sélection maximise le score total sans chevauchement, avec une respiration minimale (GAP_MS) ;
- * - la répétition est pénalisée en ordre de lecture : le k-ième emploi d’un hologramme vaut score / k.
+ * - la répétition est pénalisée en ordre de lecture : le k-ième emploi d’un hologramme vaut score / k ;
+ * - décisions manuelles : bloquer une zone (rien n’y apparaît) ou forcer un hologramme sur une fenêtre.
  * Pas de plafond fixe : la densité vient du contenu.
  */
 final class HoloPreplanner {
@@ -36,6 +42,10 @@ final class HoloPreplanner {
     static final long GAP_MS = 3000;
     /** Débit de parole pour estimer la durée d’une fenêtre, comme Script.VOICE_CPS. */
     static final double CHARS_PER_SECOND = 14.0;
+    /** Plancher des candidats « bénéfice du doute » : NEAR_RATIO × seuil (deux termes non banals au moins). */
+    static final double NEAR_RATIO = 0.8;
+    /** Décisions manuelles : bloquer une zone, ou forcer un hologramme sur une fenêtre. */
+    static final String ACTION_BLOCK = "bloquer", ACTION_FORCE = "forcer";
 
     /** Détecteur d’émotion : true si la phrase est un passage émotionnel. */
     interface Gate {
@@ -43,10 +53,11 @@ final class HoloPreplanner {
     }
 
     /** Mots banals : ne déclenchent jamais seuls, même rares dans les déclencheurs. */
-    static final Set<String> BANAL = set("ainsi air aller alors apres assez aussi autre autres avant avoir beau beaucoup bien bon "
-        + "chaque comme deja dire donc donner encore entre etre eux faire fait femme grand guere histoire homme ici jamais jour "
-        + "local long lui mais meme mettre moins ne ni non nous pas passer petit peu plus prendre quelque quelques rien sans sous "
-        + "tant temps tous tout toute toutes tres trop venir voir vous vrai vraie");
+    static final Set<String> BANAL = set("ne pas non plus sous entre long air histoire jour temps homme femme "
+        + "tout tous toute toutes tres bien mais donc alors aussi comme encore deja ici lui nous vous eux moins "
+        + "avant apres ainsi meme autre autres chaque quelque quelques rien tant peu beaucoup assez trop beau bon "
+        + "grand petit vrai vraie fait faire etre avoir dire voir aller venir prendre donner mettre passer jamais "
+        + "sans ni guere local");
     /** Postures d’enseignement : ne comptent pas comme émotion. */
     static final Set<String> NON_GATING = set("concentre curieux sceptique neutre");
     private static final Set<String> NEG_WORDS = set("ne pas jamais aucun aucune sans ni guere plus rien");
@@ -66,20 +77,27 @@ final class HoloPreplanner {
         final String id, title;
         final int from, to;
         final double score;
+        /** Vrai si la décision manuelle a fixé cet hologramme (« forcer »). */
+        final boolean manual;
 
         Placement(String id, String title, int from, int to, double score) {
+            this(id, title, from, to, score, false);
+        }
+
+        Placement(String id, String title, int from, int to, double score, boolean manual) {
             this.id = id;
             this.title = title;
             this.from = from;
             this.to = to;
             this.score = score;
+            this.manual = manual;
         }
     }
 
     /** Contextes : auto (détection par passage), technique (passages traités comme expositifs), recit (passages traités comme narratifs). */
     static final String CONTEXT_AUTO = "auto", CONTEXT_TECHNIQUE = "technique", CONTEXT_RECIT = "recit";
 
-    /** Un passage (paragraphe) et ce que le planificateur y a vu : type, phrases émotionnelles, placements. */
+    /** Un passage (paragraphe) et ce que le planificateur y a vu : type, phrases émotionnelles, décisions. */
     static final class Block {
         final int from, to;
         /** Codes : narratif, expositif (suffixe -contexte si le contexte est imposé). */
@@ -94,10 +112,13 @@ final class HoloPreplanner {
         }
     }
 
-    /** Une décision du planificateur : hologramme retenu ou rejeté (avec le motif), et son score. */
+    /**
+     * Une décision du planificateur sur une fenêtre du texte : retenu, manuel, repetition, chevauchement, bloque,
+     * faible (sous le seuil, proposé seulement), conflit (forçage impossible). Le texte exact de la fenêtre est
+     * {@code text.substring(from, to)}.
+     */
     static final class Pick {
         final int from, to;
-        /** Statut : retenu, repetition (pénalité), chevauchement (sélection ou respiration). */
         final String id, title, status;
         final double score;
 
@@ -111,6 +132,17 @@ final class HoloPreplanner {
         }
     }
 
+    /** Décision manuelle : action (bloquer ou forcer), texte exact de la fenêtre, identifiant d’hologramme (forcer). */
+    static final class Decision {
+        final String action, text, id;
+
+        Decision(String action, String text, String id) {
+            this.action = action;
+            this.text = text;
+            this.id = id == null ? "" : id;
+        }
+    }
+
     /** Résultat : placements et diagnostics (passages, décisions, motifs de rejet). */
     static final class Result {
         final List<Placement> placements = new ArrayList<>();
@@ -120,11 +152,12 @@ final class HoloPreplanner {
 
     private static final class Option {
         final String id;
-        final double score;
+        final double score, floor;
 
-        Option(String id, double score) {
+        Option(String id, double score, double floor) {
             this.id = id;
             this.score = score;
+            this.floor = floor;
         }
     }
 
@@ -140,6 +173,22 @@ final class HoloPreplanner {
             this.options = options;
             this.value = options.get(0).score;
             this.owner = owner;
+        }
+    }
+
+    /** Fenêtre retenue par un forçage manuel. */
+    private static final class Forced {
+        final int from, to;
+        final String id;
+        final double score;
+        final Candidate source;
+
+        Forced(int from, int to, String id, double score, Candidate source) {
+            this.from = from;
+            this.to = to;
+            this.id = id;
+            this.score = score;
+            this.source = source;
         }
     }
 
@@ -178,12 +227,20 @@ final class HoloPreplanner {
     }
 
     static Result plan(String text, List<HoloTriggers.Entry> entries, Gate gate) {
-        return plan(text, entries, gate, CONTEXT_AUTO);
+        return plan(text, entries, gate, CONTEXT_AUTO, Collections.<Decision>emptyList());
     }
 
-    /** Planifie les hologrammes d’un texte dans un contexte (auto, technique ou recit). Déterministe. */
     static Result plan(String text, List<HoloTriggers.Entry> entries, Gate gate, String context) {
+        return plan(text, entries, gate, context, Collections.<Decision>emptyList());
+    }
+
+    /**
+     * Planifie les hologrammes d’un texte dans un contexte (auto, technique ou recit), avec les décisions manuelles.
+     * Déterministe : lecture, export et diagnostic reprennent le même plan à partir des mêmes entrées.
+     */
+    static Result plan(String text, List<HoloTriggers.Entry> installed, Gate gate, String context, List<Decision> decisions) {
         Result r = new Result();
+        List<HoloTriggers.Entry> entries = lemmaEntries(installed);
         int n = entries.size();
         Map<String, Integer> df = new HashMap<>();
         Map<String, String> titles = new HashMap<>();
@@ -196,6 +253,7 @@ final class HoloPreplanner {
         List<List<String>> sortedTerms = new ArrayList<>();
         for (HoloTriggers.Entry e : entries) sortedTerms.add(new ArrayList<>(new TreeSet<>(e.terms)));
         double minScore = HoloTriggers.THRESHOLD_RATIO * Math.log(n + 1.0);
+        double nearFloor = NEAR_RATIO * minScore;
         int minChars = (int) Math.ceil(MIN_SHOW_MS / 1000.0 * CHARS_PER_SECOND);
         int gapChars = (int) Math.ceil(GAP_MS / 1000.0 * CHARS_PER_SECOND);
         List<int[]> quotes = quotes(text);
@@ -203,6 +261,7 @@ final class HoloPreplanner {
 
         Index index = new Index(entries);
         List<Candidate> cands = new ArrayList<>();
+        List<Candidate> weak = new ArrayList<>();
         for (int[] block : blocks(text)) {
             r.blocks++;
             boolean narr = CONTEXT_RECIT.equals(mode) || (!CONTEXT_TECHNIQUE.equals(mode) && narrative(text.substring(block[0], block[1])));
@@ -238,30 +297,91 @@ final class HoloPreplanner {
                     sentSets.add(hits);
                     if (s1 - s0 < minChars) continue;
                     List<Option> options = new ArrayList<>();
+                    Option faible = null;
                     for (int k : index.hits(tset)) {
-                        Map<String, Double> factors = termFactors(entries.get(k).phrases, tset, sentSets);
+                        HoloTriggers.Entry e = entries.get(k);
+                        Map<String, Double> factors = termFactors(e.phrases, tset, sentSets);
                         double sc = 0;
-                        boolean strong = false;
+                        int nb = 0;
                         for (String t : sortedTerms.get(k)) {
                             Double f = factors.get(t);
                             if (f == null) continue;
                             sc += weight.get(t) * f;
-                            if (!BANAL.contains(t)) strong = true;
+                            if (!BANAL.contains(t)) nb++;
                         }
-                        if (strong && sc > 0 && sc >= minScore) options.add(new Option(entries.get(k).id, sc));
+                        if (nb == 0 || sc <= 0) continue;
+                        if (sc >= minScore) {
+                            options.add(new Option(e.id, sc, minScore));
+                        } else if (sc >= nearFloor && nb >= 2) {
+                            // bénéfice du doute : deux termes non banals au moins, jamais un terme isolé
+                            options.add(new Option(e.id, sc, nearFloor));
+                        } else if (faible == null || sc > faible.score + 1e-12
+                            || (Math.abs(sc - faible.score) <= 1e-12 && e.id.compareTo(faible.id) < 0)) {
+                            faible = new Option(e.id, sc, 0);
+                        }
                     }
-                    if (options.isEmpty()) continue;
+                    if (options.isEmpty()) {
+                        // candidat faible : jamais placé seul, mais proposé à la décision manuelle
+                        if (faible != null) weak.add(new Candidate(s0, s1, Collections.singletonList(faible), info));
+                        continue;
+                    }
                     options.sort(Comparator.comparingDouble((Option o) -> -o.score).thenComparing(o -> o.id));
                     cands.add(new Candidate(s0, s1, options, info));
                     info.candidates++;
                 }
             }
         }
-        r.candidates = cands.size();
+        List<Candidate> allStrong = new ArrayList<>(cands);
+
+        // Décisions manuelles : d’abord les blocages (toute fenêtre qui chevauche le texte bloqué est retirée),
+        // puis les forçages dans l’ordre (fenêtre placée avec l’hologramme donné, sans pénalité de répétition).
+        Set<Candidate> banned = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
+        for (Decision d : decisions) {
+            if (!ACTION_BLOCK.equals(d.action) || d.text.isEmpty()) continue;
+            int at = text.indexOf(d.text);
+            while (at >= 0) {
+                int end = at + d.text.length();
+                Iterator<Candidate> it = cands.iterator();
+                while (it.hasNext()) {
+                    Candidate c = it.next();
+                    if (c.from < end && at < c.to) {
+                        banned.add(c);
+                        it.remove();
+                    }
+                }
+                at = text.indexOf(d.text, at + 1);
+            }
+        }
+        List<Forced> forced = new ArrayList<>();
+        List<Candidate> conflicts = new ArrayList<>();
+        for (Decision d : decisions) {
+            if (!ACTION_FORCE.equals(d.action) || d.text.isEmpty()) continue;
+            Candidate hit = null;
+            for (Candidate c : cands) if (text.substring(c.from, c.to).equals(d.text)) { hit = c; break; }
+            if (hit == null) for (Candidate c : weak) if (text.substring(c.from, c.to).equals(d.text)) { hit = c; break; }
+            if (hit == null) continue;
+            Option pick = hit.options.get(0);
+            for (Option o : hit.options) if (o.id.equals(d.id)) { pick = o; break; }
+            boolean clash = false;
+            for (Forced f : forced) if (!(f.to + gapChars <= hit.from || hit.to + gapChars <= f.from)) clash = true;
+            if (clash) {
+                conflicts.add(hit);
+                continue;
+            }
+            forced.add(new Forced(hit.from, hit.to, pick.id, pick.score, hit));
+            final Candidate keep = hit;
+            cands.removeIf(x -> x != keep && !(x.to + gapChars <= keep.from || keep.to + gapChars <= x.from));
+        }
+        final List<Forced> fixed = forced;
+        cands.removeIf(x -> {
+            for (Forced f : fixed) if (!(f.to + gapChars <= x.from || x.to + gapChars <= f.from)) return true;
+            return false;
+        });
 
         // Sélection optimale sans chevauchement, avec respiration : programmation pondérée.
         cands.sort(Comparator.comparingInt((Candidate c) -> c.to).thenComparingInt(c -> c.from));
         int m = cands.size();
+        r.candidates = m;
         int[] ends = new int[m];
         for (int k = 0; k < m; k++) ends[k] = cands.get(k).to;
         double[] dp = new double[m + 1];
@@ -289,17 +409,23 @@ final class HoloPreplanner {
             }
         }
         Collections.reverse(chosen);
-        Set<Candidate> kept = Collections.newSetFromMap(new IdentityHashMap<>());
+        Set<Candidate> kept = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
         kept.addAll(chosen);
 
-        // Pénalité progressive de répétition, en ordre de lecture : le k-ième emploi vaut score / k.
+        // Décisions manuelles placées d’abord, puis pénalité progressive de répétition, en ordre de lecture.
         Map<String, Integer> counts = new HashMap<>();
+        List<Placement> placed = new ArrayList<>();
+        for (Forced f : forced) {
+            counts.merge(f.id, 1, Integer::sum);
+            placed.add(new Placement(f.id, titles.get(f.id), f.from, f.to, f.score, true));
+            f.source.owner.picks.add(new Pick(f.from, f.to, f.id, titles.get(f.id), f.score, "manuel"));
+        }
         for (Candidate c : chosen) {
             Option best = null;
             double bestAdj = 0;
             for (Option o : c.options) {
                 double adj = o.score / (counts.getOrDefault(o.id, 0) + 1);
-                if (adj >= minScore && (best == null || adj > bestAdj + 1e-12
+                if (adj >= o.floor && (best == null || adj > bestAdj + 1e-12
                     || (Math.abs(adj - bestAdj) <= 1e-12 && o.id.compareTo(best.id) < 0))) {
                     best = o;
                     bestAdj = adj;
@@ -312,22 +438,73 @@ final class HoloPreplanner {
                 continue;
             }
             counts.merge(best.id, 1, Integer::sum);
-            r.placements.add(new Placement(best.id, titles.get(best.id), c.from, c.to, bestAdj));
+            placed.add(new Placement(best.id, titles.get(best.id), c.from, c.to, bestAdj));
             c.owner.picks.add(new Pick(c.from, c.to, best.id, titles.get(best.id), bestAdj, "retenu"));
         }
-        // Candidats non retenus par la sélection : les deux meilleurs de chaque passage, avec le motif.
+        Collections.sort(placed, Comparator.comparingInt((Placement p) -> p.from));
+        r.placements.addAll(placed);
+
+        // Diagnostic : bloqués, conflits, écartés par le chevauchement (les plus forts), candidats faibles.
+        Set<Candidate> fixedSet = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
+        for (Forced f : forced) fixedSet.add(f.source);
+        for (Candidate c : banned) {
+            Option top = c.options.get(0);
+            c.owner.picks.add(new Pick(c.from, c.to, top.id, titles.get(top.id), top.score, "bloque"));
+        }
+        for (Candidate c : conflicts) {
+            Option top = c.options.get(0);
+            c.owner.picks.add(new Pick(c.from, c.to, top.id, titles.get(top.id), top.score, "conflit"));
+        }
         Map<Block, List<Candidate>> rejectedBy = new IdentityHashMap<>();
-        for (Candidate c : cands) if (!kept.contains(c)) rejectedBy.computeIfAbsent(c.owner, x -> new ArrayList<>()).add(c);
+        for (Candidate c : allStrong) {
+            if (kept.contains(c) || fixedSet.contains(c) || banned.contains(c)) continue;
+            rejectedBy.computeIfAbsent(c.owner, x -> new ArrayList<>()).add(c);
+        }
+        Map<Block, List<Candidate>> weakBy = new IdentityHashMap<>();
+        for (Candidate c : weak) if (!fixedSet.contains(c)) weakBy.computeIfAbsent(c.owner, x -> new ArrayList<>()).add(c);
         for (Block b : r.detail) {
             List<Candidate> rejected = new ArrayList<>(rejectedBy.getOrDefault(b, Collections.<Candidate>emptyList()));
             rejected.sort(Comparator.comparingDouble((Candidate c) -> -c.value).thenComparingInt(c -> c.from));
-            for (int k = 0; k < rejected.size() && k < 2; k++) {
+            for (int k = 0; k < rejected.size() && k < 6; k++) {
                 Candidate c = rejected.get(k);
                 Option top = c.options.get(0);
                 b.picks.add(new Pick(c.from, c.to, top.id, titles.get(top.id), top.score, "chevauchement"));
             }
+            List<Candidate> faibles = new ArrayList<>(weakBy.getOrDefault(b, Collections.<Candidate>emptyList()));
+            faibles.sort(Comparator.comparingDouble((Candidate c) -> -c.value).thenComparingInt(c -> c.from));
+            for (int k = 0; k < faibles.size() && k < 4; k++) {
+                Candidate c = faibles.get(k);
+                Option top = c.options.get(0);
+                b.picks.add(new Pick(c.from, c.to, top.id, titles.get(top.id), top.score, "faible"));
+            }
         }
         return r;
+    }
+
+    /**
+     * Forme lemmatisée des hologrammes : chaque mot de déclencheur est ramené au singulier, comme le texte.
+     * Les déclencheurs sont reconstruits à partir de leurs mots ; le reste (titres, identifiants) est inchangé.
+     */
+    static List<HoloTriggers.Entry> lemmaEntries(List<HoloTriggers.Entry> installed) {
+        List<HoloTriggers.Entry> out = new ArrayList<>(installed.size());
+        for (HoloTriggers.Entry e : installed) {
+            List<String> triggers = new ArrayList<>();
+            for (Set<String> ph : e.phrases) {
+                List<String> words = new ArrayList<>();
+                for (String w : ph) words.add(lemma(w));
+                triggers.add(String.join(" ", words));
+            }
+            out.add(new HoloTriggers.Entry(e.id, e.title, triggers));
+        }
+        return out;
+    }
+
+    /** Pluriel français : « algorithmes » devient « algorithme » (mots de plus de 4 lettres en -s, hors -ss, -us, -is). */
+    static String lemma(String w) {
+        if (w.length() > 4 && w.endsWith("s") && !w.endsWith("ss") && !w.endsWith("us") && !w.endsWith("is")) {
+            return w.substring(0, w.length() - 1);
+        }
+        return w;
     }
 
     /**
@@ -419,7 +596,7 @@ final class HoloPreplanner {
         return out;
     }
 
-    /** Termes du lexique présents dans text[s0, s1), hors négations proches et hors citations. */
+    /** Termes (lemmatisés) du lexique présents dans text[s0, s1), hors négations proches et hors citations. */
     static Set<String> termsIn(String text, int s0, int s1, List<int[]> quotes, Set<String> lexicon) {
         Set<String> found = new HashSet<>();
         List<String> raws = new ArrayList<>();
@@ -447,7 +624,10 @@ final class HoloPreplanner {
                 }
             }
             if (particle && word) continue;
-            for (String w : HoloTriggers.words(raws.get(idx))) if (lexicon.contains(w)) found.add(w);
+            for (String w : HoloTriggers.words(raws.get(idx))) {
+                String l = lemma(w);
+                if (lexicon.contains(l)) found.add(l);
+            }
         }
         return found;
     }

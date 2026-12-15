@@ -1,10 +1,12 @@
 {
  "informatique-generale": {
   "genre": "technique",
-  "placements": 5,
+  "placements": 7,
   "ids": [
    "cpu-100-classical-quantum-processor",
+   "info-058-systeme-fichiers",
    "info-090-chaine-mise-a-jour",
+   "net-031-dns-et-resolution-de-noms",
    "info-087-moindre-privilege",
    "info-089-injection-requetes",
    "elec-097-commande-pwm-charge"
@@ -36,16 +38,20 @@
  },
  "lecture-http": {
   "genre": "technique",
-  "placements": 2,
+  "placements": 3,
   "ids": [
-   "info-065-index-btree",
+   "net-035-http-et-echange-requete-reponse",
+   "net-035-http-et-echange-requete-reponse",
    "net-027-connexion-tcp-et-poignee-de-main"
   ]
  },
  "lecture-javascript": {
   "genre": "technique",
-  "placements": 0,
-  "ids": []
+  "placements": 2,
+  "ids": [
+   "cpu-040-tlb-traduction-adresse",
+   "info-019-programmation-dynamique"
+  ]
  },
  "lecture-json": {
   "genre": "technique",
