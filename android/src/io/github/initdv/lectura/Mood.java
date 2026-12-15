@@ -73,6 +73,8 @@ final class Mood {
     static class Hit {String emotion,gesture;final double weight;Hit(String e,double w,String g){emotion=e;weight=w;gesture=g;}}
     static final class Moment extends Hit {
         final int pos,end;final boolean denied;double force;
+        /** Mot exact de la liste « forts » (règle « deux » du pré-planificateur, ref.py) : pas un préfixe, pas un poids modifié. */
+        boolean fort;
         Moment(int p,int end,String e,double w,String g,boolean denied){super(e,w,g);pos=p;this.end=end;this.denied=denied;}
     }
     static final class Analysis {
@@ -93,7 +95,7 @@ final class Mood {
     private void analyse(String text,Analysis a){
         String normal=normalize(text);List<Word> words=new ArrayList<>();Matcher m=WORD.matcher(normal);while(m.find())words.add(new Word(m.group(),m.start(),m.end()));
         for(int i=0;i<words.size();i++){
-            Word first=words.get(i);Hit hit=null;int count=0;
+            Word first=words.get(i);Hit hit=null;int count=0;boolean viaPrefix=false;
             for(int n=Math.min(maxWords,words.size()-i);n>0;n--){StringBuilder k=new StringBuilder(first.s);boolean sameClause=true;
                 for(int j=1;j<n;j++){
                     Word aWord=words.get(i+j-1),bWord=words.get(i+j);
@@ -101,7 +103,7 @@ final class Mood {
                     k.append(' ').append(bWord.s);
                 }
                 if(!sameClause)continue;hit=exact.get(k.toString());if(hit!=null){count=n;break;}}
-            if(hit==null)for(String p:prefixes)if(first.s.startsWith(p)){hit=prefix.get(p);count=1;break;}
+            if(hit==null)for(String p:prefixes)if(first.s.startsWith(p)){hit=prefix.get(p);count=1;viaPrefix=true;break;}
             if(hit==null)continue;
             String emotion=hit.emotion,raw=text.substring(first.start,words.get(i+count-1).end);double w=hit.weight;
             for(int j=Math.max(0,i-2);j<i;j++)w*=intensifiers.getOrDefault(words.get(j).s,1d);
@@ -110,7 +112,7 @@ final class Mood {
             if(denied){
                 if(POS.contains(emotion)){emotion="triste";w*=.7;}else if(NEG.contains(emotion)){emotion="content";w*=.45;}else skip=true;
             }
-            if(!skip)a.moments.add(new Moment(first.start,words.get(i+count-1).end,emotion,w,hit.gesture,denied));for(int j=0;j<count;j++)words.get(i+j).used=true;i+=count-1;
+            if(!skip){Moment mo=new Moment(first.start,words.get(i+count-1).end,emotion,w,hit.gesture,denied);mo.fort=!viaPrefix&&hit.weight>=1.6;a.moments.add(mo);}for(int j=0;j<count;j++)words.get(i+j).used=true;i+=count-1;
         }
         if(emojiPattern!=null){m=emojiPattern.matcher(text);while(m.find())a.moments.add(new Moment(m.start(),m.end(),emoji.optString(m.group()),1.2,"",false));}
         a.moments.sort(Comparator.comparingInt(x->x.pos)); int ex=0;for(int i=0;i<text.length();i++)if(text.charAt(i)=='!')ex++;

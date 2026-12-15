@@ -47,11 +47,8 @@
  },
  "lecture-javascript": {
   "genre": "technique",
-  "placements": 2,
-  "ids": [
-   "cpu-040-tlb-traduction-adresse",
-   "info-019-programmation-dynamique"
-  ]
+  "placements": 0,
+  "ids": []
  },
  "lecture-json": {
   "genre": "technique",

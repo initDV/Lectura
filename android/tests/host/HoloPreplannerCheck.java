@@ -305,6 +305,24 @@ public final class HoloPreplannerCheck {
         }
         check(pairs > 0 && pairsOk == pairs, "priorité : forçage sur fenêtre bloquée posé, bloqué écarté (" + pairsOk + "/" + pairs + ")");
 
+        // Deux forçages qui se chevauchent : le plus récent (dernier saisi) gagne, l’ancien devient « conflit ».
+        int swaps = 0, swapsOk = 0;
+        for (HoloPreplanner.Placement pB : sixBase.placements) for (HoloPreplanner.Block blk : sixBase.detail) for (HoloPreplanner.Pick pK : blk.picks) {
+            if (!pK.status.equals("chevauchement") || !(pK.from < pB.to && pB.from < pK.to)) continue;
+            swaps++;
+            List<HoloPreplanner.Decision> ds = new ArrayList<>();
+            ds.add(new HoloPreplanner.Decision(HoloPreplanner.ACTION_FORCE, six.substring(pK.from, pK.to), pK.id));
+            ds.add(new HoloPreplanner.Decision(HoloPreplanner.ACTION_FORCE, six.substring(pB.from, pB.to), pB.id));
+            HoloPreplanner.Result r = HoloPreplanner.plan(six, entries, gate, HoloPreplanner.CONTEXT_AUTO, ds);
+            boolean oldConflict = false;
+            for (HoloPreplanner.Block b2 : r.detail) for (HoloPreplanner.Pick k : b2.picks)
+                if (k.status.equals("conflit") && k.from == pK.from && k.to == pK.to) oldConflict = true;
+            boolean oldPlaced = false;
+            for (HoloPreplanner.Placement p : r.placements) if (p.from == pK.from && p.to == pK.to && p.id.equals(pK.id)) oldPlaced = true;
+            if (placedManual(r, pB.id, pB.from) && oldConflict && !oldPlaced) swapsOk++;
+        }
+        check(swaps > 0 && swapsOk == swaps, "priorité : le forçage le plus récent remplace l’ancien, qui devient « conflit » (" + swapsOk + "/" + swaps + ")");
+
         // Relecture d’un enregistrement : entrées invalides ignorées, une décision par texte (la dernière gagne).
         JSONArray raw = new JSONArray("[{\"action\":\"forcer\",\"texte\":\"abc def\",\"id\":\"x\"},"
             + "{\"action\":\"inconnue\",\"texte\":\"a\"},{\"action\":\"bloquer\",\"texte\":\"\"},"

@@ -23,7 +23,7 @@ PRONOUNS = {"il", "elle", "ils", "elles"}
 BANAL = set("""ne pas non plus sous entre long air histoire jour temps homme femme tout tous toute toutes tres bien mais donc
 alors aussi comme encore deja ici lui nous vous eux moins avant apres ainsi meme autre autres chaque quelque quelques rien
 tant peu beaucoup assez trop beau bon grand petit vrai vraie fait faire etre avoir dire voir aller venir prendre donner
-mettre passer jamais sans ni guere local""".split())
+mettre passer jamais sans ni guere local table page dynamique programmation""".split())
 NEG_AFTER_PARTICLE = {"ne", "n"}
 NEG_AFTER_WORD = {"pas", "jamais", "plus", "rien", "aucun"}
 PAST = {"avait", "etait", "etaient", "avaient", "lisait", "monta", "sourit", "ressentit", "vint", "soupira", "leva", "regarda", "dit"}
@@ -241,18 +241,32 @@ def preplan(text, entries, lex, log=None, decisions=()):
     #    une fenêtre forcée ne se retire pas, sauf conflit avec une autre fenêtre forcée ;
     # 2) « bloquer » : retire les autres fenêtres qui chevauchent le texte bloqué ;
     # 3) les fenêtres forcées sont posées telles quelles ; les autres candidats qui les chevauchent (avec respiration) sont écartés.
-    forced = []
+    # les décisions sont dans l'ordre de saisie : un forçage plus récent remplace un forçage antérieur qui chevauche ;
+    # deux occurrences d'un même texte ne se remplacent pas entre elles (conflit).
+    forced = []        # (from, to, id, score, di)
     fixed_keys = set()
-    for action, window, hid in decisions:
+    for di, (action, window, hid) in enumerate(decisions):
         if action != 'forcer' or not window:
             continue
         for c in [x for x in cands + weak if text[x[0]:x[1]] == window]:
             opts = c[4]
             pick = next((o for o in opts if o[0] == hid), opts[0])
-            if any(not (f[1] + gap_chars <= c[0] or c[1] + gap_chars <= f[0]) for f in forced):
+            clash = False
+            kept_forced = []
+            for f in forced:
+                if f[1] + gap_chars <= c[0] or c[1] + gap_chars <= f[0]:
+                    kept_forced.append(f)
+                elif f[4] == di:
+                    clash = True
+                    kept_forced.append(f)
+                else:
+                    fixed_keys.discard((f[0], f[1]))
+            forced = kept_forced
+            if clash:
                 continue
-            forced.append((c[0], c[1], pick[0], pick[1]))
+            forced.append((c[0], c[1], pick[0], pick[1], di))
             fixed_keys.add((c[0], c[1]))
+    forced = [f[:4] for f in forced]
     for action, window, hid in decisions:
         if action != 'bloquer' or not window:
             continue

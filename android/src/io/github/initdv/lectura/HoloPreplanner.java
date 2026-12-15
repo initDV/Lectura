@@ -62,7 +62,7 @@ final class HoloPreplanner {
         + "tout tous toute toutes tres bien mais donc alors aussi comme encore deja ici lui nous vous eux moins "
         + "avant apres ainsi meme autre autres chaque quelque quelques rien tant peu beaucoup assez trop beau bon "
         + "grand petit vrai vraie fait faire etre avoir dire voir aller venir prendre donner mettre passer jamais "
-        + "sans ni guere local");
+        + "sans ni guere local table page dynamique programmation");
     /** Postures d’enseignement : ne comptent pas comme émotion. */
     static final Set<String> NON_GATING = set("concentre curieux sceptique neutre");
     private static final Set<String> NEG_WORDS = set("ne pas jamais aucun aucune sans ni guere plus rien");
@@ -344,22 +344,37 @@ final class HoloPreplanner {
         // 2) « bloquer » : retire les autres fenêtres qui chevauchent le texte bloqué ;
         // 3) les fenêtres forcées sont posées telles quelles, sans pénalité de répétition ; les autres candidats
         //    qui les chevauchent (avec respiration) sont écartés.
+        // Les décisions sont dans l’ordre de saisie : un forçage plus récent remplace un forçage antérieur
+        // qui chevauche (le remplacé devient « conflit » dans le diagnostic). Deux occurrences d’un même
+        // texte ne se remplacent pas entre elles : elles restent en conflit.
         List<Forced> forced = new ArrayList<>();
         List<Candidate> conflicts = new ArrayList<>();
         Set<Candidate> fixedSet = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
-        for (Decision d : decisions) {
+        Map<Candidate, Integer> forcedBy = new IdentityHashMap<>();
+        for (int di = 0; di < decisions.size(); di++) {
+            Decision d = decisions.get(di);
             if (!ACTION_FORCE.equals(d.action) || d.text.isEmpty()) continue;
             for (Candidate hit : windowsOf(text, d.text, cands, weak)) {
                 Option pick = hit.options.get(0);
                 for (Option o : hit.options) if (o.id.equals(d.id)) { pick = o; break; }
                 boolean clash = false;
-                for (Forced f : forced) if (!(f.to + gapChars <= hit.from || hit.to + gapChars <= f.from)) clash = true;
+                Iterator<Forced> fi = forced.iterator();
+                while (fi.hasNext()) {
+                    Forced f = fi.next();
+                    if (f.to + gapChars <= hit.from || hit.to + gapChars <= f.from) continue;
+                    if (forcedBy.get(f.source) == di) { clash = true; continue; }
+                    fi.remove();
+                    fixedSet.remove(f.source);
+                    conflicts.add(f.source);
+                    forcedBy.remove(f.source);
+                }
                 if (clash) {
                     conflicts.add(hit);
                     continue;
                 }
                 forced.add(new Forced(hit.from, hit.to, pick.id, pick.score, hit));
                 fixedSet.add(hit);
+                forcedBy.put(hit, di);
             }
         }
         Set<Candidate> banned = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
@@ -461,8 +476,10 @@ final class HoloPreplanner {
             c.owner.picks.add(new Pick(c.from, c.to, top.id, titles.get(top.id), top.score, "conflit"));
         }
         Map<Block, List<Candidate>> rejectedBy = new IdentityHashMap<>();
+        Set<Candidate> conflictSet = Collections.newSetFromMap(new IdentityHashMap<Candidate, Boolean>());
+        conflictSet.addAll(conflicts);
         for (Candidate c : allStrong) {
-            if (kept.contains(c) || fixedSet.contains(c) || banned.contains(c)) continue;
+            if (kept.contains(c) || fixedSet.contains(c) || banned.contains(c) || conflictSet.contains(c)) continue;
             rejectedBy.computeIfAbsent(c.owner, x -> new ArrayList<>()).add(c);
         }
         Map<Block, List<Candidate>> weakBy = new IdentityHashMap<>();
