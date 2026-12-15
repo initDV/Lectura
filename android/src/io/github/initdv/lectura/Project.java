@@ -27,6 +27,8 @@ final class Project {
     float speed=1,pitch=1;
     long duration;
     boolean emotions=true,subtitles,fileAudio;
+    /** Contexte des hologrammes : auto, technique ou recit (voir HoloPreplanner). */
+    String holoContext=HoloPreplanner.CONTEXT_AUTO;
     JSONArray segments=new JSONArray();
     Project(JSONObject settings){
         character=settings.optString("personnageId","robot_lectura");terminalTheme=settings.optString("themeTerminal","sombre");font=settings.optString("policeTerminal","JetBrains Mono");
@@ -42,7 +44,7 @@ final class Project {
         p.terminalTheme=s(t,"theme","sombre");p.font=s(t,"police","JetBrains Mono");p.fontSize=(int)bounded(t,"taille",18,12,40);p.cps=(int)bounded(t,"vitesseCps",28,5,120);
         p.prompt=cut(s(t,"prompt","$ "),12);p.motion=s(r,"mouvements","normal");if(!Set.of("calme","normal","vif").contains(p.motion))p.motion="normal";
         p.background=s(r,"fond",p.background);if(!p.background.matches("(?i)#[0-9a-f]{6}")||p.background.equals("#0b0f14"))p.background="#0d0d12";
-        p.emotions=!Boolean.FALSE.equals(r.opt("emotions"));p.subtitles="sous-titres".equals(o.optString("timing"));p.fileAudio="fichier".equals(a.optString("source"));
+        p.emotions=!Boolean.FALSE.equals(r.opt("emotions"));p.holoContext=s(r,"contexteHolo",HoloPreplanner.CONTEXT_AUTO);if(!Set.of(HoloPreplanner.CONTEXT_AUTO,HoloPreplanner.CONTEXT_TECHNIQUE,HoloPreplanner.CONTEXT_RECIT).contains(p.holoContext))p.holoContext=HoloPreplanner.CONTEXT_AUTO;p.subtitles="sous-titres".equals(o.optString("timing"));p.fileAudio="fichier".equals(a.optString("source"));
         p.fileName=s(a,"nomFichier","");p.duration=(long)bounded(a,"dureeMs",0,0,1e9);p.engine=v.optString("moteur");if(!Hd.hdEngine(p.engine)&&!p.engine.equals("auto"))p.engine="webspeech";
         p.voice=s(v,"id","");p.speed=(float)bounded(v,"vitesse",1,.5,2);p.pitch=(float)bounded(v,"hauteur",1,0,2);
         JSONArray segs=array(o,"segments");for(int i=0;i<segs.length();i++){
@@ -59,7 +61,7 @@ final class Project {
         put(v,"moteur",engine);put(v,"id",voice);put(v,"vitesse",speed);put(v,"hauteur",pitch);
         put(p,"timing",subtitles?"sous-titres":"auto");put(p,"personnageId",character);put(p,"terminal",t);put(p,"reglages",r);
         put(t,"theme",terminalTheme);put(t,"police",font);put(t,"taille",fontSize);put(t,"vitesseCps",cps);put(t,"prompt",prompt);
-        put(r,"mouvements",motion);put(r,"emotions",emotions);put(r,"fond",background);return p;
+        put(r,"mouvements",motion);put(r,"emotions",emotions);put(r,"contexteHolo",holoContext);put(r,"fond",background);return p;
     }
     String base(){String base=ascii(title);return base.isEmpty()?"projet":base;}
     static String ascii(String s){return java.text.Normalizer.normalize(s,java.text.Normalizer.Form.NFD).replaceAll("[\\u0300-\\u036f]","").replaceAll("[^A-Za-z0-9]+","-").replaceAll("^-+|-+$","").toLowerCase(java.util.Locale.ROOT);}

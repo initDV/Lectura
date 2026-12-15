@@ -104,7 +104,9 @@ final class Script {
     static JSONArray encode(List<Segment> parts){JSONArray a=new JSONArray();int i=1;for(Segment p:parts)a.put(p.json(i++));return a;}
     static final class Timeline {
         final List<Segment> parts;final int total;final long duration;
-        Timeline(String text,List<Segment> parts){this.parts=parts;total=text.length();duration=parts.isEmpty()?0:parts.get(parts.size()-1).to;}
+        /** Texte source des segments : les positions des segments en sont issues (utile au planificateur des hologrammes). */
+        final String text;
+        Timeline(String text,List<Segment> parts){this.text=text;this.parts=parts;total=text.length();duration=parts.isEmpty()?0:parts.get(parts.size()-1).to;}
         private int index(double v,boolean chars){int a=-1,b=parts.size()-1;while(a<b){int m=(a+b+1)>>>1;Segment p=parts.get(m);if((chars?p.start:p.from)<=v)a=m;else b=m-1;}return a;}
         Segment segment(int pos){return parts.isEmpty()?null:parts.get(Math.max(0,index(pos,true)));}
         Segment at(double ms){int k=index(ms,false);return k<0?null:parts.get(k);}

@@ -74,6 +74,15 @@ public final class HoloPreplannerCheck {
         }
     }
 
+    private static boolean sameRun(HoloPreplanner.Result a, HoloPreplanner.Result b) {
+        if (a.placements.size() != b.placements.size()) return false;
+        for (int i = 0; i < a.placements.size(); i++) {
+            HoloPreplanner.Placement x = a.placements.get(i), y = b.placements.get(i);
+            if (!x.id.equals(y.id) || x.from != y.from || x.to != y.to) return false;
+        }
+        return true;
+    }
+
     public static void main(String[] args) throws Exception {
         JSONArray rows = new JSONArray(read(new File(args[0])));
         List<HoloTriggers.Entry> entries = new ArrayList<>();
@@ -163,6 +172,25 @@ public final class HoloPreplannerCheck {
             "Un test unitaire vérifie les calculs avant la livraison du logiciel.", entries, gate);
         check(unit.placements.size() == 1 && unit.placements.get(0).id.equals("info-073-tests-unitaires"),
             "témoin : déclencheur de plusieurs mots entendu en entier déclenche info-073");
+
+        // Déterminisme (lecture et export reprennent le même plan), diagnostic cohérent avec les placements,
+        // contexte récit imposé : aucun hologramme. Temps indicatif (non mesuré sur téléphone).
+        int mismatch = 0, recitCount = 0;
+        long t0 = System.nanoTime();
+        for (int c = 0; c < corpus.length(); c++) {
+            String texte = corpus.getJSONObject(c).getString("texte");
+            HoloPreplanner.Result first = HoloPreplanner.plan(texte, entries, gate, HoloPreplanner.CONTEXT_AUTO);
+            HoloPreplanner.Result second = HoloPreplanner.plan(texte, entries, gate, HoloPreplanner.CONTEXT_AUTO);
+            if (!sameRun(first, second)) mismatch++;
+            int kept = 0;
+            for (HoloPreplanner.Block b : first.detail) for (HoloPreplanner.Pick k : b.picks) if ("retenu".equals(k.status)) kept++;
+            if (kept != first.placements.size()) mismatch++;
+            recitCount += HoloPreplanner.plan(texte, entries, gate, HoloPreplanner.CONTEXT_RECIT).placements.size();
+        }
+        long millis = (System.nanoTime() - t0) / 1_000_000L;
+        check(mismatch == 0, "déterminisme et diagnostic cohérent avec les placements (écarts " + mismatch + ")");
+        check(recitCount == 0, "contexte récit imposé : aucun hologramme (" + recitCount + ")");
+        System.out.println("temps de planification des " + corpus.length() + " textes (hôte, indicatif) : " + millis + " ms");
 
         System.out.println(passed + " OK, " + failures + " ECHEC");
         if (failures > 0) System.exit(1);

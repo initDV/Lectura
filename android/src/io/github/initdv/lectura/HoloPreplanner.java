@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -75,9 +76,45 @@ final class HoloPreplanner {
         }
     }
 
-    /** Résultat : placements et diagnostics (pour les tests et le rapport). */
+    /** Contextes : auto (détection par passage), technique (passages traités comme expositifs), recit (passages traités comme narratifs). */
+    static final String CONTEXT_AUTO = "auto", CONTEXT_TECHNIQUE = "technique", CONTEXT_RECIT = "recit";
+
+    /** Un passage (paragraphe) et ce que le planificateur y a vu : type, phrases émotionnelles, placements. */
+    static final class Block {
+        final int from, to;
+        /** Codes : narratif, expositif (suffixe -contexte si le contexte est imposé). */
+        final String kind;
+        int emotional, candidates;
+        final List<Pick> picks = new ArrayList<>();
+
+        Block(int from, int to, String kind) {
+            this.from = from;
+            this.to = to;
+            this.kind = kind;
+        }
+    }
+
+    /** Une décision du planificateur : hologramme retenu ou rejeté (avec le motif), et son score. */
+    static final class Pick {
+        final int from, to;
+        /** Statut : retenu, repetition (pénalité), chevauchement (sélection ou respiration). */
+        final String id, title, status;
+        final double score;
+
+        Pick(int from, int to, String id, String title, double score, String status) {
+            this.from = from;
+            this.to = to;
+            this.id = id;
+            this.title = title;
+            this.score = score;
+            this.status = status;
+        }
+    }
+
+    /** Résultat : placements et diagnostics (passages, décisions, motifs de rejet). */
     static final class Result {
         final List<Placement> placements = new ArrayList<>();
+        final List<Block> detail = new ArrayList<>();
         int blocks, narrativeBlocks, emotionalSentences, candidates, droppedByRepeat;
     }
 
@@ -95,12 +132,14 @@ final class HoloPreplanner {
         final int from, to;
         final List<Option> options;
         final double value;
+        final Block owner;
 
-        Candidate(int from, int to, List<Option> options) {
+        Candidate(int from, int to, List<Option> options, Block owner) {
             this.from = from;
             this.to = to;
             this.options = options;
             this.value = options.get(0).score;
+            this.owner = owner;
         }
     }
 
@@ -108,6 +147,11 @@ final class HoloPreplanner {
     }
 
     static Result plan(String text, List<HoloTriggers.Entry> entries, Gate gate) {
+        return plan(text, entries, gate, CONTEXT_AUTO);
+    }
+
+    /** Planifie les hologrammes d’un texte dans un contexte (auto, technique ou recit). Déterministe. */
+    static Result plan(String text, List<HoloTriggers.Entry> entries, Gate gate, String context) {
         Result r = new Result();
         int n = entries.size();
         Map<String, Integer> df = new HashMap<>();
@@ -124,11 +168,17 @@ final class HoloPreplanner {
         int minChars = (int) Math.ceil(MIN_SHOW_MS / 1000.0 * CHARS_PER_SECOND);
         int gapChars = (int) Math.ceil(GAP_MS / 1000.0 * CHARS_PER_SECOND);
         List<int[]> quotes = quotes(text);
+        String mode = CONTEXT_RECIT.equals(context) || CONTEXT_TECHNIQUE.equals(context) ? context : CONTEXT_AUTO;
 
         List<Candidate> cands = new ArrayList<>();
         for (int[] block : blocks(text)) {
             r.blocks++;
-            if (narrative(text.substring(block[0], block[1]))) {
+            boolean narr = CONTEXT_RECIT.equals(mode) || (!CONTEXT_TECHNIQUE.equals(mode) && narrative(text.substring(block[0], block[1])));
+            String kind = narr ? "narratif" : "expositif";
+            if (!CONTEXT_AUTO.equals(mode)) kind += "-contexte";
+            Block info = new Block(block[0], block[1], kind);
+            r.detail.add(info);
+            if (narr) {
                 r.narrativeBlocks++;
                 continue;
             }
@@ -136,7 +186,10 @@ final class HoloPreplanner {
             boolean[] emo = new boolean[sents.size()];
             for (int i = 0; i < sents.size(); i++) {
                 emo[i] = gate.emotional(text.substring(sents.get(i)[0], sents.get(i)[1]));
-                if (emo[i]) r.emotionalSentences++;
+                if (emo[i]) {
+                    r.emotionalSentences++;
+                    info.emotional++;
+                }
             }
             for (int i = 0; i < sents.size(); i++) {
                 if (emo[i]) continue;
@@ -165,7 +218,8 @@ final class HoloPreplanner {
                     }
                     if (options.isEmpty()) continue;
                     options.sort(Comparator.comparingDouble((Option o) -> -o.score).thenComparing(o -> o.id));
-                    cands.add(new Candidate(s0, s1, options));
+                    cands.add(new Candidate(s0, s1, options, info));
+                    info.candidates++;
                 }
             }
         }
@@ -201,6 +255,8 @@ final class HoloPreplanner {
             }
         }
         Collections.reverse(chosen);
+        Set<Candidate> kept = Collections.newSetFromMap(new IdentityHashMap<>());
+        kept.addAll(chosen);
 
         // Pénalité progressive de répétition, en ordre de lecture : le k-ième emploi vaut score / k.
         Map<String, Integer> counts = new HashMap<>();
@@ -217,10 +273,24 @@ final class HoloPreplanner {
             }
             if (best == null) {
                 r.droppedByRepeat++;
+                Option top = c.options.get(0);
+                c.owner.picks.add(new Pick(c.from, c.to, top.id, titles.get(top.id), top.score, "repetition"));
                 continue;
             }
             counts.merge(best.id, 1, Integer::sum);
             r.placements.add(new Placement(best.id, titles.get(best.id), c.from, c.to, bestAdj));
+            c.owner.picks.add(new Pick(c.from, c.to, best.id, titles.get(best.id), bestAdj, "retenu"));
+        }
+        // Candidats non retenus par la sélection : les deux meilleurs de chaque passage, avec le motif.
+        for (Block b : r.detail) {
+            List<Candidate> rejected = new ArrayList<>();
+            for (Candidate c : cands) if (c.owner == b && !kept.contains(c)) rejected.add(c);
+            rejected.sort(Comparator.comparingDouble((Candidate c) -> -c.value).thenComparingInt(c -> c.from));
+            for (int k = 0; k < rejected.size() && k < 2; k++) {
+                Candidate c = rejected.get(k);
+                Option top = c.options.get(0);
+                b.picks.add(new Pick(c.from, c.to, top.id, titles.get(top.id), top.score, "chevauchement"));
+            }
         }
         return r;
     }

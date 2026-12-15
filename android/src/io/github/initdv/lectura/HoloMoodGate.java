@@ -15,7 +15,7 @@ final class HoloMoodGate implements HoloPreplanner.Gate {
     @Override
     public boolean emotional(String sentence) {
         for (Mood.Moment m : mood.textAnalysis(sentence).moments) {
-            if (!m.emotion.isEmpty() && !HoloPreplanner.NON_GATING.contains(m.emotion)) return true;
+            if (!m.denied && !m.emotion.isEmpty() && !HoloPreplanner.NON_GATING.contains(m.emotion)) return true;
         }
         return false;
     }

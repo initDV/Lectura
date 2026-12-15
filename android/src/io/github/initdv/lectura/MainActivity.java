@@ -376,7 +376,7 @@ public final class MainActivity extends Activity {
         preparingStream=stream;
         preparation=queue.submit(()->new AudioPreparation(refs,hd,talk).run(request,this::t,progress,
             prepared->{
-                AtlasPlan atlas=withAtlas?prepareAtlas(prepared.segments):null;
+                AtlasPlan atlas=withAtlas?prepareAtlas(text,prepared.segments,cfg.holoContext):null;
                 return pcmDelivery.post(()->{
                     if(generation!=ticket||scene==null){prepared.close();return;}
                     boolean attached=false;
@@ -417,7 +417,7 @@ public final class MainActivity extends Activity {
             },
             e->handler.post(()->{if(ticket==generation)sceneError(e);}),stream,
             (part,frames)->{
-                AtlasPlan atlas=withAtlas?prepareAtlas(part.segments):null;
+                AtlasPlan atlas=withAtlas?prepareAtlas(text,part.segments,cfg.holoContext):null;
                 handler.post(()->{
                     if(generation!=ticket||preparingStream!=stream||scene==null)return;
                     try{
@@ -437,19 +437,39 @@ public final class MainActivity extends Activity {
         generation++;if(preparation!=null)preparation.cancel(true);preparation=null;preparing=false;preparingVideo=false;
         if(preparingStream!=null){preparingStream.close();preparingStream=null;}
     }
-    AtlasPlan prepareAtlas(List<Script.Segment> parts){
+    AtlasPlan prepareAtlas(String text,List<Script.Segment> parts,String context){
         try{
             // Atlas téléchargeable activé : seuls les domaines installés, sans planches embarquées.
             HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
             if(holoAtlas.enabled()){
+                HoloCatalog catalog=HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex());
                 AtlasPlan plan=new AtlasPlan(new java.util.ArrayList<>());
-                plan.holo=HoloPlan.compile(parts,HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex()),holoDelayMs());
+                plan.holo=HoloPlan.fromPlacements(holoPlacements(text,context,catalog),parts,catalog,holoDelayMs());
                 return plan;
             }
             return refs.atlas().compile(parts);
         }
         catch(java.util.concurrent.CancellationException ignored){return null;}
         catch(RuntimeException e){handler.post(()->log("atlas",e));return null;} // A missing drawing never prevents reading.
+    }
+    // Pré-planification du texte entier, calculée une fois : chaque partie de la lecture la reprend.
+    private String holoKey;private List<HoloPreplanner.Placement> holoPlaced;
+    List<HoloPreplanner.Placement> holoPlacements(String text,String context,HoloCatalog catalog){
+        int ids=0;for(HoloTriggers.Entry e:catalog.entries())ids=31*ids+e.id.hashCode();
+        String key=context+"|"+catalog.entries().size()+"|"+ids+"|"+text.length()+"|"+text.hashCode();
+        if(!key.equals(holoKey)){holoPlaced=HoloPreplanner.plan(text,catalog.entries(),holoGate(),context).placements;holoKey=key;}
+        return holoPlaced;
+    }
+    /** Détecteur émotionnel du planificateur : toujours actif, indépendamment du réglage des émotions de la voix. */
+    HoloMoodGate holoGate(){
+        Script.Keywords words=new Script.Keywords(refs,db.locale(),Refs.object(db.settings,"motsPerso"));
+        return new HoloMoodGate(new Mood(refs,db.locale(),words,true,false));
+    }
+    /** Diagnostic du planificateur pour l’éditeur (passages, décisions, motifs) ; null si l’Atlas n’est pas installé. */
+    HoloPreplanner.Result holoDiagnostic(String text,String context){
+        HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
+        if(!holoAtlas.enabled())return null;
+        return HoloPreplanner.plan(text,HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex()).entries(),holoGate(),context);
     }
     /** Délai avant qu’un même hologramme ne réapparaisse (réglage de l’Atlas, 20 s par défaut). */
     long holoDelayMs(){return Math.max(0,db.settings.optInt("holoDelai",20))*1000L;}
