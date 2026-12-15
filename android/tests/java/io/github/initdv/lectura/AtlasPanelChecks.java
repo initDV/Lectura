@@ -76,7 +76,14 @@ public final class AtlasPanelChecks extends Instrumentation {
         // 3. Index lu : ligne du domaine avec son icône.
         require(await(() -> panel.shownTitles().contains(DOMAIN) && !panel.busy(), WAIT_MS),
             "index non lu ou domaine absent (titres : " + mainValue(() -> panel.shownTitles()) + ")");
-        require(await(() -> panel.shownCounts()[0] == 1, 30_000), "icône du domaine absente : " + iconDiagnosis(atlas));
+        // Chaque domaine qui publie une icône dans l’index doit afficher la sienne (le nombre de domaines varie).
+        int withIcon = 0;
+        for (HoloAtlas.Pack p : atlas.cachedIndex()) if (p.icon != null) withIcon++;
+        require(withIcon >= 1, "index sans icône de domaine");
+        final int expectedIcons = withIcon;
+        if (!await(() -> panel.shownCounts()[0] == expectedIcons, 30_000)) {
+            require(false, "icône du domaine absente (attendu " + expectedIcons + ", affiché " + mainValue(() -> panel.shownCounts()[0]) + ") : " + iconDiagnosis(atlas));
+        }
         int glyphs = count(m.modal, HoloAtlasPanel.Glyph.class, true);
         require(glyphs >= 1, "aucune icône SVG dessinée dans le panneau");
         log.append("\nLECTURA_OK atlas-panneau index : domaine « ").append(DOMAIN)
