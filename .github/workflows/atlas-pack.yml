@@ -25,6 +25,8 @@ on:
       - 'android/src/io/github/initdv/lectura/HoloPreplanner.java'
       - 'android/tests/host/HoloPreplannerCheck.java'
       - 'android/tests/host/HoloPlanCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloPlan.java'
+      - 'android/src/io/github/initdv/lectura/Script.java'
       - 'tests/fixtures/holo/atlas-declencheurs-400.json'
       - 'tests/fixtures/preplanificateur/corpus.json'
       - 'tests/fixtures/preplanificateur/attendu.json'
@@ -99,6 +101,7 @@ jobs:
             android/tests/host/AtlasThumbCheck.java \
             android/src/io/github/initdv/lectura/HoloPreplanner.java \
             android/tests/host/HoloPreplannerCheck.java \
+            android/src/io/github/initdv/lectura/HoloPlan.java \
             android/tests/host/HoloPlanCheck.java
 
       - name: Cadences de dessin et d’export (logique pure, JVM)

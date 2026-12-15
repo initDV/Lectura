@@ -369,6 +369,7 @@ public final class MainActivity extends Activity {
             loadingText.setText(t("voix.hd.synthesePhrase","i",Math.min(n+1,total),"n",total));bar.progress(n,total);
         });
         boolean withAtlas=stage.atlasMode;
+        if(withAtlas)prefetchHolo(text,cfg.holoContext);
         boolean progressive=!video&&ProgressivePlayback.eligible(progressiveEnabled(),silent,cfg.fileAudio,choices.isEmpty()?"":choices.get(0),cfg.speed);
         ProgressivePlayback stream=progressive?new ProgressivePlayback(
             ()->handler.post(()->{if(ticket==generation&&reading!=null){reading.time();playState();}}),
@@ -444,7 +445,7 @@ public final class MainActivity extends Activity {
             if(holoAtlas.enabled()){
                 HoloCatalog catalog=HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex());
                 AtlasPlan plan=new AtlasPlan(new java.util.ArrayList<>());
-                plan.holo=HoloPlan.fromPlacements(holoPlacements(text,context,catalog),parts,catalog,holoDelayMs());
+                plan.holo=HoloPlan.fromPlacements(holoPlacements(text,context,catalog),parts,id->catalog.item(id)!=null,catalog,holoDelayMs());
                 return plan;
             }
             return refs.atlas().compile(parts);
@@ -452,18 +453,41 @@ public final class MainActivity extends Activity {
         catch(java.util.concurrent.CancellationException ignored){return null;}
         catch(RuntimeException e){handler.post(()->log("atlas",e));return null;} // A missing drawing never prevents reading.
     }
-    // Pré-planification du texte entier, calculée une fois : chaque partie de la lecture la reprend.
+    // Pré-planification du texte entier, calculée une fois : la lecture, chaque partie progressive et l’export la reprennent.
+    // Elle tourne sur un fil dédié, lancé dès le début de la lecture : le premier son n’attend pas le planificateur.
+    private final ExecutorService holoPlanner=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"holo-plan");t.setDaemon(true);return t;});
+    private final Object holoLock=new Object();
     private String holoKey;private List<HoloPreplanner.Placement> holoPlaced;
     List<HoloPreplanner.Placement> holoPlacements(String text,String context,HoloCatalog catalog){
         int ids=0;for(HoloTriggers.Entry e:catalog.entries())ids=31*ids+e.id.hashCode();
         String key=context+"|"+catalog.entries().size()+"|"+ids+"|"+text.length()+"|"+text.hashCode();
-        if(!key.equals(holoKey)){holoPlaced=HoloPreplanner.plan(text,catalog.entries(),holoGate(),context).placements;holoKey=key;}
-        return holoPlaced;
+        synchronized(holoLock){
+            if(!key.equals(holoKey)){holoPlaced=HoloPreplanner.plan(text,catalog.entries(),holoGate(),context).placements;holoKey=key;}
+            return holoPlaced;
+        }
+    }
+    /** Lance la pré-planification en arrière-plan ; l’appel suivant de holoPlacements l’attend au lieu de la refaire. */
+    void prefetchHolo(String text,String context){
+        holoPlanner.submit(()->{
+            try{
+                HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
+                if(holoAtlas.enabled())holoPlacements(text,context,HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex()));
+            }catch(RuntimeException e){handler.post(()->log("atlas",e));}
+        });
     }
     /** Détecteur émotionnel du planificateur : toujours actif, indépendamment du réglage des émotions de la voix. */
     HoloMoodGate holoGate(){
         Script.Keywords words=new Script.Keywords(refs,db.locale(),Refs.object(db.settings,"motsPerso"));
         return new HoloMoodGate(new Mood(refs,db.locale(),words,true,false));
+    }
+    /** Diagnostic calculé hors du fil principal ; le résultat (null si l’Atlas n’est pas installé) revient sur le fil principal. */
+    void holoDiagnosticAsync(String text,String context,Consumer<HoloPreplanner.Result> done){
+        holoPlanner.submit(()->{
+            HoloPreplanner.Result result=null;
+            try{result=holoDiagnostic(text,context);}catch(RuntimeException e){handler.post(()->log("atlas",e));}
+            HoloPreplanner.Result shown=result;
+            handler.post(()->done.accept(shown));
+        });
     }
     /** Diagnostic du planificateur pour l’éditeur (passages, décisions, motifs) ; null si l’Atlas n’est pas installé. */
     HoloPreplanner.Result holoDiagnostic(String text,String context){

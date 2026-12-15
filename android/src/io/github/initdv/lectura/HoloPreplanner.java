@@ -143,6 +143,37 @@ final class HoloPreplanner {
         }
     }
 
+    /** Index inversé : pour un ensemble de termes entendus, les hologrammes concernés, en ordre croissant. */
+    private static final class Index {
+        private final Map<String, List<Integer>> postings = new HashMap<>();
+        private final int[] stamp;
+        private int token;
+
+        Index(List<HoloTriggers.Entry> entries) {
+            stamp = new int[entries.size()];
+            for (int k = 0; k < entries.size(); k++) {
+                for (String t : entries.get(k).terms) postings.computeIfAbsent(t, x -> new ArrayList<>()).add(k);
+            }
+        }
+
+        List<Integer> hits(Set<String> heard) {
+            token++;
+            List<Integer> out = new ArrayList<>();
+            for (String t : heard) {
+                List<Integer> list = postings.get(t);
+                if (list == null) continue;
+                for (int k : list) {
+                    if (stamp[k] != token) {
+                        stamp[k] = token;
+                        out.add(k);
+                    }
+                }
+            }
+            Collections.sort(out);
+            return out;
+        }
+    }
+
     private HoloPreplanner() {
     }
 
@@ -170,6 +201,7 @@ final class HoloPreplanner {
         List<int[]> quotes = quotes(text);
         String mode = CONTEXT_RECIT.equals(context) || CONTEXT_TECHNIQUE.equals(context) ? context : CONTEXT_AUTO;
 
+        Index index = new Index(entries);
         List<Candidate> cands = new ArrayList<>();
         for (int[] block : blocks(text)) {
             r.blocks++;
@@ -183,6 +215,9 @@ final class HoloPreplanner {
                 continue;
             }
             List<int[]> sents = sentences(text, block[0], block[1]);
+            // Termes de chaque phrase, calculés une seule fois (les fenêtres les réutilisent).
+            List<Set<String>> hitsOf = new ArrayList<>(sents.size());
+            for (int[] sent : sents) hitsOf.add(termsIn(text, sent[0], sent[1], quotes, df.keySet()));
             boolean[] emo = new boolean[sents.size()];
             for (int i = 0; i < sents.size(); i++) {
                 emo[i] = gate.emotional(text.substring(sents.get(i)[0], sents.get(i)[1]));
@@ -198,13 +233,12 @@ final class HoloPreplanner {
                 for (int j = i; j < sents.size(); j++) {
                     if (emo[j]) break;
                     int s0 = sents.get(i)[0], s1 = sents.get(j)[1];
-                    Set<String> hits = termsIn(text, sents.get(j)[0], sents.get(j)[1], quotes, df.keySet());
+                    Set<String> hits = hitsOf.get(j);
                     tset.addAll(hits);
                     sentSets.add(hits);
                     if (s1 - s0 < minChars) continue;
                     List<Option> options = new ArrayList<>();
-                    for (int k = 0; k < entries.size(); k++) {
-                        if (Collections.disjoint(entries.get(k).terms, tset)) continue;
+                    for (int k : index.hits(tset)) {
                         Map<String, Double> factors = termFactors(entries.get(k).phrases, tset, sentSets);
                         double sc = 0;
                         boolean strong = false;
@@ -282,9 +316,10 @@ final class HoloPreplanner {
             c.owner.picks.add(new Pick(c.from, c.to, best.id, titles.get(best.id), bestAdj, "retenu"));
         }
         // Candidats non retenus par la sélection : les deux meilleurs de chaque passage, avec le motif.
+        Map<Block, List<Candidate>> rejectedBy = new IdentityHashMap<>();
+        for (Candidate c : cands) if (!kept.contains(c)) rejectedBy.computeIfAbsent(c.owner, x -> new ArrayList<>()).add(c);
         for (Block b : r.detail) {
-            List<Candidate> rejected = new ArrayList<>();
-            for (Candidate c : cands) if (c.owner == b && !kept.contains(c)) rejected.add(c);
+            List<Candidate> rejected = new ArrayList<>(rejectedBy.getOrDefault(b, Collections.<Candidate>emptyList()));
             rejected.sort(Comparator.comparingDouble((Candidate c) -> -c.value).thenComparingInt(c -> c.from));
             for (int k = 0; k < rejected.size() && k < 2; k++) {
                 Candidate c = rejected.get(k);

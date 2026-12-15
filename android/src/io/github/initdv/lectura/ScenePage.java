@@ -551,7 +551,10 @@ final class ScenePage {
     /** Diagnostic par passage : type, phrases émotionnelles, hologrammes retenus et meilleurs rejets avec leur motif. */
     private void holoDiagnosis(){
         String text=a.project.text;
-        HoloPreplanner.Result r=a.holoDiagnostic(text,a.project.holoContext);
+        // Calcul hors du fil principal : un long texte ne fige plus l’éditeur.
+        a.holoDiagnosticAsync(text,a.project.holoContext,r->showHoloDiagnosis(text,r));
+    }
+    private void showHoloDiagnosis(String text,HoloPreplanner.Result r){
         LinearLayout sheet=a.sheet(a.t("holo.diagnostic"));
         if(r==null){u.add(sheet,u.small(a.t("holo.diagnostic.sansAtlas")),4);return;}
         u.add(sheet,u.small(a.t("holo.diagnostic.resume","n",r.placements.size(),"blocs",r.blocks)),4);

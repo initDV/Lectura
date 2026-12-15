@@ -67,6 +67,50 @@ public final class HoloPlanCheck {
         return t[runs / 2];
     }
 
+    /** Délai de répétition réglé par défaut (holoDelai = 20 s). */
+    static final long DELAY_MS = 20_000;
+
+    /** Segment parlé de test : mêmes champs que Script.Segment, sans Android. */
+    static final class Seg implements HoloPlan.Timed {
+        final int start, end;
+        final double from, to, speechEnd;
+
+        Seg(int start, int end, double from, double to) {
+            this.start = start;
+            this.end = end;
+            this.from = from;
+            this.to = to;
+            this.speechEnd = -1;
+        }
+
+        @Override public int textStart() { return start; }
+        @Override public int textEnd() { return end; }
+        @Override public boolean spoken() { return true; }
+        @Override public double fromMs() { return from; }
+        @Override public double toMs() { return to; }
+        @Override public double speechEndMs() { return speechEnd; }
+    }
+
+    /** Une phrase par segment parlé, débit de parole de HoloPreplanner, pause de 250 ms, 600 ms entre paragraphes. */
+    static List<HoloPlan.Timed> timeline(String text) {
+        List<HoloPlan.Timed> out = new ArrayList<>();
+        double t = 0;
+        for (int[] b : HoloPreplanner.blocks(text)) {
+            for (int[] s : HoloPreplanner.sentences(text, b[0], b[1])) {
+                double dur = (s[1] - s[0]) * 1000.0 / HoloPreplanner.CHARS_PER_SECOND;
+                out.add(new Seg(s[0], s[1], t, t + dur));
+                t += dur + 250;
+            }
+            t += 600;
+        }
+        return out;
+    }
+
+    private static boolean sameWindow(HoloPlan.Window a, HoloPlan.Window b) {
+        if (a == null || b == null) return a == b;
+        return a.id.equals(b.id) && a.from == b.from;
+    }
+
     public static void main(String[] args) throws Exception {
         List<HoloTriggers.Entry> entries = loadEntries(new File(args[0]));
         HoloPreplannerCheck.LexiconGate gate =
@@ -75,14 +119,45 @@ public final class HoloPlanCheck {
         List<String> pool = new ArrayList<>();
         for (int c = 0; c < corpus.length(); c++) pool.add(corpus.getJSONObject(c).getString("texte"));
 
+        // Lecture progressive : le plan d’une partie synthétisée doit donner, à tout instant déjà atteint,
+        // les mêmes fenêtres que le plan complet (même texte, mêmes temps, même délai entre répétitions).
+        // Un bloc unique expositif (contexte technique) est le pire cas : il donne le plus de fenêtres.
+        List<String> cases = new ArrayList<>(pool);
+        List<String> contexts = new ArrayList<>();
+        for (int c = 0; c < pool.size(); c++) contexts.add(HoloPreplanner.CONTEXT_AUTO);
+        cases.add(longText(pool, 3000, true));
+        contexts.add(HoloPreplanner.CONTEXT_AUTO);
+        cases.add(longText(pool, 1000, false));
+        contexts.add(HoloPreplanner.CONTEXT_TECHNIQUE);
+        int cuts = 0, instants = 0, mismatches = 0;
+        for (int i = 0; i < cases.size(); i++) {
+            String texte = cases.get(i);
+            List<HoloPreplanner.Placement> placements = HoloPreplanner.plan(texte, entries, gate, contexts.get(i)).placements;
+            List<HoloPlan.Timed> timeline = timeline(texte);
+            HoloPlan full = HoloPlan.fromPlacements(placements, timeline, id -> true, null, DELAY_MS);
+            int step = Math.max(1, timeline.size() / 12);
+            for (int c = step; c < timeline.size(); c += step) {
+                HoloPlan part = HoloPlan.fromPlacements(placements, timeline.subList(0, c), id -> true, null, DELAY_MS);
+                double cutoff = timeline.get(c).fromMs();
+                cuts++;
+                for (double t = 0; t < cutoff; t += 50) {
+                    instants++;
+                    if (!sameWindow(full.at(t), part.at(t))) mismatches++;
+                }
+            }
+        }
+        check(mismatches == 0, "cohérence : plan partiel = plan complet à chaque instant atteint ("
+            + cuts + " coupures, " + instants + " instants, " + mismatches + " écart(s))");
+
         System.out.println("== Temps de planification (JVM de la CI, pas un téléphone) ==");
         int[] sizes = {1000, 3000, 10000};
         for (int words : sizes) {
             for (boolean paragraphs : new boolean[] {true, false}) {
                 String text = longText(pool, words, paragraphs);
+                String context = paragraphs ? HoloPreplanner.CONTEXT_AUTO : HoloPreplanner.CONTEXT_TECHNIQUE;
                 HoloPreplanner.Result[] last = new HoloPreplanner.Result[1];
-                double ms = medianMillis(() -> last[0] = HoloPreplanner.plan(text, entries, gate), 2, 5);
-                String shape = paragraphs ? "paragraphes" : "bloc unique";
+                double ms = medianMillis(() -> last[0] = HoloPreplanner.plan(text, entries, gate, context), 2, 5);
+                String shape = paragraphs ? "paragraphes" : "bloc, technique";
                 System.out.println(String.format("%6d mots, %-12s : médiane %7.0f ms, %d candidats, %d placements",
                     words, shape, ms, last[0].candidates, last[0].placements.size()));
                 check(ms < BUDGET_MS, "planification sous le plafond : " + words + " mots, " + shape);

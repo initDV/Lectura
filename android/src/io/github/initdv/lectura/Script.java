@@ -29,7 +29,7 @@ final class Script {
             .replaceAll("!\\[[^\\]]*\\]\\([^)]+\\)","").replaceAll("\\[([^\\]]+)\\]\\([^)]+\\)","$1")
             .replaceAll("(?m)^>\\s?","").replaceAll("(?m)^\\s*[-*_]{3,}\\s*$","").replaceAll("[ \\t]+"," ");
     }
-    static final class Segment {
+    static final class Segment implements HoloPlan.Timed {
         final String text;
         final int start,end,type;
         long from,to,speechEnd=-1;
@@ -37,6 +37,12 @@ final class Script {
         String expression="auto";
         Segment(String text,int start,int end,int type){this.text=text;this.start=start;this.end=end;this.type=type;}
         JSONObject json(int id){JSONObject o=new JSONObject();put(o,"id",id);put(o,"texte",text);put(o,"debutMs",from);put(o,"finMs",to);put(o,"expression",expression);return o;}
+        @Override public int textStart(){return start;}
+        @Override public int textEnd(){return end;}
+        @Override public boolean spoken(){return type==SPOKEN;}
+        @Override public double fromMs(){return from;}
+        @Override public double toMs(){return to;}
+        @Override public double speechEndMs(){return speechEnd;}
     }
     static List<Segment> split(String text){
         List<Segment> result=new ArrayList<>(); int pos=0;
