@@ -27,10 +27,11 @@ public:
     int proposals() const;
     /** Affiche les propositions d’un index déjà lu. Un index invalide ne propose rien. */
     void showIndex(const QByteArray &bytes);
+    /** Lit l’index publié. À n’appeler qu’après l’accord de l’utilisateur. */
+    void check();
 
 private:
     void refreshInstalled();
-    void check();
     void install(int index);
     void say(const QString &text, bool error = false);
 

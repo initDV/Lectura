@@ -695,7 +695,19 @@ void Window::ui(const QString &assets) {
     addAction(exportMovie);
     menu->addSeparator();
     auto *atlas = menu->addAction("Atlas des dessins…");
-    connect(atlas, &QAction::triggered, this, [this] { AtlasDialog dialog(atlasRoot(), this); dialog.exec(); });
+    connect(atlas, &QAction::triggered, this, [this] {
+        // D5 : à l’ouverture de la fenêtre Atlas, et seulement avec l’accord de l’utilisateur.
+        AtlasDialog dialog(atlasRoot(), this);
+        QMessageBox ask(this);
+        ask.setWindowTitle("Atlas des dessins");
+        ask.setText("Vérifier maintenant les mises à jour de l’Atlas ?");
+        ask.setInformativeText("Lectura se connecte à GitHub seulement si tu acceptes. Rien ne s’installe sans « Installer ».");
+        auto *yes = ask.addButton("Vérifier", QMessageBox::AcceptRole);
+        ask.addButton("Pas maintenant", QMessageBox::RejectRole);
+        ask.exec();
+        if (ask.clickedButton() == yes) dialog.check();
+        dialog.exec();
+    });
     auto *siwis = menu->addAction("Gérer la voix Siwis HD…");
     auto *info = menu->addAction("À propos de Lectura");
     more->setMenu(menu);
