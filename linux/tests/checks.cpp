@@ -777,7 +777,9 @@ void DesktopChecks::mediaLibrary() {
     QVERIFY(!QFile::exists(video));
     QVERIFY(dialog.renameRow(rowOf("Leçon 1.mp4"), "Autre"));
     QVERIFY(QFile::exists(tmp.filePath("Autre (2).mp4")));
-    QCOMPARE(QFile::readAll(tmp.filePath("Autre.mp4")), QByteArray("autre"));
+    QFile kept(tmp.filePath("Autre.mp4"));
+    QVERIFY(kept.open(QIODevice::ReadOnly));
+    QCOMPARE(kept.readAll(), QByteArray("autre"));
     // Retirer : la ligne disparaît, le fichier reste.
     const int before = dialog.rowCount();
     dialog.forgetRow(rowOf("Autre (2).mp4"));
