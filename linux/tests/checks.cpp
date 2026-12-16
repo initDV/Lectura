@@ -662,7 +662,8 @@ void DesktopChecks::presentationMode() {
     QVERIFY(!window.presenting());
     QVERIFY(rail->isVisible() && panel->isVisible());
     QVERIFY(!window.windowState().testFlag(Qt::WindowFullScreen));
-    // F5 entre et sort de la présentation.
+    // F5 entre et sort de la présentation. Les raccourcis de fenêtre exigent une fenêtre active.
+    QApplication::setActiveWindow(&window);
     QTest::keyClick(&window, Qt::Key_F5);
     QVERIFY(window.presenting());
     QTest::keyClick(&window, Qt::Key_Escape);
