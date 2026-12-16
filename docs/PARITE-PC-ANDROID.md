@@ -19,8 +19,8 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 - **Lot Atlas (commits `437fe47`, `51ef422`, `7d63942`)** : packs vérifiés (index schéma 1, comparaison de versions, SHA-256, reprise), fenêtre « Atlas des dessins… », question à l’ouverture seulement (D5, D24). Tests : `atlasPacks`, `atlasDialog` (run `49786068330`, vert).
 - **Lot débits (commits `c3537a2`, `6d94052`)** : débits d’export alignés sur Android (96 kb/s mono, 160 kb/s stéréo ; MP3 LAME qualité 3). `c3537a2` rouge sur l’assertion `bit_rate` AAC ; `6d94052` la retire (voir « État des jalons »).
 - **Lot échange `.lectura` (commits `d6c18c3`, `b3adf91`)** : fixtures lues depuis le dépôt (`LECTURA_TEST_FIXTURES`), test `lecturaExchange` (run `49790437076`, vert sur trois distributions ; `49789984189` rouge, fixtures absentes du répertoire de build). D27.
-- **Point 5 (fond uni, commit à venir)** : `reglages.fond` et `reglages.fondUni` dans le projet, dessinés par `SceneCanvas::paint` ; test `solidBackground` ; D32.
-- **Point 4 (didacticiel, commit à venir)** : `tutorial_dialog.{hpp,cpp}`, affiché une fois à la première ouverture (`tutoriel/vu`), « Revoir le tutoriel » dans « À propos » ; test `tutorialSteps` ; D31.
+- **Point 5 (fond uni, `8853e2d`)** : `reglages.fond` et `reglages.fondUni` dans le projet, dessinés par `SceneCanvas::paint` ; test `solidBackground` ; D32.
+- **Point 4 (didacticiel, `3ac8b69`)** : `tutorial_dialog.{hpp,cpp}`, affiché une fois à la première ouverture (`tutoriel/vu`), « Revoir le tutoriel » dans « À propos » ; test `tutorialSteps` ; D31.
 - **Point 3 (Journal et « À propos », commit à venir)** : `journal.{hpp,cpp}` (pur, `linux-pure`), `about_dialog.{hpp,cpp}`, menu « À propos » remplacé ; D30.
 - **Point 2 (brouillon automatique, commit à venir)** : `linux/src/draft.cpp`, minuteur de la fenêtre, test `draftRestore` (D29).
 - **Point 1 (émotions de contexte, commit à venir)** : contextes de `direction.json` ajoutés au lexique PC des robots (D28). Le Web n’est pas modifié.
@@ -37,17 +37,17 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
   - Débits d’export : `c3537a2` a été rouge (`videoExports`, assertion `bit_rate` AAC mono). `6d94052` retire cette assertion, car ffprobe ne restitue pas le débit du flux AAC d’un MP4 ; seule la voie unique est prouvée. Le 96 kb/s reste appliqué par `video.cpp`, sans test qui le prouve.
   - Captures `bibliotheque.png` et `atlas.png` : produites par la CI, contenu non regardé.
   - Menu Atlas : le téléchargement réseau n’est pas testé en CI.
-- **Jalon B (points 3 et 4) : non fermé.** Restent le classement du décor (voir section 2), le cadrage (`partiel`, D26) et les lignes « Manquant » de la section 8.
+- **Jalon B (points 3 et 4) : points 3 et 4 prouvés ; jalon non fermé.** Restent le classement du décor (voir section 2), le cadrage (`partiel`, D26) et les lignes « Manquant » de la section 8.
 - **Jalon C (points 5 et 6) : non fermé.** Restent le fond uni (`reglages.fond`, non dessiné), le téléchargement réseau de l’Atlas (non testé) et l’échange avec des fichiers réels (non vérifié).
-- **Ordre restant (demande du 2e message)** : 1. émotions de contexte (fait, D28, `69db167`) ; 2. brouillon automatique ; 3. Journal et « À propos » ; 4. didacticiel ; 5. fond uni ; 6. lignes « À vérifier » à prouver ou à marquer.
+- **Ordre de la demande du 2e message** : 1. émotions de contexte (fait, D28, `69db167`) ; 2. brouillon (fait, `9cf2d0f`) ; 3. Journal et « À propos » (`6eeef10`, CI `49804406356` verte) ; 4. didacticiel (`3ac8b69`, `tutorialSteps` vert dans `ctest` sur `8853e2d`, run `49808558403`) ; 5. fond uni (`8853e2d`, D32) ; 6. lignes « À vérifier » : en cours.
 
 ## 1. Personnages et dessins
 
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
 | Sept personnages (cinq lectrices, deux robots) | Oui | Oui (Aïcha, Charlotte, Doriane, Monique, Prisca, Robot Lectura, Robot rouge) | Fait | `linux/README.md` |
-| Poses, gestes, lèvres, clignements | Oui, 43 rigs dessinés | Oui, via `linux/motion/runtime.js` et QuickJS | À vérifier | Test de rendu SVG dans `linux/tests/checks.cpp` |
-| Quatre gestes du Robot Lectura | Oui | Non documenté | À vérifier | `MISE-EN-SCENE.md` |
+| Poses, gestes, lèvres, clignements | Oui, 43 rigs dessinés | Oui, via `linux/motion/runtime.js` et QuickJS | Fait | Test `allRigs` : chaque rig du catalogue (icône), pose de repos, bouche qui bouge, pas de NaN. Le rendu visuel reste à comparer à la main |
+| Quatre gestes du Robot Lectura | Oui | Non documenté | À vérifier | Aucun test ni description PC. À comparer à `MISE-EN-SCENE.md` |
 | 38 expressions, détection FR/EN | Oui | Émotions présentes dans `model.cpp` et `window.cpp` | Partiel | Nombre et détection FR/EN non vérifiés |
 | Phrases de contexte qui donnent une émotion (`direction.json`, poids 1,55, hors lectrices) | Oui (`Mood.java`) | Oui : `linux/motion/runtime.js` ajoute les contextes au lexique des robots ; Aïcha ne les reçoit pas | Fait | D28. Test : `tests/linux-contextes.test.js` (Vitest, lancé par `npm test`, pas par `linux.yml`). |
 | Réglage « auto, technique, récit » des émotions | Oui (`contexteHolo`) | Non | Manquant | Hors périmètre : planificateur des hologrammes (autre branche). |
@@ -56,10 +56,10 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
-| Terminal (`$ ` et `# ` silencieux, curseur, mots-clés) | Oui | Oui (README) | À vérifier | Markdown et coloration à confirmer |
-| Lecture pause / reprise / arrêt | Oui | Oui | À vérifier | `transport.cpp` |
+| Terminal (`$ ` et `# ` silencieux, curseur, mots-clés) | Oui | Oui (README) | Partiel | Test `terminalThemes` : couleur de l’invite `$`, du commentaire `#`, de la parole, quatre thèmes, choix sans changer le projet. Markdown et mots-clés : non testés |
+| Lecture pause / reprise / arrêt | Oui | Oui | Fait | Test `audioControls` : pause qui gèle la position, recherche, fin, arrêt. Exige une sortie audio (`LECTURA_REQUIRE_AUDIO=1` dans `with-desktop.sh`) |
 | Avance / recul (y compris en pause) | Oui | Oui (`Alt+←` / `Alt+→`) | Fait | `linux/README.md` |
-| Vitesse et cadence | Oui | Oui (`model.cpp`) | À vérifier | |
+| Vitesse et cadence | Oui | Oui (`model.cpp`) | À vérifier | Aucun test. Curseur de vitesse et cadence à contrôler à la main |
 | Recherche dans la lecture | Non (absente du code Android et du Web) | Non | Sans objet | Le « Oui » de l’état des lieux initial était faux : aucune recherche dans le texte lu. Non portée (D20) |
 | Voix système | `TextToSpeech` Android | eSpeak NG (« Voix française locale ») | Partiel | Impossible de reproduire les voix Android telles quelles |
 | Siwis HD (installation, vérification SHA-256, reprise) | Oui, téléchargement avec reprise | Oui, installation et vérification SHA-256 ; reprise trouvée dans `window.cpp` | Fait | À vérifier : reprise après coupure |
@@ -69,7 +69,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Piper (Gilles) | Oui | Non | Manquant | Moteur Android seulement |
 | Sans son (lecture muette et lip-sync) | Oui | Oui | Fait | README |
 | Importer un fichier audio (WAV, MP3, Ogg, FLAC, M4A) | Oui | Oui | Fait | README |
-| Décodage MP3 | Oui (LAME/Mp3.java) | Oui (`window.cpp`) | À vérifier | |
+| Décodage MP3 | Oui (LAME/Mp3.java) | Oui (`window.cpp`) | Fait | Test `importedAudio` : WAV et MP3 décodés, fichier MP3 invalide refusé |
 
 ## 3. Projets et bibliothèque
 
@@ -95,7 +95,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Audio WAV | Oui | Oui | Fait | README |
 | Sous-titres SRT | Oui | Oui : export des répliques parlées, numérotées | Fait | Après une lecture préparée (D17). Tests : `libraryAndSubtitles`, `linux-pure` |
 | Sous-titres VTT | Oui | Oui : export avec en-tête `WEBVTT` | Fait | Après une lecture préparée (D17). Tests : `libraryAndSubtitles`, `linux-pure` |
-| Export vidéo sans bloquer l'interface | Oui | Oui | À vérifier | Annulation sans fichier incomplet, décrite dans le README |
+| Export vidéo sans bloquer l'interface | Oui | Oui | Partiel | Test `videoExports` : annulation, fichier précédent intact, aucun fichier temporaire restant, dossier bloquant signalé. Non prouvé : l’interface reste fluide pendant l’export (à vérifier à la main) |
 
 ## 5. Médiathèque (Mes vidéos)
 
@@ -110,7 +110,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
-| `.lectura` : format v1 partagé avec Android et le Web | Oui | Oui, format conservé ; clés inconnues gardées | À vérifier | Tests `lecturaExchange` (ctest) et `tests/lectura-echange.test.js` sur les mêmes exemples (D27). Limite : Android et le Web perdent `decor` et `camera` du PC. Un fichier réel d’appareil reste à ouvrir à la main |
+| `.lectura` : format v1 partagé avec Android et le Web | Oui | Oui, format conservé ; clés inconnues gardées | Partiel | PC : `lecturaExchange` (ctest, CI). Android et Web : `tests/lectura-echange.test.js` (Vitest, en local seulement, non branché en CI, D27). Limite : Android et le Web perdent `decor` et `camera` du PC. Un fichier réel d’appareil reste à ouvrir à la main |
 | Textes `.txt` et `.md` | Oui | Oui (`.txt` UTF-8) | Partiel | `.md` non vérifié |
 | Sous-titres `.srt` et `.vtt` à l'import | Oui | Oui : dans le projet ouvert, ou en nouveau projet à l’ouverture | Fait | Test : `libraryAndSubtitles` (texte importé, commande « $ » conservée) |
 | Brouillon automatique | Oui (`draft.json`, toutes les 5 s, repris au lancement) | Oui : `brouillon.json` dans les données de l’application, toutes les 5 s si l’état change, repris au lancement, supprimé si le texte est vide | Fait | D29. Test : `draftRestore` (module et fenêtre). Non testé : la suppression après « Ne pas enregistrer » à la fermeture (boîte modale) : à vérifier. |
@@ -132,12 +132,12 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 |---|---|---|---|---|
 | Dix apparences | Oui (onze identifiants dans `Screens.THEME_IDS`) | Oui : les mêmes onze, dans le même ordre (`themes.inc`, `theme.qss`) | Fait | Le libellé « dix » de l’état des lieux était faux : onze des deux côtés. Test : `appearances` |
 | Quatre thèmes du terminal | Oui | Oui : Sombre, Matrix, Ambre, Océan, dans le terminal, la barre et la vidéo | Fait | D23. Test : `terminalThemes` (couleurs par type de ligne, choix dans la fenêtre) |
-| Deux polices | Oui | Oui (`video.cpp`, `window.cpp`) | À vérifier | |
+| Deux polices | Oui | Oui (`video.cpp`, `window.cpp`) | À vérifier | Aucun test du rendu des polices (vidéo et fenêtre) |
 | Fond de la scène (`reglages.fond`) et fond uni (sans décor) | Oui (couleur de fond du projet ; « Fond uni » global, Stage.drawScreen) | Oui : couleur de fond du projet dessinée, case « Fond uni, sans décor » dans Décors, enregistrées dans le projet | Partiel | D32. Test : `solidBackground` (pixels des coins et du centre). Écart : le décor PC couvre toute la scène, Android ne le dessine que dans sa zone : hors fond uni, le fond PC ne se voit pas. |
 | Décor (couche de perspective) | Oui | Oui : couche de perspective de `scene-decor.js`, couleurs du projet (mur, sol, horizon, néon) | Fait | Test : `decorLayer` (le sol change le bas de l’image, le mur le haut). Test de projection : `allRigs` |
 | Présentation plein écran | Oui | Oui : bouton « Présenter », F5, Échap ; la scène et la lecture seules, plein écran | Fait | D21. Test : `presentationMode`. Run CI `49775810720` |
 | Cadrage (portrait, paysage, personnage agrandi) | Oui (`FramingPanel.java`, mode Classic) | Oui pour la taille (1–5000 %), le zoom (5–1000 %) et les décalages horizontal et vertical (±100 %) : page Caméra, « Cadrage par défaut ». Pas de largeur, hauteur ni position du texte sur la scène PC | Partiel | Test `framing` (zoom, bornes, décalages, défauts inchangés). Run CI `49788930630`. D26. |
-| Langue FR et EN | Oui | Non décrit | À vérifier | |
+| Langue FR et EN | Oui | Non décrit | À vérifier | Aucun test de la version anglaise |
 
 ## 9. Général
 
@@ -152,18 +152,18 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 
 ## Synthèse
 
-Décompte sur les 64 lignes des tableaux ci-dessus (recalculé par script, dernier état : point 1, D28) :
+Décompte sur les 64 lignes des tableaux ci-dessus (recalculé par script après le point 6, commit de la CI `8853e2d`) :
 
 | Statut | Nombre |
 |---|---:|
-| Fait | 31 |
-| Partiel | 6 |
-| À vérifier | 12 |
-| Manquant | 12 |
+| Fait | 36 |
+| Partiel | 11 |
+| À vérifier | 6 |
+| Manquant | 8 |
 | Sans objet (absente d’Android) | 1 |
 | Impossible sur PC | 2 |
 
-- **Les plus lourds à porter** : l’échange `.lectura` (jalon C, point 6), la médiathèque (lecture à vérifier), le cadrage (écart à traiter) et la langue EN. Les hologrammes restent hors périmètre (autre branche), comme demandé.
+- **Les plus lourds à porter** : le cadrage (écart à traiter, D26), le décor en zone (écart D32), la médiathèque (lecture à vérifier), l’échange `.lectura` avec Android et le Web (preuve locale), et la langue EN. Les hologrammes restent hors périmètre (autre branche), comme demandé.
 - **Impossible sur PC** : la mise à jour automatique de l'application, à remplacer par `apt` une fois qu'un dépôt existe.
 - **Les statuts « à vérifier » ne sont pas des succès** : ils attendent une exécution de la CI `linux.yml` ou un test sur machine réelle.
 
