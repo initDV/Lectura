@@ -1,4 +1,5 @@
 #include "model.hpp"
+#include "subtitles.hpp"
 #include "siwis.hpp"
 
 #include <QDataStream>
@@ -282,4 +283,16 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
     track.analyze();
     return track;
 }
+}
+
+QByteArray subtitleFile(const Track &track, bool vtt) {
+    std::vector<subtitles::Cue> cues;
+    for (const auto &cue : track.cues) {
+        if (!cue.spoken) continue;
+        const long long from = cue.start;
+        const long long to = std::max<long long>(from + 1, cue.speechEnd > cue.start ? cue.speechEnd : cue.end);
+        cues.push_back({cue.text.toUtf8().toStdString(), from, to});
+    }
+    const auto body = subtitles::format(cues, vtt);
+    return QByteArray(body.data(), static_cast<qsizetype>(body.size()));
 }

@@ -50,4 +50,6 @@ struct Request {
     std::shared_ptr<std::atomic_int> progress;
 };
 Track prepare(const Request &request, const std::atomic_bool *cancel = nullptr);
+// Sous-titres SRT ou VTT de la piste préparée : répliques parlées, aux temps de parole (même règle que Android).
+QByteArray subtitleFile(const Track &track, bool vtt);
 }

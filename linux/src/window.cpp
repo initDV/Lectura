@@ -3,6 +3,8 @@
 #include "siwis.hpp"
 #include "transcript.hpp"
 #include "video.hpp"
+#include "library_dialog.hpp"
+#include "subtitles.hpp"
 
 #include <QAction>
 #include <QApplication>
@@ -316,8 +318,9 @@ void Window::ui(const QString &assets) {
     header->addWidget(label("Lectura", "brand"));
     header->addWidget(label("STUDIO DE LECTURE · LINUX", "eyebrow"), 0, Qt::AlignVCenter);
     header->addStretch();
-    auto *make = button("Nouveau"), *open = button("Ouvrir…"), *write = button("Enregistrer"), *more = button("Plus ▾");
-    for (auto *control : {make, open, write, more}) header->addWidget(control);
+    auto *make = button("Nouveau"), *libraryButton = button("Bibliothèque…", "libraryButton"), *open = button("Ouvrir…"),
+        *write = button("Enregistrer"), *more = button("Plus ▾");
+    for (auto *control : {make, libraryButton, open, write, more}) header->addWidget(control);
     main->addWidget(headerBar);
 
     auto *body = new QHBoxLayout; body->setContentsMargins(0, 0, 0, 0); body->setSpacing(0);
@@ -480,6 +483,10 @@ void Window::ui(const QString &assets) {
     texte->addWidget(note("Le texte s’affiche dans le terminal au rythme de la lecture. Un fichier .txt remplace le projet ouvert."));
     auto *importText = button("Importer un fichier texte…");
     texte->addWidget(importText);
+    auto *importSubs = button("Importer des sous-titres (SRT, VTT)…", "importSubtitles");
+    auto *exportSubs = button("Exporter les sous-titres (SRT, VTT)…", "exportSubtitles");
+    texte->addWidget(importSubs);
+    texte->addWidget(exportSubs);
     texte->addWidget(label("Vitesse du terminal", "caption"));
     cps = new QSpinBox; cps->setRange(5, 120); cps->setSuffix(" car/s"); cps->setAccessibleName("Vitesse du terminal");
     texte->addWidget(cps);
@@ -589,6 +596,7 @@ void Window::ui(const QString &assets) {
         new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(i + 1)), this, [sections, i] { sections->button(i)->click(); });
     new QShortcut(QKeySequence("Ctrl+Space"), this, [this] { if (read->isEnabled()) playPause(); });
     new QShortcut(QKeySequence("Ctrl+M"), this, [this] { mute->click(); });
+    new QShortcut(QKeySequence("Ctrl+L"), this, [this] { openLibrary(); });
     new QShortcut(QKeySequence(Qt::Key_F11), this, [this] { setWindowState(windowState() ^ Qt::WindowFullScreen); });
     connect(paste, &QPushButton::clicked, this, [this] { script->setFocus(); script->paste(); });
     connect(clear, &QPushButton::clicked, this, [this] { script->clear(); });
@@ -596,6 +604,9 @@ void Window::ui(const QString &assets) {
         const auto path = QFileDialog::getOpenFileName(this, "Importer un texte", documentPath(), "Texte brut (*.txt)");
         if (!path.isEmpty() && confirmDiscard()) openPath(path);
     });
+    connect(importSubs, &QPushButton::clicked, this, &Window::importSubtitles);
+    connect(exportSubs, &QPushButton::clicked, this, &Window::exportSubtitles);
+    connect(libraryButton, &QPushButton::clicked, this, &Window::openLibrary);
     connect(cameraReset, &QPushButton::clicked, this, [this] { cameraSize->setValue(100); });
     connect(cameraSize, &QDoubleSpinBox::valueChanged, this, [this](double value) {
         if (loading) return;
@@ -637,7 +648,7 @@ void Window::ui(const QString &assets) {
     });
     connect(make, &QPushButton::clicked, this, [this] { if (confirmDiscard()) readProject(newProject(), {}); });
     connect(open, &QPushButton::clicked, this, [this] {
-        const auto path = QFileDialog::getOpenFileName(this, "Ouvrir un projet", documentPath(), "Projet Lectura (*.lectura);;Texte brut (*.txt)");
+        const auto path = QFileDialog::getOpenFileName(this, "Ouvrir un projet", documentPath(), "Projet Lectura (*.lectura);;Texte brut (*.txt);;Sous-titres (*.srt *.vtt)");
         if (!path.isEmpty() && confirmDiscard()) openPath(path);
     });
     connect(write, &QPushButton::clicked, this, [this] { save(); });
@@ -686,6 +697,64 @@ int Window::characterRow(const QString &id) const {
     return row < 0 ? cast->findData("robot_lectura") : row;
 }
 
+namespace {
+// Texte, segments et temps d’un fichier .srt ou .vtt (règle d’import Android). Lève une erreur si rien n’est lisible.
+QJsonObject subtitleFields(const QString &path) {
+    const auto cues = subtitles::parse(readFile(path, 2 * 1024 * 1024).toStdString());
+    const auto text = subtitles::projectText(cues);
+    const auto shown = QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
+    if (shown.size() > maxText) fail("Le texte dépasse 12 000 caractères.");
+    QJsonArray segments;
+    for (const auto &cue : cues) {
+        const auto line = QString::fromUtf8(cue.text.data(), static_cast<qsizetype>(cue.text.size()));
+        segments.append(QJsonObject{{"texte", line}, {"debutMs", int(cue.from)}, {"finMs", int(cue.to)}, {"expression", "auto"}});
+    }
+    return {{"texte", shown}, {"segments", segments}};
+}
+}
+
+void Window::openLibrary() {
+    LibraryDialog dialog(this, projectPath);
+    if (dialog.exec() != QDialog::Accepted || dialog.chosenPath().isEmpty()) return;
+    if (confirmDiscard()) openPath(dialog.chosenPath());
+}
+
+void Window::importSubtitles() {
+    const auto path = QFileDialog::getOpenFileName(this, "Importer des sous-titres", documentPath(), "Sous-titres (*.srt *.vtt)");
+    if (path.isEmpty()) return;
+    try {
+        const auto fields = subtitleFields(path);
+        const auto count = fields.value("segments").toArray().size();
+        // Le projet ouvert garde son titre et son personnage ; seuls le texte et les temps changent.
+        project["texte"] = fields.value("texte"); project["segments"] = fields.value("segments"); project["timing"] = "sous-titres";
+        loading = true; script->setPlainText(fields.value("texte").toString()); loading = false;
+        changed(true);
+        notify(QString::number(count) + " répliques importées. Les temps seront suivis à la lecture.");
+    } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); }
+}
+
+void Window::exportSubtitles() {
+    const auto track = player.track();
+    if (!track || track->cues.isEmpty()) {
+        notify("Lance d’abord la lecture : les temps des répliques sont calculés à ce moment-là.", true);
+        return;
+    }
+    QString selected;
+    const auto chosen = QFileDialog::getSaveFileName(this, "Exporter les sous-titres", QDir(documentPath()).filePath(suggestedName(project, ".srt")),
+        "Sous-titres SRT (*.srt);;Sous-titres WebVTT (*.vtt)", &selected);
+    if (chosen.isEmpty()) return;
+    auto path = chosen;
+    const bool named = path.endsWith(".srt", Qt::CaseInsensitive) || path.endsWith(".vtt", Qt::CaseInsensitive);
+    const bool vtt = named ? path.endsWith(".vtt", Qt::CaseInsensitive) : selected.contains("vtt");
+    if (!named) path += vtt ? ".vtt" : ".srt";
+    try {
+        const auto bytes = subtitleFile(*track, vtt);
+        if (bytes.isEmpty()) fail("Aucune réplique parlée à exporter.");
+        saveFile(path, bytes);
+        notify("Sous-titres enregistrés · " + QFileInfo(path).fileName());
+    } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); }
+}
+
 void Window::openPath(const QString &path) {
     try {
         const bool text = path.endsWith(".txt", Qt::CaseInsensitive);
@@ -695,6 +764,13 @@ void Window::openPath(const QString &path) {
             if (contents.size() > maxText) fail("Le texte dépasse 12 000 caractères.");
             auto data = newProject(contents); data["titre"] = QFileInfo(path).completeBaseName().left(200);
             readProject(data, {}); dirty = true; updateTitle();
+        } else if (path.endsWith(".srt", Qt::CaseInsensitive) || path.endsWith(".vtt", Qt::CaseInsensitive)) {
+            const auto fields = subtitleFields(path);
+            auto data = newProject(fields.value("texte").toString());
+            data["titre"] = QFileInfo(path).completeBaseName().left(200);
+            data["timing"] = "sous-titres"; data["segments"] = fields.value("segments");
+            readProject(data, {}); dirty = true; updateTitle();
+            notify(QString::number(fields.value("segments").toArray().size()) + " répliques importées. Vérifie le texte, puis enregistre.");
         } else readProject(openProject(path), path);
     } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); }
 }
@@ -711,9 +787,15 @@ void Window::readProject(QJsonObject data, const QString &path) {
     const auto inputSource = input.value("source").toString() == "fichier" ? Source::File : mode == "muet" ? Source::Silent
         : mode != "espeak" && voice.value("moteur").toString() == "piper" && voice.value("id").toString() == "siwis" ? Source::Siwis : Source::LocalVoice;
     audio->setCurrentIndex(audio->findData(int(inputSource)));
+    // Copie de l’audio gardée à côté du projet (audio.fichierLocal) : reprise automatique si elle existe.
+    const auto kept = input.value("fichierLocal").toString();
+    if (inputSource == Source::File && !kept.isEmpty() && !path.isEmpty()) {
+        const auto sidecar = QDir(QFileInfo(path).absolutePath()).filePath(kept);
+        if (QFileInfo(sidecar).isFile()) audioPath = sidecar;
+    }
     looks();
     loading = false; dirty = false; updateTitle(); resetReading();
-    if (inputSource == Source::File) notify("Projet ouvert. Réimporte le fichier sonore pour le lire.");
+    if (inputSource == Source::File) notify(audioPath.isEmpty() ? "Projet ouvert. Réimporte le fichier sonore pour le lire." : "Projet ouvert. Audio retrouvé à côté du projet.");
     else if (cast->currentData().toString() != project.value("personnageId").toString())
         notify("Personnage indisponible : aperçu avec Robot Lectura. Le choix d’origine est conservé.");
     else notify(path.isEmpty() ? "Choisis un personnage, puis lance la lecture." : "Projet ouvert.");
@@ -938,6 +1020,11 @@ bool Window::save(bool as) {
     }
     try {
         project["modifieLe"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
+        auto sound = project.value("audio").toObject();
+        if (source() == Source::File && !audioPath.isEmpty()) {
+            sound["fichierLocal"] = storeAudioSidecar(path, audioPath, sound.value("fichierLocal").toString());
+            project["audio"] = sound;
+        }
         saveProject(path, project); projectPath = path; dirty = false; updateTitle();
         notify("Projet enregistré · " + QFileInfo(path).fileName()); return true;
     } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); return false; }

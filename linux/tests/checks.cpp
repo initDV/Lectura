@@ -1,5 +1,7 @@
 #include "atlas.hpp"
+#include "library_dialog.hpp"
 #include "model.hpp"
+#include "subtitles.hpp"
 #include "siwis.hpp"
 #include "stage.hpp"
 #include "transport.hpp"
@@ -20,6 +22,9 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QPlainTextEdit>
+#include <QSettings>
 #include <QMediaDevices>
 #include <QProcess>
 #include <QPushButton>
@@ -97,6 +102,7 @@ private Q_SLOTS:
     void audioControls();
     void windowControls();
     void windowExport();
+    void libraryAndSubtitles();
     void atlasDirectory();
 };
 
@@ -471,6 +477,99 @@ void DesktopChecks::atlasDirectory() {
 
     QCOMPARE(atlasIndexName(QByteArrayLiteral("export const INDEX_ATLAS = 'index-0123456789abcdef.json';")), QStringLiteral("index-0123456789abcdef.json"));
     QCOMPARE(atlasIndexName(QByteArrayLiteral("export const INDEX_ATLAS = '';")), QString());
+}
+
+void DesktopChecks::libraryAndSubtitles() {
+    QTemporaryDir tmp;
+    const auto folder = tmp.filePath("Projets");
+    QDir().mkpath(folder);
+    QSettings settings;
+    const auto previous = settings.value("library/folder");
+    settings.setValue("library/folder", folder);
+
+    // Audio importé, copié à côté du projet : une seule copie tant que la taille ne change pas.
+    const auto source = tmp.filePath("voix.wav");
+    saveFile(source, tone().wav());
+    const auto path = folder + "/Cours 1.lectura";
+    auto p = newProject("Premier texte. Deuxième phrase.");
+    p["titre"] = "Cours 1";
+    const auto kept = storeAudioSidecar(path, source, {});
+    QCOMPARE(kept, QString("Cours 1.audio.wav"));
+    QCOMPARE(storeAudioSidecar(path, source, kept), kept);
+    p["audio"] = QJsonObject{{"source", "fichier"}, {"nomFichier", "voix.wav"}, {"fichierLocal", kept}};
+    saveProject(path, p);
+
+    // Duplication : nouveau titre, nouvel identifiant, audio copié, projet d’origine intact.
+    const auto copy = duplicateProject(path);
+    QCOMPARE(QFileInfo(copy).fileName(), QString("Cours 1 (copie).lectura"));
+    const auto copied = openProject(copy);
+    QCOMPARE(copied.value("titre").toString(), QString("Cours 1 (copie)"));
+    QVERIFY(copied.value("id").toString() != p.value("id").toString());
+    QCOMPARE(copied.value("texte").toString(), p.value("texte").toString());
+    const auto copiedAudio = copied.value("audio").toObject().value("fichierLocal").toString();
+    QCOMPARE(copiedAudio, QString("Cours 1 (copie).audio.wav"));
+    QCOMPARE(QFileInfo(folder + "/" + copiedAudio).size(), QFileInfo(source).size());
+    QCOMPARE(openProject(path).value("titre").toString(), QString("Cours 1"));
+
+    // Audio absent : la duplication est refusée et ne laisse rien derrière.
+    QFile::remove(folder + "/" + kept);
+    QVERIFY_EXCEPTION_THROWN(duplicateProject(path), std::runtime_error);
+    QCOMPARE(int(QDir(folder).entryList({"*.lectura"}, QDir::Files).size()), 2);
+
+    // Renommage : titre nettoyé, titre vide refusé.
+    renameProject(copy, "  Leçon 1  ");
+    QCOMPARE(openProject(copy).value("titre").toString(), QString("Leçon 1"));
+    QVERIFY_EXCEPTION_THROWN(renameProject(copy, "   "), std::runtime_error);
+
+    // Bibliothèque : liste, recherche sans accents, tri par titre.
+    LibraryDialog dialog(nullptr, path);
+    auto *rows = dialog.findChild<QListWidget *>("libraryRows");
+    auto *search = dialog.findChild<QLineEdit *>("librarySearch");
+    auto *order = dialog.findChild<QComboBox *>("libraryOrder");
+    QVERIFY(rows && search && order);
+    QCOMPARE(rows->count(), 2);
+    search->setText("lecon");
+    QCOMPARE(rows->count(), 1);
+    QVERIFY(rows->item(0)->text().startsWith("Leçon 1"));
+    search->setText("introuvable");
+    QCOMPARE(rows->count(), 1);
+    QVERIFY(rows->item(0)->text().contains("Aucun projet ne correspond"));
+    search->clear();
+    order->setCurrentIndex(2);
+    QCOMPARE(rows->count(), 2);
+    QVERIFY(rows->item(0)->text().startsWith("Cours 1\n"));
+    dialog.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) QVERIFY(dialog.grab().save(shots + "/bibliotheque.png", "PNG"));
+    dialog.close();
+
+    // Sous-titres : import SRT (balises, commande « $ », tri) puis export depuis la piste préparée.
+    const auto srt = tmp.filePath("Sous.srt");
+    saveFile(srt, QByteArray("1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Bonjour</i> le monde\r\n\r\n"
+                             "2\n00:00:03,000 --> 00:00:04,000\n$ ls\n\n3\n00:00:04,500 --> 00:00:06,000\nFin.\n"));
+    {
+        Window window(assets);
+        window.openPath(srt);
+        auto *script = window.findChild<QPlainTextEdit *>("script");
+        QVERIFY(script);
+        QCOMPARE(script->toPlainText(), QString("Bonjour le monde\n$ ls\nFin."));
+    }
+    // Une commande « $ » reste dans le texte lu, mais n’est pas écrite dans les sous-titres.
+    const auto track = prepare({newProject("Premier texte.\n$ ls -la\nDeuxième phrase."), Source::Silent, {}});
+    std::size_t spoken = 0;
+    for (const auto &cue : track.cues) spoken += cue.spoken ? 1 : 0;
+    QCOMPARE(spoken, std::size_t(2));
+    const auto srtBytes = subtitleFile(track, false);
+    const auto vttBytes = subtitleFile(track, true);
+    QVERIFY(srtBytes.startsWith("1\n00:00:00,"));
+    QVERIFY(vttBytes.startsWith("WEBVTT\n\n00:00:00."));
+    QVERIFY(!srtBytes.contains("ls -la"));
+    QCOMPARE(subtitles::parse(srtBytes.toStdString()).size(), spoken);
+    QCOMPARE(subtitles::parse(vttBytes.toStdString()).size(), spoken);
+
+    if (previous.isValid()) settings.setValue("library/folder", previous);
+    else settings.remove("library/folder");
 }
 
 QTEST_MAIN(DesktopChecks)

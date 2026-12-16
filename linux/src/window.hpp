@@ -59,6 +59,9 @@ private:
     bool confirmDiscard();
     bool save(bool as = false);
     void chooseAudio();
+    void openLibrary();
+    void importSubtitles();
+    void exportSubtitles();
     void manageSiwis();
     bool ensureSource();
     Request request() const;
