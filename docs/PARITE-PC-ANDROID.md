@@ -16,7 +16,8 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 ## Journal des lots
 
 - **Lot 1 (commit `ea50dd1`)** : logique de bibliothèque et sous-titres SRT/VTT, sans Qt. Test `linux-pure` ajouté à `ctest`. Run CI `49759856341` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Interface : pas encore branchée.
-- **Jalon B, en cours (commits `514f4bb`, `1bd33ff`)** : présentation plein écran (test `presentationMode`) ; recherche dans la lecture classée « Sans objet » (absente d’Android et du Web, D20). Restent : décor en couche de perspective, dix apparences, quatre thèmes du terminal, cadrage, médiathèque (point 4).
+- **Jalon B (commits `514f4bb`, `1bd33ff`, `beca6ec`, `466415e`, `c941d3c`, `978001c`)** : présentation plein écran, décor en perspective (test), onze apparences, quatre thèmes du terminal, médiathèque (liste, filtre, renommage, retrait). Runs CI : `49782817138`, `49784110655` (verts).
+- **Jalon B, état initial** :  : présentation plein écran (test `presentationMode`) ; recherche dans la lecture classée « Sans objet » (absente d’Android et du Web, D20). Restent : décor en couche de perspective, dix apparences, quatre thèmes du terminal, cadrage, médiathèque (point 4).
 - **Lot 3 (commits `78c1f53`, `52e6284`, `fd6f3e8`, `1fb0dc6`)** : export MP3 par FFmpeg (`libmp3lame`) et export WebM (VP9 + Opus) dans la fenêtre. Réglages alignés sur Android (D19). Tests : `audioAndWebm` (`checks.cpp`). Runs CI : `49769799529` (échec du test MP4 : message d’erreur renommé, corrigé), `49770343377` (échec d’installation : dialogue renommé dans le test `installed.sh`, corrigé), `49772400870` (vert), `49773812471` (vert après alignement mono/stéréo, compilation, `ctest` et trois installations). Captures : non vérifiées.
 - **Lot 2 (commits `2d84664`, `8cab385`)** : interface de la bibliothèque (liste, recherche, tri, duplication avec audio, renommage), import et export SRT/VTT dans la fenêtre, reprise de l’audio gardé à côté du projet. Tests : `libraryAndSubtitles` (`checks.cpp`), captures `bibliotheque.png` dans les artefacts. Run CI `49768464779` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Non vérifié : les captures n’ont pas pu être téléchargées depuis le bac à sable, donc leur contenu visuel reste à regarder.
 
@@ -34,6 +35,20 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
   7. « Exporter la vidéo » : MP4 et WebM (choix du filtre) se lisent ; le WebM a VP9 et Opus.
   8. Piste muette : l’export MP3 est refusé avec un message, aucun fichier créé.
   9. Annuler un export vidéo en cours : aucun fichier incomplet à l’emplacement choisi.
+
+## Jalon B (points 3 et 4) : fin
+
+- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49784110655` (commit `978001c`). Compilation, `ctest` (`linux-desktop` et `linux-pure`) et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : verts. Version inchangée (1.2.1).
+- **Fait au jalon B** : présentation plein écran (`presentationMode`), décor en perspective (`decorLayer`), apparences (`appearances`), quatre thèmes du terminal (`terminalThemes`), médiathèque (`mediaLibrary`, `checkMedia`). Recherche dans la lecture : « Sans objet » (D20).
+- **À vérifier à la main (8 lignes)** :
+  1. « Présenter » (ou F5) : la scène occupe la fenêtre ; Échap ou F5 revient à l’écran normal.
+  2. Section Texte : choisir Matrix. Le terminal devient vert, et le texte déjà affiché est recoloré.
+  3. Exporter une vidéo en MP4 puis en WebM : la barre du terminal prend le thème choisi.
+  4. Section Décors : changer la couleur du sol. L’aperçu change en bas de l’image, pas en haut.
+  5. Export, « Médiathèque des exports… » : les exports récents apparaissent ; le filtre Vidéo n’affiche que les MP4 et WebM.
+  6. « Lire » ouvre le fichier avec le lecteur du système (non testé en CI).
+  7. « Renommer… » : le fichier change de nom sur le disque ; un nom déjà pris donne « (2) ».
+  8. « Retirer de la liste » : le fichier reste sur le disque.
 
 ## 1. Personnages et dessins
 
@@ -94,10 +109,10 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
-| Liste des vidéos et des MP3 exportés | Oui (MediaStore et bibliothèque privée) | Non | Manquant | |
-| Lecture depuis la médiathèque | Oui | Non | Manquant | |
-| Renommage | Oui | Non | Manquant | Médiathèque : fichiers exportés, à faire après le point 5 |
-| Partage (URI, application réceptrice) | Oui | Non | Manquant | Concept Android (URI et autorisation temporaire) : l'équivalent PC serait un dossier ou un gestionnaire de fichiers |
+| Liste des vidéos et des MP3 exportés | Oui (MediaStore et bibliothèque privée) | Oui : médiathèque, filtre Tous, Vidéo, Audio | Fait | D22. Test : `mediaLibrary` (liste, filtre, fichiers disparus exclus). Run CI `49784110655` |
+| Lecture depuis la médiathèque | Oui | Oui : « Lire » ouvre le fichier avec le lecteur du système | À vérifier | D22. Le lecteur système n’est pas testé en CI : à vérifier à la main |
+| Renommage | Oui | Oui : renomme le fichier sur le disque, sans jamais écraser (« (2) ») | Fait | D22. Test : `mediaLibrary`, `linux-pure` (`checkMedia`) |
+| Partage (URI, application réceptrice) | Oui | Non | Impossible sur PC | Android partage par URI avec autorisation temporaire, mécanisme absent des bureaux Linux. Le fichier reste sur le disque, son chemin est affiché (info-bulle) |
 
 ## 6. Échange de fichiers
 
@@ -122,10 +137,10 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
-| Dix apparences | Oui | Thèmes (`themes.inc`, `theme.qss`) | Partiel | Nombre à confirmer |
-| Quatre thèmes du terminal | Oui | Non vérifié | À vérifier | |
+| Dix apparences | Oui (onze identifiants dans `Screens.THEME_IDS`) | Oui : les mêmes onze, dans le même ordre (`themes.inc`, `theme.qss`) | Fait | Le libellé « dix » de l’état des lieux était faux : onze des deux côtés. Test : `appearances` |
+| Quatre thèmes du terminal | Oui | Oui : Sombre, Matrix, Ambre, Océan, dans le terminal, la barre et la vidéo | Fait | D23. Test : `terminalThemes` (couleurs par type de ligne, choix dans la fenêtre) |
 | Deux polices | Oui | Oui (`video.cpp`, `window.cpp`) | À vérifier | |
-| Décor (couche de perspective) | Oui | Non | Manquant | |
+| Décor (couche de perspective) | Oui | Oui : couche de perspective de `scene-decor.js`, couleurs du projet (mur, sol, horizon, néon) | Fait | Test : `decorLayer` (le sol change le bas de l’image, le mur le haut). Test de projection : `allRigs` |
 | Présentation plein écran | Oui | Oui : bouton « Présenter », F5, Échap ; la scène et la lecture seules, plein écran | Fait | D21. Test : `presentationMode`. Run CI `49775810720` |
 | Cadrage (portrait, paysage, personnage agrandi) | Oui | Non décrit | À vérifier | |
 | Langue FR et EN | Oui | Non décrit | À vérifier | |
@@ -143,18 +158,18 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 ## Synthèse
 
-Décompte sur les 61 lignes des tableaux ci-dessus (recalculé par script après le jalon B en cours) :
+Décompte sur les 61 lignes des tableaux ci-dessus (recalculé par script après le jalon B) :
 
 | Statut | Nombre |
 |---|---:|
-| Fait | 25 |
-| Partiel | 6 |
+| Fait | 30 |
+| Partiel | 5 |
 | À vérifier | 12 |
-| Manquant | 16 |
+| Manquant | 11 |
 | Sans objet (absente d’Android) | 1 |
-| Impossible sur PC | 1 |
+| Impossible sur PC | 2 |
 
-- **Les plus lourds à porter** : les hologrammes (dessins, planificateur, lecture, export), la médiathèque, l’Atlas et l’échange `.lectura` (jalons B et C).
+- **Les plus lourds à porter** : les hologrammes (hors périmètre), l’Atlas (téléchargement, mise à jour) et l’échange `.lectura` (jalon C). Le cadrage détaillé et la langue EN restent à traiter.
 - **Impossible sur PC** : la mise à jour automatique de l'application, à remplacer par `apt` une fois qu'un dépôt existe.
 - **Les statuts « à vérifier » ne sont pas des succès** : ils attendent une exécution de la CI `linux.yml` ou un test sur machine réelle.
 

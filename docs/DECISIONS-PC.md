@@ -22,10 +22,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Choix** : Kokoro (Sherpa-ONNX), Estelle (Pocket TTS, Mimi) et Piper restent Android seulement. Le PC garde eSpeak NG et Siwis HD.
 - **Raison** : chacun ajoute un runtime, un modèle et une licence à vérifier, et augmente la taille du paquet. Le « garde la taille de l'application raisonnable » demandé exclut de les embarquer sans décision explicite.
 
-## D5 — Pas de mise à jour automatique sur PC
+## D5 — Mises à jour de l'Atlas : à l'ouverture de la fenêtre Atlas, avec accord
 
-- **Choix** : aucune vérification de version au démarrage. La mise à jour se fera par `apt` (paquet `lectura`), une fois qu'un dépôt existe.
-- **Raison** : le « hors ligne, sans compte, sans statistique » interdit une requête réseau au lancement. Le mécanisme Android (`Updater`) lit l'API GitHub, ce que le PC ne doit pas faire.
+- **Choix (validé par l'utilisateur)** : aucune requête réseau au démarrage. La vérification d'une nouvelle version de l'agent de l'Atlas n'a lieu qu'à l'ouverture de la fenêtre Atlas, et seulement après l'accord de l'utilisateur. Rien ne s'installe sans « Installer ». « Plus tard » reporte la proposition.
+- **Raison** : le « hors ligne par défaut » interdit toute requête au lancement. L'Atlas doit pourtant détecter une nouvelle version comme sur Android. Les mises à jour de l'application elle-même restent manuelles, en attendant un dépôt `apt`.
 
 ## D6 — Pas de télémétrie
 
@@ -108,3 +108,15 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 
 - **Choix** : le bouton « Présenter » (zone d'aperçu), F5 et Échap entrent et sortent de la présentation. La fenêtre passe en plein écran et ne garde que la scène, la barre de lecture et la notification. En sortant, l'état plein écran d'avant est rétabli.
 - **Raison** : Android masque l'éditeur et agrandit la scène en mode présentation (touche P, bouton, retour). Le PC utilise F5 à la place de P, pour ne pas entrer en conflit avec la saisie du texte.
+
+## D22 — Médiathèque : exports mémorisés localement, retrait sans suppression
+
+- **Choix** : les vidéos (MP4, WebM) et les MP3 exportés depuis Lectura sont mémorisés dans les réglages locaux (200 au plus ; les fichiers disparus sont ignorés). La médiathèque les liste, avec le filtre Tous, Vidéo, Audio. « Renommer » renomme le fichier sur le disque, sans jamais écraser (« nom (2) »). « Retirer de la liste » ne supprime jamais le fichier. WAV et PNG ne sont pas listés, car Android ne les range pas dans « Mes vidéos ».
+- **Raison** : Android passe par MediaStore, le PC n'a pas d'équivalent. Scanner un dossier obligerait à deviner quels fichiers sont des exports. La règle « supprimer de la médiathèque ne touche pas aux copies » vient d'Android (`mv.confirmer`). Le fichier reste à l'endroit choisi par l'utilisateur (D8).
+- **Écart** : pas d'option « Sauvegarder aussi dans l'app » : l'export PC est toujours enregistré là où l'utilisateur le demande.
+
+## D23 — Quatre thèmes du terminal, onze apparences
+
+- **Choix** : Sombre, Matrix, Ambre et Océan, avec les couleurs de `src/modules/themes.js`. Un préfixe « $ » prend la couleur d'invite, la commande la couleur de commande, « # » la couleur de commentaire, la parole la couleur de texte, comme sur Android. Le thème Sombre remplace les couleurs du terminal qui existaient sur PC par celles d'Android : la mise en page par défaut change légèrement.
+- **Apparences** : onze identifiants des deux côtés (noir-rouge par défaut, plus dix). Le libellé « dix apparences » de l'état des lieux était faux. Un test vérifie la liste et l'ordre.
+- **Raison** : mêmes valeurs que le Web et Android, donc les projets se comprennent d'une plateforme à l'autre.
