@@ -324,9 +324,18 @@ void DesktopChecks::videoExports() {
     QCOMPARE(v.value("nb_frames").toString().toInt(), 90);
     QCOMPARE(a.value("codec_name").toString(), QString("aac"));
     QCOMPARE(a.value("sample_rate").toString().toInt(), 48000);
-    // Source mono (voix de test) : une seule voie en sortie ; le débit (96 kb/s) est fixé dans video.cpp,
-    // ffprobe ne le restitue pas toujours pour le flux AAC d’un MP4.
+    // Source mono (voix de test) : une seule voie en sortie.
     QCOMPARE(a.value("channels").toInt(), 1);
+    // Débit réel du flux AAC (96 kb/s comme MediaExport.java) : somme des paquets audio sur la durée.
+    // ffprobe ne donne pas de bit_rate fiable pour l’AAC d’un MP4 ; la tolérance de 20 % couvre le contrôle de débit.
+    const auto packets = QString::fromUtf8(mediaTool("ffprobe", {"-v", "error", "-select_streams", "a:0",
+        "-show_entries", "packet=size", "-of", "csv=p=0", landscape})).split('\n', Qt::SkipEmptyParts);
+    qint64 audioBytes = 0;
+    for (const auto &size : packets) audioBytes += size.trimmed().toLongLong();
+    const double audioSeconds = a.value("duration").toString().toDouble();
+    QVERIFY(audioSeconds > 1);
+    const double kbps = audioBytes * 8. / audioSeconds / 1000.;
+    QVERIFY2(kbps > 96 * .8 && kbps < 96 * 1.2, qPrintable(QString("débit AAC mesuré : %1 kb/s").arg(kbps)));
     QVERIFY(std::abs(a.value("duration").toString().toDouble() - v.value("duration").toString().toDouble()) <= .034);
     const auto imageAt = [&](const QString &ms) {
         return QImage::fromData(mediaTool("ffmpeg", {"-nostdin","-v","error","-ss",ms,"-i",landscape,
