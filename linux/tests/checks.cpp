@@ -35,6 +35,7 @@
 #include <QListWidget>
 #include <QPainter>
 #include <QTextDocument>
+#include <QToolButton>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QHostAddress>
