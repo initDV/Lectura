@@ -57,7 +57,7 @@ find_window() {
   timeout 12s xdotool search --sync --onlyvisible --all --limit 1 --pid "$pid" --name "$1"
 }
 xdotool windowfocus --sync "$wid" key ctrl+shift+e
-if ! format=$(find_window '^Exporter en MP4$'); then
+if ! format=$(find_window '^Exporter la vidéo$'); then
   cat "$work/app.log"; echo 'Dialogue du format vidéo introuvable' >&2; exit 1
 fi
 xdotool windowfocus --sync "$format" key Return
