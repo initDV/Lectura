@@ -94,7 +94,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
 | Capture PNG de la scène | Oui | Oui | Fait | README |
-| Vidéo MP4 (H.264/AAC), paysage et portrait | Oui (16:9 et 9:16, HD et 4K UHD) | Oui (1280×720 et 720×1280, 30 im/s) | Partiel | Pas de choix HD ou 4K UHD. Débits alignés sur Android : AAC 96 kb/s mono, 160 kb/s stéréo (D25). Test `videoExports` : une voie et débit mesuré sur les paquets (72 kb/s sur le ton de test, cible 96 : bornes 58 à 106). Débit sur une voix réelle : à vérifier. |
+| Vidéo MP4 (H.264/AAC), trois formats | Oui (16:9, 1:1 et 9:16 ; HD et 4K UHD) | Oui : 16:9 (1280×720), 1:1 (720×720), 9:16 (720×1280), défaut 9:16 comme Android (D40) ; 30 im/s | Partiel | Pas de choix HD ou 4K UHD. Débits alignés sur Android : AAC 96 kb/s mono, 160 kb/s stéréo (D25). Test `videoExports` : dimensions des trois formats ; débit mesuré sur les paquets (72 kb/s sur le ton de test, cible 96 : bornes 58 à 106, D33). `installed.sh` : export depuis le `.deb`. Débit sur une voix réelle et rendu du carré à l’écran : à vérifier |
 | Vidéo WebM (VPx/Opus) | Oui, alternative | Oui : VP9 à 1,2 Mb/s, Opus 96 kb/s mono ou 160 kb/s stéréo | Fait | D19. Test : `audioAndWebm` (ffprobe : vp9, opus, 1280×720). Run CI `49773812471` |
 | Audio MP3 | Oui (LAME) | Oui : FFmpeg `libmp3lame`, 128 kb/s mono ou 192 kb/s stéréo, qualité 3, sans étiquette | Fait | D19, D25. Test : `audioAndWebm` (ffprobe : mp3, mono 128 kb/s pour la voix de test, stéréo 192 kb/s, dossier propre). |
 | Audio WAV | Oui | Oui | Fait | README |
@@ -148,6 +148,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
+| Texte coupé sur les pages (Texte, Appli, Caméra) | Oui (mise en page Android) | Oui : aucun libellé ni bouton coupé à 900 et 1280 px | Fait | Test `noClippedText` (`e5638a9`) : compare la largeur utile à la taille du texte sur les huit pages. Ne voit pas les champs ni les listes, ni les textes à retour de ligne |
 | Hors ligne, sans compte, sans licence d'accès | Oui | Oui | Fait | README PC |
 | Sans statistique | Oui (télémétrie vide tant qu'aucun serveur n'est défini) | Aucune télémétrie | Fait | `Telemetry.java` reste vide par défaut |
 | Mise à jour de l'application | Oui (`Updater`, lecture de `releases/latest`) | Non | Impossible sur PC | Le paquet se met à jour par `apt` ; un dépôt apt n'existe pas encore |
@@ -157,11 +158,11 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 
 ## Synthèse
 
-Décompte sur les 66 lignes des tableaux ci-dessus (recalculé par script après le lot barre du bas et terminal, CI `f7b3ff3`) :
+Décompte sur les 67 lignes des tableaux ci-dessus (recalculé par script après le lot formats vidéo, CI `4e49a4b`) :
 
 | Statut | Nombre |
 |---|---:|
-| Fait | 39 |
+| Fait | 40 |
 | Partiel | 11 |
 | À vérifier | 4 |
 | Manquant | 6 |
