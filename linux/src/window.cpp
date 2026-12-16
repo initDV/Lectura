@@ -1163,7 +1163,7 @@ void Window::looks() {
 
 // Police du terminal : JetBrains Mono si elle est chargée, sinon la police à chasse fixe du système.
 static QFont terminalFontFor(const QString &police, int px) {
-    const bool jetbrains = police != QLatin1String("Système") && QFontDatabase::hasFamily(QStringLiteral("JetBrains Mono"));
+    const bool jetbrains = police != QStringLiteral("Système") && QFontDatabase::hasFamily(QStringLiteral("JetBrains Mono"));
     QFont font = jetbrains ? QFont(QStringLiteral("JetBrains Mono")) : QFontDatabase::systemFont(QFontDatabase::FixedFont);
     font.setPixelSize(clampTerminalSize(px));
     return font;
