@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "id": "a3d9e4c0-61f2-4b7e-8d35-0c9f1e2b4d22",
+  "titre": "Exemple Android",
+  "creeLe": "2026-11-18T10:00:00.000Z",
+  "modifieLe": "2026-11-18T10:15:00.000Z",
+  "texte": "Bienvenue dans Lectura.\n# Terminal\n$ echo ok",
+  "segments": [
+    { "id": 1, "texte": "Bienvenue dans Lectura.", "debutMs": 0, "finMs": 1500, "expression": "auto" }
+  ],
+  "audio": {
+    "source": "voix",
+    "nomFichier": "",
+    "dureeMs": 0,
+    "voix": { "moteur": "webspeech", "id": "", "vitesse": 1, "hauteur": 1 }
+  },
+  "timing": "auto",
+  "personnageId": "robot_lectura",
+  "terminal": { "theme": "ambre", "police": "JetBrains Mono", "taille": 18, "vitesseCps": 28, "prompt": "$ " },
+  "reglages": {
+    "mouvements": "calme",
+    "emotions": false,
+    "contexteHolo": "auto",
+    "decisionsHolo": [],
+    "fond": "#101820"
+  }
+}

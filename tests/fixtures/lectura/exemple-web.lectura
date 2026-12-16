@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "id": "0b7e5d12-9a3c-4f60-a1e8-7c2d4b9f3e33",
+  "titre": "Exemple Web",
+  "creeLe": "2026-11-18T11:00:00.000Z",
+  "modifieLe": "2026-11-18T11:05:00.000Z",
+  "texte": "Une phrase écrite sur le Web.",
+  "segments": [],
+  "audio": {
+    "source": "voix",
+    "nomFichier": "",
+    "dureeMs": 0,
+    "voix": { "moteur": "webspeech", "id": "", "vitesse": 1, "hauteur": 1 }
+  },
+  "timing": "auto",
+  "personnageId": "robot",
+  "terminal": { "theme": "sombre", "police": "JetBrains Mono", "taille": 18, "vitesseCps": 28, "prompt": "$ " },
+  "reglages": { "mouvements": "vif", "emotions": true, "fond": "#0d0d12" }
+}

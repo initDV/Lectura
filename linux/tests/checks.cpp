@@ -116,6 +116,7 @@ private Q_SLOTS:
     void presentationMode();
     void decorLayer();
     void framing();
+    void lecturaExchange();
     void appearances();
     void terminalThemes();
     void mediaLibrary();
@@ -684,6 +685,38 @@ void DesktopChecks::presentationMode() {
     QVERIFY(window.presenting());
     QTest::keyClick(&window, Qt::Key_Escape);
     QVERIFY(!window.presenting());
+}
+
+void DesktopChecks::lecturaExchange() {
+    // Mêmes exemples que tests/lectura-echange.test.js (Web) : le PC lit les trois, garde ses clés et celles des autres.
+    QTemporaryDir tmp;
+    const auto dir = QDir(assets).filePath("tests/fixtures/lectura");
+    const auto pc = openProject(QDir(dir).filePath("exemple-pc.lectura"));
+    QCOMPARE(pc.value("titre").toString(), QString("Exemple PC"));
+    QCOMPARE(pc.value("segments").toArray().size(), 2);
+    QCOMPARE(pc.value("timing").toString(), QString("sous-titres"));
+    QCOMPARE(pc.value("personnageId").toString(), QString("robot_rouge"));
+    QCOMPARE(pc.value("terminal").toObject().value("theme").toString(), QString("matrix"));
+    QVERIFY(pc.value("texte").toString().contains("# Exemple de terminal"));
+
+    const auto android = openProject(QDir(dir).filePath("exemple-android.lectura"));
+    QCOMPARE(android.value("reglages").toObject().value("fond").toString(), QString("#101820"));
+    QVERIFY(android.value("reglages").toObject().contains("decisionsHolo"));
+    QCOMPARE(android.value("personnageId").toString(), QString("robot_lectura"));
+    // Enregistrer puis rouvrir ne change rien, clés inconnues comprises.
+    const auto copy = tmp.filePath("copie-android.lectura");
+    saveProject(copy, android);
+    QVERIFY(openProject(copy) == android);
+    // Un projet écrit par le PC garde decor et camera après enregistrement.
+    const auto again = tmp.filePath("copie-pc.lectura");
+    saveProject(again, pc);
+    const auto reopened = openProject(again);
+    QVERIFY(reopened.value("decor") == pc.value("decor"));
+    QVERIFY(reopened.value("camera") == pc.value("camera"));
+    QVERIFY(reopened == pc);
+    // Version plus récente que 1 : refus clair, aucun projet ouvert.
+    saveFile(tmp.filePath("futur.lectura"), "{\"version\": 2, \"texte\": \"x\"}");
+    QVERIFY_EXCEPTION_THROWN(openProject(tmp.filePath("futur.lectura")), std::runtime_error);
 }
 
 void DesktopChecks::framing() {
