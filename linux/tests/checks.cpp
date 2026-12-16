@@ -1368,7 +1368,8 @@ void DesktopChecks::interfaceText() {
     const auto left = [&window](const QWidget *w) { return w->mapTo(&window, QPoint(0, 0)).x(); };
     auto *play = window.findChild<QPushButton *>("playPause"), *halt = window.findChild<QPushButton *>("stop");
     auto *back = window.findChild<QPushButton *>("seekBack"), *forward = window.findChild<QPushButton *>("seekForward");
-    auto *exportButton = window.findChild<QPushButton *>("deckExport"), *time = window.findChild<QLabel *>("timecode");
+    QWidget *exportButton = window.findChild<QPushButton *>("deckExport");
+    QWidget *time = window.findChild<QLabel *>("timecode");
     QVERIFY(play && halt && back && forward && exportButton && time);
     QVERIFY(left(play) < left(halt) && left(halt) < left(back) && left(back) < left(time) && left(time) < left(forward)
         && left(forward) < left(volumeSlider) && left(volumeSlider) < left(exportButton));
