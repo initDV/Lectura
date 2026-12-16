@@ -15,6 +15,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 ## Journal des lots
 
+- **Lot barre du bas et terminal (commits `737b570`, `85c9cbf`, `f7b3ff3`)** : barre comme Android (Lire, Arrêter, −5 s, temps, +5 s, volume, Exporter) ; curseur de volume ; police JetBrains Mono ou système, taille 12–40 px, titre et aperçu (D39). Documents D36 à D38. CI : `49918809395` rouge (erreur de compilation dans le test, corrigée) ; `49919192636` verte ; `49921047442` rouge (`QLatin1String` sur « Système », corrigé) ; `49921623852` verte sur `f7b3ff3`.
 - **Lot 1 (commit `ea50dd1`)** : logique de bibliothèque et sous-titres SRT/VTT, sans Qt. Test `linux-pure` ajouté à `ctest`. Run CI `49759856341` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Interface : pas encore branchée.
 - **Lot Atlas (commits `437fe47`, `51ef422`, `7d63942`)** : packs vérifiés (index schéma 1, comparaison de versions, SHA-256, reprise), fenêtre « Atlas des dessins… », question à l’ouverture seulement (D5, D24). Tests : `atlasPacks`, `atlasDialog` (run `49786068330`, vert).
 - **Lot débits (commits `c3537a2`, `6d94052`)** : débits d’export alignés sur Android (96 kb/s mono, 160 kb/s stéréo ; MP3 LAME qualité 3). `c3537a2` rouge sur l’assertion `bit_rate` AAC ; `6d94052` la retire (voir « État des jalons »).
@@ -60,15 +61,17 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 |---|---|---|---|---|
 | Terminal (`$ ` et `# ` silencieux, curseur, mots-clés) | Oui | Oui (README) | Partiel | Test `terminalThemes` : couleur de l’invite `$`, du commentaire `#`, de la parole, quatre thèmes, choix sans changer le projet. Markdown et mots-clés : non testés |
 | Lecture pause / reprise / arrêt | Oui | Oui | Fait | Test `audioControls` : pause qui gèle la position, recherche, fin, arrêt. Exige une sortie audio (`LECTURA_REQUIRE_AUDIO=1` dans `with-desktop.sh`) |
+| Barre de lecture (Lire, Arrêter, −5 s, temps, +5 s, volume, Exporter) | Oui | Oui : même ordre, curseur de volume gardé entre les lancements, Ctrl+M coupe ou rétablit le son | Fait | Test `interfaceText` (ordre de gauche à droite, pas de bouton « Couper le son »). Volume réel : à vérifier |
+| Police, taille et titre du terminal, aperçu | Oui (JetBrains Mono ou Système, 12–40 px, titre) | Oui (D39) : police, taille par projet ; titre global ; aperçu dans la page Texte | Fait | Test `terminalThemes` : taille 30 px appliquée, police Système, titre affiché et enregistré |
 | Avance / recul (y compris en pause) | Oui | Oui (`Alt+←` / `Alt+→`) | Fait | `linux/README.md` |
 | Vitesse et cadence | Oui | Oui (`model.cpp`) | À vérifier | Aucun test. Curseur de vitesse et cadence à contrôler à la main |
 | Recherche dans la lecture | Non (absente du code Android et du Web) | Non | Sans objet | Le « Oui » de l’état des lieux initial était faux : aucune recherche dans le texte lu. Non portée (D20) |
 | Voix système | `TextToSpeech` Android | eSpeak NG (« Voix française locale ») | Partiel | Impossible de reproduire les voix Android telles quelles |
-| Siwis HD (installation, vérification SHA-256, reprise) | Oui, téléchargement avec reprise | Oui, installation et vérification SHA-256 ; reprise trouvée dans `window.cpp` | Fait | À vérifier : reprise après coupure |
+| Siwis HD (téléchargement, reprise, vérification SHA-256, activation) | Oui, téléchargement avec reprise | Oui : bouton unique « Télécharger » dans Voix et son, sans navigateur (D37) | Fait | Test `voiceDownload` (`185d921`) : coupure, reprise en 206, empreinte fausse refusée. Téléchargement depuis l’adresse publique sur machine réelle : à vérifier |
 | Import d'un modèle Siwis sans réseau (clé USB) | Oui | Oui (« Importer le fichier… ») | Fait | |
-| Kokoro (Siwis, voix 30) | Oui (Sherpa-ONNX) | Non | Manquant | Moteur Android seulement pour l'instant |
-| Estelle (Pocket TTS) et Mimi | Oui | Non | Manquant | Moteur Android seulement |
-| Piper (Gilles) | Oui | Non | Manquant | Moteur Android seulement |
+| Kokoro (Siwis, voix 30) | Oui (Sherpa-ONNX) | Non | Hors périmètre (D4) | Non porté, décision de l’utilisateur (D38) |
+| Estelle (Pocket TTS) et Mimi | Oui | Non | Hors périmètre (D4) | Non porté, décision de l’utilisateur (D38) |
+| Piper (Gilles) | Oui | Non | Hors périmètre (D4) | Non porté, décision de l’utilisateur (D38) |
 | Sans son (lecture muette et lip-sync) | Oui | Oui | Fait | README |
 | Importer un fichier audio (WAV, MP3, Ogg, FLAC, M4A) | Oui | Oui | Fait | README |
 | Décodage MP3 | Oui (LAME/Mp3.java) | Oui (`window.cpp`) | Fait | Test `importedAudio` : WAV et MP3 décodés, fichier MP3 invalide refusé |
@@ -134,7 +137,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 |---|---|---|---|---|
 | Dix apparences | Oui (onze identifiants dans `Screens.THEME_IDS`) | Oui : les mêmes onze, dans le même ordre (`themes.inc`, `theme.qss`) | Fait | Le libellé « dix » de l’état des lieux était faux : onze des deux côtés. Test : `appearances` |
 | Quatre thèmes du terminal | Oui | Oui : Sombre, Matrix, Ambre, Océan, dans le terminal, la barre et la vidéo | Fait | D23. Test : `terminalThemes` (couleurs par type de ligne, choix dans la fenêtre) |
-| Deux polices | Oui | Oui (`video.cpp`, `window.cpp`) | À vérifier | Aucun test du rendu des polices (vidéo et fenêtre) |
+| Deux polices | Oui | Oui : JetBrains Mono (fournie, `linux/desktop/jetbrains-mono.ttf`) ou police à chasse fixe du système (D39) | À vérifier | Terminal : test `terminalThemes`. Vidéo et rendu à l’écran : aucun test |
 | Fond de la scène (`reglages.fond`) et fond uni (sans décor) | Oui (couleur de fond du projet ; « Fond uni » global, Stage.drawScreen) | Oui : couleur de fond du projet dessinée, case « Fond uni, sans décor » dans Décors, enregistrées dans le projet | Partiel | D32. Test : `solidBackground` (pixels des coins et du centre). Écart : le décor PC couvre toute la scène, Android ne le dessine que dans sa zone : hors fond uni, le fond PC ne se voit pas. |
 | Décor (couche de perspective) | Oui | Oui : couche de perspective de `scene-decor.js`, couleurs du projet (mur, sol, horizon, néon) | Fait | Test : `decorLayer` (le sol change le bas de l’image, le mur le haut). Test de projection : `allRigs` |
 | Présentation plein écran | Oui | Oui : bouton « Présenter », F5, Échap ; la scène et la lecture seules, plein écran | Fait | D21. Test : `presentationMode`. Run CI `49775810720` |
@@ -154,16 +157,17 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 
 ## Synthèse
 
-Décompte sur les 64 lignes des tableaux ci-dessus (recalculé par script après le point 6, commit de la CI `8853e2d`) :
+Décompte sur les 66 lignes des tableaux ci-dessus (recalculé par script après le lot barre du bas et terminal, CI `f7b3ff3`) :
 
 | Statut | Nombre |
 |---|---:|
-| Fait | 36 |
+| Fait | 39 |
 | Partiel | 11 |
-| À vérifier | 6 |
-| Manquant | 8 |
+| À vérifier | 4 |
+| Manquant | 6 |
 | Sans objet (absente d’Android) | 1 |
 | Impossible sur PC | 2 |
+| Hors périmètre (D4 : Kokoro, Estelle, Piper) | 3 |
 
 - **Les plus lourds à porter** : le cadrage (écart à traiter, D26), le décor en zone (écart D32), la médiathèque (lecture à vérifier), l’échange `.lectura` avec Android et le Web (preuve locale), et la langue EN. Les hologrammes restent hors périmètre (autre branche), comme demandé.
 - **Impossible sur PC** : la mise à jour automatique de l'application, à remplacer par `apt` une fois qu'un dépôt existe.
