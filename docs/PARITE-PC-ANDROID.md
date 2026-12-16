@@ -89,7 +89,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
 | Capture PNG de la scène | Oui | Oui | Fait | README |
-| Vidéo MP4 (H.264/AAC), paysage et portrait | Oui (16:9 et 9:16, HD et 4K UHD) | Oui (1280×720 et 720×1280, 30 im/s) | Partiel | Pas de choix HD ou 4K UHD. Débits alignés sur Android : AAC 96 kb/s mono, 160 kb/s stéréo (D25). Test : `videoExports` (AAC, une voie). |
+| Vidéo MP4 (H.264/AAC), paysage et portrait | Oui (16:9 et 9:16, HD et 4K UHD) | Oui (1280×720 et 720×1280, 30 im/s) | Partiel | Pas de choix HD ou 4K UHD. Débits alignés sur Android : AAC 96 kb/s mono, 160 kb/s stéréo (D25). Test `videoExports` : une voie et débit mesuré sur les paquets (72 kb/s sur le ton de test, cible 96 : bornes 58 à 106). Débit sur une voix réelle : à vérifier. |
 | Vidéo WebM (VPx/Opus) | Oui, alternative | Oui : VP9 à 1,2 Mb/s, Opus 96 kb/s mono ou 160 kb/s stéréo | Fait | D19. Test : `audioAndWebm` (ffprobe : vp9, opus, 1280×720). Run CI `49773812471` |
 | Audio MP3 | Oui (LAME) | Oui : FFmpeg `libmp3lame`, 128 kb/s mono ou 192 kb/s stéréo, qualité 3, sans étiquette | Fait | D19, D25. Test : `audioAndWebm` (ffprobe : mp3, mono 128 kb/s pour la voix de test, stéréo 192 kb/s, dossier propre). |
 | Audio WAV | Oui | Oui | Fait | README |

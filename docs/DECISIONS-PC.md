@@ -188,3 +188,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Écart 3** : le mode Atlas de la scène n'existe pas sur PC (l'Atlas y est une fenêtre à part, D24), donc la couleur de l'Atlas n'entre pas en jeu.
 - **Test** : `solidBackground` (couleur dans les coins en mode uni, décor présent sans mode uni, personnage visible).
 
+## D33 — Débit AAC de l’export MP4 : réglage comme Android, mesure par les paquets
+
+- **Choix** : `video.cpp` fixe `-b:a 96k` (mono) et `160k` (stéréo), comme `MediaExport.java`.
+- **Mesure** : `ffprobe` ne donne pas `bit_rate` pour l’AAC d’un MP4 (échec CI `49787007709`). Le test additionne les paquets audio et divise par la durée.
+- **Résultat** : sur le ton de test (signal simple), le débit mesuré est de 72 kb/s, sous la cible. Le test borne donc entre 58 et 106 kb/s : il prouve que le réglage agit, sans prétendre atteindre 96 kb/s sur tous les signaux.
+- **Limite** : débit sur une voix réelle non mesuré ; à vérifier à la main (ligne « Partiel », PARITE).
+
