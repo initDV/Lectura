@@ -1368,39 +1368,42 @@ void DesktopChecks::tutorialSteps() {
 }
 
 void DesktopChecks::noClippedText() {
-    // Diagnostic du texte coupé : sur chaque page du studio (fenêtre 1100 px), aucun libellé ni bouton visible
+    // Diagnostic du texte coupé : sur chaque page du studio (fenêtres 900 et 1280 px), aucun libellé ni bouton visible
     // n’est plus étroit que son texte. Les libellés à retour de ligne sont exclus (ils se rangent en hauteur).
     QTemporaryDir tmp;
     auto p = newProject("Bonjour.");
     p["personnageId"] = "aicha";
     const auto path = tmp.filePath("Coupe.lectura");
     saveProject(path, p);
-    Window window(assets);
-    window.openPath(path);
-    window.resize(1100, 800);
-    window.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&window));
-    auto *rail = window.findChild<QFrame *>("rail");
-    auto *pages = window.findChild<QStackedWidget *>("panel");
-    QVERIFY(rail && pages);
+    // Deux largeurs : la plus étroite utilisable (panneau de 360 px) et une fenêtre courante.
     QStringList clipped;
-    const auto tabs = rail->findChildren<QToolButton *>();
-    QVERIFY(tabs.size() >= 8);
-    for (auto *tab : tabs) {
-        tab->click();
-        QTest::qWait(20);
-        const QWidget *page = pages->currentWidget();
-        QVERIFY(page);
-        for (auto *widget : page->findChildren<QWidget *>()) {
-            if (!widget->isVisible() || widget->width() <= 0) continue;
-            auto *label = qobject_cast<QLabel *>(widget);
-            auto *button = qobject_cast<QAbstractButton *>(widget);
-            if (label && (label->wordWrap() || label->text().isEmpty())) continue;
-            if (!label && !button) continue;
-            const QString text = label ? label->text() : button->text();
-            if (text.isEmpty()) continue;
-            if (widget->sizeHint().width() > widget->width() + 1)
-                clipped << QStringLiteral("%1 [%2] : %3 px utiles pour %4 px").arg(tab->text(), widget->objectName(), QString::number(widget->width()), QString::number(widget->sizeHint().width())) + QStringLiteral(" « ") + text.left(40) + QStringLiteral(" »");
+    for (const QSize size : {QSize(900, 700), QSize(1280, 800)}) {
+        Window window(assets);
+        window.openPath(path);
+        window.resize(size);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *rail = window.findChild<QFrame *>("rail");
+        auto *pages = window.findChild<QStackedWidget *>("panel");
+        QVERIFY(rail && pages);
+        const auto tabs = rail->findChildren<QToolButton *>();
+        QVERIFY(tabs.size() >= 8);
+        for (auto *tab : tabs) {
+            tab->click();
+            QTest::qWait(20);
+            const QWidget *page = pages->currentWidget();
+            QVERIFY(page);
+            for (auto *widget : page->findChildren<QWidget *>()) {
+                if (!widget->isVisible() || widget->width() <= 0) continue;
+                auto *label = qobject_cast<QLabel *>(widget);
+                auto *button = qobject_cast<QAbstractButton *>(widget);
+                if (label && (label->wordWrap() || label->text().isEmpty())) continue;
+                if (!label && !button) continue;
+                const QString text = label ? label->text() : button->text();
+                if (text.isEmpty()) continue;
+                if (widget->sizeHint().width() > widget->width() + 1)
+                    clipped << QStringLiteral("%1 px [%2] %3 : %4 px utiles pour %5 px").arg(QString::number(size.width()), tab->text(), widget->objectName(), QString::number(widget->width()), QString::number(widget->sizeHint().width())) + QStringLiteral(" « ") + text.left(40) + QStringLiteral(" »");
+            }
         }
     }
     QCOMPARE(clipped, QStringList());
