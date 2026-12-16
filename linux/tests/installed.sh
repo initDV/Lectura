@@ -26,6 +26,12 @@ lectura "$work/Test.lectura" >"$work/app.log" 2>&1 & pid=$!
 if ! wid=$(timeout 12s xdotool search --sync --onlyvisible --all --limit 1 --pid "$pid" --name 'Lectura .* Candidat Linux'); then
   cat "$work/app.log"; echo 'Fenêtre Lectura introuvable' >&2; exit 1
 fi
+# Premier lancement : le didacticiel s’ouvre une fois (D31) et prend le clavier. Il doit apparaître, puis Échap le ferme.
+if ! tutorial=$(timeout 12s xdotool search --sync --onlyvisible --all --limit 1 --pid "$pid" --name '^Bienvenue dans Lectura$'); then
+  cat "$work/app.log"; echo 'Didacticiel introuvable au premier lancement' >&2; exit 1
+fi
+xdotool windowfocus --sync "$tutorial" key Escape
+sleep .3
 xdotool windowfocus --sync "$wid"
 xdotool key ctrl+Return
 # Verify that the installed app opens a real output stream for locally synthesized speech.
