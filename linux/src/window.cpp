@@ -38,6 +38,7 @@
 #include <QProgressDialog>
 #include <QPalette>
 #include <QPushButton>
+#include <QProgressBar>
 #include <QMediaDevices>
 #include <QSignalBlocker>
 #include <QToolButton>
@@ -623,11 +624,19 @@ void Window::ui(const QString &assets) {
     });
     player.setOutput(QSettings().value("audio/output").toByteArray());
     fillOutputs();
-    pick = button("Importer un audio…", "importAudio"); voice->addWidget(pick);
-    auto *siwisButton = button("Gérer la voix Siwis HD…");
+    voice->addWidget(label("Voix Siwis HD", "caption"));
+    siwisStatus = label({}, "hint"); siwisStatus->setWordWrap(true); voice->addWidget(siwisStatus);
+    siwisBar = new QProgressBar; siwisBar->setObjectName("siwisProgress"); siwisBar->setRange(0, 1000);
+    siwisBar->setFormat("%p %"); siwisBar->hide(); voice->addWidget(siwisBar);
+    siwisButton = button("Télécharger la voix Siwis HD", "siwisDownload"); siwisButton->setAccessibleName("Voix Siwis HD");
     voice->addWidget(siwisButton);
     receipt = label({}, "hint"); receipt->setWordWrap(true);
     voice->addWidget(receipt);
+    // Avancé : import manuel, pour un fichier déjà sur le disque.
+    voice->addWidget(label("Avancé", "caption"));
+    pick = button("Importer un fichier audio…", "importAudio"); voice->addWidget(pick);
+    auto *siwisImport = button("Importer le modèle Siwis (.onnx)…", "importSiwis"); voice->addWidget(siwisImport);
+    connect(siwisImport, &QPushButton::clicked, this, &Window::importSiwis);
     voice->addStretch();
     pages->addWidget(scrolled(voicePage));
 
@@ -735,7 +744,11 @@ void Window::ui(const QString &assets) {
     connect(movie, &QPushButton::clicked, this, &Window::exportVideo);
     connect(deckExport, &QPushButton::clicked, this, &Window::exportVideo);
     deckExportButton = deckExport;
-    connect(siwisButton, &QPushButton::clicked, this, &Window::manageSiwis);
+    connect(siwisButton, &QPushButton::clicked, this, [this] {
+        if (siwisDownload) siwisDownload->cancel();
+        else if (siwisInstalled()) removeSiwis();
+        else downloadSiwis();
+    });
     connect(aboutButton, &QPushButton::clicked, this, [this] { showAbout(); });
     connect(releases, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/initDV/Lectura/releases/latest"))); });
     connect(back, &QPushButton::clicked, this, [this] { player.seek(player.position() - 5000); });
@@ -766,7 +779,6 @@ void Window::ui(const QString &assets) {
         if (ask.clickedButton() == yes) dialog.check();
         dialog.exec();
     });
-    auto *siwis = menu->addAction("Gérer la voix Siwis HD…");
     auto *info = menu->addAction("À propos de Lectura");
     more->setMenu(menu);
     connect(menu, &QMenu::aboutToShow, this, [this, wav, mp3] {
@@ -784,7 +796,6 @@ void Window::ui(const QString &assets) {
     connect(wav, &QAction::triggered, this, &Window::exportWav);
     connect(mp3, &QAction::triggered, this, &Window::exportMp3);
     connect(exportMovie, &QAction::triggered, this, &Window::exportVideo);
-    connect(siwis, &QAction::triggered, this, &Window::manageSiwis);
     connect(info, &QAction::triggered, this, [this] { showAbout(); });
     connect(cast, &QComboBox::currentIndexChanged, this, [this] {
         if (loading) return;
@@ -801,7 +812,7 @@ void Window::ui(const QString &assets) {
     connect(motion, &QComboBox::currentIndexChanged, this, [this] { if (!loading) { changed(false); setScene(); } });
     connect(emotions, &QCheckBox::toggled, this, [this] { if (!loading) { changed(false); setScene(); } });
     connect(reduced, &QCheckBox::toggled, this, [this](bool yes) { QSettings().setValue("stage/reduced", yes); refresh(); });
-    connect(pick, &QPushButton::clicked, this, [this] { if (source() == Source::Siwis) manageSiwis(); else chooseAudio(); });
+    connect(pick, &QPushButton::clicked, this, &Window::chooseAudio);
     connect(read, &QPushButton::clicked, this, &Window::playPause);
     connect(stop, &QPushButton::clicked, this, [this] {
         if (preparing && cancel) { cancel->store(true); notify("Annulation de la préparation…"); }
@@ -1071,7 +1082,7 @@ void Window::controls() {
     const QString sound = source() == Source::File ? (audioPath.isEmpty() ? filename.isEmpty() ? "Aucun fichier" : "À réimporter : " + filename : filename)
         : source() == Source::Silent ? "Répétition muette"
         : source() == Source::Siwis ? siwisInstalled() ? "Modèle Siwis installé" : "Modèle non installé" : "Via eSpeak NG";
-    pick->setText(source() == Source::Siwis ? siwisInstalled() ? "Gérer Siwis…" : "Installer Siwis…" : "Importer un audio…");
+    refreshSiwis();
     receipt->setText(sound); receipt->setToolTip(sound);
     phase->setText(preparing ? "●  PRÉPARATION" : s == State::Playing ? "●  EN LECTURE" : s == State::Paused ? "●  EN PAUSE"
         : s == State::Finished ? "●  TERMINÉ" : "●  EN ATTENTE");
@@ -1160,40 +1171,77 @@ Request Window::request() const { return {project, source(), audioPath, assetPat
 
 bool Window::ensureSource() {
     if (source() == Source::File && audioPath.isEmpty()) chooseAudio();
-    if (source() == Source::Siwis && !siwisInstalled()) manageSiwis();
+    if (source() == Source::Siwis && !siwisInstalled()) {
+        downloadSiwis();
+        notify("La voix Siwis HD se télécharge dans Réglages. Relance la lecture quand elle est installée.", true);
+    }
     return (source() != Source::File || !audioPath.isEmpty()) && (source() != Source::Siwis || siwisInstalled());
 }
 
-void Window::manageSiwis() {
+void Window::refreshSiwis() {
+    if (!siwisButton) return;
+    const bool installed = siwisInstalled();
+    const bool running = siwisDownload && siwisDownload->running();
+    siwisButton->setText(running ? QStringLiteral("Interrompre le téléchargement")
+        : installed ? QStringLiteral("Supprimer la voix Siwis HD") : QStringLiteral("Télécharger la voix Siwis HD (60 Mio)"));
+    siwisStatus->setText(installed ? QStringLiteral("Installée et vérifiée (SHA-256). La synthèse se fait sur cet ordinateur.")
+        : running ? QStringLiteral("Téléchargement en cours. Il reprend là où il s’est arrêté après une interruption.")
+        : QStringLiteral("Non installée. Lectura la télécharge ici, avec vérification. Rien ne s’ouvre dans le navigateur."));
+    siwisBar->setVisible(running);
+}
+
+void Window::downloadSiwis() {
     if (preparing || cancelVideo) { notify("Attends la fin de la préparation ou clique sur Annuler."); return; }
-    QMessageBox box(QMessageBox::Information, "Voix Siwis HD", QString(
-        "Siwis est une voix française plus naturelle. Le modèle n’est pas inclus dans le .deb : télécharge le fichier .onnx (60 Mio) une fois, "
-        "puis importe-le. La synthèse se fait uniquement sur cet ordinateur.\n\n"
-        "Voix Piper fr_FR-siwis-medium · SIWIS French Speech Synthesis Database, Université d’Édimbourg, CC BY 4.0."), QMessageBox::Close, this);
-    box.setTextFormat(Qt::PlainText);
-    auto *download = box.addButton("Télécharger le modèle", QMessageBox::ActionRole);
-    auto *install = box.addButton("Importer le fichier…", QMessageBox::AcceptRole);
-    auto *remove = QFileInfo::exists(siwisModelPath()) ? box.addButton("Supprimer la voix", QMessageBox::DestructiveRole) : nullptr;
-    box.exec();
-    if (box.clickedButton() == download) {
-        if (QDesktopServices::openUrl(QUrl(QString::fromLatin1(siwisModelUrl)))) notify("Quand le téléchargement est terminé, importe le fichier siwis.onnx.");
-        else notify(QString("Télécharge le modèle ici : %1").arg(QString::fromLatin1(siwisModelUrl)), true);
-    } else if (box.clickedButton() == install) {
-        const auto file = QFileDialog::getOpenFileName(this, "Importer le modèle Siwis", QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), "Modèle Siwis (*.onnx)");
-        if (file.isEmpty()) return;
-        try {
-            installSiwis(file, siwisModelPath());
-            if (source() == Source::Siwis) resetReading();
-            notify("Voix Siwis installée et vérifiée. Choisis-la dans « Son ».");
-        } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); }
+    if (siwisInstalled() || siwisDownload) { refreshSiwis(); return; }
+    auto *download = new ModelDownload(QString::fromLatin1(siwisModelUrl), siwisModelPath() + QStringLiteral(".part"),
+        siwisModelPath(), siwisModelBytes, siwisModelSha256(), this);
+    siwisDownload = download;
+    connect(download, &ModelDownload::progress, this, [this](qint64 got, qint64 total) {
+        siwisBar->setValue(total > 0 ? int(got * 1000 / total) : 0);
+    });
+    connect(download, &ModelDownload::finished, this, [this, download](bool ok, const QString &message) {
+        siwisDownload = nullptr;
+        download->deleteLater();
+        if (!ok) { notify(message, true); refreshSiwis(); return; }
+        // Activation automatique : la voix Siwis devient la source du son.
+        const int index = audio->findData(int(Source::Siwis));
+        if (index >= 0) audio->setCurrentIndex(index);
+        resetReading();
+        notify("Voix Siwis HD installée et vérifiée. Elle est choisie comme source du son.");
+        refreshSiwis();
         controls();
-    } else if (remove && box.clickedButton() == remove && QMessageBox::question(this, "Supprimer Siwis ?", "Supprimer la copie locale du modèle ?") == QMessageBox::Yes) {
-        if (QFile::remove(siwisModelPath())) {
-            if (source() == Source::Siwis) resetReading();
-            notify("Modèle Siwis supprimé. La voix eSpeak NG reste disponible.");
-        } else notify("Impossible de supprimer le modèle Siwis.", true);
-        controls();
-    }
+    });
+    siwisBar->setValue(0);
+    download->start();
+    refreshSiwis();
+}
+
+void Window::removeSiwis() {
+    if (QMessageBox::question(this, "Supprimer la voix Siwis HD ?",
+            "Supprimer la copie locale du modèle ? Tu peux la télécharger à nouveau.") != QMessageBox::Yes) return;
+    if (QFile::remove(siwisModelPath())) {
+        if (source() == Source::Siwis) {
+            audio->setCurrentIndex(audio->findData(int(Source::LocalVoice)));
+            resetReading();
+        }
+        notify("Voix Siwis HD supprimée. La voix eSpeak NG reste disponible.");
+    } else notify("Impossible de supprimer la voix Siwis HD.", true);
+    refreshSiwis();
+    controls();
+}
+
+void Window::importSiwis() {
+    if (preparing || cancelVideo) { notify("Attends la fin de la préparation ou clique sur Annuler."); return; }
+    const auto file = QFileDialog::getOpenFileName(this, "Importer le modèle Siwis",
+        QStandardPaths::writableLocation(QStandardPaths::DownloadLocation), "Modèle Siwis (*.onnx)");
+    if (file.isEmpty()) return;
+    try {
+        installSiwis(file, siwisModelPath());
+        if (source() == Source::Siwis) resetReading();
+        notify("Voix Siwis installée et vérifiée. Choisis-la dans « Source sonore ».");
+    } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); }
+    refreshSiwis();
+    controls();
 }
 
 void Window::notify(const QString &text, bool error) {

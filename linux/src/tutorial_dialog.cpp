@@ -19,7 +19,7 @@ QString TutorialDialog::body(int n) {
         "Une ligne qui commence par « $ » est une commande, par « # » un commentaire : elles s’affichent sans être lues. "
         "Le reste est lu à voix haute.",
         "La voix de cet ordinateur (eSpeak NG) lit le texte, sans fichier audio. Tu peux aussi importer ton propre "
-        "enregistrement (« Importer un audio… ») ou installer la voix HD (« Gérer la voix Siwis HD… »). "
+        "enregistrement (« Importer un fichier audio… ») ou télécharger la voix HD (« Télécharger la voix Siwis HD », Réglages). "
         "Le robot bouge la bouche au rythme du son.",
         "Clique sur « ▶ Lire » (Ctrl+Espace). Pour masquer les commandes pendant une prise, appuie sur « Présenter » (F5). "
         "On commence avec un texte d’exemple.",

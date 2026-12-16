@@ -20,7 +20,7 @@ namespace lectura {
 namespace {
 const QByteArray modelHash = QByteArray::fromHex("b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef");
 QByteArray verifiedModel(const QString &file) {
-    if (QFileInfo(file).size() != siwisModelBytes) fail("Le fichier doit être le modèle officiel Siwis (63 221 984 octets). Consulte « Installer Siwis… ».");
+    if (QFileInfo(file).size() != siwisModelBytes) fail("Le fichier doit être le modèle officiel Siwis (63 221 984 octets). Consulte Réglages : « Télécharger la voix Siwis HD ».");
     auto bytes = readFile(file, siwisModelBytes);
     if (QCryptographicHash::hash(bytes, QCryptographicHash::Sha256) != modelHash)
         fail("Le fichier ne correspond pas au modèle Siwis de Lectura (SHA-256 différent).");
@@ -171,6 +171,7 @@ bool siwisInstalled() {
     const QFileInfo f(siwisModelPath());
     return f.isFile() && f.isReadable() && f.size() == siwisModelBytes;
 }
+QByteArray siwisModelSha256() { return modelHash; }
 void installSiwis(const QString &source, const QString &destination) {
     const auto data = verifiedModel(source);
     if (!QDir().mkpath(QFileInfo(destination).absolutePath())) fail("Impossible de créer le dossier de la voix Siwis.");

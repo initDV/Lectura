@@ -7,6 +7,7 @@
 #include "tutorial_dialog.hpp"
 #include "library_dialog.hpp"
 #include "media_dialog.hpp"
+#include "model_download.hpp"
 #include "mp3.hpp"
 #include "model.hpp"
 #include "subtitles.hpp"
@@ -145,6 +146,7 @@ private Q_SLOTS:
     void tutorialSteps();
     void solidBackground();
     void interfaceText();
+    void voiceDownload();
 };
 
 void DesktopChecks::initTestCase() {
@@ -1112,6 +1114,44 @@ void DesktopChecks::atlasDownload() {
     qputenv("LECTURA_TEST_ATLAS_PREFIX", QByteArray());
 }
 
+void DesktopChecks::voiceDownload() {
+    // Téléchargement d’une voix : coupure, reprise en 206, vérification SHA-256, rangement ; empreinte fausse refusée.
+    QTemporaryDir tmp;
+    QByteArray model(64 * 1024, '\0');
+    for (int i = 0; i < model.size(); ++i) model[i] = char((i * 17 + i / 13) % 251);
+    const auto sha = QCryptographicHash::hash(model, QCryptographicHash::Sha256);
+    AtlasServer server;
+    server.pack = model;
+    const auto url = server.url(QStringLiteral("/siwis.onnx"));
+    const auto part = tmp.filePath("voix/siwis.onnx.part"), dest = tmp.filePath("voix/siwis.onnx");
+    server.cutAfter = 20000;
+    ModelDownload first(url, part, dest, model.size(), sha);
+    QSignalSpy interrupted(&first, &ModelDownload::finished);
+    first.start();
+    QTRY_COMPARE_WITH_TIMEOUT(interrupted.count(), 1, 15000);
+    QVERIFY(!interrupted.at(0).at(0).toBool());
+    QCOMPARE(QFileInfo(part).size(), qint64(20000));
+    QVERIFY(!QFile::exists(dest));
+    server.cutAfter = -1;
+    ModelDownload second(url, part, dest, model.size(), sha);
+    QSignalSpy done(&second, &ModelDownload::finished);
+    second.start();
+    QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 15000);
+    QVERIFY2(done.at(0).at(0).toBool(), qPrintable(done.at(0).at(1).toString()));
+    QCOMPARE(server.ranges.last(), QStringLiteral("20000-"));
+    QCOMPARE(sha256Hex(dest), QString::fromLatin1(sha.toHex()));
+    QVERIFY(!QFile::exists(part));
+    // Empreinte fausse : rien n’est rangé, le partiel est supprimé.
+    const auto badPart = tmp.filePath("bad.part"), badDest = tmp.filePath("bad.onnx");
+    ModelDownload bad(url, badPart, badDest, model.size(), QByteArray(32, '\x01'));
+    QSignalSpy refused(&bad, &ModelDownload::finished);
+    bad.start();
+    QTRY_COMPARE_WITH_TIMEOUT(refused.count(), 1, 15000);
+    QVERIFY(!refused.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(badDest));
+    QVERIFY(!QFile::exists(badPart));
+}
+
 void DesktopChecks::atlasDialog() {
     QTemporaryDir tmp;
     const auto root = tmp.filePath("atlas");
@@ -1317,6 +1357,10 @@ void DesktopChecks::interfaceText() {
         doubled |= label->text().contains("Alt++");
     }
     QVERIFY(keysShown);
+    // Un seul chemin pour la voix Siwis : pas de doublon « Gérer … » dans les boutons ni le menu.
+    for (auto *button : window.findChildren<QPushButton *>()) QVERIFY(!button->text().contains(QStringLiteral("Gérer")));
+    for (auto *action : window.findChildren<QAction *>()) QVERIFY(!action->text().contains(QStringLiteral("Gérer")));
+    QVERIFY(window.findChild<QPushButton *>("siwisDownload"));
     auto *outputs = window.findChild<QComboBox *>("audioOutput");
     QVERIFY(outputs && outputs->count() >= 1 && outputs->itemText(0) == QStringLiteral("Suivre le système"));
     QVERIFY(!doubled);

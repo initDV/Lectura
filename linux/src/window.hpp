@@ -3,6 +3,7 @@
 #include "journal.hpp"
 #include "stage.hpp"
 #include "transcript.hpp"
+#include "model_download.hpp"
 #include "transport.hpp"
 #include <QFutureWatcher>
 #include <QList>
@@ -17,6 +18,7 @@ class QComboBox;
 class QDoubleSpinBox;
 class QSpinBox;
 class QLabel;
+class QProgressBar;
 class QLineEdit;
 class QPlainTextEdit;
 class QProgressDialog;
@@ -81,7 +83,11 @@ private:
     void openLibrary();
     void importSubtitles();
     void exportSubtitles();
-    void manageSiwis();
+    /** Voix Siwis HD : téléchargement dans l’application, suppression, import manuel. */
+    void downloadSiwis();
+    void removeSiwis();
+    void importSiwis();
+    void refreshSiwis();
     bool ensureSource();
     Request request() const;
     void exportPng();
@@ -107,6 +113,10 @@ private:
     bool lastReduced = false;
     Transport player;
     QComboBox *output = nullptr;
+    QPushButton *siwisButton = nullptr;
+    QLabel *siwisStatus = nullptr;
+    QProgressBar *siwisBar = nullptr;
+    ModelDownload *siwisDownload = nullptr;
     QMediaDevices *devices = nullptr;
     QFutureWatcher<Prepared> job;
     std::shared_ptr<std::atomic_bool> cancel;
