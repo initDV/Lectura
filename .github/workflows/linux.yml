@@ -71,6 +71,12 @@ jobs:
           bash linux/tests/ci-step.sh runuser -u lectura-test -- env \
             LECTURA_TEST_SIWIS="$PWD/linux/build/test-model/siwis.onnx" LECTURA_TEST_OUTPUT="$PWD/linux/build/verification" \
             bash linux/tests/with-desktop.sh ctest --test-dir linux/build -V
+      - name: Tests des contextes d’émotions et de l’échange .lectura (Vitest)
+        run: |
+          bash linux/tests/ci-step.sh bash -ec '
+            npm ci --no-audit --no-fund
+            npx vitest run tests/linux-contextes.test.js tests/lectura-echange.test.js
+          '
       - name: Générer le .deb et les empreintes
         run: |
           bash linux/tests/ci-step.sh bash linux/package.sh
