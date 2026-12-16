@@ -3,7 +3,16 @@
 #include <functional>
 
 namespace lectura {
-enum class VideoFormat { Landscape, Portrait };
+/** Trois formats comme Android : 16:9 (paysage), 1:1 (carré), 9:16 (vertical). */
+enum class VideoFormat { Landscape, Square, Portrait };
+inline VideoFormat videoFormatFromRatio(const QString &ratio) {
+    if (ratio == QStringLiteral("16:9")) return VideoFormat::Landscape;
+    if (ratio == QStringLiteral("1:1")) return VideoFormat::Square;
+    return VideoFormat::Portrait;  // défaut Android : 9:16
+}
+inline QString videoRatio(VideoFormat format) {
+    return format == VideoFormat::Landscape ? QStringLiteral("16:9") : format == VideoFormat::Square ? QStringLiteral("1:1") : QStringLiteral("9:16");
+}
 struct VideoOptions {
     VideoFormat format = VideoFormat::Landscape;
     bool reduced = false;

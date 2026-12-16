@@ -30,7 +30,7 @@ void checkCancel(const std::atomic_bool *cancel) {
 class Frames {
 public:
     Frames(const QString &assets, const Art &art, const Track &track, const QJsonObject &project, const VideoOptions &option)
-        : image(option.format == VideoFormat::Portrait ? QSize(720,1280) : QSize(1280,720), QImage::Format_RGB32),
+        : image(option.format == VideoFormat::Portrait ? QSize(720,1280) : option.format == VideoFormat::Square ? QSize(720,720) : QSize(1280,720), QImage::Format_RGB32),
           canvas(assets), track(track), reduced(option.reduced), name(art.name) {
         if (image.isNull()) fail("Mémoire insuffisante pour exporter la vidéo.");
         canvas.configure(art, track.animation(project));
@@ -38,6 +38,10 @@ public:
         if (option.format == VideoFormat::Portrait) {
             stageRect = QRectF(22,84,676,736);
             console = QRectF(22,836,676,390);
+        } else if (option.format == VideoFormat::Square) {
+            // Comme Android (1:1) : personnage à gauche, terminal à droite, même hauteur que le paysage.
+            stageRect = QRectF(22,84,360,582);
+            console = QRectF(398,84,300,582);
         } else {
             stageRect = QRectF(22,84,690,582);
             console = QRectF(730,84,528,582);

@@ -1400,12 +1400,16 @@ void Window::exportMp3() {
 void Window::exportVideo() {
     if (!exportMovie->isEnabled()) return;
     if (!ensureSource()) return;
-    const QStringList formats{"Paysage · 1280 × 720", "Portrait · 720 × 1280"};
+    // Trois formats comme Android ; 9:16 par défaut. Ancien réglage « export/portrait » gardé à la lecture.
+    const QStringList formats{"16:9 · paysage · 1280 × 720", "1:1 · carré · 720 × 720", "9:16 · vertical · 720 × 1280"};
+    const QString savedRatio = QSettings().contains("export/format")
+        ? QSettings().value("export/format").toString()
+        : (QSettings().contains("export/portrait") ? (QSettings().value("export/portrait").toBool() ? QStringLiteral("9:16") : QStringLiteral("16:9")) : QStringLiteral("9:16"));
+    const int defaultIndex = static_cast<int>(videoFormatFromRatio(savedRatio));  // ordre de la liste = ordre de l’enum
     bool ok = false;
-    const auto layout = QInputDialog::getItem(this, "Exporter la vidéo", "Format vidéo · 30 images/s", formats,
-        QSettings().value("export/portrait", false).toBool() ? 1 : 0, false, &ok);
+    const auto layout = QInputDialog::getItem(this, "Exporter la vidéo", "Format vidéo · 30 images/s", formats, defaultIndex, false, &ok);
     if (!ok) return;
-    const bool portrait = layout == formats.at(1);
+    const VideoFormat format = layout == formats.at(0) ? VideoFormat::Landscape : layout == formats.at(1) ? VideoFormat::Square : VideoFormat::Portrait;
     QFileDialog file(this, "Enregistrer la vidéo", documentPath(), "Vidéo MP4 (*.mp4);;Vidéo WebM (*.webm)");
     file.setAcceptMode(QFileDialog::AcceptSave);
     file.selectFile(suggestedName(project, ".mp4"));
@@ -1417,9 +1421,9 @@ void Window::exportVideo() {
     const bool named = videoPath.endsWith(".mp4", Qt::CaseInsensitive) || videoPath.endsWith(".webm", Qt::CaseInsensitive);
     if (!named) videoPath += extension;
     else if (!videoPath.endsWith(extension, Qt::CaseInsensitive)) { notify("Choisis un nom de fichier terminé par " + extension + ".", true); return; }
-    QSettings().setValue("export/portrait", portrait);
+    QSettings().setValue("export/format", videoRatio(format));
     player.pause(); syncProject();
-    const auto options = VideoOptions{portrait ? VideoFormat::Portrait : VideoFormat::Landscape, reduced->isChecked(), webm};
+    const auto options = VideoOptions{format, reduced->isChecked(), webm};
     cancelVideo = std::make_shared<std::atomic_bool>(false);
     percent = std::make_shared<std::atomic_int>(-1);
     exportDialog = new QProgressDialog("Préparation de la piste sonore…", "Annuler", 0, 0, this);
