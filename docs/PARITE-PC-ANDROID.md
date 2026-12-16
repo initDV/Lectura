@@ -21,9 +21,9 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 - **Lot échange `.lectura` (commits `d6c18c3`, `b3adf91`)** : fixtures lues depuis le dépôt (`LECTURA_TEST_FIXTURES`), test `lecturaExchange` (run `49790437076`, vert sur trois distributions ; `49789984189` rouge, fixtures absentes du répertoire de build). D27.
 - **Point 5 (fond uni, `8853e2d`)** : `reglages.fond` et `reglages.fondUni` dans le projet, dessinés par `SceneCanvas::paint` ; test `solidBackground` ; D32.
 - **Point 4 (didacticiel, `3ac8b69`)** : `tutorial_dialog.{hpp,cpp}`, affiché une fois à la première ouverture (`tutoriel/vu`), « Revoir le tutoriel » dans « À propos » ; test `tutorialSteps` ; D31.
-- **Point 3 (Journal et « À propos », commit à venir)** : `journal.{hpp,cpp}` (pur, `linux-pure`), `about_dialog.{hpp,cpp}`, menu « À propos » remplacé ; D30.
-- **Point 2 (brouillon automatique, commit à venir)** : `linux/src/draft.cpp`, minuteur de la fenêtre, test `draftRestore` (D29).
-- **Point 1 (émotions de contexte, commit à venir)** : contextes de `direction.json` ajoutés au lexique PC des robots (D28). Le Web n’est pas modifié.
+- **Point 3 (Journal et « À propos », `6eeef10`, CI `49804406356` verte)** : `journal.{hpp,cpp}` (pur, `linux-pure`), `about_dialog.{hpp,cpp}`, menu « À propos » remplacé ; D30.
+- **Point 2 (brouillon automatique, `9cf2d0f`)** : `linux/src/draft.cpp`, minuteur de la fenêtre, test `draftRestore` (D29).
+- **Point 1 (émotions de contexte, `69db167`)** : contextes de `direction.json` ajoutés au lexique PC des robots (D28). Le Web n’est pas modifié.
 - **Jalon B (commits `514f4bb`, `1bd33ff`, `beca6ec`, `466415e`, `c941d3c`, `978001c`)** : présentation plein écran, décor en perspective (test), onze apparences, quatre thèmes du terminal, médiathèque (liste, filtre, renommage, retrait). Runs CI : `49782817138`, `49784110655` (verts).
 - **Jalon B, état initial** :  : présentation plein écran (test `presentationMode`) ; recherche dans la lecture classée « Sans objet » (absente d’Android et du Web, D20). Restent : décor en couche de perspective, dix apparences, quatre thèmes du terminal, cadrage, médiathèque (point 4).
 - **Lot 3 (commits `78c1f53`, `52e6284`, `fd6f3e8`, `1fb0dc6`)** : export MP3 par FFmpeg (`libmp3lame`) et export WebM (VP9 + Opus) dans la fenêtre. Réglages alignés sur Android (D19). Tests : `audioAndWebm` (`checks.cpp`). Runs CI : `49769799529` (échec du test MP4 : message d’erreur renommé, corrigé), `49770343377` (échec d’installation : dialogue renommé dans le test `installed.sh`, corrigé), `49772400870` (vert), `49773812471` (vert après alignement mono/stéréo, compilation, `ctest` et trois installations). Captures : non vérifiées.
@@ -34,12 +34,14 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 lignes) ne sont écrits qu’à la fin de chaque jalon, comme demandé. Les listes des états précédents sont dans l’historique git (`4f9a5c8`, `bfe097e`, `b1608fc`).
 
 - **Jalon A (points 1 et 2) : non fermé.**
-  - Débits d’export : `c3537a2` a été rouge (`videoExports`, assertion `bit_rate` AAC mono). `6d94052` retire cette assertion, car ffprobe ne restitue pas le débit du flux AAC d’un MP4 ; seule la voie unique est prouvée. Le 96 kb/s reste appliqué par `video.cpp`, sans test qui le prouve.
-  - Captures `bibliotheque.png` et `atlas.png` : produites par la CI, contenu non regardé.
+  - Débit AAC : prouvé par `videoExports` depuis `0deff5d` (CI `49811167627` verte) : 72 kb/s mesurés sur le ton de test, bornes 58 à 106 (D33). Débit sur voix réelle : à vérifier.
+  - Captures `bibliotheque.png` et `atlas.png` : produites par la CI, mais leurs artefacts ne se téléchargent pas depuis le bac à sable (EOF). Contenu non regardé.
   - Menu Atlas : le téléchargement réseau n’est pas testé en CI.
-- **Jalon B (points 3 et 4) : points 3 et 4 prouvés ; jalon non fermé.** Restent le classement du décor (voir section 2), le cadrage (`partiel`, D26) et les lignes « Manquant » de la section 8.
-- **Jalon C (points 5 et 6) : non fermé.** Restent le fond uni (`reglages.fond`, non dessiné), le téléchargement réseau de l’Atlas (non testé) et l’échange avec des fichiers réels (non vérifié).
-- **Ordre de la demande du 2e message** : 1. émotions de contexte (fait, D28, `69db167`) ; 2. brouillon (fait, `9cf2d0f`) ; 3. Journal et « À propos » (`6eeef10`, CI `49804406356` verte) ; 4. didacticiel (`3ac8b69`, `tutorialSteps` vert dans `ctest` sur `8853e2d`, run `49808558403`) ; 5. fond uni (`8853e2d`, D32) ; 6. lignes « À vérifier » : en cours.
+- **Jalon B (points 3 et 4) : points 3 et 4 prouvés ; jalon non fermé.** Restent le classement du décor (`Partiel`, zone de décor D32), le cadrage (`partiel`, D26) et les lignes « Manquant » de la section 8.
+- **Jalon C (points 5 et 6) : point 5 prouvé (`8853e2d`), point 6 en cours.** Restent le téléchargement réseau de l’Atlas (non testé) et l’échange avec des fichiers réels d’Android et du Web (preuve locale seulement, Vitest branché en CI depuis `f0737bc`).
+- **Ordre de la demande du 2e message** : 1. émotions de contexte (fait, D28, `69db167`) ; 2. brouillon (fait, `9cf2d0f`) ; 3. Journal et « À propos » (`6eeef10`, CI `49804406356` verte) ; 4. didacticiel (`3ac8b69`, `tutorialSteps` vert dans `ctest` sur `8853e2d`, run `49808558403`) ; 5. fond uni (`8853e2d`, D32) ; 6. lignes « À vérifier » : décompte recalculé, lignes prouvées ou précisées (`ef44145`).
+- **CI rouge `c941d3c`** : erreur de compilation `QFile::readAll(chemin)` dans `checks.cpp`, corrigée par `978001c` (vert).
+- **Installation du `.deb` (`49806931971`, rouge)** : le didacticiel du premier lancement prenait Ctrl+Entrée. `installed.sh` ferme désormais le didacticiel avec Échap (`bc61c3a`, vert sur trois distributions).
 
 ## 1. Personnages et dessins
 
