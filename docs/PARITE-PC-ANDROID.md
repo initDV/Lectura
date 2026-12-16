@@ -16,6 +16,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 ## Journal des lots
 
 - **Lot 1 (commit `ea50dd1`)** : logique de bibliothèque et sous-titres SRT/VTT, sans Qt. Test `linux-pure` ajouté à `ctest`. Run CI `49759856341` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Interface : pas encore branchée.
+- **Jalon B, en cours (commits `514f4bb`, `1bd33ff`)** : présentation plein écran (test `presentationMode`) ; recherche dans la lecture classée « Sans objet » (absente d’Android et du Web, D20). Restent : décor en couche de perspective, dix apparences, quatre thèmes du terminal, cadrage, médiathèque (point 4).
 - **Lot 3 (commits `78c1f53`, `52e6284`, `fd6f3e8`, `1fb0dc6`)** : export MP3 par FFmpeg (`libmp3lame`) et export WebM (VP9 + Opus) dans la fenêtre. Réglages alignés sur Android (D19). Tests : `audioAndWebm` (`checks.cpp`). Runs CI : `49769799529` (échec du test MP4 : message d’erreur renommé, corrigé), `49770343377` (échec d’installation : dialogue renommé dans le test `installed.sh`, corrigé), `49772400870` (vert), `49773812471` (vert après alignement mono/stéréo, compilation, `ctest` et trois installations). Captures : non vérifiées.
 - **Lot 2 (commits `2d84664`, `8cab385`)** : interface de la bibliothèque (liste, recherche, tri, duplication avec audio, renommage), import et export SRT/VTT dans la fenêtre, reprise de l’audio gardé à côté du projet. Tests : `libraryAndSubtitles` (`checks.cpp`), captures `bibliotheque.png` dans les artefacts. Run CI `49768464779` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Non vérifié : les captures n’ont pas pu être téléchargées depuis le bac à sable, donc leur contenu visuel reste à regarder.
 
@@ -52,7 +53,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Lecture pause / reprise / arrêt | Oui | Oui | À vérifier | `transport.cpp` |
 | Avance / recul (y compris en pause) | Oui | Oui (`Alt+←` / `Alt+→`) | Fait | `linux/README.md` |
 | Vitesse et cadence | Oui | Oui (`model.cpp`) | À vérifier | |
-| Recherche dans la lecture | Oui | Non trouvée dans le code | Manquant | |
+| Recherche dans la lecture | Non (absente du code Android et du Web) | Non | Sans objet | Le « Oui » de l’état des lieux initial était faux : aucune recherche dans le texte lu. Non portée (D20) |
 | Voix système | `TextToSpeech` Android | eSpeak NG (« Voix française locale ») | Partiel | Impossible de reproduire les voix Android telles quelles |
 | Siwis HD (installation, vérification SHA-256, reprise) | Oui, téléchargement avec reprise | Oui, installation et vérification SHA-256 ; reprise trouvée dans `window.cpp` | Fait | À vérifier : reprise après coupure |
 | Import d'un modèle Siwis sans réseau (clé USB) | Oui | Oui (« Importer le fichier… ») | Fait | |
@@ -125,7 +126,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Quatre thèmes du terminal | Oui | Non vérifié | À vérifier | |
 | Deux polices | Oui | Oui (`video.cpp`, `window.cpp`) | À vérifier | |
 | Décor (couche de perspective) | Oui | Non | Manquant | |
-| Présentation plein écran | Oui | Non | Manquant | |
+| Présentation plein écran | Oui | Oui : bouton « Présenter », F5, Échap ; la scène et la lecture seules, plein écran | Fait | D21. Test : `presentationMode`. Run CI `49775810720` |
 | Cadrage (portrait, paysage, personnage agrandi) | Oui | Non décrit | À vérifier | |
 | Langue FR et EN | Oui | Non décrit | À vérifier | |
 
@@ -142,14 +143,15 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 ## Synthèse
 
-Décompte sur les 61 lignes des tableaux ci-dessus (recalculé par script après le lot 3) :
+Décompte sur les 61 lignes des tableaux ci-dessus (recalculé par script après le jalon B en cours) :
 
 | Statut | Nombre |
 |---|---:|
-| Fait | 24 |
+| Fait | 25 |
 | Partiel | 6 |
 | À vérifier | 12 |
-| Manquant | 18 |
+| Manquant | 16 |
+| Sans objet (absente d’Android) | 1 |
 | Impossible sur PC | 1 |
 
 - **Les plus lourds à porter** : les hologrammes (dessins, planificateur, lecture, export), la médiathèque, l’Atlas et l’échange `.lectura` (jalons B et C).

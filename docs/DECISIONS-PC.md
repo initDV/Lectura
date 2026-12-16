@@ -98,3 +98,13 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Choix** : le MP3 est encodé par FFmpeg (`libmp3lame`), sans étiquette ID3 ni en-tête Xing. Le débit suit la règle de `Mp3.java` : 128 kb/s si les deux canaux sont identiques partout (voix mono), 192 kb/s sinon. La piste interne reste stéréo (`Track::channels = 2`). Le WebM utilise VP9 à 1,2 Mb/s et Opus à 96 kb/s en mono ou 160 kb/s en stéréo, comme `MediaExport.java`. Le MP4 garde AAC à 160 kb/s stéréo, inchangé depuis 1.2.1.
 - **Raison** : le PC n'a pas de LAME en Java. FFmpeg est déjà une dépendance du paquet (`package.sh`). Le même encodeur LAME ne donne pas forcément les mêmes octets qu'Android. Le débit fixe du WebM remplace le CRF, pour rester dans les réglages Android.
 - **Écarts** : le MP4 n'applique pas la règle mono (96 kb/s) d'Android. Il n'est pas changé, car sa sortie est déjà livrée ; à aligner dans un lot ultérieur si la parité l'exige.
+
+## D20 — Recherche dans la lecture : non portée
+
+- **Choix** : la fonction « Recherche dans la lecture » n'est pas portée. Elle est classée « Sans objet » dans `PARITE-PC-ANDROID.md`.
+- **Raison** : elle n'existe ni dans le code Android (`android/src/…`, `assets.mjs`), ni dans `docs/ANDROID_INVENTAIRE.md`, ni dans le Web (`src/`). Les seules recherches sont celles des projets (titre) et du catalogue Atlas, déjà portées. Le « Oui » de l'état des lieux initial était une erreur.
+
+## D21 — Présentation plein écran comme sur Android
+
+- **Choix** : le bouton « Présenter » (zone d'aperçu), F5 et Échap entrent et sortent de la présentation. La fenêtre passe en plein écran et ne garde que la scène, la barre de lecture et la notification. En sortant, l'état plein écran d'avant est rétabli.
+- **Raison** : Android masque l'éditeur et agrandit la scène en mode présentation (touche P, bouton, retour). Le PC utilise F5 à la place de P, pour ne pas entrer en conflit avec la saisie du texte.
