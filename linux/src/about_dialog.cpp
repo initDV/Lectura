@@ -63,9 +63,11 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, QWidget *parent) : QDialog(
     auto *copy = new QPushButton(QStringLiteral("Copier le rapport d’erreur"));
     auto *clear = new QPushButton(QStringLiteral("Vider le journal"));
     auto *close = new QPushButton(QStringLiteral("Fermer"));
+    auto *tutorial = new QPushButton(QStringLiteral("Revoir le tutoriel"));
     buttons->addWidget(copy);
     buttons->addWidget(clear);
     buttons->addStretch(1);
+    buttons->addWidget(tutorial);
     buttons->addWidget(close);
     layout->addLayout(buttons);
 
@@ -79,6 +81,10 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, QWidget *parent) : QDialog(
         refresh();
     });
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
+    connect(tutorial, &QPushButton::clicked, this, [this] {
+        emit tutorialRequested();
+        accept();
+    });
     refresh();
 }
 

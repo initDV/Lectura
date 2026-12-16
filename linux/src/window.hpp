@@ -46,6 +46,7 @@ public:
     const journal::Journal &errorJournal() const { return errorLog; }
 protected:
     void closeEvent(QCloseEvent *event) override;
+    void showEvent(QShowEvent *event) override;
 private:
     struct Prepared { std::shared_ptr<const Track> track; QString error; };
     struct Exported { bool wrote = false; QString error; };
@@ -55,6 +56,9 @@ private:
     void syncProject();
     /** Brouillon automatique : écrit si le projet a changé (toutes les 5 s, comme Android). */
     void autosave();
+    /** Didacticiel (D31) : une fois, à la première ouverture ; ouvert aussi depuis « À propos ». */
+    void showTutorial();
+    void showAbout();
     void changed(bool invalidates);
     void resetReading();
     void setScene();

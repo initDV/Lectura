@@ -9,6 +9,7 @@
 #include "about_dialog.hpp"
 #include "draft.hpp"
 #include "journal.hpp"
+#include "tutorial_dialog.hpp"
 #include "mp3.hpp"
 #include "subtitles.hpp"
 
@@ -687,7 +688,7 @@ void Window::ui(const QString &assets) {
     connect(deckExport, &QPushButton::clicked, this, &Window::exportVideo);
     deckExportButton = deckExport;
     connect(siwisButton, &QPushButton::clicked, this, &Window::manageSiwis);
-    connect(aboutButton, &QPushButton::clicked, this, [this] { AboutDialog dialog(&errorLog, this); dialog.exec(); });
+    connect(aboutButton, &QPushButton::clicked, this, [this] { showAbout(); });
     connect(releases, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/initDV/Lectura/releases/latest"))); });
     connect(back, &QPushButton::clicked, this, [this] { player.seek(player.position() - 5000); });
     connect(forward, &QPushButton::clicked, this, [this] { player.seek(player.position() + 5000); });
@@ -736,7 +737,7 @@ void Window::ui(const QString &assets) {
     connect(mp3, &QAction::triggered, this, &Window::exportMp3);
     connect(exportMovie, &QAction::triggered, this, &Window::exportVideo);
     connect(siwis, &QAction::triggered, this, &Window::manageSiwis);
-    connect(info, &QAction::triggered, this, [this] { AboutDialog dialog(&errorLog, this); dialog.exec(); });
+    connect(info, &QAction::triggered, this, [this] { showAbout(); });
     connect(cast, &QComboBox::currentIndexChanged, this, [this] {
         if (loading) return;
         project["personnageId"] = cast->currentData().toString(); changed(false); setScene();
@@ -878,6 +879,29 @@ void Window::readProject(QJsonObject data, const QString &path) {
     else if (cast->currentData().toString() != project.value("personnageId").toString())
         notify("Personnage indisponible : aperçu avec Robot Lectura. Le choix d’origine est conservé.");
     else notify(path.isEmpty() ? "Choisis un personnage, puis lance la lecture." : "Projet ouvert.");
+}
+
+void Window::showAbout() {
+    AboutDialog dialog(&errorLog, this);
+    connect(&dialog, &AboutDialog::tutorialRequested, this, [this] {
+        QSettings().setValue(kTutorialSeenKey, false);
+        showTutorial();
+    });
+    dialog.exec();
+}
+
+void Window::showEvent(QShowEvent *event) {
+    QMainWindow::showEvent(event);
+    if (!QSettings().value(kTutorialSeenKey, false).toBool()) QTimer::singleShot(0, this, &Window::showTutorial);
+}
+
+void Window::showTutorial() {
+    if (findChild<TutorialDialog *>()) return;  // déjà ouvert
+    auto *tutorial = new TutorialDialog(this);
+    tutorial->setAttribute(Qt::WA_DeleteOnClose);
+    tutorial->setWindowModality(Qt::WindowModal);
+    connect(tutorial, &QDialog::finished, this, [] { QSettings().setValue(kTutorialSeenKey, true); });
+    tutorial->show();
 }
 
 void Window::autosave() {

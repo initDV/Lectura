@@ -173,3 +173,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Licences** : le texte PC reprend `THIRD_PARTY_LICENSES.md` pour la voix Siwis, eSpeak NG, ONNX Runtime et LAME, plus Qt et FFmpeg. À relire avant toute release.
 - **Test** : `journal` (`linux-pure`, sans Qt) et `aboutAndJournal` (offscreen, capture `apropos.png`, copie et vidage, erreur de `openPath` dans le journal).
 
+## D31 — Didacticiel : trois étapes, non bloquant, sans « Ouvrir l'exemple »
+
+- **Choix** : les trois étapes d'Android (`tuto.1` à `tuto.3`) sont reprises, avec les noms de l'interface PC (« ▶ Lire », « Présenter », « Gérer la voix Siwis HD… »). Il s'ouvre une fois, à la première ouverture de la fenêtre ; « Passer », « Commencer » ou la fermeture marquent le didacticiel comme vu (`tutoriel/vu` dans les réglages). « Revoir le tutoriel » dans « À propos » le rouvre.
+- **Écart** : Android, à la fin, charge l'exemple et remplace le texte affiché. Le PC ne le fait pas : l'exemple est déjà là au premier lancement, et remplacer le texte en cours sans demander serait une perte. Le bouton devient « Commencer ».
+- **Non bloquant** : le didacticiel est une fenêtre modale à la fenêtre principale, pas une boîte modale de l'application. Les tests n'ont donc pas à le fermer.
+- **Test** : `tutorialSteps` (étapes, « Suivant », « Commencer », ouverture et fermeture à la première ouverture ; capture `tutoriel.png`).
+

@@ -4,6 +4,7 @@
 #include "atlas_packs.hpp"
 #include "draft.hpp"
 #include "journal.hpp"
+#include "tutorial_dialog.hpp"
 #include "library_dialog.hpp"
 #include "media_dialog.hpp"
 #include "mp3.hpp"
@@ -41,6 +42,7 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QPushButton>
+#include <QSignalSpy>
 #include <QSlider>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -129,10 +131,13 @@ private Q_SLOTS:
     void atlasDialog();
     void draftRestore();
     void aboutAndJournal();
+    void tutorialSteps();
 };
 
 void DesktopChecks::initTestCase() {
     QStandardPaths::setTestModeEnabled(true);
+    // Les fenêtres de test n’ouvrent pas le didacticiel ; tutorialSteps le teste à part.
+    QSettings().setValue(kTutorialSeenKey, true);
     // Le brouillon des fenêtres de test ne doit pas rejoindre le vrai dossier de données.
     static QTemporaryDir draftDir;
     qputenv("LECTURA_TEST_DRAFT", QFile::encodeName(draftDir.filePath("brouillon.json")));
@@ -1067,11 +1072,54 @@ void DesktopChecks::aboutAndJournal() {
     clear->click();
     QCOMPARE(errors.size(), std::size_t(0));
     QCOMPARE(dialog.journalView()->toPlainText(), QString::fromUtf8("Aucune erreur enregistrée."));
+    QSignalSpy tutorialAsked(&dialog, &AboutDialog::tutorialRequested);
+    auto *again = button(QString::fromUtf8("Revoir le tutoriel"));
+    QVERIFY(again);
+    again->click();
+    QCOMPARE(tutorialAsked.count(), 1);
     // Une erreur affichée dans la fenêtre entre dans le journal.
     Window window(assets);
     const auto before = window.errorJournal().size();
     window.openPath(QDir::temp().filePath("lectura-absent-pour-le-test.lectura"));
     QVERIFY(window.errorJournal().size() > before);
+}
+
+void DesktopChecks::tutorialSteps() {
+    const auto button = [](QWidget *root, const QString &label) -> QPushButton * {
+        for (auto *candidate : root->findChildren<QPushButton *>()) if (candidate->text() == label) return candidate;
+        return nullptr;
+    };
+    // Module : trois étapes ; « Suivant » avance, « Commencer » à la troisième ferme le didacticiel.
+    TutorialDialog tutorial;
+    tutorial.show();
+    QCOMPARE(tutorial.step(), 1);
+    QVERIFY(TutorialDialog::title(1).contains(QString::fromUtf8("Écris")));
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) tutorial.grab().save(QDir(shots).filePath("tutoriel.png"), "PNG");
+    auto *next = button(&tutorial, QString::fromUtf8("Suivant"));
+    QVERIFY(next);
+    next->click();
+    QCOMPARE(tutorial.step(), 2);
+    QVERIFY(TutorialDialog::body(2).contains("eSpeak"));
+    next->click();
+    QCOMPARE(tutorial.step(), 3);
+    QCOMPARE(next->text(), QString::fromUtf8("Commencer"));
+    QSignalSpy closed(&tutorial, &QDialog::finished);
+    next->click();
+    QCOMPARE(closed.count(), 1);
+    QCOMPARE(tutorial.result(), int(QDialog::Accepted));
+    // Fenêtre : ouvert une seule fois à la première ouverture ; « Passer » marque le didacticiel comme vu.
+    QSettings().setValue(kTutorialSeenKey, false);
+    Window window(assets);
+    window.show();
+    QTest::qWait(50);
+    auto *opened = window.findChild<TutorialDialog *>();
+    QVERIFY(opened);
+    auto *skip = button(opened, QString::fromUtf8("Passer"));
+    QVERIFY(skip);
+    skip->click();
+    QVERIFY(QSettings().value(kTutorialSeenKey).toBool());
+    QSettings().setValue(kTutorialSeenKey, true);
 }
 
 QTEST_MAIN(DesktopChecks)

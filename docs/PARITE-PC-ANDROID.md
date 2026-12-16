@@ -19,6 +19,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 - **Lot Atlas (commits `437fe47`, `51ef422`, `7d63942`)** : packs vérifiés (index schéma 1, comparaison de versions, SHA-256, reprise), fenêtre « Atlas des dessins… », question à l’ouverture seulement (D5, D24). Tests : `atlasPacks`, `atlasDialog` (run `49786068330`, vert).
 - **Lot débits (commits `c3537a2`, `6d94052`)** : débits d’export alignés sur Android (96 kb/s mono, 160 kb/s stéréo ; MP3 LAME qualité 3). `c3537a2` rouge sur l’assertion `bit_rate` AAC ; `6d94052` la retire (voir « État des jalons »).
 - **Lot échange `.lectura` (commits `d6c18c3`, `b3adf91`)** : fixtures lues depuis le dépôt (`LECTURA_TEST_FIXTURES`), test `lecturaExchange` (run `49790437076`, vert sur trois distributions ; `49789984189` rouge, fixtures absentes du répertoire de build). D27.
+- **Point 4 (didacticiel, commit à venir)** : `tutorial_dialog.{hpp,cpp}`, affiché une fois à la première ouverture (`tutoriel/vu`), « Revoir le tutoriel » dans « À propos » ; test `tutorialSteps` ; D31.
 - **Point 3 (Journal et « À propos », commit à venir)** : `journal.{hpp,cpp}` (pur, `linux-pure`), `about_dialog.{hpp,cpp}`, menu « À propos » remplacé ; D30.
 - **Point 2 (brouillon automatique, commit à venir)** : `linux/src/draft.cpp`, minuteur de la fenêtre, test `draftRestore` (D29).
 - **Point 1 (émotions de contexte, commit à venir)** : contextes de `direction.json` ajoutés au lexique PC des robots (D28). Le Web n’est pas modifié.
@@ -144,8 +145,8 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Hors ligne, sans compte, sans licence d'accès | Oui | Oui | Fait | README PC |
 | Sans statistique | Oui (télémétrie vide tant qu'aucun serveur n'est défini) | Aucune télémétrie | Fait | `Telemetry.java` reste vide par défaut |
 | Mise à jour de l'application | Oui (`Updater`, lecture de `releases/latest`) | Non | Impossible sur PC | Le paquet se met à jour par `apt` ; un dépôt apt n'existe pas encore |
-| Didacticiel | Oui | Non | Manquant | |
-| Journal et écran « À propos » | Oui (50 erreurs, copier, vider ; licences ; confidentialité) | Partiel : fenêtre « À propos » avec journal des 50 dernières erreurs affichées (copier, vider), confidentialité, licences. Manquent la liste des raccourcis, « Revoir le tutoriel » (avec le didacticiel) et le lien de téléchargement | Partiel | D30. Tests : `aboutAndJournal` (capture `apropos.png`), `journal` (`linux-pure`). Licences PC : à relire avant une release. |
+| Didacticiel (trois étapes, « Passer », « Revoir le tutoriel ») | Oui | Oui : `tutorial_dialog`, trois étapes, ouvert une fois à la première ouverture, « Revoir » dans « À propos » | Fait | D31. Test : `tutorialSteps` (module et fenêtre ; capture `tutoriel.png`). |
+| Journal et écran « À propos » | Oui (50 erreurs, copier, vider ; licences ; confidentialité) | Partiel : fenêtre « À propos » avec journal des 50 dernières erreurs affichées (copier, vider), confidentialité, licences. Manquent la liste des raccourcis et le lien de téléchargement | Partiel | D30. Tests : `aboutAndJournal` (capture `apropos.png`), `journal` (`linux-pure`). Licences PC : à relire avant une release. |
 | Gestion du stockage (libérer l'espace, voix) | Oui | Partiel (suppression de la voix Siwis) | Partiel | |
 
 ## Synthèse
