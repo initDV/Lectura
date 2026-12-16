@@ -3,6 +3,7 @@
 #include "stage.hpp"
 #include "transport.hpp"
 #include <QFutureWatcher>
+#include <QList>
 #include <QStringList>
 #include <QMainWindow>
 #include <QTimer>
@@ -36,12 +37,16 @@ public:
     void openPath(const QString &path);
     /** Ouverture de 5 secondes, sans sortie au clic. À lancer après show(). */
     void playIntro();
+    /** Présentation : la scène et la lecture seules, plein écran (F5 ou bouton ; Échap pour revenir). Comme Android. */
+    void setPresenting(bool yes);
+    bool presenting() const { return presentingNow; }
 protected:
     void closeEvent(QCloseEvent *event) override;
 private:
     struct Prepared { std::shared_ptr<const Track> track; QString error; };
     struct Exported { bool wrote = false; QString error; };
     void ui(const QString &assets);
+    void hideForPresentation(bool yes);
     void readProject(QJsonObject data, const QString &path);
     void syncProject();
     void changed(bool invalidates);
@@ -113,5 +118,8 @@ private:
     QSlider *seek = nullptr;
     int visibleChars = 0;
     QString terminalText;
+    bool presentingNow = false, presentationWasFullScreen = false;
+    QList<QWidget *> chrome;
+    QPushButton *presentButton = nullptr;
 };
 }

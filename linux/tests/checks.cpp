@@ -19,6 +19,7 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFrame>
 #include <QJsonDocument>
 #include <QInputDialog>
 #include <QLabel>
@@ -106,6 +107,7 @@ private Q_SLOTS:
     void libraryAndSubtitles();
     void audioAndWebm();
     void atlasDirectory();
+    void presentationMode();
 };
 
 void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -634,6 +636,37 @@ void DesktopChecks::audioAndWebm() {
     QCOMPARE(a.value("codec_name").toString(), QString("opus"));
     QCOMPARE(a.value("sample_rate").toString().toInt(), 48000);
     QCOMPARE(a.value("channels").toInt(), t.monoContent() ? 1 : 2);
+}
+
+void DesktopChecks::presentationMode() {
+    QTemporaryDir tmp;
+    auto p = newProject(text); p["titre"] = "Présentation";
+    p["audio"] = QJsonObject{{"source", "voix"}, {"modeLinux", "muet"}};
+    const auto path = tmp.filePath("Presentation.lectura"); saveProject(path, p);
+    Window window(assets); window.openPath(path); window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *present = window.findChild<QPushButton *>("presentation");
+    auto *rail = window.findChild<QFrame *>("rail");
+    auto *panel = window.findChild<QFrame *>("sidePanel");
+    auto *stage = window.findChild<Stage *>();
+    QVERIFY(present && rail && panel && stage);
+    QVERIFY(rail->isVisible() && panel->isVisible());
+    // Bouton : la scène reste seule, plein écran ; le bouton revient à « Présenter ».
+    present->click();
+    QVERIFY(window.presenting());
+    QVERIFY(window.windowState().testFlag(Qt::WindowFullScreen));
+    QVERIFY(!rail->isVisible() && !panel->isVisible());
+    QVERIFY(stage->isVisible());
+    QCOMPARE(present->text(), QString("Quitter la présentation"));
+    present->click();
+    QVERIFY(!window.presenting());
+    QVERIFY(rail->isVisible() && panel->isVisible());
+    QVERIFY(!window.windowState().testFlag(Qt::WindowFullScreen));
+    // F5 entre et sort de la présentation.
+    QTest::keyClick(&window, Qt::Key_F5);
+    QVERIFY(window.presenting());
+    QTest::keyClick(&window, Qt::Key_Escape);
+    QVERIFY(!window.presenting());
 }
 
 QTEST_MAIN(DesktopChecks)

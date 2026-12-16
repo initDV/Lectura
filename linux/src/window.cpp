@@ -310,6 +310,7 @@ void Window::ui(const QString &assets) {
 
     // En-tête : marque et fichiers.
     auto *headerBar = new QFrame; headerBar->setObjectName("header");
+    chrome << headerBar;
     auto *header = new QHBoxLayout(headerBar);
     header->setContentsMargins(14, 8, 14, 8); header->setSpacing(10);
     auto *mark = new QLabel;
@@ -342,6 +343,7 @@ void Window::ui(const QString &assets) {
         QStringLiteral("M12 3v6 M12 15v6 M3 12h6 M15 12h6"),
     };
     auto *rail = new QFrame; rail->setObjectName("rail"); rail->setFixedWidth(68);
+    chrome << rail;
     auto *railLayout = new QVBoxLayout(rail);
     railLayout->setContentsMargins(8, 10, 8, 10); railLayout->setSpacing(6);
     auto *sections = new QButtonGroup(rail);
@@ -375,6 +377,9 @@ void Window::ui(const QString &assets) {
     auto *center = new QVBoxLayout; center->setContentsMargins(12, 12, 12, 10); center->setSpacing(10);
     auto *sceneHead = new QHBoxLayout;
     sceneHead->addWidget(label("APERÇU", "eyebrow")); sceneHead->addStretch();
+    presentButton = button("Présenter", "presentation");
+    presentButton->setAccessibleName("Présentation plein écran");
+    sceneHead->addWidget(presentButton);
     character = label({}, "chip"); sceneHead->addWidget(character, 0, Qt::AlignVCenter);
     center->addLayout(sceneHead);
     content = new QWidget; content->setObjectName("sceneContent");
@@ -390,6 +395,7 @@ void Window::ui(const QString &assets) {
     terminal->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont)); terminal->setAccessibleName("Terminal de lecture");
     terminal->setPlaceholderText("Le texte s’affichera ici au rythme de la lecture.");
     log->addWidget(terminal, 1); canvas->addWidget(console, 4);
+    chrome << console;
     center->addWidget(content, 1);
     loader = new TileLoader; loader->hide(); center->addWidget(loader, 1);
 
@@ -572,7 +578,7 @@ void Window::ui(const QString &assets) {
     holo->addWidget(new AtlasPanel(holoPage), 1);
     pages->addWidget(holoPage);
 
-    auto *panel = card(); auto *panelLayout = new QVBoxLayout(panel);
+    auto *panel = card(); panel->setObjectName("sidePanel"); chrome << panel; auto *panelLayout = new QVBoxLayout(panel);
     panelLayout->setContentsMargins(0, 0, 0, 0); panelLayout->addWidget(pages);
     panel->setFixedWidth(300);
     auto *side = new QHBoxLayout; side->setContentsMargins(0, 12, 12, 10); side->addWidget(panel);
@@ -600,6 +606,9 @@ void Window::ui(const QString &assets) {
     new QShortcut(QKeySequence("Ctrl+M"), this, [this] { mute->click(); });
     new QShortcut(QKeySequence("Ctrl+L"), this, [this] { openLibrary(); });
     new QShortcut(QKeySequence(Qt::Key_F11), this, [this] { setWindowState(windowState() ^ Qt::WindowFullScreen); });
+    new QShortcut(QKeySequence(Qt::Key_F5), this, [this] { setPresenting(!presentingNow); });
+    new QShortcut(QKeySequence(Qt::Key_Escape), this, [this] { if (presentingNow) setPresenting(false); });
+    connect(presentButton, &QPushButton::clicked, this, [this] { setPresenting(!presentingNow); });
     connect(paste, &QPushButton::clicked, this, [this] { script->setFocus(); script->paste(); });
     connect(clear, &QPushButton::clicked, this, [this] { script->clear(); });
     connect(importText, &QPushButton::clicked, this, [this] {
@@ -1009,6 +1018,25 @@ void Window::notify(const QString &text, bool error) {
 void Window::updateTitle() {
     setWindowTitle("Lectura · " + (title->text().trimmed().isEmpty() ? QString("Sans titre") : title->text()) + (dirty ? " *" : ""));
 }
+void Window::setPresenting(bool yes) {
+    if (yes == presentingNow) return;
+    presentingNow = yes;
+    if (yes) {
+        presentationWasFullScreen = windowState().testFlag(Qt::WindowFullScreen);
+        setWindowState(windowState() | Qt::WindowFullScreen);
+    } else if (!presentationWasFullScreen) {
+        setWindowState(windowState() & ~Qt::WindowFullScreen);
+    }
+    hideForPresentation(yes);
+    presentButton->setText(yes ? "Quitter la présentation" : "Présenter");
+    notify(yes ? "Présentation : Échap ou F5 pour revenir." : "Présentation terminée.");
+}
+
+void Window::hideForPresentation(bool yes) {
+    for (auto *widget : chrome) widget->setVisible(!yes);
+    if (!yes) console->setVisible(pages->currentIndex() == 0 || player.state() == Transport::State::Playing);
+}
+
 bool Window::confirmDiscard() {
     if (!dirty) return true;
     const auto response = QMessageBox::question(this, "Modifications non enregistrées", "Enregistrer les modifications du projet ?",
