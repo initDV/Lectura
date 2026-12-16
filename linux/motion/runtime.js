@@ -9,7 +9,7 @@ import { boucheA, planBouche, REPOS_BOUCHE } from '../../src/modules/aicha/mouth
 import { Timeline } from '../../src/modules/timeline.js';
 import { bound, HORIZON, smooth, SOL } from '../../src/modules/aicha/math.js';
 import { dalles } from '../../src/modules/aicha/decor.js';
-import { compilerLexique } from '../../src/modules/sentiment.js';
+import { compilerLexique, normaliser } from '../../src/modules/sentiment.js';
 import { creerHumeur } from '../../src/modules/humeur.js';
 import { buildMatcher, mergeDicts } from '../../src/modules/keywords.js';
 import sentiments from '../../data/sentiments_fr.json';
@@ -17,6 +17,7 @@ import sentimentsEn from '../../data/sentiments_en.json';
 import keywords from '../../data/keywords_fr.json';
 import keywordsEn from '../../data/keywords_en.json';
 import extended from '../../data/keywords_fr_extended.json';
+import direction from '../../android/data/direction.json';
 
 const escape = (s) => String(s).replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 function matches(n, s) {
@@ -92,12 +93,38 @@ const resources = {
   fr: { lexique: compilerLexique(sentiments), matcher: buildMatcher(mergeDicts(keywords, extended)) },
   en: { lexique: compilerLexique(sentimentsEn), matcher: buildMatcher(mergeDicts(keywordsEn, extended)) },
 };
+// Contextes d'Android 1.1.6 (android/data/direction.json) : phrases de contexte à poids 1,55, prioritaires sur le lexique.
+// Comme Android (Mood, lectrice), les lectrices (Aïcha) ne les reçoivent pas. Le Web, lui, ne les a pas.
+const RE_MOT = /[\p{L}\p{N}]+/gu;
+const cleMot = (s) => (normaliser(String(s)).match(RE_MOT) || []).join(' ');
+const lexiques = new Map();
+export function lexiquePour(lang, rig) {
+  const langue = lang === 'en' ? 'en' : 'fr', lectrice = rig === 'aicha';
+  const id = `${langue}:${lectrice ? 'lectrice' : 'robot'}`;
+  if (!lexiques.has(id)) {
+    const base = resources[langue].lexique, lex = { ...base, exact: new Map(base.exact) };
+    const pris = new Set();
+    if (!lectrice) {
+      for (const [emotion, phrases] of Object.entries(direction[langue]?.contexts || {})) {
+        for (const phrase of phrases) {
+          const k = cleMot(phrase);
+          if (!k || pris.has(k)) continue; // le premier contexte gagne, comme Mood.readWords (putIfAbsent)
+          pris.add(k);
+          lex.exact.set(k, { ...base.exact.get(k), emotion, poids: 1.55 }); // le geste éventuel d'un mot est gardé
+          lex.maxMots = Math.max(lex.maxMots, k.split(' ').length);
+        }
+      }
+    }
+    lexiques.set(id, lex);
+  }
+  return lexiques.get(id);
+}
 let scene;
 export function configure(treeJson, definitionJson, trackJson) {
   const root = new Shape(JSON.parse(treeJson)), def = JSON.parse(definitionJson);
   const { text, segments, duration, siwis, lang, gain, emotions } = JSON.parse(trackJson);
   const timeline = new Timeline(text, segments);
-  const humeur = creerHumeur({ ...resources[lang === 'en' ? 'en' : 'fr'], actif: emotions });
+  const humeur = creerHumeur({ lexique: lexiquePour(lang, def.rig), matcher: resources[lang === 'en' ? 'en' : 'fr'].matcher, actif: emotions });
   if (def.rig === 'aicha') {
     const rig = rigAicha(root, def.appuiHanche), glasses = !!root.querySelector('#lunettes')?.children.length;
     const plan = planAicha(timeline.segs, duration, { emotions, humeur, texte: text }), lips = planBouche(segments, lang, siwis);

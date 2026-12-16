@@ -16,6 +16,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 ## Journal des lots
 
 - **Lot 1 (commit `ea50dd1`)** : logique de bibliothèque et sous-titres SRT/VTT, sans Qt. Test `linux-pure` ajouté à `ctest`. Run CI `49759856341` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Interface : pas encore branchée.
+- **Point 1 (émotions de contexte, commit à venir)** : contextes de `direction.json` ajoutés au lexique PC des robots (D28). Le Web n’est pas modifié.
 - **Jalon B (commits `514f4bb`, `1bd33ff`, `beca6ec`, `466415e`, `c941d3c`, `978001c`)** : présentation plein écran, décor en perspective (test), onze apparences, quatre thèmes du terminal, médiathèque (liste, filtre, renommage, retrait). Runs CI : `49782817138`, `49784110655` (verts).
 - **Jalon B, état initial** :  : présentation plein écran (test `presentationMode`) ; recherche dans la lecture classée « Sans objet » (absente d’Android et du Web, D20). Restent : décor en couche de perspective, dix apparences, quatre thèmes du terminal, cadrage, médiathèque (point 4).
 - **Lot 3 (commits `78c1f53`, `52e6284`, `fd6f3e8`, `1fb0dc6`)** : export MP3 par FFmpeg (`libmp3lame`) et export WebM (VP9 + Opus) dans la fenêtre. Réglages alignés sur Android (D19). Tests : `audioAndWebm` (`checks.cpp`). Runs CI : `49769799529` (échec du test MP4 : message d’erreur renommé, corrigé), `49770343377` (échec d’installation : dialogue renommé dans le test `installed.sh`, corrigé), `49772400870` (vert), `49773812471` (vert après alignement mono/stéréo, compilation, `ctest` et trois installations). Captures : non vérifiées.
@@ -74,7 +75,8 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Poses, gestes, lèvres, clignements | Oui, 43 rigs dessinés | Oui, via `linux/motion/runtime.js` et QuickJS | À vérifier | Test de rendu SVG dans `linux/tests/checks.cpp` |
 | Quatre gestes du Robot Lectura | Oui | Non documenté | À vérifier | `MISE-EN-SCENE.md` |
 | 38 expressions, détection FR/EN | Oui | Émotions présentes dans `model.cpp` et `window.cpp` | Partiel | Nombre et détection FR/EN non vérifiés |
-| Émotions selon le contexte (auto, technique, récit) | Oui (`contexteHolo`) | Non | Manquant | Le réglage n'existe pas sur PC |
+| Phrases de contexte qui donnent une émotion (`direction.json`, poids 1,55, hors lectrices) | Oui (`Mood.java`) | Oui : `linux/motion/runtime.js` ajoute les contextes au lexique des robots ; Aïcha ne les reçoit pas | Fait | D28. Test : `tests/linux-contextes.test.js` (Vitest, lancé par `npm test`, pas par `linux.yml`). |
+| Réglage « auto, technique, récit » des émotions | Oui (`contexteHolo`) | Non | Manquant | Hors périmètre : planificateur des hologrammes (autre branche). |
 
 ## 2. Lecture, terminal et voix
 
@@ -176,11 +178,11 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 ## Synthèse
 
-Décompte sur les 63 lignes des tableaux ci-dessus (recalculé par script, dernier état : commit `6d94052` et docs suivantes) :
+Décompte sur les 64 lignes des tableaux ci-dessus (recalculé par script, dernier état : point 1, D28) :
 
 | Statut | Nombre |
 |---|---:|
-| Fait | 30 |
+| Fait | 31 |
 | Partiel | 6 |
 | À vérifier | 12 |
 | Manquant | 12 |

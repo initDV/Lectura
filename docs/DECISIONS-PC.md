@@ -149,3 +149,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Limite 2** : `reglages.fond` (fond uni d'Android et du Web) est conservé par le PC, mais le PC ne le dessine pas. Ligne « Fond uni » en « Manquant ».
 - **Raison** : changer le format ou les deux autres plateformes dépasse le périmètre du PC. Le fichier reste lisible dans les deux sens.
 - **Test** : `lecturaExchange` (ctest) et `tests/lectura-echange.test.js` (Vitest). Un fichier réel, produit par un téléphone ou le Web, reste à ouvrir sur PC à la main.
+
+## D28 — Phrases de contexte des émotions : robots oui, lectrices non
+
+- **Constat** : sur Android 1.1.6, `Mood.java` ajoute aux émotions de `direction.json` les phrases de `contexts` (poids 1,55). Elles sont ignorées pour les lectrices (Aïcha). Le PC n'en avait pas : `compilerLexique` ne lit que `emotions`.
+- **Choix** : le PC ajoute ces phrases au lexique des robots dans `linux/motion/runtime.js` (lexique propre au PC, premier contexte gagnant comme `putIfAbsent`, geste conservé). Aïcha reçoit le lexique de base, comme sur Android.
+- **Pourquoi pas le Web** : le Web (`src/modules/sentiment.js`, `humeur.js`) n'est pas modifié, pour ne pas changer son comportement sans demande.
+- **Test** : `tests/linux-contextes.test.js` (Vitest). Le test `linux.yml` n'exécute pas Vitest : le test est donc lancé par `npm test`.
