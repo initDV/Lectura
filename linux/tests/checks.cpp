@@ -304,6 +304,9 @@ void DesktopChecks::videoExports() {
     QCOMPARE(v.value("nb_frames").toString().toInt(), 90);
     QCOMPARE(a.value("codec_name").toString(), QString("aac"));
     QCOMPARE(a.value("sample_rate").toString().toInt(), 48000);
+    // Source mono (voix de test) : AAC mono à 96 kb/s, comme MediaExport.java.
+    QCOMPARE(a.value("channels").toInt(), 1);
+    QVERIFY(qAbs(a.value("bit_rate").toString().toInt() - 96000) < 16000);
     QVERIFY(std::abs(a.value("duration").toString().toDouble() - v.value("duration").toString().toDouble()) <= .034);
     const auto imageAt = [&](const QString &ms) {
         return QImage::fromData(mediaTool("ffmpeg", {"-nostdin","-v","error","-ss",ms,"-i",landscape,

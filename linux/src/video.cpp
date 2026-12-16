@@ -157,12 +157,9 @@ void exportMp4(const QString &assets, const Art &art, const Track &track, const 
         const auto wav = work.filePath("son.wav");
         saveFile(wav, track.wav());
         args << "-i" << wav << "-map" << "0:v:0" << "-map" << "1:a:0";
-        if (options.webm) {
-            const bool mono = track.monoContent();
-            args << "-c:a" << "libopus" << "-b:a" << (mono ? "96k" : "160k") << "-ac" << (mono ? "1" : "2");
-        } else {
-            args << "-c:a" << "aac" << "-b:a" << "160k";
-        }
+        // Comme MediaExport.java : 96 kb/s pour une source mono, 160 kb/s pour une source stéréo (Opus et AAC).
+        const bool mono = track.monoContent();
+        args << "-c:a" << (options.webm ? "libopus" : "aac") << "-b:a" << (mono ? "96k" : "160k") << "-ac" << (mono ? "1" : "2");
     } else args << "-map" << "0:v:0" << "-an";
     if (options.webm) {
         args << "-c:v" << "libvpx-vp9" << "-b:v" << "1200k" << "-deadline" << "realtime" << "-cpu-used" << "6"

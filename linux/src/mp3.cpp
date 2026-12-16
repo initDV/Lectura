@@ -24,7 +24,7 @@ void exportMp3(const Track &track, const QString &destination) {
     encoder.setStandardOutputFile(QProcess::nullDevice());
     encoder.start(ffmpeg, {"-hide_banner", "-nostdin", "-v", "error", "-y", "-i", wav, "-map", "0:a:0",
         "-c:a", "libmp3lame", "-b:a", mono ? "128k" : "192k", "-ac", mono ? "1" : "2",
-        "-id3v2_version", "0", "-write_xing", "0", mp3});
+        "-compression_level", "3", "-id3v2_version", "0", "-write_xing", "0", mp3});
     if (!encoder.waitForStarted(5000)) fail("FFmpeg n’a pas pu démarrer.");
     QElapsedTimer waiting;
     waiting.start();
