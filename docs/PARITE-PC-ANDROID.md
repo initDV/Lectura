@@ -37,9 +37,9 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 - **Jalon A (points 1 et 2) : non fermé.**
   - Débit AAC : prouvé par `videoExports` depuis `0deff5d` (CI `49811167627` verte) : 72 kb/s mesurés sur le ton de test, bornes 58 à 106 (D33). Débit sur voix réelle : à vérifier.
   - Captures `bibliotheque.png` et `atlas.png` : produites par la CI, mais leurs artefacts ne se téléchargent pas depuis le bac à sable (EOF). Contenu non regardé.
-  - Menu Atlas : le téléchargement réseau n’est pas testé en CI.
+  - Atlas : téléchargement prouvé contre un serveur HTTP local (`atlasDownload` : coupure, reprise 206, serveur sans reprise, empreinte fausse). Téléchargement depuis GitHub : à vérifier à la main.
 - **Jalon B (points 3 et 4) : points 3 et 4 prouvés ; jalon non fermé.** Restent le classement du décor (`Partiel`, zone de décor D32), le cadrage (`partiel`, D26) et les lignes « Manquant » de la section 8.
-- **Jalon C (points 5 et 6) : point 5 prouvé (`8853e2d`), point 6 en cours.** Restent le téléchargement réseau de l’Atlas (non testé) et l’échange avec des fichiers réels d’Android et du Web (preuve locale seulement, Vitest branché en CI depuis `f0737bc`).
+- **Jalon C (points 5 et 6) : point 5 prouvé (`8853e2d`), point 6 en cours.** Reste le téléchargement depuis GitHub (à vérifier ; le téléchargement contre serveur local est prouvé par `atlasDownload`) et l’échange avec des fichiers réels d’Android et du Web (preuve locale seulement, Vitest branché en CI depuis `f0737bc`).
 - **Ordre de la demande du 2e message** : 1. émotions de contexte (fait, D28, `69db167`) ; 2. brouillon (fait, `9cf2d0f`) ; 3. Journal et « À propos » (`6eeef10`, CI `49804406356` verte) ; 4. didacticiel (`3ac8b69`, `tutorialSteps` vert dans `ctest` sur `8853e2d`, run `49808558403`) ; 5. fond uni (`8853e2d`, D32) ; 6. lignes « À vérifier » : décompte recalculé, lignes prouvées ou précisées (`ef44145`).
 - **CI rouge `c941d3c`** : erreur de compilation `QFile::readAll(chemin)` dans `checks.cpp`, corrigée par `978001c` (vert).
 - **Installation du `.deb` (`49806931971`, rouge)** : le didacticiel du premier lancement prenait Ctrl+Entrée. `installed.sh` ferme désormais le didacticiel avec Échap (`bc61c3a`, vert sur trois distributions).
