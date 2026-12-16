@@ -235,3 +235,11 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Aperçu** : page Texte, mêmes couleurs, police et taille que le terminal.
 - **Preuve** : `terminalThemes` (taille 30 px appliquée, police Système, titre affiché et enregistré, bornes 12 à 40). Le rendu réel sur machine : à vérifier.
 - **Piège trouvé en CI** : `QLatin1String("Système")` lit l’UTF-8 en Latin-1, donc la comparaison échouait (`49921047442`). Corrigé en `QStringLiteral`.
+
+## D40 — Formats vidéo 16:9, 1:1 et 9:16 ; défaut 9:16 comme Android
+
+- **Choix** : trois formats comme Android : 16:9 (1280 × 720), 1:1 (720 × 720), 9:16 (720 × 1280). Le défaut est 9:16, comme `formatVideo` sur Android (`ExportUi`). Le PC avait 16:9 par défaut ; ce changement suit la logique Android, demandée pour la parité.
+- **Disposition carrée** : personnage à gauche, terminal à droite, même hauteur que le paysage (`SceneLayout.SQUARE` sur Android). Pas de réglage de cadrage propre à ce format.
+- **Réglage** : `export/format` (16:9, 1:1 ou 9:16). L’ancien `export/portrait` est encore lu s’il n’y a pas encore de `export/format`.
+- **Preuve** : `videoExports` (carré 720 × 720 avec ffprobe, conversion de format). `linux/tests/installed.sh` attend désormais 720 × 1280 après un export depuis le `.deb` installé (défaut 9:16).
+- **À vérifier** : rendu du carré à l’écran (texte à 23 px dans 300 px de large) sur un vrai export.
