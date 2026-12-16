@@ -283,7 +283,6 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
     track.analyze();
     return track;
 }
-}
 
 QByteArray subtitleFile(const Track &track, bool vtt) {
     std::vector<subtitles::Cue> cues;
@@ -295,4 +294,5 @@ QByteArray subtitleFile(const Track &track, bool vtt) {
     }
     const auto body = subtitles::format(cues, vtt);
     return QByteArray(body.data(), static_cast<qsizetype>(body.size()));
+}
 }
