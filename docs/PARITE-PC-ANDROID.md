@@ -11,11 +11,12 @@ Version PC auditée : `linux/` (CMake 1.2.1), sources `linux/src/`.
 - **Impossible sur PC** : dépend d'une plateforme Android (raison écrite).
 - **À vérifier** : présente dans la documentation ou le code, mais pas testée. Il faut la lancer dans la CI `linux.yml` ou sur une machine réelle.
 
-Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas de librsvg, pas de cmake, pas d'accès `apt`), ni la lancer. Les statuts « fait » ci-dessous viennent donc de la lecture du code et de la documentation, pas d'une exécution. Aucun statut n'a encore été validé en conditions réelles.
+Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d’en-têtes). La compilation, `ctest` et l’installation du `.deb` passent donc par la CI `linux.yml`. Les « Fait » de l’état des lieux initial viennent de la lecture du code et de la documentation. Depuis le lot 2, chaque « Fait » cite le test qui le prouve. Les captures d’écran sont produites par la CI, mais leur contenu reste à regarder à la main.
 
 ## Journal des lots
 
 - **Lot 1 (commit `ea50dd1`)** : logique de bibliothèque et sous-titres SRT/VTT, sans Qt. Test `linux-pure` ajouté à `ctest`. Run CI `49759856341` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Interface : pas encore branchée.
+- **Lot 2 (commits `2d84664`, `8cab385`)** : interface de la bibliothèque (liste, recherche, tri, duplication avec audio, renommage), import et export SRT/VTT dans la fenêtre, reprise de l’audio gardé à côté du projet. Tests : `libraryAndSubtitles` (`checks.cpp`), captures `bibliotheque.png` dans les artefacts. Run CI `49768464779` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Non vérifié : les captures n’ont pas pu être téléchargées depuis le bac à sable, donc leur contenu visuel reste à regarder.
 
 ## 1. Personnages et dessins
 
@@ -52,12 +53,12 @@ Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas
 |---|---|---|---|---|
 | Ouvrir un `.lectura` (menu, double-clic, ligne de commande) | Oui | Oui | Fait | README |
 | Enregistrer un `.lectura` (sans audio ni chemin absolu) | Oui | Oui | Fait | README |
-| Bibliothèque de projets (liste, projets récents) | Oui | Logique testée (`library_core`), interface à brancher | Partiel | Dossier par défaut ~/Lectura/Projets (D7). Test : `ctest -R linux-pure` |
-| Recherche dans les projets sans accents | Oui | Logique testée, interface à brancher | Partiel | Même règle que Web et Android : sous-chaîne sur le titre replié |
-| Tri des projets | Oui | Logique testée, interface à brancher | Partiel | Récents, anciens, titre (A–Z avec repli sur la date) |
-| Duplication avec audio et repères | Oui | Nom de copie testé ; copie des fichiers à coder | Partiel | Voir D11 : l’audio sera copié à côté du projet |
-| Renommage | Oui | Validation du titre et nom de fichier unique testés ; interface à brancher | Partiel | Pas d’écrasement de fichier existant |
-| Import de sous-titres SRT | Oui | Logique testée, interface à brancher | Partiel | Même lecture que Android (blocs, balises, temps) |
+| Bibliothèque de projets (liste, projets récents) | Oui | Oui : liste, recherche, tri, duplication, renommage (`library_dialog`), bouton « Bibliothèque… » et Ctrl+L | Fait | Dossier `~/Lectura/Projets` (D7). Tests : `libraryAndSubtitles` (`checks.cpp`), `linux-pure`. Capture `bibliotheque.png` dans la CI |
+| Recherche dans les projets sans accents | Oui | Oui (champ « Rechercher par titre ») | Fait | Test : « lecon » trouve « Leçon 1 » |
+| Tri des projets | Oui | Oui (Plus récents, Plus anciens, Titre A–Z) | Fait | Tests `linux-pure` (ordre) et `libraryAndSubtitles` (liste triée) |
+| Duplication avec audio et repères | Oui | Oui : copie du `.lectura`, de l’audio voisin et des repères | Fait | D11. Test : `libraryAndSubtitles` (audio copié, projet d’origine intact, refus si audio absent). Bouton non cliqué en test |
+| Renommage | Oui | Oui : titre nettoyé, titre vide refusé, fichier jamais écrasé | Fait | D15 : le projet ouvert se renomme dans le champ Titre. Test : `libraryAndSubtitles` |
+| Import de sous-titres SRT | Oui | Oui : bouton « Importer des sous-titres », ouverture d’un `.srt` | Fait | Même lecture qu’Android (D14). Tests : `linux-pure`, `libraryAndSubtitles` |
 
 ## 4. Exports
 
@@ -68,8 +69,8 @@ Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas
 | Vidéo WebM (VPx/Opus) | Oui, alternative | Non | Manquant | |
 | Audio MP3 | Oui (LAME) | Non (WAV seulement) | Manquant | |
 | Audio WAV | Oui | Oui | Fait | README |
-| Sous-titres SRT | Oui | Logique testée, interface à brancher | Partiel | Numérotés, virgule décimale |
-| Sous-titres VTT | Oui | Logique testée, interface à brancher | Partiel | En-tête WEBVTT, point décimal |
+| Sous-titres SRT | Oui | Oui : export des répliques parlées, numérotées | Fait | Après une lecture préparée (D17). Tests : `libraryAndSubtitles`, `linux-pure` |
+| Sous-titres VTT | Oui | Oui : export avec en-tête `WEBVTT` | Fait | Après une lecture préparée (D17). Tests : `libraryAndSubtitles`, `linux-pure` |
 | Export vidéo sans bloquer l'interface | Oui | Oui | À vérifier | Annulation sans fichier incomplet, décrite dans le README |
 
 ## 5. Médiathèque (Mes vidéos)
@@ -87,7 +88,7 @@ Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas
 |---|---|---|---|---|
 | `.lectura` : format v1 partagé avec Android et le Web | Oui | Oui, format conservé | À vérifier | Aucun test croisé Android ↔ PC n'a encore été fait |
 | Textes `.txt` et `.md` | Oui | Oui (`.txt` UTF-8) | Partiel | `.md` non vérifié |
-| Sous-titres `.srt` et `.vtt` à l'import | Oui | Logique testée, interface à brancher | Partiel | |
+| Sous-titres `.srt` et `.vtt` à l'import | Oui | Oui : dans le projet ouvert, ou en nouveau projet à l’ouverture | Fait | Test : `libraryAndSubtitles` (texte importé, commande « $ » conservée) |
 | Brouillon automatique | Oui | Non | Manquant | |
 
 ## 7. Atlas et hologrammes
@@ -125,14 +126,14 @@ Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas
 
 ## Synthèse
 
-Décompte sur les 61 lignes des tableaux ci-dessus :
+Décompte sur les 61 lignes des tableaux ci-dessus (recalculé par script après le lot 2) :
 
 | Statut | Nombre |
 |---|---:|
-| Fait | 13 |
+| Fait | 22 |
 | Partiel | 6 |
 | À vérifier | 12 |
-| Manquant | 29 |
+| Manquant | 20 |
 | Impossible sur PC | 1 |
 
 - **Les plus lourds à porter** : les hologrammes (dessins, planificateur, lecture, export), la bibliothèque de projets, la médiathèque, et les exports MP3, WebM, SRT et VTT.
