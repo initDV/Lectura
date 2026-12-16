@@ -202,3 +202,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Preuve** : run `49809680497` vert sur `f0737bc`.
 - **Limite** : les autres tests Vitest (dont `build-catalogue`, rouge hors périmètre PC) ne sont pas branchés.
 
+## D35 — Téléchargement de l’Atlas testé contre un serveur local
+
+- **Choix** : le téléchargement réel (index, ZIP, reprise, vérification) est testé par un serveur HTTP local dans la recette (`atlasDownload`). L’adresse de l’index et le préfixe des ZIP se changent seulement avec `LECTURA_TEST_ATLAS_INDEX` et `LECTURA_TEST_ATLAS_PREFIX`, comme `LECTURA_TEST_DRAFT`.
+- **Sécurité** : sans ces variables, les adresses sont GitHub, et les ZIP restent contraints au préfixe GitHub ; un index hors de ce préfixe est refusé.
+- **Ce qui est prouvé** : coupure à 20 000 octets, reprise `Range: bytes=20000-` en 206, installation seulement après vérification de taille et d’empreinte, remplacement si le serveur ignore la reprise (200), refus et suppression si l’empreinte est fausse.
+- **Limite** : le téléchargement réel depuis GitHub n’est pas testé en CI (pas de réseau vers `github.com` depuis la recette) ; à vérifier à la main avec le pack publié.
+
