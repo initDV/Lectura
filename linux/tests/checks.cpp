@@ -585,12 +585,28 @@ void DesktopChecks::audioAndWebm() {
     QCOMPARE(streams.size(), 1);
     const auto audio = streams.at(0).toObject();
     QCOMPARE(audio.value("codec_name").toString(), QString("mp3"));
-    QCOMPARE(audio.value("channels").toInt(), 2);
+    // La voix de test est mono (deux canaux identiques) : 128 kb/s mono, comme Mp3.java.
+    QVERIFY(tone().monoContent());
+    QCOMPARE(audio.value("channels").toInt(), 1);
     QCOMPARE(audio.value("sample_rate").toString().toInt(), 48000);
     const auto format = probe.value("format").toObject();
     QVERIFY(qAbs(format.value("duration").toString().toDouble() - 3.0) < 0.2);
-    QVERIFY(qAbs(format.value("bit_rate").toString().toInt() - 192000) < 16000);
+    QVERIFY(qAbs(format.value("bit_rate").toString().toInt() - 128000) < 16000);
     QCOMPARE(QDir(tmp.path()).entryList(QDir::Files | QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot), QStringList{"Piste test.mp3"});
+
+    // Source stéréo (canaux différents) : 192 kb/s stéréo.
+    Track stereo = tone();
+    for (int i = 0; i < stereo.pcm.size(); i += Track::frameBytes) {
+        const auto left = qFromLittleEndian<qint16>(reinterpret_cast<const uchar *>(stereo.pcm.constData() + i));
+        qToLittleEndian(qint16(left / 2), stereo.pcm.data() + i + 2);
+    }
+    QVERIFY(!stereo.monoContent());
+    const auto stereoMp3 = tmp.filePath("Stéréo.mp3");
+    exportMp3(stereo, stereoMp3);
+    const auto stereoProbe = checkVideo(stereoMp3);
+    const auto stereoAudio = stereoProbe.value("streams").toArray().at(0).toObject();
+    QCOMPARE(stereoAudio.value("channels").toInt(), 2);
+    QVERIFY(qAbs(stereoProbe.value("format").toObject().value("bit_rate").toString().toInt() - 192000) < 16000);
 
     // Piste muette : refus clair, aucun fichier créé.
     Track silent;
@@ -617,6 +633,7 @@ void DesktopChecks::audioAndWebm() {
     QCOMPARE(v.value("height").toInt(), 720);
     QCOMPARE(a.value("codec_name").toString(), QString("opus"));
     QCOMPARE(a.value("sample_rate").toString().toInt(), 48000);
+    QCOMPARE(a.value("channels").toInt(), t.monoContent() ? 1 : 2);
 }
 
 QTEST_MAIN(DesktopChecks)

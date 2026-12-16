@@ -2,6 +2,8 @@
 #include "subtitles.hpp"
 #include "siwis.hpp"
 
+#include <cstring>
+
 #include <QDataStream>
 #include <QDateTime>
 #include <QElapsedTimer>
@@ -124,6 +126,14 @@ double Track::level(double ms) const {
     const double a = rms.at(i), b = rms.at(std::min(i+1, rms.size()-1));
     const double f = std::clamp((a + (b-a)*(u-i) - threshold) / (crest-threshold), 0., 1.);
     return f*f*(3-2*f);
+}
+
+bool Track::monoContent() const {
+    const char *samples = pcm.constData();
+    for (qsizetype i = 0; i + frameBytes <= pcm.size(); i += frameBytes) {
+        if (std::memcmp(samples + i, samples + i + 2, 2) != 0) return false;
+    }
+    return true;
 }
 
 QByteArray Track::wav() const {

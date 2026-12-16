@@ -37,6 +37,8 @@ struct Track {
     void analyze();
     double level(double ms) const;
     QByteArray wav() const;
+    // Vrai si les deux canaux sont identiques partout (voix mono), comme la source mono d’Android.
+    bool monoContent() const;
     QJsonObject animation(const QJsonObject &project) const;
 };
 

@@ -154,10 +154,16 @@ void exportMp4(const QString &assets, const Art &art, const Track &track, const 
     if (!track.pcm.isEmpty()) {
         const auto wav = work.filePath("son.wav");
         saveFile(wav, track.wav());
-        args << "-i" << wav << "-map" << "0:v:0" << "-map" << "1:a:0" << "-c:a" << (options.webm ? "libopus" : "aac") << "-b:a" << (options.webm ? "128k" : "160k");
+        args << "-i" << wav << "-map" << "0:v:0" << "-map" << "1:a:0";
+        if (options.webm) {
+            const bool mono = track.monoContent();
+            args << "-c:a" << "libopus" << "-b:a" << (mono ? "96k" : "160k") << "-ac" << (mono ? "1" : "2");
+        } else {
+            args << "-c:a" << "aac" << "-b:a" << "160k";
+        }
     } else args << "-map" << "0:v:0" << "-an";
     if (options.webm) {
-        args << "-c:v" << "libvpx-vp9" << "-crf" << "34" << "-b:v" << "0" << "-deadline" << "realtime" << "-cpu-used" << "6"
+        args << "-c:v" << "libvpx-vp9" << "-b:v" << "1200k" << "-deadline" << "realtime" << "-cpu-used" << "6"
             << "-row-mt" << "1" << "-threads" << "2" << "-pix_fmt" << "yuv420p";
     } else {
         args << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "20" << "-threads" << "2" << "-filter_threads" << "2"
