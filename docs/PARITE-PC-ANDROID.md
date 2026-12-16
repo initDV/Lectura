@@ -13,6 +13,10 @@ Version PC auditée : `linux/` (CMake 1.2.1), sources `linux/src/`.
 
 Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas de librsvg, pas de cmake, pas d'accès `apt`), ni la lancer. Les statuts « fait » ci-dessous viennent donc de la lecture du code et de la documentation, pas d'une exécution. Aucun statut n'a encore été validé en conditions réelles.
 
+## Journal des lots
+
+- **Lot 1 (commit `ea50dd1`)** : logique de bibliothèque et sous-titres SRT/VTT, sans Qt. Test `linux-pure` ajouté à `ctest`. Run CI `49759856341` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Interface : pas encore branchée.
+
 ## 1. Personnages et dessins
 
 | Fonction | Android | PC | Statut | Note |
