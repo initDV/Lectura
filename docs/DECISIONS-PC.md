@@ -56,7 +56,7 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 
 - **Choix** : dans le dossier des projets, un projet importé avec un fichier audio garde une copie de ce fichier dans un fichier voisin (`<nom>.audio.<extension>`). La duplication copie le `.lectura`, ce fichier voisin et les repères.
 - **Raison** : sur Android, la duplication copie l'audio privé du projet (`Project.duplicate`). Le format `.lectura` ne contient ni audio ni chemin absolu : l'audio doit donc vivre à côté. Ce choix ajoute de l'espace disque ; il est signalé dans l'interface.
-- **Statut** : à coder dans l'interface (la logique de nommage est testée).
+- **Statut** : codé et testé au lot 2. La copie se fait à l'enregistrement (pas à l'import) ; à l'ouverture, l'audio voisin est repris automatiquement ; le dialogue signale le coût disque.
 
 ## D12 — Recherche, tri et nom de copie comme sur le Web et Android
 
@@ -72,3 +72,23 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 
 - **Choix** : import SRT/VTT identique à `Script.importSubtitles` (BOM, CRLF, blocs séparés par deux sauts de ligne, première ligne de temps seulement, balises HTML retirées, fin au moins 1 ms après le début, tri par début). Export SRT numéroté et VTT avec en-tête, sans les lignes de terminal `$ ` et `# `.
 - **Raison** : fichiers échangeables entre Android, PC et Web sans changement de sens.
+
+## D15 — Le projet ouvert ne se renomme pas depuis la bibliothèque
+
+- **Choix** : dans la bibliothèque, le projet ouvert dans la fenêtre ne peut pas être renommé. Un message renvoie au champ Titre.
+- **Raison** : la fenêtre garde le titre en mémoire ; un renommage venu de la bibliothèque serait effacé par le prochain enregistrement. Aucune donnée n'est perdue dans ce cas.
+
+## D16 — Import de sous-titres : nouveau projet à l'ouverture, texte remplacé dans le projet ouvert
+
+- **Choix** : ouvrir un `.srt` ou `.vtt` crée un nouveau projet (titre = nom du fichier). Le bouton « Importer des sous-titres » remplace le texte et les temps du projet ouvert, sans toucher au titre ni au personnage.
+- **Raison** : même comportement que l'import de texte `.txt` et que `Script.importSubtitles` sur Android.
+
+## D17 — Export des sous-titres après une lecture préparée
+
+- **Choix** : l'export SRT/VTT utilise les temps de la piste préparée. Sans piste (aucune lecture lancée), un message le demande au lieu d'exporter des temps approximatifs.
+- **Raison** : les temps dépendent de la voix et de la durée réelle, comme l'export WAV du PC qui exige aussi une piste préparée. Les répliques de commande (« $ ») et de commentaire (« # ») ne sont pas écrites.
+
+## D18 — L'audio importé n'est copié qu'à l'enregistrement
+
+- **Choix** : importer un fichier audio n'écrit rien dans le dossier des projets. La copie voisine est créée au moment d'enregistrer le projet.
+- **Raison** : garde-fou « ne jamais modifier de données sans action de l'utilisateur ». Un projet non enregistré ne laisse aucun fichier.
