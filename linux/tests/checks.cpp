@@ -383,10 +383,10 @@ void DesktopChecks::videoExports() {
     const auto square = tmp.filePath("carre.mp4");
     const auto squareError = exportFromWorker(art, silent, silentProject, square, {VideoFormat::Square, true});
     QVERIFY2(squareError.isEmpty(), qPrintable(squareError));
-    const auto s = checkVideo(square).value("streams").toArray();
-    QCOMPARE(s.size(), 1);
-    QCOMPARE(s.at(0).toObject().value("width").toInt(), 720);
-    QCOMPARE(s.at(0).toObject().value("height").toInt(), 720);
+    const auto squareStreams = checkVideo(square).value("streams").toArray();
+    QCOMPARE(squareStreams.size(), 1);
+    QCOMPARE(squareStreams.at(0).toObject().value("width").toInt(), 720);
+    QCOMPARE(squareStreams.at(0).toObject().value("height").toInt(), 720);
     QCOMPARE(static_cast<int>(videoFormatFromRatio("1:1")), static_cast<int>(VideoFormat::Square));
     QCOMPARE(static_cast<int>(videoFormatFromRatio("inconnu")), static_cast<int>(VideoFormat::Portrait));
     QCOMPARE(videoRatio(VideoFormat::Landscape), QString("16:9"));
