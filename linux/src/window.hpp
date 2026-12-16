@@ -1,6 +1,7 @@
 #pragma once
 
 #include "stage.hpp"
+#include "transcript.hpp"
 #include "transport.hpp"
 #include <QFutureWatcher>
 #include <QList>
@@ -58,6 +59,8 @@ private:
     void refresh();
     void controls();
     void looks();
+    void applyTerminalLook();
+    void restyleTerminal();
     void transcript(const QString &text, int chars);
     void notify(const QString &message, bool error = false);
     void updateTitle();
@@ -121,5 +124,7 @@ private:
     bool presentingNow = false, presentationWasFullScreen = false;
     QList<QWidget *> chrome;
     QPushButton *presentButton = nullptr;
+    QComboBox *terminalThemeBox = nullptr;
+    TerminalLook terminalLook;
 };
 }

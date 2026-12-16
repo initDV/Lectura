@@ -497,6 +497,19 @@ void Window::ui(const QString &assets) {
     texte->addWidget(label("Vitesse du terminal", "caption"));
     cps = new QSpinBox; cps->setRange(5, 120); cps->setSuffix(" car/s"); cps->setAccessibleName("Vitesse du terminal");
     texte->addWidget(cps);
+    texte->addWidget(label("Thème du terminal", "caption"));
+    terminalThemeBox = new QComboBox; terminalThemeBox->setObjectName("terminalTheme"); terminalThemeBox->setAccessibleName("Thème du terminal");
+    {
+        const auto ids = terminalThemeIds(), names = terminalThemeLabels();
+        for (int i = 0; i < ids.size(); ++i) terminalThemeBox->addItem(names.at(i), ids.at(i));
+    }
+    texte->addWidget(terminalThemeBox);
+    connect(terminalThemeBox, &QComboBox::currentIndexChanged, this, [this] {
+        auto terminalSettings = project.value("terminal").toObject();
+        terminalSettings["theme"] = terminalThemeBox->currentData().toString();
+        project["terminal"] = terminalSettings;
+        changed(false); applyTerminalLook(); restyleTerminal();
+    });
     texte->addWidget(note("Rythme des lettres sans voix. Avec une voix, le texte suit la voix."));
     texte->addStretch();
     pages->addWidget(scrolled(textPage));
@@ -937,7 +950,9 @@ void Window::controls() {
 }
 
 void Window::looks() {
-    const QSignalBlocker sizeBlock(cameraSize), speedBlock(cps);
+    const QSignalBlocker sizeBlock(cameraSize), speedBlock(cps), themeBlock(terminalThemeBox);
+    terminalThemeBox->setCurrentIndex(std::max(0, terminalThemeBox->findData(project.value("terminal").toObject().value("theme").toString("sombre"))));
+    applyTerminalLook();
     cameraSize->setValue(project.value("camera").toObject().value("taille").toDouble(100.));
     cps->setValue(project.value("terminal").toObject().value("vitesseCps").toInt(28));
     const auto decor = project.value("decor").toObject();
@@ -949,6 +964,22 @@ void Window::looks() {
     }
 }
 
+void Window::applyTerminalLook() {
+    terminalLook = terminalLookFor(project.value("terminal").toObject().value("theme").toString("sombre"));
+    console->setStyleSheet(QString("QFrame#console{background:%1;border:1px solid %2;border-radius:12px;}")
+        .arg(terminalLook.bar.name(), terminalLook.border.name()));
+    terminal->setStyleSheet(QString("QTextEdit#terminal{background:%1;color:%2;border:none;}")
+        .arg(terminalLook.bg.name(), terminalLook.fg.name()));
+}
+
+// Réécrit le texte déjà affiché avec les couleurs du thème courant, sans relancer la lecture.
+void Window::restyleTerminal() {
+    const auto text = terminalText;
+    const int shown = visibleChars;
+    terminal->clear(); terminalText.clear(); visibleChars = 0;
+    if (!text.isEmpty()) transcript(text, shown);
+}
+
 void Window::playIntro() { new IntroLayer(centralWidget()); }
 
 void Window::transcript(const QString &text, int chars) {
@@ -956,7 +987,7 @@ void Window::transcript(const QString &text, int chars) {
     if (text == terminalText && end == visibleChars) return;
     if (text != terminalText || end < visibleChars) { terminal->clear(); terminalText = text; visibleChars = 0; }
     auto cursor = terminal->textCursor(); cursor.movePosition(QTextCursor::End);
-    appendTranscript(cursor, text, visibleChars, end);
+    appendTranscript(cursor, text, visibleChars, end, terminalLook);
     visibleChars = end;
     terminal->setTextCursor(cursor); terminal->ensureCursorVisible();
 }

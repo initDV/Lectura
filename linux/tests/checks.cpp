@@ -26,6 +26,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPainter>
+#include <QTextDocument>
 #include <QPlainTextEdit>
 #include <QSettings>
 #include <QMediaDevices>
@@ -111,6 +112,7 @@ private Q_SLOTS:
     void presentationMode();
     void decorLayer();
     void appearances();
+    void terminalThemes();
 };
 
 void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -697,6 +699,42 @@ void DesktopChecks::decorLayer() {
     QCOMPARE(base.pixelColor(4, 3), floor.pixelColor(4, 3));
     QVERIFY(base.pixelColor(4, 3) != wall.pixelColor(4, 3));
     QVERIFY(!base.isNull() && base.pixelColor(160, 240) != QColor(Qt::black));
+}
+
+void DesktopChecks::terminalThemes() {
+    // Rendu : « $ » en couleur d’invite, la commande en couleur de commande, le commentaire, la parole.
+    QTextDocument document;
+    QTextCursor cursor(&document);
+    const auto look = terminalLookFor("matrix");
+    const QString text = QStringLiteral("$ ls\n# note\nBonjour");
+    appendTranscript(cursor, text, 0, text.size(), look);
+    const auto colorAt = [&](int position) {
+        QTextCursor probe(&document);
+        probe.setPosition(position);
+        probe.movePosition(QTextCursor::Right, QTextCursor::KeepAnchor);
+        return probe.charFormat().foreground().color();
+    };
+    QCOMPARE(colorAt(0), QColor("#39ff14"));
+    QCOMPARE(colorAt(2), QColor("#d4ffd8"));
+    QCOMPARE(colorAt(5), QColor("#4f9a58"));
+    QCOMPARE(colorAt(12), QColor("#8dff98"));
+    QCOMPARE(terminalThemeIds().size(), 4);
+    QCOMPARE(terminalLookFor("inconnu").bg, QColor("#13131a"));
+
+    // Fenêtre : le choix Matrix colore le terminal et la barre sans changer les données du projet.
+    QTemporaryDir tmp;
+    auto p = newProject(text); p["titre"] = "Terminal";
+    p["audio"] = QJsonObject{{"source", "voix"}, {"modeLinux", "muet"}};
+    const auto path = tmp.filePath("Terminal.lectura"); saveProject(path, p);
+    Window window(assets); window.openPath(path); window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *box = window.findChild<QComboBox *>("terminalTheme");
+    auto *terminalView = window.findChild<QTextEdit *>("terminal");
+    QVERIFY(box && terminalView);
+    box->setCurrentIndex(box->findData("matrix"));
+    QVERIFY(terminalView->styleSheet().contains("#020a03"));
+    QVERIFY(window.findChild<QFrame *>("console")->styleSheet().contains("#06150a"));
+    QCOMPARE(openProject(path).value("terminal").toObject().value("theme").toString(), QString("sombre"));
 }
 
 void DesktopChecks::appearances() {

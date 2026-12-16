@@ -34,6 +34,7 @@ public:
           canvas(assets), track(track), reduced(option.reduced), name(art.name) {
         if (image.isNull()) fail("Mémoire insuffisante pour exporter la vidéo.");
         canvas.configure(art, track.animation(project));
+        look = terminalLookFor(project.value("terminal").toObject().value("theme").toString("sombre"));
         if (option.format == VideoFormat::Portrait) {
             stageRect = QRectF(22,84,676,736);
             console = QRectF(22,836,676,390);
@@ -60,7 +61,7 @@ public:
         if (next < chars) { document.clear(); chars = 0; }
         if (next != chars) {
             QTextCursor cursor(&document); cursor.movePosition(QTextCursor::End);
-            appendTranscript(cursor, track.text, chars, next);
+            appendTranscript(cursor, track.text, chars, next, look);
             chars = next;
         }
         image.fill(QColor("#101219"));
@@ -73,9 +74,9 @@ public:
         p.translate(stageRect.topLeft());
         canvas.paint(p, stageRect.size());
         p.restore();
-        p.setBrush(QColor("#10151f")); p.setPen(QPen(QColor("#30364d"), 1));
+        p.setBrush(look.bar); p.setPen(QPen(look.border, 1));
         p.drawRoundedRect(console, 12, 12);
-        p.setPen(QPen(QColor("#30364d"), 1));
+        p.setPen(QPen(look.border, 1));
         p.drawLine(console.topLeft()+QPointF(22,48), console.topRight()+QPointF(-22,48));
         p.setBrush(QColor("#83ddc3")); p.setPen(Qt::NoPen);
         p.drawEllipse(console.topLeft()+QPointF(26,27), 4, 4);
@@ -111,6 +112,7 @@ private:
     bool reduced;
     QString name;
     QRectF stageRect, console, body;
+    TerminalLook look;
     QTextDocument document;
     QFont nameFont;
     int chars = 0;
