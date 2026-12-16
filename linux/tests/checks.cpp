@@ -1361,6 +1361,17 @@ void DesktopChecks::interfaceText() {
     for (auto *button : window.findChildren<QPushButton *>()) QVERIFY(!button->text().contains(QStringLiteral("Gérer")));
     for (auto *action : window.findChildren<QAction *>()) QVERIFY(!action->text().contains(QStringLiteral("Gérer")));
     QVERIFY(window.findChild<QPushButton *>("siwisDownload"));
+    // Barre du bas comme Android : Lire, Arrêter, −5 s, temps, +5 s, volume, Exporter (de gauche à droite).
+    QVERIFY(!window.findChild<QPushButton *>("mute"));
+    auto *volumeSlider = window.findChild<QSlider *>("volume");
+    QVERIFY(volumeSlider && volumeSlider->maximum() == 100);
+    const auto left = [&window](const QWidget *w) { return w->mapTo(&window, QPoint(0, 0)).x(); };
+    auto *play = window.findChild<QPushButton *>("playPause"), *halt = window.findChild<QPushButton *>("stop");
+    auto *back = window.findChild<QPushButton *>("seekBack"), *forward = window.findChild<QPushButton *>("seekForward");
+    auto *exportButton = window.findChild<QPushButton *>("deckExport"), *time = window.findChild<QLabel *>("timecode");
+    QVERIFY(play && halt && back && forward && exportButton && time);
+    QVERIFY(left(play) < left(halt) && left(halt) < left(back) && left(back) < left(time) && left(time) < left(forward)
+        && left(forward) < left(volumeSlider) && left(volumeSlider) < left(exportButton));
     auto *outputs = window.findChild<QComboBox *>("audioOutput");
     QVERIFY(outputs && outputs->count() >= 1 && outputs->itemText(0) == QStringLiteral("Suivre le système"));
     QVERIFY(!doubled);

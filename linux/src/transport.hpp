@@ -20,7 +20,9 @@ public:
     void pause();
     void stop();
     void seek(double ms);
-    void mute(bool yes);
+    /** Volume de la voix, de 0 (muet) à 1. Garde la valeur pendant la lecture. */
+    void setVolume(double value);
+    double volume() const { return volume_; }
     void poll();
     double position() const;
     State state() const { return state_; }
@@ -44,7 +46,7 @@ private:
     QElapsedTimer draining;
     State state_ = State::Empty;
     double base = 0;
-    bool muted = false;
+    double volume_ = 1.0;
     QByteArray outputId, sinkId;
     QMediaDevices devices;
     QElapsedTimer route;

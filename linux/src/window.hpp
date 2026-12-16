@@ -145,8 +145,8 @@ private:
     QCheckBox *solidBackground = nullptr;
     QPushButton *fondButton = nullptr;
     std::shared_ptr<std::atomic_int> progress;
-    QPushButton *read = nullptr, *stop = nullptr, *pick = nullptr, *mute = nullptr;
-    QSlider *seek = nullptr;
+    QPushButton *read = nullptr, *stop = nullptr, *pick = nullptr;
+    QSlider *seek = nullptr, *volume = nullptr;
     int visibleChars = 0;
     QString terminalText;
     bool presentingNow = false, presentationWasFullScreen = false;

@@ -73,7 +73,7 @@ void Transport::play() {
         pcm.seek(std::min(sample * Track::frameBytes, pcm.size()));
         sink = std::make_unique<QAudioSink>(target, format);
         sink->setBufferSize(Track::rate * Track::frameBytes * 64 / 1000);
-        sink->setVolume(muted ? 0.0 : 1.0);
+        sink->setVolume(volume_);
         sink->start(&pcm);
         sinkId = target.id();
     }
@@ -108,9 +108,9 @@ void Transport::seek(double ms) {
     else Q_EMIT changed();
 }
 
-void Transport::mute(bool yes) {
-    muted = yes;
-    if (sink) sink->setVolume(yes ? 0.0 : 1.0);
+void Transport::setVolume(double value) {
+    volume_ = std::clamp(value, 0., 1.);
+    if (sink) sink->setVolume(volume_);
 }
 
 double Transport::position() const {

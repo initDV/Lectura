@@ -426,17 +426,23 @@ void Window::ui(const QString &assets) {
     seek = new QSlider(Qt::Horizontal); seek->setObjectName("seek"); seek->setAccessibleName("Position de lecture");
     seek->setRange(0, 0); seek->setSingleStep(1000); seek->setPageStep(5000);
     seekLine->addWidget(seek, 1);
-    timecode = label("00:00 / 00:00", "timecode"); seekLine->addWidget(timecode);
     transport->addLayout(seekLine);
     auto *controlsLine = new QHBoxLayout; controlsLine->setSpacing(7);
     auto *back = button("−5 s", "seekBack"), *forward = button("+5 s", "seekForward");
     read = button("▶  Lire", "playPause"); read->setProperty("primary", true); read->setMinimumWidth(108);
     read->setToolTip("Lancer, mettre en pause ou reprendre (Ctrl+Entrée)");
     stop = button("Arrêter", "stop");
-    mute = button("Couper le son", "mute"); mute->setCheckable(true);
-    controlsLine->addWidget(back); controlsLine->addWidget(read); controlsLine->addWidget(forward);
+    timecode = label("00:00 / 00:00", "timecode");
+    // Volume de la voix ; Ctrl+M coupe ou rétablit le son. Gardé entre les lancements.
+    volume = new QSlider(Qt::Horizontal); volume->setObjectName("volume"); volume->setAccessibleName("Volume de la voix");
+    volume->setRange(0, 100); volume->setFixedWidth(120); volume->setToolTip("Volume de la voix");
+    volume->setValue(std::clamp(QSettings().value("audio/volume", 100).toInt(), 0, 100));
+    player.setVolume(volume->value() / 100.0);
+    // Même ordre que la barre Android : Lire, Arrêter, −5 s, temps, +5 s, volume, Exporter.
+    controlsLine->addWidget(read); controlsLine->addWidget(stop); controlsLine->addWidget(back);
+    controlsLine->addWidget(timecode); controlsLine->addWidget(forward); controlsLine->addWidget(volume);
     auto *deckExport = button("Exporter", "deckExport");
-    controlsLine->addWidget(stop); controlsLine->addWidget(mute); controlsLine->addStretch();
+    controlsLine->addStretch();
     controlsLine->addWidget(deckExport);
     phase = label("●  EN ATTENTE", "phase"); controlsLine->addWidget(phase);
     transport->addLayout(controlsLine);
@@ -703,7 +709,7 @@ void Window::ui(const QString &assets) {
     for (int i = 0; i < names.size() && i < 8; ++i)
         new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(i + 1)), this, [sections, i] { sections->button(i)->click(); });
     new QShortcut(QKeySequence("Ctrl+Space"), this, [this] { if (read->isEnabled()) playPause(); });
-    new QShortcut(QKeySequence("Ctrl+M"), this, [this] { mute->click(); });
+    new QShortcut(QKeySequence("Ctrl+M"), this, [this] { volume->setValue(volume->value() > 0 ? 0 : 100); });
     new QShortcut(QKeySequence("Ctrl+L"), this, [this] { openLibrary(); });
     new QShortcut(QKeySequence(Qt::Key_F11), this, [this] { setWindowState(windowState() ^ Qt::WindowFullScreen); });
     new QShortcut(QKeySequence(Qt::Key_F5), this, [this] { setPresenting(!presentingNow); });
@@ -818,7 +824,10 @@ void Window::ui(const QString &assets) {
         if (preparing && cancel) { cancel->store(true); notify("Annulation de la préparation…"); }
         else { player.stop(); notify("Lecture arrêtée."); }
     });
-    connect(mute, &QPushButton::toggled, this, [this](bool yes) { player.mute(yes); mute->setText(yes ? "Rétablir le son" : "Couper le son"); });
+    connect(volume, &QSlider::valueChanged, this, [this](int value) {
+        player.setVolume(value / 100.0);
+        QSettings().setValue("audio/volume", value);
+    });
     connect(seek, &QSlider::sliderPressed, this, [this] { wasPlaying = player.state() == Transport::State::Playing; if (wasPlaying) player.pause(); });
     connect(seek, &QSlider::valueChanged, this, [this](int pos) { player.seek(pos); });
     connect(seek, &QSlider::sliderReleased, this, [this] { if (wasPlaying && player.state() != Transport::State::Finished) player.play(); wasPlaying = false; });
@@ -1075,7 +1084,7 @@ void Window::controls() {
     read->setText(preparing ? "Préparation…" : s == State::Playing ? "Ⅱ  Pause" : s == State::Paused ? "▶  Reprendre" : s == State::Finished ? "↻  Relire" : "▶  Lire");
     stop->setEnabled(preparing || s == State::Playing || s == State::Paused || s == State::Finished);
     stop->setText(preparing ? "Annuler" : "Arrêter");
-    mute->setEnabled(source() != Source::Silent);
+    volume->setEnabled(source() != Source::Silent);
     { const QSignalBlocker block(seek); seek->setRange(0, track ? track->duration : 0); }
     seek->setEnabled(bool(track));
     const QString filename = audioPath.isEmpty() ? project.value("audio").toObject().value("nomFichier").toString() : QFileInfo(audioPath).fileName();
