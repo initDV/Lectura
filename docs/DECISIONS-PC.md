@@ -157,3 +157,11 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Choix** : le PC ajoute ces phrases au lexique des robots dans `linux/motion/runtime.js` (lexique propre au PC, premier contexte gagnant comme `putIfAbsent`, geste conservé). Aïcha reçoit le lexique de base, comme sur Android.
 - **Pourquoi pas le Web** : le Web (`src/modules/sentiment.js`, `humeur.js`) n'est pas modifié, pour ne pas changer son comportement sans demande.
 - **Test** : `tests/linux-contextes.test.js` (Vitest). Le test `linux.yml` n'exécute pas Vitest : le test est donc lancé par `npm test`.
+
+## D29 — Brouillon automatique hors du dossier des projets
+
+- **Choix** : comme `draft.json` sur Android, l'état du projet ouvert est gardé à part dans `brouillon.json`, dans les données de l'application (pas dans `~/Lectura/Projets`). Il est écrit toutes les 5 secondes si son contenu a changé, supprimé si le texte est vide, et repris au lancement. Il garde le chemin du projet enregistré, l'audio importé pas encore copié (D18) et l'état « modifié ».
+- **Repris comme modifié** : le lancement suivant ouvre le projet avec « * » dans le titre, pour que la fermeture demande toujours d'enregistrer ce qui ne l'est pas.
+- **Abandon** : « Ne pas enregistrer » à la fermeture supprime le brouillon des modifications abandonnées. Un enregistrement le garde à jour.
+- **Test** : `draftRestore` (`checks.cpp`), avec `LECTURA_TEST_DRAFT` pour isoler le fichier.
+

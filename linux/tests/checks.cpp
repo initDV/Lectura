@@ -1,6 +1,7 @@
 #include "atlas.hpp"
 #include "atlas_dialog.hpp"
 #include "atlas_packs.hpp"
+#include "draft.hpp"
 #include "library_dialog.hpp"
 #include "media_dialog.hpp"
 #include "mp3.hpp"
@@ -122,9 +123,15 @@ private Q_SLOTS:
     void mediaLibrary();
     void atlasPacks();
     void atlasDialog();
+    void draftRestore();
 };
 
-void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+void DesktopChecks::initTestCase() {
+    QStandardPaths::setTestModeEnabled(true);
+    // Le brouillon des fenêtres de test ne doit pas rejoindre le vrai dossier de données.
+    static QTemporaryDir draftDir;
+    qputenv("LECTURA_TEST_DRAFT", QFile::encodeName(draftDir.filePath("brouillon.json")));
+}
 
 void DesktopChecks::projectsAndSilent() {
     QTemporaryDir tmp;
@@ -966,6 +973,64 @@ void DesktopChecks::appearances() {
         "minimaliste", "ocean", "foret", "retro", "safran"};
     QCOMPARE(themeIds(), android);
     QCOMPARE(themeLabels().size(), android.size());
+}
+
+void DesktopChecks::draftRestore() {
+    // Règles du module : écriture seulement si l’état change, texte vide = pas de brouillon, fichier abîmé ignoré.
+    QTemporaryDir tmp;
+    const auto file = tmp.filePath("brouillon.json");
+    QString key;
+    draft::State state{newProject(""), {}, {}, false};
+    QVERIFY(draft::store(file, state, key));  // premier état : rien à écrire, le texte est vide
+    QVERIFY(!QFile::exists(file));
+    QVERIFY(!draft::store(file, state, key));  // même état : rien de réécrit
+    const auto audio = tmp.filePath("voix.wav");
+    saveFile(audio, tone().wav());
+    auto text = newProject("Bonjour, Lectura.");
+    text["titre"] = "Brouillon";
+    state = draft::State{text, tmp.filePath("projet.lectura"), audio, true};
+    QVERIFY(draft::store(file, state, key));
+    QVERIFY(QFile::exists(file));
+    QVERIFY(!draft::store(file, state, key));
+    const auto loaded = draft::load(file);
+    QVERIFY(loaded.has_value());
+    QCOMPARE(loaded->project.value("texte").toString(), QString("Bonjour, Lectura."));
+    QCOMPARE(loaded->project.value("titre").toString(), QString("Brouillon"));
+    QCOMPARE(loaded->projectPath, state.projectPath);
+    QCOMPARE(loaded->audioPath, audio);
+    QVERIFY(loaded->dirty);
+    // Enregistré : l’état « modifié » suit, même si le contenu n’a pas bougé.
+    state.dirty = false;
+    QVERIFY(draft::store(file, state, key));
+    QVERIFY(!draft::load(file)->dirty);
+    // Texte effacé : le brouillon disparaît, comme sur Android.
+    state.project["texte"] = "   ";
+    QVERIFY(draft::store(file, state, key));
+    QVERIFY(!QFile::exists(file));
+    QVERIFY(!draft::load(file).has_value());
+    // Fichier abîmé : ignoré sans plantage.
+    saveFile(file, "{pas du json");
+    QVERIFY(!draft::load(file).has_value());
+    draft::discard(file);
+    QVERIFY(!QFile::exists(file));
+
+    // Fenêtre : le brouillon est repris au lancement, et une saisie est écrite toute seule après 5 s.
+    auto kept = newProject("Brouillon a reprendre.");
+    QString unused;
+    draft::store(draft::defaultPath(), draft::State{kept, {}, {}, true}, unused);
+    Window window(assets);
+    const auto editorWith = [](QWidget *root, const QString &value) -> QPlainTextEdit * {
+        for (auto *editor : root->findChildren<QPlainTextEdit *>()) if (editor->toPlainText() == value) return editor;
+        return nullptr;
+    };
+    auto *editor = editorWith(&window, "Brouillon a reprendre.");
+    QVERIFY2(editor, "le texte du brouillon n’est pas repris au lancement");
+    QVERIFY(window.windowTitle().contains("*"));
+    editor->setPlainText("Saisie suivie par le brouillon.");
+    QTest::qWait(5300);
+    const auto written = draft::load(draft::defaultPath());
+    QVERIFY(written.has_value());
+    QCOMPARE(written->project.value("texte").toString(), QString("Saisie suivie par le brouillon."));
 }
 
 QTEST_MAIN(DesktopChecks)

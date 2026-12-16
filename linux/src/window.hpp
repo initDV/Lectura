@@ -50,6 +50,8 @@ private:
     void hideForPresentation(bool yes);
     void readProject(QJsonObject data, const QString &path);
     void syncProject();
+    /** Brouillon automatique : écrit si le projet a changé (toutes les 5 s, comme Android). */
+    void autosave();
     void changed(bool invalidates);
     void resetReading();
     void setScene();
@@ -88,6 +90,8 @@ private:
     QString projectPath, audioPath;
     bool dirty = false, loading = false, preparing = false, wasPlaying = false;
     QTimer timer;
+    QTimer draftTimer;
+    QString draftFile, draftKey;
     QElapsedTimer idle;
     double lastFrame = -2, lastIdle = -1;
     bool lastReduced = false;

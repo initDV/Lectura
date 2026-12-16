@@ -19,6 +19,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 - **Lot Atlas (commits `437fe47`, `51ef422`, `7d63942`)** : packs vérifiés (index schéma 1, comparaison de versions, SHA-256, reprise), fenêtre « Atlas des dessins… », question à l’ouverture seulement (D5, D24). Tests : `atlasPacks`, `atlasDialog` (run `49786068330`, vert).
 - **Lot débits (commits `c3537a2`, `6d94052`)** : débits d’export alignés sur Android (96 kb/s mono, 160 kb/s stéréo ; MP3 LAME qualité 3). `c3537a2` rouge sur l’assertion `bit_rate` AAC ; `6d94052` la retire (voir « État des jalons »).
 - **Lot échange `.lectura` (commits `d6c18c3`, `b3adf91`)** : fixtures lues depuis le dépôt (`LECTURA_TEST_FIXTURES`), test `lecturaExchange` (run `49790437076`, vert sur trois distributions ; `49789984189` rouge, fixtures absentes du répertoire de build). D27.
+- **Point 2 (brouillon automatique, commit à venir)** : `linux/src/draft.cpp`, minuteur de la fenêtre, test `draftRestore` (D29).
 - **Point 1 (émotions de contexte, commit à venir)** : contextes de `direction.json` ajoutés au lexique PC des robots (D28). Le Web n’est pas modifié.
 - **Jalon B (commits `514f4bb`, `1bd33ff`, `beca6ec`, `466415e`, `c941d3c`, `978001c`)** : présentation plein écran, décor en perspective (test), onze apparences, quatre thèmes du terminal, médiathèque (liste, filtre, renommage, retrait). Runs CI : `49782817138`, `49784110655` (verts).
 - **Jalon B, état initial** :  : présentation plein écran (test `presentationMode`) ; recherche dans la lecture classée « Sans objet » (absente d’Android et du Web, D20). Restent : décor en couche de perspective, dix apparences, quatre thèmes du terminal, cadrage, médiathèque (point 4).
@@ -109,7 +110,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | `.lectura` : format v1 partagé avec Android et le Web | Oui | Oui, format conservé ; clés inconnues gardées | À vérifier | Tests `lecturaExchange` (ctest) et `tests/lectura-echange.test.js` sur les mêmes exemples (D27). Limite : Android et le Web perdent `decor` et `camera` du PC. Un fichier réel d’appareil reste à ouvrir à la main |
 | Textes `.txt` et `.md` | Oui | Oui (`.txt` UTF-8) | Partiel | `.md` non vérifié |
 | Sous-titres `.srt` et `.vtt` à l'import | Oui | Oui : dans le projet ouvert, ou en nouveau projet à l’ouverture | Fait | Test : `libraryAndSubtitles` (texte importé, commande « $ » conservée) |
-| Brouillon automatique | Oui | Non | Manquant | |
+| Brouillon automatique | Oui (`draft.json`, toutes les 5 s, repris au lancement) | Oui : `brouillon.json` dans les données de l’application, toutes les 5 s si l’état change, repris au lancement, supprimé si le texte est vide | Fait | D29. Test : `draftRestore` (module et fenêtre). Non testé : la suppression après « Ne pas enregistrer » à la fermeture (boîte modale) : à vérifier. |
 
 ## 7. Atlas et hologrammes
 

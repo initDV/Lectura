@@ -6,6 +6,7 @@
 #include "library_dialog.hpp"
 #include "atlas_dialog.hpp"
 #include "media_dialog.hpp"
+#include "draft.hpp"
 #include "mp3.hpp"
 #include "subtitles.hpp"
 
@@ -264,7 +265,19 @@ private:
 
 Window::Window(const QString &assets) : assetPath(assets), characters(catalogue(QDir(assets).filePath("characters"))) {
     ui(assets);
-    readProject(newProject(example), {});
+    draftFile = draft::defaultPath();
+    if (const auto kept = draft::load(draftFile)) {
+        // Brouillon repris comme sur Android : texte, personnage, réglages ; le chemin et l’état « modifié » sont gardés.
+        readProject(kept->project, kept->projectPath);
+        if (QFileInfo(kept->audioPath).isFile()) audioPath = kept->audioPath;
+        dirty = kept->dirty;
+        updateTitle();
+        notify("Brouillon retrouvé : le projet est repris tel qu’il était.");
+    } else {
+        readProject(newProject(example), {});
+    }
+    connect(&draftTimer, &QTimer::timeout, this, &Window::autosave);
+    draftTimer.start(5000);
     const QSettings settings;
     restoreGeometry(settings.value("window/geometry").toByteArray());
     connect(&job, &QFutureWatcher<Prepared>::finished, this, &Window::prepared);
@@ -871,6 +884,13 @@ void Window::readProject(QJsonObject data, const QString &path) {
     else notify(path.isEmpty() ? "Choisis un personnage, puis lance la lecture." : "Projet ouvert.");
 }
 
+void Window::autosave() {
+    if (loading) return;
+    syncProject();
+    draft::State state{project, projectPath, source() == Source::File ? audioPath : QString(), dirty};
+    draft::store(draftFile, state, draftKey);
+}
+
 void Window::syncProject() {
     const auto text = script->toPlainText();
     if (project.value("texte").toString() != text && project.value("timing").toString() == "sous-titres")
@@ -1248,7 +1268,10 @@ void Window::videoFinished() {
 }
 
 void Window::closeEvent(QCloseEvent *event) {
+    const bool unsaved = dirty;
     if (!confirmDiscard()) { event->ignore(); return; }
+    // « Ne pas enregistrer » : les modifications abandonnées ne reviennent pas au lancement suivant.
+    if (unsaved && dirty) draft::discard(draftFile);
     QSettings().setValue("window/geometry", saveGeometry());
     if (cancel) cancel->store(true);
     if (cancelVideo) cancelVideo->store(true);
