@@ -1,5 +1,7 @@
 #include "library_core.hpp"
 
+#include <cctype>
+
 #include <algorithm>
 #include <cstdint>
 #include <numeric>
@@ -238,6 +240,26 @@ std::string uniqueName(const std::string &name, const std::vector<std::string> &
 std::string projectsFolder(const std::string &configured, const std::string &home) {
     if (!configured.empty()) return configured;
     return home + "/Lectura/Projets";
+}
+
+namespace {
+// Extension avec son point, telle qu'écrite (vide sans extension ou si le point est en tête).
+std::string extensionOf(const std::string &name) {
+    const auto dot = name.rfind('.');
+    return dot == std::string::npos || dot == 0 ? std::string() : name.substr(dot);
+}
+}  // namespace
+
+MediaKind mediaKind(const std::string &fileName) {
+    std::string ext = extensionOf(fileName);
+    for (auto &c : ext) c = char(std::tolower(static_cast<unsigned char>(c)));
+    if (ext == ".mp4" || ext == ".webm") return MediaKind::Video;
+    if (ext == ".mp3") return MediaKind::Audio;
+    return MediaKind::Other;
+}
+
+std::string renamedFile(const std::string &fileName, const std::string &title, const std::vector<std::string> &taken) {
+    return uniqueName(fileStem(title, "Export") + extensionOf(fileName), taken);
 }
 
 }  // namespace lectura::library

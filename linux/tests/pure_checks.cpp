@@ -26,6 +26,17 @@ static std::string repeat(const std::string &s, int n) {
     return out;
 }
 
+static void checkMedia() {
+    CHECK(lib::mediaKind("Scène.MP4") == lib::MediaKind::Video);
+    CHECK(lib::mediaKind("clip.webm") == lib::MediaKind::Video);
+    CHECK(lib::mediaKind("voix.mp3") == lib::MediaKind::Audio);
+    CHECK(lib::mediaKind("image.png") == lib::MediaKind::Other);
+    CHECK(lib::mediaKind("sans-extension") == lib::MediaKind::Other);
+    CHECK(lib::renamedFile("Scène.mp4", "Leçon 1", {}) == "Leçon 1.mp4");
+    CHECK(lib::renamedFile("a.mp4", "Autre", {"Autre.mp4"}) == "Autre (2).mp4");
+    CHECK(lib::renamedFile("voix.mp3", "   ", {}) == "Export.mp3");
+}
+
 static void checkFold() {
     CHECK(lib::foldForSearch("Élève Ça") == "eleve ca");
     CHECK(lib::foldForSearch("ŒUF") == "oeuf");
@@ -157,6 +168,7 @@ static void checkRoundTrip() {
 
 int main() {
     checkFold();
+    checkMedia();
     checkSearch();
     checkArrange();
     checkNames();

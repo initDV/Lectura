@@ -4,6 +4,7 @@
 #include "transcript.hpp"
 #include "video.hpp"
 #include "library_dialog.hpp"
+#include "media_dialog.hpp"
 #include "mp3.hpp"
 #include "subtitles.hpp"
 
@@ -535,7 +536,10 @@ void Window::ui(const QString &assets) {
     auto *capture = button("Capturer la scène en PNG…"), *wavOut = button("Exporter la piste en WAV…"),
         *mp3Out = button("Exporter la piste en MP3…", "exportMp3"), *movie = button("Exporter la vidéo…");
     movie->setObjectName("exportMovieButton"); movieButton = movie;
+    auto *media = button("Médiathèque des exports…", "mediaButton");
     exporting->addWidget(capture); exporting->addWidget(wavOut); exporting->addWidget(mp3Out); exporting->addWidget(movie);
+    exporting->addWidget(media);
+    connect(media, &QPushButton::clicked, this, [this] { MediaDialog dialog(this); dialog.exec(); });
     exporting->addWidget(note("La vidéo est générée depuis le début de la scène, même si la lecture n’a pas été lancée."));
     exporting->addStretch();
     pages->addWidget(scrolled(exportPage));
@@ -1120,7 +1124,7 @@ void Window::exportMp3() {
     connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, destination] {
         const auto error = watcher->result();
         watcher->deleteLater();
-        if (error.isEmpty()) notify("Piste MP3 enregistrée · " + QFileInfo(destination).fileName());
+        if (error.isEmpty()) { rememberExport(destination); notify("Piste MP3 enregistrée · " + QFileInfo(destination).fileName()); }
         else notify(error, true);
     });
     watcher->setFuture(QtConcurrent::run([track, destination] {
@@ -1194,6 +1198,7 @@ void Window::videoFinished() {
     cancelVideo.reset(); percent.reset();
     if (exportDialog) { exportDialog->hide(); exportDialog->deleteLater(); exportDialog = nullptr; }
     controls();
+    if (result.wrote) rememberExport(videoPath);
     if (result.wrote) notify(QString(videoPath.endsWith(".webm", Qt::CaseInsensitive) ? "Vidéo WebM enregistrée · " : "Vidéo MP4 enregistrée · ") + QFileInfo(videoPath).fileName());
     else if (cancelled) notify("Export vidéo annulé. Aucun fichier partiel n’a été conservé.");
     else notify(result.error, true);

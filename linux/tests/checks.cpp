@@ -1,5 +1,6 @@
 #include "atlas.hpp"
 #include "library_dialog.hpp"
+#include "media_dialog.hpp"
 #include "mp3.hpp"
 #include "model.hpp"
 #include "subtitles.hpp"
@@ -113,6 +114,7 @@ private Q_SLOTS:
     void decorLayer();
     void appearances();
     void terminalThemes();
+    void mediaLibrary();
 };
 
 void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -735,6 +737,61 @@ void DesktopChecks::terminalThemes() {
     QVERIFY(terminalView->styleSheet().contains("#020a03"));
     QVERIFY(window.findChild<QFrame *>("console")->styleSheet().contains("#06150a"));
     QCOMPARE(openProject(path).value("terminal").toObject().value("theme").toString(), QString("sombre"));
+}
+
+void DesktopChecks::mediaLibrary() {
+    QTemporaryDir tmp;
+    QSettings().remove("exports/recent");
+    const auto video = tmp.filePath("Scène.mp4"), sound = tmp.filePath("Voix.mp3");
+    saveFile(video, QByteArray("vidéo"));
+    saveFile(sound, QByteArray("son"));
+    rememberExport(video);
+    rememberExport(sound);
+    // Un export disparu n’apparaît pas.
+    saveFile(tmp.filePath("Fantôme.webm"), QByteArray("x"));
+    rememberExport(tmp.filePath("Fantôme.webm"));
+    QFile::remove(tmp.filePath("Fantôme.webm"));
+    QCOMPARE(rememberedExports().size(), 2);
+
+    MediaDialog dialog;
+    QCOMPARE(dialog.rowCount(), 2);
+    dialog.setFilter(1);
+    QCOMPARE(dialog.rowCount(), 1);
+    QCOMPARE(QFileInfo(dialog.pathAt(0)).fileName(), QString("Scène.mp4"));
+    dialog.setFilter(2);
+    QCOMPARE(dialog.rowCount(), 1);
+    QCOMPARE(QFileInfo(dialog.pathAt(0)).fileName(), QString("Voix.mp3"));
+    dialog.setFilter(0);
+    QCOMPARE(dialog.rowCount(), 2);
+
+    const auto rowOf = [&](const QString &name) {
+        for (int row = 0; row < dialog.rowCount(); ++row) {
+            if (QFileInfo(dialog.pathAt(row)).fileName() == name) return row;
+        }
+        return -1;
+    };
+    // Renommer : le fichier change de nom ; un nom déjà pris donne « (2) », jamais d’écrasement.
+    saveFile(tmp.filePath("Autre.mp4"), QByteArray("autre"));
+    QVERIFY(dialog.renameRow(rowOf("Scène.mp4"), "Leçon 1"));
+    QVERIFY(QFile::exists(tmp.filePath("Leçon 1.mp4")));
+    QVERIFY(!QFile::exists(video));
+    QVERIFY(dialog.renameRow(rowOf("Leçon 1.mp4"), "Autre"));
+    QVERIFY(QFile::exists(tmp.filePath("Autre (2).mp4")));
+    QCOMPARE(QFile::readAll(tmp.filePath("Autre.mp4")), QByteArray("autre"));
+    // Retirer : la ligne disparaît, le fichier reste.
+    const int before = dialog.rowCount();
+    dialog.forgetRow(rowOf("Autre (2).mp4"));
+    QCOMPARE(dialog.rowCount(), before - 1);
+    QVERIFY(QFile::exists(tmp.filePath("Autre (2).mp4")));
+    QSettings().remove("exports/recent");
+
+    // Fenêtre : le bouton est dans la section Export.
+    auto p = newProject(text); p["titre"] = "Médiathèque";
+    p["audio"] = QJsonObject{{"source", "voix"}, {"modeLinux", "muet"}};
+    const auto path = tmp.filePath("Mediatheque.lectura"); saveProject(path, p);
+    Window window(assets); window.openPath(path); window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(window.findChild<QPushButton *>("mediaButton") != nullptr);
 }
 
 void DesktopChecks::appearances() {

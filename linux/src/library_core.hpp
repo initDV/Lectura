@@ -39,6 +39,13 @@ std::string fileStem(const std::string &title, const std::string &fallback);
 // Évite d’écraser un fichier existant : « nom.ext » devient « nom (2).ext », « nom (3).ext », etc.
 std::string uniqueName(const std::string &name, const std::vector<std::string> &taken);
 
+/** Type d’un export d’après son extension : MP4 et WebM (vidéo), MP3 (audio), le reste à part. */
+enum class MediaKind { Video, Audio, Other };
+MediaKind mediaKind(const std::string &fileName);
+/** Nouveau nom d’un export : titre nettoyé (fileStem) et extension d’origine, « (2) » si le nom est pris.
+ *  `taken` ne doit pas contenir le fichier renommé lui-même. */
+std::string renamedFile(const std::string &fileName, const std::string &title, const std::vector<std::string> &taken);
+
 // Dossier des projets : `configured` s’il est renseigné, sinon <home>/Lectura/Projets.
 std::string projectsFolder(const std::string &configured, const std::string &home);
 
