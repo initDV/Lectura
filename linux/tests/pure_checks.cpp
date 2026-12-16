@@ -1,6 +1,7 @@
 // Contrôles sans Qt : bibliothèque de projets et sous-titres SRT/VTT.
 // Compilé et lancé par CMake (cible lectura-pure-tests) ; sort en code 1 au premier échec.
 
+#include "journal.hpp"
 #include "library_core.hpp"
 #include "subtitles.hpp"
 
@@ -136,6 +137,25 @@ static void checkParse() {
     CHECK(blank.size() == 1 && blank[0].text == "Ok");  // bloc sans texte ignoré
 }
 
+static void checkJournal() {
+    lectura::journal::Journal errors;
+    CHECK(errors.size() == 0);
+    CHECK(errors.text("vide") == "vide");
+    errors.add("10:00", "Premier");
+    errors.add("10:01", "Deuxième\nligne");
+    CHECK(errors.size() == 2);
+    // Les plus récentes d’abord, un retour à la ligne dans un message devient un espace.
+    CHECK(errors.text("vide") == "10:01  Deuxième ligne\n10:00  Premier");
+    for (int i = 0; i < 60; ++i) errors.add("t", "e" + std::to_string(i));
+    CHECK(errors.size() == lectura::journal::Journal::kLimit);
+    const auto text = errors.text("");
+    CHECK(text.compare(0, 6, "t  e59") == 0);  // la plus récente est en tête
+    CHECK(text.size() >= 6 && text.compare(text.size() - 6, 6, "t  e10") == 0);  // les 50 dernières : e10 à e59
+    CHECK(text.find("t  e9\n") == std::string::npos);
+    errors.clear();
+    CHECK(errors.size() == 0 && errors.text("vide") == "vide");
+}
+
 static void checkFormat() {
     const std::vector<sub::Cue> cues = {
         {"Bonjour", 1000, 3500},
@@ -167,6 +187,7 @@ static void checkRoundTrip() {
 }
 
 int main() {
+    checkJournal();
     checkFold();
     checkMedia();
     checkSearch();

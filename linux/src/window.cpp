@@ -6,7 +6,9 @@
 #include "library_dialog.hpp"
 #include "atlas_dialog.hpp"
 #include "media_dialog.hpp"
+#include "about_dialog.hpp"
 #include "draft.hpp"
+#include "journal.hpp"
 #include "mp3.hpp"
 #include "subtitles.hpp"
 
@@ -148,12 +150,6 @@ QString suggestedName(const QJsonObject &p, const QString &ext) {
 QString ensureExtension(QString path, const QString &extension) {
     if (!path.endsWith(extension, Qt::CaseInsensitive)) path.append(extension);
     return path;
-}
-void about(QWidget *owner) {
-    QMessageBox::about(owner, "À propos de Lectura",
-        QString("Lectura %1 · Linux\nStudio de lecture natif pour ordinateur.\n\n"
-                "Qt Widgets · librsvg · QuickJS-NG\nTout le traitement se fait sur cet ordinateur.\n\n"
-                "Code et aide : github.com/initDV/Lectura").arg(QCoreApplication::applicationVersion()));
 }
 }
 
@@ -691,7 +687,7 @@ void Window::ui(const QString &assets) {
     connect(deckExport, &QPushButton::clicked, this, &Window::exportVideo);
     deckExportButton = deckExport;
     connect(siwisButton, &QPushButton::clicked, this, &Window::manageSiwis);
-    connect(aboutButton, &QPushButton::clicked, this, [this] { about(this); });
+    connect(aboutButton, &QPushButton::clicked, this, [this] { AboutDialog dialog(&errorLog, this); dialog.exec(); });
     connect(releases, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/initDV/Lectura/releases/latest"))); });
     connect(back, &QPushButton::clicked, this, [this] { player.seek(player.position() - 5000); });
     connect(forward, &QPushButton::clicked, this, [this] { player.seek(player.position() + 5000); });
@@ -740,7 +736,7 @@ void Window::ui(const QString &assets) {
     connect(mp3, &QAction::triggered, this, &Window::exportMp3);
     connect(exportMovie, &QAction::triggered, this, &Window::exportVideo);
     connect(siwis, &QAction::triggered, this, &Window::manageSiwis);
-    connect(info, &QAction::triggered, this, [this] { about(this); });
+    connect(info, &QAction::triggered, this, [this] { AboutDialog dialog(&errorLog, this); dialog.exec(); });
     connect(cast, &QComboBox::currentIndexChanged, this, [this] {
         if (loading) return;
         project["personnageId"] = cast->currentData().toString(); changed(false); setScene();
@@ -1110,6 +1106,7 @@ void Window::manageSiwis() {
 }
 
 void Window::notify(const QString &text, bool error) {
+    if (error) errorLog.add(QDateTime::currentDateTimeUtc().toString(Qt::ISODate).toStdString(), text.toUtf8().toStdString());
     message->setStyleSheet(error ? "color: #ffb6bf;" : "");
     message->setText(text.isEmpty() ? QString("Les projets et les médias restent sur cet ordinateur.") : text);
 }

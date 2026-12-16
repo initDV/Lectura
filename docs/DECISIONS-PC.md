@@ -165,3 +165,11 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Abandon** : « Ne pas enregistrer » à la fermeture supprime le brouillon des modifications abandonnées. Un enregistrement le garde à jour.
 - **Test** : `draftRestore` (`checks.cpp`), avec `LECTURA_TEST_DRAFT` pour isoler le fichier.
 
+## D30 — Journal d'erreurs et « À propos » comme Android, en mémoire
+
+- **Choix** : le journal garde les 50 dernières erreurs affichées depuis le lancement (`Window::notify`), en mémoire seulement, comme `journal` d'Android. Il n'est pas écrit sur le disque, rien n'est envoyé, aucune statistique. Le bouton « Copier le rapport d'erreur » met la version, la distribution et le journal dans le presse-papiers ; « Vider le journal » ne touche à aucun fichier.
+- **À propos** : la fenêtre remplace la boîte `QMessageBox` d'origine. Elle reprend description, confidentialité (sans mention de données d'usage : le PC n'en collecte pas), licences des composants que le PC utilise, et le journal.
+- **Écart** : Android journalise aussi les exceptions non affichées ; le PC ne journalise que les erreurs affichées. La liste des raccourcis et « Revoir le tutoriel » attendent le didacticiel.
+- **Licences** : le texte PC reprend `THIRD_PARTY_LICENSES.md` pour la voix Siwis, eSpeak NG, ONNX Runtime et LAME, plus Qt et FFmpeg. À relire avant toute release.
+- **Test** : `journal` (`linux-pure`, sans Qt) et `aboutAndJournal` (offscreen, capture `apropos.png`, copie et vidage, erreur de `openPath` dans le journal).
+

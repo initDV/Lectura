@@ -1,5 +1,6 @@
 #pragma once
 
+#include "journal.hpp"
 #include "stage.hpp"
 #include "transcript.hpp"
 #include "transport.hpp"
@@ -41,6 +42,8 @@ public:
     /** Présentation : la scène et la lecture seules, plein écran (F5 ou bouton ; Échap pour revenir). Comme Android. */
     void setPresenting(bool yes);
     bool presenting() const { return presentingNow; }
+    /** Erreurs affichées depuis le lancement (journal d’erreurs de « À propos », D30). */
+    const journal::Journal &errorJournal() const { return errorLog; }
 protected:
     void closeEvent(QCloseEvent *event) override;
 private:
@@ -91,6 +94,7 @@ private:
     bool dirty = false, loading = false, preparing = false, wasPlaying = false;
     QTimer timer;
     QTimer draftTimer;
+    journal::Journal errorLog;
     QString draftFile, draftKey;
     QElapsedTimer idle;
     double lastFrame = -2, lastIdle = -1;

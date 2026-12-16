@@ -1,7 +1,9 @@
 #include "atlas.hpp"
 #include "atlas_dialog.hpp"
+#include "about_dialog.hpp"
 #include "atlas_packs.hpp"
 #include "draft.hpp"
+#include "journal.hpp"
 #include "library_dialog.hpp"
 #include "media_dialog.hpp"
 #include "mp3.hpp"
@@ -36,6 +38,8 @@
 #include <QSettings>
 #include <QMediaDevices>
 #include <QProcess>
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QPushButton>
 #include <QSlider>
 #include <QStandardPaths>
@@ -124,6 +128,7 @@ private Q_SLOTS:
     void atlasPacks();
     void atlasDialog();
     void draftRestore();
+    void aboutAndJournal();
 };
 
 void DesktopChecks::initTestCase() {
@@ -1031,6 +1036,42 @@ void DesktopChecks::draftRestore() {
     const auto written = draft::load(draft::defaultPath());
     QVERIFY(written.has_value());
     QCOMPARE(written->project.value("texte").toString(), QString("Saisie suivie par le brouillon."));
+}
+
+void DesktopChecks::aboutAndJournal() {
+    journal::Journal errors;
+    AboutDialog dialog(&errors, nullptr);
+    dialog.resize(640, 820);
+    dialog.show();
+    QCOMPARE(dialog.journalView()->toPlainText(), QString::fromUtf8("Aucune erreur enregistrée."));
+    errors.add("2026-12-16T10:00:00Z", "Premier problème");
+    errors.add("2026-12-16T10:01:00Z", "Second problème");
+    dialog.refresh();
+    const auto shown = dialog.journalView()->toPlainText();
+    QVERIFY(shown.contains("Premier problème") && shown.contains("Second problème"));
+    QVERIFY(shown.indexOf("Second problème") < shown.indexOf("Premier problème"));  // la plus récente d’abord
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) dialog.grab().save(QDir(shots).filePath("apropos.png"), "PNG");
+    const auto button = [&](const QString &label) -> QPushButton * {
+        for (auto *candidate : dialog.findChildren<QPushButton *>()) if (candidate->text() == label) return candidate;
+        return nullptr;
+    };
+    auto *copy = button(QString::fromUtf8("Copier le rapport d’erreur"));
+    QVERIFY(copy);
+    copy->click();
+    const auto report = QGuiApplication::clipboard()->text();
+    QVERIFY(report.startsWith("Lectura "));
+    QVERIFY(report.contains("Second problème"));
+    auto *clear = button(QString::fromUtf8("Vider le journal"));
+    QVERIFY(clear);
+    clear->click();
+    QCOMPARE(errors.size(), std::size_t(0));
+    QCOMPARE(dialog.journalView()->toPlainText(), QString::fromUtf8("Aucune erreur enregistrée."));
+    // Une erreur affichée dans la fenêtre entre dans le journal.
+    Window window(assets);
+    const auto before = window.errorJournal().size();
+    window.openPath(QDir::temp().filePath("lectura-absent-pour-le-test.lectura"));
+    QVERIFY(window.errorJournal().size() > before);
 }
 
 QTEST_MAIN(DesktopChecks)

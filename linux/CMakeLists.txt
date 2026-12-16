@@ -37,7 +37,7 @@ add_custom_target(lectura-assets ALL
   COMMENT "Préparer le catalogue partagé et les animations"
   VERBATIM)
 
-add_library(lectura-core STATIC src/atlas.cpp src/atlas_dialog.cpp src/atlas_packs.cpp src/draft.cpp src/library_core.cpp src/library_dialog.cpp src/media_dialog.cpp src/mp3.cpp src/model.cpp src/siwis.cpp src/stage.cpp src/subtitles.cpp src/transport.cpp src/video.cpp src/window.cpp)
+add_library(lectura-core STATIC src/about_dialog.cpp src/atlas.cpp src/atlas_dialog.cpp src/atlas_packs.cpp src/draft.cpp src/journal.cpp src/library_core.cpp src/library_dialog.cpp src/media_dialog.cpp src/mp3.cpp src/model.cpp src/siwis.cpp src/stage.cpp src/subtitles.cpp src/transport.cpp src/video.cpp src/window.cpp)
 set_target_properties(lectura-core PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE YES)
 target_compile_features(lectura-core PUBLIC cxx_std_17)
 target_compile_options(lectura-core PRIVATE -Wall -Wextra -Wformat=2)
@@ -62,7 +62,7 @@ if(BUILD_TESTING)
   add_test(NAME linux-desktop COMMAND lectura-tests)
   set_tests_properties(linux-desktop PROPERTIES TIMEOUT 120)
   # Logique sans Qt : bibliothèque de projets (recherche, tri, noms) et sous-titres SRT/VTT.
-  add_executable(lectura-pure-tests tests/pure_checks.cpp src/library_core.cpp src/subtitles.cpp)
+  add_executable(lectura-pure-tests tests/pure_checks.cpp src/journal.cpp src/library_core.cpp src/subtitles.cpp)
   target_include_directories(lectura-pure-tests PRIVATE src)
   target_compile_features(lectura-pure-tests PRIVATE cxx_std_17)
   target_compile_options(lectura-pure-tests PRIVATE -Wall -Wextra)
