@@ -51,3 +51,24 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 
 - **Choix** : aucun fichier sous `android/` n'est modifié pour cette passe.
 - **Raison** : demande explicite. Les fichiers Android ne servent qu'à la lecture comme référence.
+
+## D11 — Audio conservé à côté du projet
+
+- **Choix** : dans le dossier des projets, un projet importé avec un fichier audio garde une copie de ce fichier dans un fichier voisin (`<nom>.audio.<extension>`). La duplication copie le `.lectura`, ce fichier voisin et les repères.
+- **Raison** : sur Android, la duplication copie l'audio privé du projet (`Project.duplicate`). Le format `.lectura` ne contient ni audio ni chemin absolu : l'audio doit donc vivre à côté. Ce choix ajoute de l'espace disque ; il est signalé dans l'interface.
+- **Statut** : à coder dans l'interface (la logique de nommage est testée).
+
+## D12 — Recherche, tri et nom de copie comme sur le Web et Android
+
+- **Choix** : recherche = sous-chaîne sur le titre replié (NFD sans marques, minuscules). Tri : « Plus récents » (défaut), « Plus anciens », « Titre (A–Z) » avec repli sur la date. Copie : « {titre} (copie) », titre source tronqué à 180 caractères.
+- **Raison** : ce sont les règles du Web (`src/ui/projets.js`) et d'Android (`Screens.java`, `Project.duplicate`). Le tri par titre utilise un repli sans accents et sans casse, en remplacement de la collation ICU (non disponible sans Qt/ICU ici). L'écart est mineur pour le français.
+
+## D13 — Logique testable hors Qt
+
+- **Choix** : la bibliothèque (`library_core`) et les sous-titres (`subtitles`) sont écrits en C++ standard. Ils n'utilisent pas Qt, ce qui permet de les compiler et de les tester avec `g++` seul.
+- **Raison** : l'environnement de travail n'a pas Qt. Le test `linux-pure` (`ctest`) couvre la recherche, le tri, les noms, la lecture et l'écriture SRT/VTT, et l'aller-retour. Il a été vérifié avec et sans sanitizers, et une régression volontaire est détectée.
+
+## D14 — Sous-titres comme sur Android
+
+- **Choix** : import SRT/VTT identique à `Script.importSubtitles` (BOM, CRLF, blocs séparés par deux sauts de ligne, première ligne de temps seulement, balises HTML retirées, fin au moins 1 ms après le début, tri par début). Export SRT numéroté et VTT avec en-tête, sans les lignes de terminal `$ ` et `# `.
+- **Raison** : fichiers échangeables entre Android, PC et Web sans changement de sens.

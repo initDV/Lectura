@@ -48,12 +48,12 @@ Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas
 |---|---|---|---|---|
 | Ouvrir un `.lectura` (menu, double-clic, ligne de commande) | Oui | Oui | Fait | README |
 | Enregistrer un `.lectura` (sans audio ni chemin absolu) | Oui | Oui | Fait | README |
-| Bibliothèque de projets (liste, projets récents) | Oui | Non | Manquant | |
-| Recherche dans les projets sans accents | Oui | Non | Manquant | `normalize` présent ailleurs, pas dans une recherche de projets |
-| Tri des projets | Oui | Non | Manquant | |
-| Duplication avec audio et repères | Oui | Non | Manquant | |
-| Renommage | Oui | Non | Manquant | |
-| Import de sous-titres SRT | Oui | Non | Manquant | |
+| Bibliothèque de projets (liste, projets récents) | Oui | Logique testée (`library_core`), interface à brancher | Partiel | Dossier par défaut ~/Lectura/Projets (D7). Test : `ctest -R linux-pure` |
+| Recherche dans les projets sans accents | Oui | Logique testée, interface à brancher | Partiel | Même règle que Web et Android : sous-chaîne sur le titre replié |
+| Tri des projets | Oui | Logique testée, interface à brancher | Partiel | Récents, anciens, titre (A–Z avec repli sur la date) |
+| Duplication avec audio et repères | Oui | Nom de copie testé ; copie des fichiers à coder | Partiel | Voir D11 : l’audio sera copié à côté du projet |
+| Renommage | Oui | Validation du titre et nom de fichier unique testés ; interface à brancher | Partiel | Pas d’écrasement de fichier existant |
+| Import de sous-titres SRT | Oui | Logique testée, interface à brancher | Partiel | Même lecture que Android (blocs, balises, temps) |
 
 ## 4. Exports
 
@@ -64,8 +64,8 @@ Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas
 | Vidéo WebM (VPx/Opus) | Oui, alternative | Non | Manquant | |
 | Audio MP3 | Oui (LAME) | Non (WAV seulement) | Manquant | |
 | Audio WAV | Oui | Oui | Fait | README |
-| Sous-titres SRT | Oui | Non | Manquant | |
-| Sous-titres VTT | Oui | Non | Manquant | |
+| Sous-titres SRT | Oui | Logique testée, interface à brancher | Partiel | Numérotés, virgule décimale |
+| Sous-titres VTT | Oui | Logique testée, interface à brancher | Partiel | En-tête WEBVTT, point décimal |
 | Export vidéo sans bloquer l'interface | Oui | Oui | À vérifier | Annulation sans fichier incomplet, décrite dans le README |
 
 ## 5. Médiathèque (Mes vidéos)
@@ -74,7 +74,7 @@ Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas
 |---|---|---|---|---|
 | Liste des vidéos et des MP3 exportés | Oui (MediaStore et bibliothèque privée) | Non | Manquant | |
 | Lecture depuis la médiathèque | Oui | Non | Manquant | |
-| Renommage | Oui | Non | Manquant | |
+| Renommage | Oui | Non | Manquant | Médiathèque : fichiers exportés, à faire après le point 5 |
 | Partage (URI, application réceptrice) | Oui | Non | Manquant | Concept Android (URI et autorisation temporaire) : l'équivalent PC serait un dossier ou un gestionnaire de fichiers |
 
 ## 6. Échange de fichiers
@@ -83,7 +83,7 @@ Cet environnement de travail ne peut ni compiler la version PC (pas de Qt 6, pas
 |---|---|---|---|---|
 | `.lectura` : format v1 partagé avec Android et le Web | Oui | Oui, format conservé | À vérifier | Aucun test croisé Android ↔ PC n'a encore été fait |
 | Textes `.txt` et `.md` | Oui | Oui (`.txt` UTF-8) | Partiel | `.md` non vérifié |
-| Sous-titres `.srt` et `.vtt` à l'import | Oui | Non | Manquant | |
+| Sous-titres `.srt` et `.vtt` à l'import | Oui | Logique testée, interface à brancher | Partiel | |
 | Brouillon automatique | Oui | Non | Manquant | |
 
 ## 7. Atlas et hologrammes
