@@ -33,6 +33,8 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QSpinBox>
+#include <QStackedWidget>
+#include <QAbstractButton>
 #include <QFontDatabase>
 #include <QLineEdit>
 #include <QListWidget>
@@ -148,6 +150,7 @@ private Q_SLOTS:
     void tutorialSteps();
     void solidBackground();
     void interfaceText();
+    void noClippedText();
     void voiceDownload();
 };
 
@@ -1362,6 +1365,45 @@ void DesktopChecks::tutorialSteps() {
     skip->click();
     QVERIFY(QSettings().value(kTutorialSeenKey).toBool());
     QSettings().setValue(kTutorialSeenKey, true);
+}
+
+void DesktopChecks::noClippedText() {
+    // Diagnostic du texte coupé : sur chaque page du studio (fenêtre 1100 px), aucun libellé ni bouton visible
+    // n’est plus étroit que son texte. Les libellés à retour de ligne sont exclus (ils se rangent en hauteur).
+    QTemporaryDir tmp;
+    auto p = newProject("Bonjour.");
+    p["personnageId"] = "aicha";
+    const auto path = tmp.filePath("Coupe.lectura");
+    saveProject(path, p);
+    Window window(assets);
+    window.openPath(path);
+    window.resize(1100, 800);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *rail = window.findChild<QFrame *>("rail");
+    auto *pages = window.findChild<QStackedWidget *>("panel");
+    QVERIFY(rail && pages);
+    QStringList clipped;
+    const auto tabs = rail->findChildren<QToolButton *>();
+    QVERIFY(tabs.size() >= 8);
+    for (auto *tab : tabs) {
+        tab->click();
+        QTest::qWait(20);
+        const QWidget *page = pages->currentWidget();
+        QVERIFY(page);
+        for (auto *widget : page->findChildren<QWidget *>()) {
+            if (!widget->isVisible() || widget->width() <= 0) continue;
+            auto *label = qobject_cast<QLabel *>(widget);
+            auto *button = qobject_cast<QAbstractButton *>(widget);
+            if (label && (label->wordWrap() || label->text().isEmpty())) continue;
+            if (!label && !button) continue;
+            const QString text = label ? label->text() : button->text();
+            if (text.isEmpty()) continue;
+            if (widget->sizeHint().width() > widget->width() + 1)
+                clipped << QStringLiteral("%1 [%2] : %3 px utiles pour %4 px").arg(tab->text(), widget->objectName(), QString::number(widget->width()), QString::number(widget->sizeHint().width())) + QStringLiteral(" « ") + text.left(40) + QStringLiteral(" »");
+        }
+    }
+    QCOMPARE(clipped, QStringList());
 }
 
 void DesktopChecks::interfaceText() {
