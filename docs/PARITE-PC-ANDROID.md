@@ -139,7 +139,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Décor (couche de perspective) | Oui | Oui : couche de perspective de `scene-decor.js`, couleurs du projet (mur, sol, horizon, néon) | Fait | Test : `decorLayer` (le sol change le bas de l’image, le mur le haut). Test de projection : `allRigs` |
 | Présentation plein écran | Oui | Oui : bouton « Présenter », F5, Échap ; la scène et la lecture seules, plein écran | Fait | D21. Test : `presentationMode`. Run CI `49775810720` |
 | Cadrage (portrait, paysage, personnage agrandi) | Oui (`FramingPanel.java`, mode Classic) | Oui pour la taille (1–5000 %), le zoom (5–1000 %) et les décalages horizontal et vertical (±100 %) : page Caméra, « Cadrage par défaut ». Pas de largeur, hauteur ni position du texte sur la scène PC | Partiel | Test `framing` (zoom, bornes, décalages, défauts inchangés). Run CI `49788930630`. D26. |
-| Langue FR et EN | Oui | Non décrit | À vérifier | Aucun test de la version anglaise |
+| Langue FR et EN (réglage « Français / English », textes EN d’`android/assets.mjs`) | Oui (`Screens.java` l.310) | Non : interface PC en français seulement, pas de réglage de langue | Manquant | À porter : une table de textes FR/EN pour l’interface PC, puis le réglage. Hors lot 6 ; à faire avant la recette. Pas de test aujourd’hui. |
 
 ## 9. Général
 
