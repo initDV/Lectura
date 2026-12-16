@@ -19,7 +19,7 @@ public:
     // Relit le journal (après une nouvelle erreur).
     void refresh();
 
-signals:
+Q_SIGNALS:
     // « Revoir le tutoriel » : la fenêtre rouvre le didacticiel.
     void tutorialRequested();
 

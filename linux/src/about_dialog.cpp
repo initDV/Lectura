@@ -82,7 +82,7 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, QWidget *parent) : QDialog(
     });
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
     connect(tutorial, &QPushButton::clicked, this, [this] {
-        emit tutorialRequested();
+        Q_EMIT tutorialRequested();
         accept();
     });
     refresh();
