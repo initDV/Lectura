@@ -408,6 +408,18 @@ void DesktopChecks::audioControls() {
     QCOMPARE(transport.state(), Transport::State::Playing);
     QTRY_VERIFY_WITH_TIMEOUT((transport.poll(), transport.state() == Transport::State::Finished), 4000);
     QCOMPARE(transport.position(), 3000.);
+    // Sortie suivie : changer de sortie (ici une sortie absente, donc la sortie par défaut) garde la lecture et la position.
+    transport.seek(400);
+    transport.play();
+    QTRY_VERIFY_WITH_TIMEOUT(transport.position() >= 500, 3000);
+    const double before = transport.position();
+    transport.setOutput(QByteArray("absente"));
+    QCOMPARE(transport.output(), QByteArray("absente"));
+    QCOMPARE(transport.state(), Transport::State::Playing);
+    QVERIFY(transport.position() >= before);
+    transport.setOutput({});
+    transport.refreshOutput();
+    QCOMPARE(transport.state(), Transport::State::Playing);
     transport.stop();
     QCOMPARE(transport.position(), 0.);
     QVERIFY(!errored);
@@ -1305,6 +1317,8 @@ void DesktopChecks::interfaceText() {
         doubled |= label->text().contains("Alt++");
     }
     QVERIFY(keysShown);
+    auto *outputs = window.findChild<QComboBox *>("audioOutput");
+    QVERIFY(outputs && outputs->count() >= 1 && outputs->itemText(0) == QStringLiteral("Suivre le système"));
     QVERIFY(!doubled);
     bool aicha = false;
     for (auto *label : window.findChildren<QLabel *>()) aicha |= label->text() == QStringLiteral("Aïcha");

@@ -1,7 +1,9 @@
 #pragma once
 
 #include "model.hpp"
+#include <QAudioDevice>
 #include <QAudioSink>
+#include <QMediaDevices>
 #include <QBuffer>
 #include <QElapsedTimer>
 #include <memory>
@@ -23,11 +25,17 @@ public:
     double position() const;
     State state() const { return state_; }
     std::shared_ptr<const Track> track() const { return track_; }
+    /** Sortie choisie (identifiant Qt du périphérique). Vide : suivre la sortie par défaut du système. */
+    void setOutput(const QByteArray &id);
+    QByteArray output() const { return outputId; }
+    /** Reprend à la même position si la sortie utilisée n’est plus la bonne (écouteurs connectés, sortie changée). */
+    void refreshOutput();
 Q_SIGNALS:
     void changed();
     void audioError(const QString &message);
 private:
     void release();
+    QAudioDevice device() const;
     void finish();
     std::shared_ptr<const Track> track_;
     QBuffer pcm;
@@ -37,5 +45,8 @@ private:
     State state_ = State::Empty;
     double base = 0;
     bool muted = false;
+    QByteArray outputId, sinkId;
+    QMediaDevices devices;
+    QElapsedTimer route;
 };
 }

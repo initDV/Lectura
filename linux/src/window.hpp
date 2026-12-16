@@ -76,6 +76,8 @@ private:
     bool confirmDiscard();
     bool save(bool as = false);
     void chooseAudio();
+    /** Remplit la liste « Sortie audio » ; la sortie choisie reste sélectionnée si elle est présente. */
+    void fillOutputs();
     void openLibrary();
     void importSubtitles();
     void exportSubtitles();
@@ -104,6 +106,8 @@ private:
     double lastFrame = -2, lastIdle = -1;
     bool lastReduced = false;
     Transport player;
+    QComboBox *output = nullptr;
+    QMediaDevices *devices = nullptr;
     QFutureWatcher<Prepared> job;
     std::shared_ptr<std::atomic_bool> cancel;
     QFutureWatcher<Exported> encoder;

@@ -38,6 +38,8 @@
 #include <QProgressDialog>
 #include <QPalette>
 #include <QPushButton>
+#include <QMediaDevices>
+#include <QSignalBlocker>
 #include <QToolButton>
 #include <QFontMetrics>
 #include <QRegularExpression>
@@ -608,6 +610,19 @@ void Window::ui(const QString &assets) {
     audio->addItem("Siwis HD · hors ligne", int(Source::Siwis));
     audio->addItem("Fichier audio", int(Source::File)); audio->addItem("Sans son", int(Source::Silent));
     voice->addWidget(audio);
+    // Sortie : « Suivre le système » par défaut ; la liste suit les périphériques branchés (écouteurs Bluetooth).
+    voice->addWidget(label("Sortie audio", "caption"));
+    output = new QComboBox; output->setObjectName("audioOutput"); output->setAccessibleName("Sortie audio");
+    voice->addWidget(output);
+    devices = new QMediaDevices(this);
+    connect(devices, &QMediaDevices::audioOutputsChanged, this, [this] { fillOutputs(); });
+    connect(output, &QComboBox::currentIndexChanged, this, [this] {
+        const auto id = output->currentData().toByteArray();
+        QSettings().setValue("audio/output", id);
+        player.setOutput(id);
+    });
+    player.setOutput(QSettings().value("audio/output").toByteArray());
+    fillOutputs();
     pick = button("Importer un audio…", "importAudio"); voice->addWidget(pick);
     auto *siwisButton = button("Gérer la voix Siwis HD…");
     voice->addWidget(siwisButton);
@@ -1119,6 +1134,16 @@ void Window::transcript(const QString &text, int chars) {
     appendTranscript(cursor, text, visibleChars, end, terminalLook);
     visibleChars = end;
     terminal->setTextCursor(cursor); terminal->ensureCursorVisible();
+}
+
+void Window::fillOutputs() {
+    const QByteArray chosen = QSettings().value("audio/output").toByteArray();
+    QSignalBlocker blocker(output);
+    output->clear();
+    output->addItem("Suivre le système", QByteArray());
+    for (const auto &device : QMediaDevices::audioOutputs()) output->addItem(device.description(), device.id());
+    const int index = output->findData(chosen);
+    output->setCurrentIndex(index < 0 ? 0 : index);
 }
 
 void Window::chooseAudio() {

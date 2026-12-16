@@ -7,7 +7,32 @@
 #include <cmath>
 
 namespace lectura {
-Transport::Transport(QObject *parent) : QObject(parent) {}
+Transport::Transport(QObject *parent) : QObject(parent) {
+    // Un écouteur Bluetooth connecté pendant la lecture : la voix passe dessus, à la même position.
+    connect(&devices, &QMediaDevices::audioOutputsChanged, this, [this] { refreshOutput(); });
+}
+
+QAudioDevice Transport::device() const {
+    if (!outputId.isEmpty()) {
+        for (const auto &candidate : QMediaDevices::audioOutputs()) if (candidate.id() == outputId) return candidate;
+    }
+    return QMediaDevices::defaultAudioOutput();
+}
+
+void Transport::setOutput(const QByteArray &id) {
+    outputId = id;
+    refreshOutput();
+}
+
+void Transport::refreshOutput() {
+    if (state_ != State::Playing || !track_ || track_->pcm.isEmpty()) return;
+    if (device().id() == sinkId) return;
+    const double at = position();
+    release();
+    base = at;
+    state_ = State::Paused;
+    play();
+}
 Transport::~Transport() { release(); }
 
 void Transport::release() {
@@ -31,12 +56,12 @@ void Transport::play() {
     if (state_ == State::Finished || base >= track_->duration) base = 0;
     state_ = State::Playing;
     if (!track_->pcm.isEmpty()) {
-        auto device = QMediaDevices::defaultAudioOutput();
+        const auto target = device();
         QAudioFormat format;
         format.setSampleRate(Track::rate);
         format.setChannelCount(Track::channels);
         format.setSampleFormat(QAudioFormat::Int16);
-        if (device.isNull() || !device.isFormatSupported(format)) {
+        if (target.isNull() || !target.isFormatSupported(format)) {
             state_ = State::Paused;
             Q_EMIT changed();
             Q_EMIT audioError("Aucune sortie audio compatible. Vérifie le son du système, ou choisis « Sans son ».");
@@ -46,11 +71,13 @@ void Transport::play() {
         pcm.open(QIODevice::ReadOnly);
         const qint64 sample = std::llround(base * Track::rate / 1000.);
         pcm.seek(std::min(sample * Track::frameBytes, pcm.size()));
-        sink = std::make_unique<QAudioSink>(device, format);
+        sink = std::make_unique<QAudioSink>(target, format);
         sink->setBufferSize(Track::rate * Track::frameBytes * 64 / 1000);
         sink->setVolume(muted ? 0.0 : 1.0);
         sink->start(&pcm);
+        sinkId = target.id();
     }
+    route.start();
     clock.start();
     Q_EMIT changed();
     poll();
@@ -102,6 +129,11 @@ void Transport::finish() {
 
 void Transport::poll() {
     if (state_ != State::Playing) return;
+    // Sortie par défaut suivie : si le système change de sortie sans changer la liste, on suit (une fois par seconde).
+    if (outputId.isEmpty() && route.isValid() && route.elapsed() >= 1000) {
+        route.restart();
+        if (QMediaDevices::defaultAudioOutput().id() != sinkId) { refreshOutput(); return; }
+    }
     if (sink) {
         const auto status = sink->state();
         if (status == QAudio::StoppedState) {
