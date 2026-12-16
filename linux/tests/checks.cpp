@@ -143,6 +143,7 @@ private Q_SLOTS:
     void aboutAndJournal();
     void tutorialSteps();
     void solidBackground();
+    void interfaceText();
 };
 
 void DesktopChecks::initTestCase() {
@@ -1276,6 +1277,39 @@ void DesktopChecks::tutorialSteps() {
     skip->click();
     QVERIFY(QSettings().value(kTutorialSeenKey).toBool());
     QSettings().setValue(kTutorialSeenKey, true);
+}
+
+void DesktopChecks::interfaceText() {
+    // Interface PC : nom sous chaque icône, raccourcis lisibles, « Aïcha », terminal à droite sur toutes les pages.
+    Window window(assets);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *rail = window.findChild<QFrame *>("rail");
+    QVERIFY(rail);
+    QStringList names;
+    const auto tabs = rail->findChildren<QToolButton *>();
+    for (auto *tab : tabs) names << tab->text();
+    QCOMPARE(names, (QStringList{"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"}));
+    bool keysShown = false, doubled = false;
+    for (auto *label : window.findChildren<QLabel *>()) {
+        if (!label->text().contains("Alt+")) continue;
+        keysShown |= label->text().contains("Alt+← / Alt+→") || label->text().contains("Alt+Gauche / Alt+Droite");
+        doubled |= label->text().contains("Alt++");
+    }
+    QVERIFY(keysShown);
+    QVERIFY(!doubled);
+    bool aicha = false;
+    for (auto *label : window.findChildren<QLabel *>()) aicha |= label->text() == QStringLiteral("Aïcha");
+    QVERIFY2(aicha, "Le personnage par défaut doit s’afficher « Aïcha » en haut de l’aperçu.");
+    auto *console = window.findChild<QFrame *>("console");
+    QVERIFY(console);
+    for (int i = 0; i < tabs.size(); ++i) {
+        tabs.at(i)->click();
+        QTest::qWait(20);
+        QVERIFY2(console->isVisible(), qPrintable(QString("terminal masqué sur la page %1").arg(names.at(i))));
+    }
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) QVERIFY(window.grab().save(QDir(shots).filePath("interface.png"), "PNG"));
 }
 
 void DesktopChecks::solidBackground() {

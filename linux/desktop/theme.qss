@@ -7,10 +7,10 @@ QFrame#header { background: @bg; border-bottom: 1px solid @border; }
 QFrame#rail { background: @bg; border-right: 1px solid @border; }
 QFrame#deck { background: @surface; border-top: 1px solid @border; }
 QWidget#panel { background: @surface; }
-QPushButton[rail="true"] { background: transparent; border: 1px solid transparent; color: @mutedText;
-  font-size: 12px; font-weight: 700; padding: 6px 4px; min-height: 54px; border-radius: @radius; }
-QPushButton[rail="true"]:hover { background: @surface2; color: @textStrong; }
-QPushButton[rail="true"]:checked { background: @surface2; border-color: @accent; color: @textStrong; }
+QToolButton[rail="true"] { background: transparent; border: 1px solid transparent; color: @mutedText;
+  font-size: 10px; font-weight: 700; padding: 4px 2px; border-radius: @radius; }
+QToolButton[rail="true"]:hover { background: @surface2; color: @textStrong; }
+QToolButton[rail="true"]:checked { background: @surface2; border-color: @accent; color: @textStrong; }
 QSplitter::handle { background: transparent; }
 QSplitter::handle:hover { background: @border; }
 QLabel#brand { font-size: 25px; font-weight: 750; color: @textStrong; }
@@ -20,7 +20,8 @@ QLabel#platform, QLabel#chip { color: @accentText; background: @surface2; border
 QLabel#heading { color: @textStrong; font-size: 19px; font-weight: 700; }
 QLabel#caption { color: @text; font-size: 12px; font-weight: 700; }
 QLabel#hint { color: @mutedText; font-size: 11px; }
-QLabel#liveDot, QLabel#phase, QLabel#offline { color: @accent; font-size: 10px; font-weight: 750; }
+QLabel#liveDot, QLabel#phase { color: @accent; font-size: 10px; font-weight: 750; }
+QLabel#offline { color: @mutedText; font-size: 10px; font-weight: 750; }
 QLabel#timecode { color: @text; font-family: monospace; font-size: 12px; }
 QLabel#notice { color: @mutedText; font-size: 11px; }
 QFrame#console { background: @termBg; border: 1px solid @termBord; border-radius: @radius; }

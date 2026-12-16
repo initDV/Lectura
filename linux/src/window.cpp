@@ -38,6 +38,8 @@
 #include <QProgressDialog>
 #include <QPalette>
 #include <QPushButton>
+#include <QToolButton>
+#include <QFontMetrics>
 #include <QRegularExpression>
 #include <QHash>
 #include <QFile>
@@ -356,16 +358,18 @@ void Window::ui(const QString &assets) {
         QStringLiteral("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.5"),
         QStringLiteral("M12 3v6 M12 15v6 M3 12h6 M15 12h6"),
     };
-    auto *rail = new QFrame; rail->setObjectName("rail"); rail->setFixedWidth(68);
+    auto *rail = new QFrame; rail->setObjectName("rail"); rail->setFixedWidth(82);
     chrome << rail;
     auto *railLayout = new QVBoxLayout(rail);
     railLayout->setContentsMargins(8, 10, 8, 10); railLayout->setSpacing(6);
     auto *sections = new QButtonGroup(rail);
-    QVector<QPushButton *> railTabs;
+    QVector<QToolButton *> railTabs;
     for (int i = 0; i < names.size(); ++i) {
-        auto *tab = new QPushButton;
+        // Icône avec le nom dessous, comme la barre Android.
+        auto *tab = new QToolButton;
         tab->setCheckable(true); tab->setCursor(Qt::PointingHandCursor);
-        tab->setProperty("rail", true); tab->setFixedSize(52, 54); tab->setIconSize(QSize(24, 24));
+        tab->setProperty("rail", true); tab->setFixedSize(74, 62); tab->setIconSize(QSize(24, 24));
+        tab->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); tab->setText(names[i]);
         tab->setAccessibleName(names[i]);
         tab->setToolTip(i < 8 ? QStringLiteral("%1 (Ctrl+%2)").arg(names[i]).arg(i + 1) : names[i]);
         sections->addButton(tab, i);
@@ -617,7 +621,10 @@ void Window::ui(const QString &assets) {
     application->addWidget(label("Application", "heading"));
     application->addWidget(note("Lectura " + QCoreApplication::applicationVersion() + " · Linux natif. Tout le traitement se fait sur cet ordinateur."));
     application->addWidget(label("Raccourcis", "caption"));
-    application->addWidget(note("Ctrl+1 à Ctrl+8 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\nAlt+← / Alt+→ : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran"));
+    // Les flèches ne s’affichent pas avec toutes les polices : mots à la place.
+    const auto arrows = QFontMetrics(font()).inFontUcs4(0x2190) && QFontMetrics(font()).inFontUcs4(0x2192);
+    const QString keys = arrows ? QStringLiteral("Alt+← / Alt+→") : QStringLiteral("Alt+Gauche / Alt+Droite");
+    application->addWidget(note(QStringLiteral("Ctrl+1 à Ctrl+8 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\n") + keys + QStringLiteral(" : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran")));
     application->addWidget(label("Apparence", "caption"));
     auto *themeBox = new QComboBox;
     const auto themeKeys = themeIds(), themeNames = themeLabels();
@@ -648,7 +655,7 @@ void Window::ui(const QString &assets) {
 
     auto *panel = card(); panel->setObjectName("sidePanel"); chrome << panel; auto *panelLayout = new QVBoxLayout(panel);
     panelLayout->setContentsMargins(0, 0, 0, 0); panelLayout->addWidget(pages);
-    panel->setFixedWidth(300);
+    panel->setFixedWidth(360);
     auto *side = new QHBoxLayout; side->setContentsMargins(0, 12, 12, 10); side->addWidget(panel);
     body->addLayout(side);
 
@@ -659,7 +666,8 @@ void Window::ui(const QString &assets) {
     // Navigation entre sections : la colonne reste à gauche, seul le panneau change.
     connect(sections, &QButtonGroup::idClicked, this, [this](int index) { pages->setCurrentIndex(index); });
     // Terminal visible sur la section Projet, et pendant la lecture.
-    auto showConsole = [this] { console->setVisible(pages->currentIndex() == 0 || player.state() == Transport::State::Playing); };
+    // Le terminal reste à droite sur toutes les pages (comme Android), sauf en présentation.
+    auto showConsole = [this] { console->setVisible(true); };
     connect(pages, &QStackedWidget::currentChanged, this, [sections, showConsole](int index) {
         if (auto *tab = sections->button(index)) tab->setChecked(true);
         showConsole();
@@ -1187,7 +1195,7 @@ void Window::setPresenting(bool yes) {
 
 void Window::hideForPresentation(bool yes) {
     for (auto *widget : chrome) widget->setVisible(!yes);
-    if (!yes) console->setVisible(pages->currentIndex() == 0 || player.state() == Transport::State::Playing);
+    if (!yes) console->setVisible(true);
 }
 
 bool Window::confirmDiscard() {
