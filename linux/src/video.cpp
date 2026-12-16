@@ -188,7 +188,7 @@ void exportMp4(const QString &assets, const Art &art, const Track &track, const 
         checkCancel(cancel);
         if (encoder.exitStatus() != QProcess::NormalExit || encoder.exitCode() != 0 || QFileInfo(tmp).size() == 0) encodeError(encoder);
         if (::rename(QFile::encodeName(tmp).constData(), QFile::encodeName(target.absoluteFilePath()).constData()) != 0)
-            fail("Impossible d’enregistrer la vidéo : " + QString::fromLocal8Bit(std::strerror(errno)));
+            fail((options.webm ? QString("Impossible d’enregistrer le WebM : ") : QString("Impossible d’enregistrer le MP4 : ")) + QString::fromLocal8Bit(std::strerror(errno)));
         if (progress) progress(100);
     } catch (...) {
         if (encoder.state() != QProcess::NotRunning) { encoder.kill(); encoder.waitForFinished(3500); }
