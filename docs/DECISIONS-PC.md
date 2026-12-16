@@ -180,3 +180,11 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Non bloquant** : le didacticiel est une fenêtre modale à la fenêtre principale, pas une boîte modale de l'application. Les tests n'ont donc pas à le fermer.
 - **Test** : `tutorialSteps` (étapes, « Suivant », « Commencer », ouverture et fermeture à la première ouverture ; capture `tutoriel.png`).
 
+## D32 — Fond de la scène et fond uni : dans le projet
+
+- **Choix** : la couleur de fond (`reglages.fond`, `#0d0d12` par défaut comme Android) et le réglage « Fond uni, sans décor » (`reglages.fondUni`) sont enregistrés dans le projet. La scène dessine la couleur de fond, puis le décor sauf en mode uni (`Stage.drawScreen` d'Android).
+- **Écart 1** : Android enregistre « Fond uni » comme réglage de l'application. Le PC le met dans le projet, pour que l'aperçu, la capture et la vidéo d'un projet restent identiques d'un lancement à l'autre.
+- **Écart 2** : Android ne dessine le décor que dans une zone (`backdropWidth`), et la couleur de fond apparaît autour. Le décor PC couvre toute la scène : hors fond uni, la couleur de fond ne se voit pas. Corriger cela demande de reprendre la géométrie de la zone de décor ; je ne l'ai pas fait ici (ligne « Partiel »).
+- **Écart 3** : le mode Atlas de la scène n'existe pas sur PC (l'Atlas y est une fenêtre à part, D24), donc la couleur de l'Atlas n'entre pas en jeu.
+- **Test** : `solidBackground` (couleur dans les coins en mode uni, décor présent sans mode uni, personnage visible).
+

@@ -132,6 +132,7 @@ private Q_SLOTS:
     void draftRestore();
     void aboutAndJournal();
     void tutorialSteps();
+    void solidBackground();
 };
 
 void DesktopChecks::initTestCase() {
@@ -1120,6 +1121,34 @@ void DesktopChecks::tutorialSteps() {
     skip->click();
     QVERIFY(QSettings().value(kTutorialSeenKey).toBool());
     QSettings().setValue(kTutorialSeenKey, true);
+}
+
+void DesktopChecks::solidBackground() {
+    // Le fond du projet se dessine ; le fond uni retire le décor et garde cette couleur partout.
+    const auto art = catalogue(QDir(assets).filePath("characters")).at(0);
+    const auto render = [&](const QString &fond, bool solid) {
+        auto project = newProject(text);
+        auto reglages = project.value("reglages").toObject();
+        reglages["fond"] = fond; reglages["fondUni"] = solid; project["reglages"] = reglages;
+        const auto track = prepare({project, Source::Silent, {}});
+        SceneCanvas canvas(assets);
+        canvas.configure(art, track.animation(project));
+        canvas.frame(1500, .5, false, 0);
+        QImage image(320, 480, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::black);
+        QPainter painter(&image);
+        canvas.paint(painter, QSizeF(320, 480));
+        painter.end();
+        return image;
+    };
+    const QColor green("#00ff00");
+    const auto solid = render("#00ff00", true);
+    const auto kept = render("#00ff00", false);
+    QCOMPARE(solid.pixelColor(4, 3), green);
+    QCOMPARE(solid.pixelColor(4, 470), green);
+    QCOMPARE(solid.pixelColor(4, 240), green);
+    QVERIFY(kept.pixelColor(4, 3) != green);  // avec décor, le fond du projet n’apparaît pas dans les coins
+    QVERIFY(solid.pixelColor(160, 240) != green);  // le personnage reste dessiné
 }
 
 QTEST_MAIN(DesktopChecks)

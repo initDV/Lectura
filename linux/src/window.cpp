@@ -120,6 +120,8 @@ constexpr int maxText = 12000;
 const QStringList decorKeys = {"mur", "sol", "horizon", "neon"};
 const QStringList decorNames = {"Mur", "Sol", "Horizon", "Néon"};
 const QStringList decorDefaults = {"#28324d", "#211a33", "#5ba5c9", "#c67fa6"};
+// Fond du projet (reglages.fond) par défaut, comme Android (Project.java).
+const QString defaultFond = QStringLiteral("#0d0d12");
 long seconds(double ms) { return long(std::max(0., ms) / 1000.); }
 QString time(double ms) {
     const auto s = seconds(ms);
@@ -492,6 +494,29 @@ void Window::ui(const QString &assets) {
     auto *decorReset = button("Couleurs par défaut");
     decor->addWidget(decorReset);
     decor->addWidget(note("Les couleurs sont enregistrées dans le projet et utilisées pour l’aperçu, la capture et la vidéo."));
+    // Fond de la scène (Android : « Fond uni » et « Couleur de fond de la scène »). Le réglage est dans le projet (D32).
+    decor->addWidget(label("Fond de la scène", "heading"));
+    solidBackground = new QCheckBox("Fond uni, sans décor");
+    solidBackground->setObjectName("solidBackground");
+    decor->addWidget(solidBackground);
+    fondButton = button(QString());
+    fondButton->setAccessibleName("Couleur de fond de la scène");
+    decor->addWidget(fondButton);
+    connect(solidBackground, &QCheckBox::toggled, this, [this](bool on) {
+        if (loading) return;
+        auto reglages = project.value("reglages").toObject();
+        reglages["fondUni"] = on; project["reglages"] = reglages;
+        changed(false); setScene(); looks();
+    });
+    connect(fondButton, &QPushButton::clicked, this, [this] {
+        QColor current(project.value("reglages").toObject().value("fond").toString());
+        if (!current.isValid()) current = QColor(defaultFond);
+        const QColor picked = QColorDialog::getColor(current, this, "Couleur de fond de la scène");
+        if (!picked.isValid()) return;
+        auto reglages = project.value("reglages").toObject();
+        reglages["fond"] = picked.name(); project["reglages"] = reglages;
+        changed(false); setScene(); looks();
+    });
     decor->addStretch();
     connect(decorReset, &QPushButton::clicked, this, [this] { project.remove("decor"); changed(false); setScene(); looks(); });
     pages->addWidget(scrolled(decorPage));
@@ -1042,6 +1067,15 @@ void Window::looks() {
     cameraHorizontal->setValue(camera.value("horizontal").toDouble(0.));
     cameraVertical->setValue(camera.value("vertical").toDouble(0.));
     cps->setValue(project.value("terminal").toObject().value("vitesseCps").toInt(28));
+    const auto reglages = project.value("reglages").toObject();
+    {
+        const QSignalBlocker blocker(solidBackground);  // mise à jour d’affichage : pas de nouvelle modification du projet
+        solidBackground->setChecked(reglages.value("fondUni").toBool());
+    }
+    QColor fond(reglages.value("fond").toString());
+    if (!fond.isValid()) fond = QColor(defaultFond);
+    fondButton->setText(fond.name().toUpper());
+    fondButton->setStyleSheet(QString("background:%1; color:%2;").arg(fond.name(), fond.lightnessF() > .5 ? "#101010" : "#ffffff"));
     const auto decor = project.value("decor").toObject();
     for (int i = 0; i < 4; ++i) {
         QColor color(decor.value(decorKeys[i]).toString());

@@ -128,6 +128,8 @@ private:
     QDoubleSpinBox *cameraSize = nullptr, *cameraZoom = nullptr, *cameraHorizontal = nullptr, *cameraVertical = nullptr;
     QSpinBox *cps = nullptr;
     QPushButton *decorButtons[4] = {};
+    QCheckBox *solidBackground = nullptr;
+    QPushButton *fondButton = nullptr;
     std::shared_ptr<std::atomic_int> progress;
     QPushButton *read = nullptr, *stop = nullptr, *pick = nullptr, *mute = nullptr;
     QSlider *seek = nullptr;

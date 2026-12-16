@@ -62,6 +62,9 @@ private:
     QJsonObject tiles;
     // Décor (mur, sol, horizon, néon) et taille du personnage en %, lus dans la configuration.
     QColor mur, sol, horizon, neon;
+    // Fond du projet (reglages.fond) ; fond uni : le décor n’est pas dessiné (reglages.fondUni, D32).
+    QColor fond{"#0d0d12"};
+    bool solid = false;
     // Cadrage du projet : taille (échelle), zoom et décalage en fractions, lus dans la configuration.
     double scale = 1, zoom = 1, offsetX = 0, offsetY = 0;
 };

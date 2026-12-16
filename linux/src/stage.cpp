@@ -112,6 +112,9 @@ void SceneCanvas::configure(const Art &art, const QJsonObject &track) {
     view = art.view; human = art.human();
     const auto decor = track.value("decor").toObject(), camera = track.value("camera").toObject();
     mur = colorOf(decor, "mur", "#28324d"); sol = colorOf(decor, "sol", "#211a33");
+    const QColor background(track.value("fond").toString());
+    fond = background.isValid() ? background : QColor("#0d0d12");
+    solid = track.value("fondUni").toBool();
     horizon = colorOf(decor, "horizon", "#5ba5c9"); neon = colorOf(decor, "neon", "#c67fa6");
     // Bornes comme Android (SceneLayout.Control, mode Classic) : taille 1–5000 %, zoom 5–1000 %, décalages ±100 %.
     scale = std::clamp(camera.value("taille").toDouble(100.), 1., 5000.) / 100.;
@@ -202,7 +205,9 @@ void SceneCanvas::paint(QPainter &p, const QSizeF &surface, qreal dpr) {
     if (vp.isEmpty() || current.svg.isEmpty()) {
         p.fillRect(QRectF(QPointF(0,0), surface), "#14121e"); return;
     }
-    decor(p, surface, vp);
+    // Fond du projet d’abord ; le fond uni retire le décor (Android : Stage.drawScreen, D32).
+    p.fillRect(QRectF(QPointF(0,0), surface), fond);
+    if (!solid) decor(p, surface, vp);
     auto size = (vp.size()*std::min(dpr, 2.)).toSize();
     size.scale(size.boundedTo({2048, 2048}), Qt::KeepAspectRatio);
     if (pixels != size) { portrait = rasterize(current.svg, size); pixels = size; }
