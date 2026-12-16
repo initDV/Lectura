@@ -115,6 +115,7 @@ private Q_SLOTS:
     void atlasDirectory();
     void presentationMode();
     void decorLayer();
+    void framing();
     void appearances();
     void terminalThemes();
     void mediaLibrary();
@@ -683,6 +684,31 @@ void DesktopChecks::presentationMode() {
     QVERIFY(window.presenting());
     QTest::keyClick(&window, Qt::Key_Escape);
     QVERIFY(!window.presenting());
+}
+
+void DesktopChecks::framing() {
+    // Cadrage du projet : taille, zoom et décalages changent la scène ; sans réglage, le personnage reste centré.
+    const auto art = catalogue(QDir(assets).filePath("characters")).at(0);
+    const auto place = [&](const QJsonObject &camera) {
+        auto project = newProject(text);
+        project["camera"] = camera;
+        const auto track = prepare({project, Source::Silent, {}});
+        SceneCanvas canvas(assets);
+        canvas.configure(art, track.animation(project));
+        return canvas.viewport(QSizeF(640, 360));
+    };
+    const auto base = place({});
+    QVERIFY(!base.isEmpty());
+    QVERIFY(std::abs(base.center().x() - 320) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"taille", 100}}).width() - base.width()) < 1e-9);
+    // Zoom 50 % : moitié de la taille. Zoom 0 % : ramené à la borne basse, 5 %.
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 50}}).width() - base.width() / 2) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 0}}).width() - base.width() * .05) < 1e-6);
+    // Décalages extrêmes : collé au bord ; zéro reste centré.
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 50}, {"horizontal", 100}}).right() - 640) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 50}, {"horizontal", -100}}).left()) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 50}, {"vertical", 100}}).bottom() - 360) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"horizontal", 0}, {"vertical", 0}}).center().y() - 180) < 1e-6);
 }
 
 void DesktopChecks::decorLayer() {

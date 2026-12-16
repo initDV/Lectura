@@ -113,7 +113,7 @@ private:
     QAction *exportMovie = nullptr;
     QPushButton *movieButton = nullptr, *deckExportButton = nullptr;
     TileLoader *loader = nullptr;
-    QDoubleSpinBox *cameraSize = nullptr;
+    QDoubleSpinBox *cameraSize = nullptr, *cameraZoom = nullptr, *cameraHorizontal = nullptr, *cameraVertical = nullptr;
     QSpinBox *cps = nullptr;
     QPushButton *decorButtons[4] = {};
     std::shared_ptr<std::atomic_int> progress;

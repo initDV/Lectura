@@ -523,11 +523,26 @@ void Window::ui(const QString &assets) {
     cameraSize = new QDoubleSpinBox; cameraSize->setRange(1, 5000); cameraSize->setDecimals(1); cameraSize->setSingleStep(0.5);
     cameraSize->setSuffix(" %"); cameraSize->setAccessibleName("Taille du personnage");
     camera->addWidget(cameraSize);
-    auto *cameraReset = button("Taille par défaut");
+    // Mêmes réglages et bornes que le mode Classic d’Android (SceneLayout) ; le texte n’a pas de position sur PC.
+    const auto cameraSpin = [&](double low, double high, const char *name) {
+        auto *spin = new QDoubleSpinBox; spin->setRange(low, high); spin->setDecimals(1); spin->setSingleStep(0.5);
+        spin->setSuffix(" %"); spin->setAccessibleName(name);
+        return spin;
+    };
+    camera->addWidget(label("Zoom", "caption"));
+    cameraZoom = cameraSpin(5, 1000, "Zoom du personnage");
+    camera->addWidget(cameraZoom);
+    camera->addWidget(label("Décalage horizontal", "caption"));
+    cameraHorizontal = cameraSpin(-100, 100, "Décalage horizontal");
+    camera->addWidget(cameraHorizontal);
+    camera->addWidget(label("Décalage vertical", "caption"));
+    cameraVertical = cameraSpin(-100, 100, "Décalage vertical");
+    camera->addWidget(cameraVertical);
+    auto *cameraReset = button("Cadrage par défaut");
     camera->addWidget(cameraReset);
     reduced = new QCheckBox("Réduire les animations"); reduced->setChecked(QSettings().value("stage/reduced", false).toBool());
     camera->addWidget(reduced);
-    camera->addWidget(note("Taille en pourcentage du cadre, de 1 à 5000 %. Le même réglage sert à la capture et à la vidéo."));
+    camera->addWidget(note("Taille de 1 à 5000 %, zoom de 5 à 1000 %, décalages de −100 à 100 %. Le même cadrage sert à la capture et à la vidéo."));
     camera->addStretch();
     pages->addWidget(scrolled(cameraPage));
 
@@ -636,11 +651,19 @@ void Window::ui(const QString &assets) {
     connect(importSubs, &QPushButton::clicked, this, &Window::importSubtitles);
     connect(exportSubs, &QPushButton::clicked, this, &Window::exportSubtitles);
     connect(libraryButton, &QPushButton::clicked, this, &Window::openLibrary);
-    connect(cameraReset, &QPushButton::clicked, this, [this] { cameraSize->setValue(100); });
-    connect(cameraSize, &QDoubleSpinBox::valueChanged, this, [this](double value) {
+    // Un seul enregistrement du cadrage quel que soit le réglage touché : taille, zoom, décalages.
+    const auto saveCamera = [this] {
         if (loading) return;
-        project["camera"] = QJsonObject{{"taille", value}};
+        project["camera"] = QJsonObject{{"taille", cameraSize->value()}, {"zoom", cameraZoom->value()},
+            {"horizontal", cameraHorizontal->value()}, {"vertical", cameraVertical->value()}};
         changed(false); setScene();
+    };
+    connect(cameraSize, &QDoubleSpinBox::valueChanged, this, saveCamera);
+    connect(cameraZoom, &QDoubleSpinBox::valueChanged, this, saveCamera);
+    connect(cameraHorizontal, &QDoubleSpinBox::valueChanged, this, saveCamera);
+    connect(cameraVertical, &QDoubleSpinBox::valueChanged, this, saveCamera);
+    connect(cameraReset, &QPushButton::clicked, this, [this] {
+        cameraSize->setValue(100); cameraZoom->setValue(100); cameraHorizontal->setValue(0); cameraVertical->setValue(0);
     });
     connect(cps, &QSpinBox::valueChanged, this, [this](int value) {
         if (loading) return;
@@ -957,10 +980,15 @@ void Window::controls() {
 }
 
 void Window::looks() {
-    const QSignalBlocker sizeBlock(cameraSize), speedBlock(cps), themeBlock(terminalThemeBox);
+    const QSignalBlocker sizeBlock(cameraSize), zoomBlock(cameraZoom), hBlock(cameraHorizontal), vBlock(cameraVertical),
+        speedBlock(cps), themeBlock(terminalThemeBox);
     terminalThemeBox->setCurrentIndex(std::max(0, terminalThemeBox->findData(project.value("terminal").toObject().value("theme").toString("sombre"))));
     applyTerminalLook();
-    cameraSize->setValue(project.value("camera").toObject().value("taille").toDouble(100.));
+    const auto camera = project.value("camera").toObject();
+    cameraSize->setValue(camera.value("taille").toDouble(100.));
+    cameraZoom->setValue(camera.value("zoom").toDouble(100.));
+    cameraHorizontal->setValue(camera.value("horizontal").toDouble(0.));
+    cameraVertical->setValue(camera.value("vertical").toDouble(0.));
     cps->setValue(project.value("terminal").toObject().value("vitesseCps").toInt(28));
     const auto decor = project.value("decor").toObject();
     for (int i = 0; i < 4; ++i) {

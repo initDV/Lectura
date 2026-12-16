@@ -113,7 +113,11 @@ void SceneCanvas::configure(const Art &art, const QJsonObject &track) {
     const auto decor = track.value("decor").toObject(), camera = track.value("camera").toObject();
     mur = colorOf(decor, "mur", "#28324d"); sol = colorOf(decor, "sol", "#211a33");
     horizon = colorOf(decor, "horizon", "#5ba5c9"); neon = colorOf(decor, "neon", "#c67fa6");
+    // Bornes comme Android (SceneLayout.Control, mode Classic) : taille 1–5000 %, zoom 5–1000 %, décalages ±100 %.
     scale = std::clamp(camera.value("taille").toDouble(100.), 1., 5000.) / 100.;
+    zoom = std::clamp(camera.value("zoom").toDouble(100.), 5., 1000.) / 100.;
+    offsetX = std::clamp(camera.value("horizontal").toDouble(0.), -100., 100.) / 100.;
+    offsetY = std::clamp(camera.value("vertical").toDouble(0.), -100., 100.) / 100.;
     current = {}; pixels = {}; tiles = {};
 }
 bool SceneCanvas::frame(double ms, double level, bool reduced, double idle) {
@@ -125,9 +129,14 @@ bool SceneCanvas::frame(double ms, double level, bool reduced, double idle) {
 }
 QRectF SceneCanvas::viewport(const QSizeF &surface) const {
     if (view.isEmpty()) return {};
-    const qreal k = std::min((surface.width()-14.) / view.width(), (surface.height()-18.) / view.height()) * scale;
+    const qreal k = std::min((surface.width()-14.) / view.width(), (surface.height()-18.) / view.height()) * scale * zoom;
     const QSizeF size = view.size() * k;
-    return {QPointF((surface.width()-size.width())/2, (surface.height()-size.height())/2), size};
+    // Sans décalage, le personnage est centré. Un décalage le déplace sans le sortir complètement de la surface.
+    const auto place = [](qreal space, qreal figure, qreal shift) {
+        const qreal low = std::min(0., space - figure), high = std::max(0., space - figure);
+        return std::clamp((space - figure) / 2 + shift * space, low, high);
+    };
+    return {QPointF(place(surface.width(), size.width(), offsetX), place(surface.height(), size.height(), offsetY)), size};
 }
 
 void SceneCanvas::decor(QPainter &p, const QSizeF &surface, const QRectF &target) {

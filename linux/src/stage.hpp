@@ -48,8 +48,9 @@ public:
     bool frame(double ms, double level, bool reduced, double idle = 0);
     int visibleChars() const { return current.chars; }
     void paint(QPainter &painter, const QSizeF &surface, qreal dpr = 1);
-private:
+    /** Cadre du personnage dans la surface (taille, zoom et décalage du projet appliqués). */
     QRectF viewport(const QSizeF &surface) const;
+private:
     void decor(QPainter &p, const QSizeF &surface, const QRectF &target);
     Motion motion;
     QImage portrait;
@@ -61,7 +62,8 @@ private:
     QJsonObject tiles;
     // Décor (mur, sol, horizon, néon) et taille du personnage en %, lus dans la configuration.
     QColor mur, sol, horizon, neon;
-    double scale = 1;
+    // Cadrage du projet : taille (échelle), zoom et décalage en fractions, lus dans la configuration.
+    double scale = 1, zoom = 1, offsetX = 0, offsetY = 0;
 };
 
 class Stage final : public QWidget {
