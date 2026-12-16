@@ -1,4 +1,5 @@
 #include "atlas.hpp"
+#include "atlas_packs.hpp"
 #include "library_dialog.hpp"
 #include "media_dialog.hpp"
 #include "mp3.hpp"
@@ -12,6 +13,8 @@
 
 #include <QAction>
 #include <QCryptographicHash>
+#include <QJsonArray>
+#include <QJsonDocument>
 #include <QApplication>
 #include <QAudioDevice>
 #include <QComboBox>
@@ -115,6 +118,7 @@ private Q_SLOTS:
     void appearances();
     void terminalThemes();
     void mediaLibrary();
+    void atlasPacks();
 };
 
 void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -794,6 +798,67 @@ void DesktopChecks::mediaLibrary() {
     Window window(assets); window.openPath(path); window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     QVERIFY(window.findChild<QPushButton *>("mediaButton") != nullptr);
+}
+
+void DesktopChecks::atlasPacks() {
+    QTemporaryDir tmp;
+    const QByteArray zip("contenu du pack");
+    const auto sha = QString::fromLatin1(QCryptographicHash::hash(zip, QCryptographicHash::Sha256).toHex());
+    const QString url = QStringLiteral("https://github.com/initDV/atlas/releases/download/v0.7.2/001-processeur-0.7.2.zip");
+    const auto entry = [&](const QString &slug, const QString &version, const QString &hash, qint64 size) {
+        return QJsonObject{{"domain_id", "processeur"}, {"slug", slug}, {"title_fr", "Processeur"}, {"version", version},
+            {"url", url}, {"sha256", hash}, {"size_bytes", size}, {"hologram_count", 100}};
+    };
+    const auto index = [](const QJsonArray &packs, int schema = 1) {
+        return QJsonDocument(QJsonObject{{"schema_version", schema}, {"packs", packs}}).toJson();
+    };
+    QVector<AtlasPack> packs;
+    QString error;
+    QVERIFY(parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, zip.size())}), &packs, &error));
+    QCOMPARE(packs.size(), 1);
+    QCOMPARE(packs.at(0).version, QString("0.7.2"));
+    QCOMPARE(packs.at(0).count, 100);
+    // Une entrée invalide refuse l’index entier : empreinte courte, taille nulle, schéma inconnu, slug répété.
+    QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", "ABC", 5)}), &packs, &error));
+    QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, 0)}), &packs, &error));
+    QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, zip.size())}, 2), &packs, &error));
+    QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, zip.size()), entry("001-processeur", "0.7.3", sha, zip.size())}), &packs, &error));
+    QVERIFY(!error.isEmpty());
+
+    // Versions : comparaison nombre par nombre (0.7.10 est plus récent que 0.7.2).
+    QCOMPARE(compareAtlasVersions("0.7.2", "0.7.10"), -1);
+    QCOMPARE(compareAtlasVersions("0.10.0", "0.9.9"), 1);
+    QCOMPARE(compareAtlasVersions("1.2", "1.2.0"), 0);
+
+    // Installation : vérifiée, puis une seule version par domaine.
+    const auto root = tmp.filePath("atlas");
+    const auto part = tmp.filePath("telechargement.zip.part");
+    saveFile(part, zip);
+    QVERIFY(installAtlasPack(root, packs.at(0), part, &error));
+    QVERIFY(!QFile::exists(part));
+    QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.2"));
+    AtlasPack next = packs.at(0);
+    next.version = "0.7.3";
+    saveFile(part, zip);
+    QVERIFY(installAtlasPack(root, next, part, &error));
+    QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.3"));
+    QVERIFY(!QFile::exists(QDir(root).filePath("processeur/0.7.2.zip")));
+    // Empreinte fausse : fichier refusé et supprimé, version installée inchangée.
+    AtlasPack bad = next;
+    bad.version = "0.7.4";
+    bad.sha256 = QString(64, '0');
+    saveFile(part, zip);
+    QVERIFY(!installAtlasPack(root, bad, part, &error));
+    QVERIFY(!QFile::exists(part));
+    QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.3"));
+
+    // Reprise : 206 seulement si la plage commence là où le fichier s’arrête ; 200 repart de zéro.
+    QVERIFY(resumeAction(206, 5, 100, "bytes 5-99/100") == ResumeAction::Append);
+    QVERIFY(resumeAction(206, 5, 100, "bytes 0-99/100") == ResumeAction::Fail);
+    QVERIFY(resumeAction(200, 5, 100, "") == ResumeAction::Replace);
+    QVERIFY(resumeAction(416, 100, 100, "") == ResumeAction::Complete);
+    QVERIFY(resumeAction(416, 50, 100, "") == ResumeAction::Fail);
+    QVERIFY(resumeAction(500, 0, 100, "") == ResumeAction::Fail);
 }
 
 void DesktopChecks::appearances() {
