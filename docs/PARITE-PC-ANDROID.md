@@ -21,11 +21,21 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 - **Lot 3 (commits `78c1f53`, `52e6284`, `fd6f3e8`, `1fb0dc6`)** : export MP3 par FFmpeg (`libmp3lame`) et export WebM (VP9 + Opus) dans la fenêtre. Réglages alignés sur Android (D19). Tests : `audioAndWebm` (`checks.cpp`). Runs CI : `49769799529` (échec du test MP4 : message d’erreur renommé, corrigé), `49770343377` (échec d’installation : dialogue renommé dans le test `installed.sh`, corrigé), `49772400870` (vert), `49773812471` (vert après alignement mono/stéréo, compilation, `ctest` et trois installations). Captures : non vérifiées.
 - **Lot 2 (commits `2d84664`, `8cab385`)** : interface de la bibliothèque (liste, recherche, tri, duplication avec audio, renommage), import et export SRT/VTT dans la fenêtre, reprise de l’audio gardé à côté du projet. Tests : `libraryAndSubtitles` (`checks.cpp`), captures `bibliotheque.png` dans les artefacts. Run CI `49768464779` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Non vérifié : les captures n’ont pas pu être téléchargées depuis le bac à sable, donc leur contenu visuel reste à regarder.
 
-## Jalon A (points 1 et 2) : en cours, non fermé
+## Jalon A (points 1 et 2) : fin
 
-- **Pas encore fermé.** Le texte précédent (« jalon A fermé », captures vérifiées) était faux : le run `49773812471` n’a pas été vérifié et les captures `Recette-Linux-Medias` n’ont pas pu être téléchargées depuis le bac à sable.
-- **Point 2 (export audio) : partiel.** MP3 et WebM existent, mais les débits ne sont pas encore alignés sur Android (128 kb/s mono, 192 kb/s stéréo ; vidéo Opus et AAC 96 kb/s mono, 160 kb/s stéréo). Le mono n’est pas encore déclenché : `Track` est fixé à 48 kHz stéréo.
-- **À faire pour fermer le jalon** : aligner les débits (`mp3.cpp`, `video.cpp`), tester le mono, puis écrire la liste à vérifier à la main (5 à 10 lignes) et le `.deb`.
+- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49787547122` (commit `6d94052`). Compilation, `ctest` et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : vertes. Version inchangée (1.2.1) : aucune release PC demandée.
+- **Captures** : `bibliotheque.png` et `atlas.png` sont produites par la CI (`LECTURA_TEST_OUTPUT`). Leur contenu n’a pas été regardé ici : à vérifier dans les artefacts.
+- **À vérifier à la main (10 lignes)** :
+  1. Ctrl+L ouvre la bibliothèque : liste des projets, recherche sans accents par titre, tri Récents, Anciens, Titre A–Z.
+  2. Dupliquer un projet avec audio : la copie porte « (copie) » et le fichier audio voisin est copié.
+  3. Renommer un projet depuis la bibliothèque ; le projet ouvert se renomme dans le champ Titre (D15).
+  4. Ouvrir un `.srt` crée un projet ; « Importer des sous-titres » remplace le texte et garde le titre.
+  5. Exporter SRT puis VTT après une lecture préparée ; sans lecture, un message demande de lire d’abord.
+  6. « Exporter la piste en MP3… » : fichier lisible, voix mono à 128 kb/s, aucun fichier restant dans le dossier.
+  7. « Exporter la vidéo » : MP4 et WebM (choix du filtre) se lisent ; le WebM a VP9 et Opus.
+  8. Piste muette : l’export MP3 est refusé avec un message, aucun fichier créé.
+  9. Annuler un export vidéo en cours : aucun fichier incomplet à l’emplacement choisi.
+  10. Menu « Atlas des dessins… » : rien ne se télécharge à l’ouverture ; « Vérifier les mises à jour » liste les packs ; « Plus tard » retire la proposition ; « Installer » demande une connexion réseau (non testée en CI).
 
 ## Jalon B (points 3 et 4) : fin
 
@@ -88,9 +98,9 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
 | Capture PNG de la scène | Oui | Oui | Fait | README |
-| Vidéo MP4 (H.264/AAC), paysage et portrait | Oui (16:9 et 9:16, HD et 4K UHD) | Oui (1280×720 et 720×1280, 30 im/s) | Partiel | Pas de choix HD ou 4K UHD. AAC toujours 160 kb/s stéréo, pas de mono 96 kb/s comme Android (D19) |
+| Vidéo MP4 (H.264/AAC), paysage et portrait | Oui (16:9 et 9:16, HD et 4K UHD) | Oui (1280×720 et 720×1280, 30 im/s) | Partiel | Pas de choix HD ou 4K UHD. Débits alignés sur Android : AAC 96 kb/s mono, 160 kb/s stéréo (D25). Test : `videoExports` (AAC, une voie). |
 | Vidéo WebM (VPx/Opus) | Oui, alternative | Oui : VP9 à 1,2 Mb/s, Opus 96 kb/s mono ou 160 kb/s stéréo | Fait | D19. Test : `audioAndWebm` (ffprobe : vp9, opus, 1280×720). Run CI `49773812471` |
-| Audio MP3 | Oui (LAME) | Oui : FFmpeg `libmp3lame`, 128 kb/s mono ou 192 kb/s stéréo, sans étiquette | Fait | D19. Test : `audioAndWebm` (ffprobe : mp3, canaux, débit, dossier propre). Run CI `49773812471` |
+| Audio MP3 | Oui (LAME) | Oui : FFmpeg `libmp3lame`, 128 kb/s mono ou 192 kb/s stéréo, qualité 3, sans étiquette | Fait | D19, D25. Test : `audioAndWebm` (ffprobe : mp3, mono 128 kb/s pour la voix de test, stéréo 192 kb/s, dossier propre). |
 | Audio WAV | Oui | Oui | Fait | README |
 | Sous-titres SRT | Oui | Oui : export des répliques parlées, numérotées | Fait | Après une lecture préparée (D17). Tests : `libraryAndSubtitles`, `linux-pure` |
 | Sous-titres VTT | Oui | Oui : export avec en-tête `WEBVTT` | Fait | Après une lecture préparée (D17). Tests : `libraryAndSubtitles`, `linux-pure` |
@@ -119,10 +129,11 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
 | Répertoire HOLO (95 005 sujets, recherche hors ligne) | Oui | Oui (téléchargement d'environ 7 Mo, vérification par lot) | Fait | README PC |
-| Dessins des hologrammes (400 SVG) | Oui | Non | Manquant | README PC : « restent à porter » |
-| Lecture HOLO | Oui | Non | Manquant | |
-| Planificateur des hologrammes (`HoloPreplanner`, déclencheurs) | Oui | Non | Manquant | |
-| Export des hologrammes | Oui | Non | Manquant | |
+| Atlas : packs à la demande (index, vérification, reprise, « Installer » / « Plus tard ») | Oui (`AtlasPacks`, `HoloAtlas`, `Updater`) | Oui : menu « Atlas des dessins… » ; rien à l’ouverture, « Vérifier les mises à jour », détection par version, reprise 206/200/416, SHA-256 (D24, D5) | À vérifier | Tests `atlasPacks` (index, versions, empreinte, une version par domaine, reprise) et `atlasDialog` (propositions, « Plus tard », capture `atlas.png`). Le téléchargement réseau depuis GitHub n’est pas testé en CI. |
+| Dessins des hologrammes (400 SVG) | Oui | Non | Manquant | Hors périmètre : hologrammes développés sur une autre branche. Les packs se téléchargent (ligne Atlas ci-dessus). |
+| Lecture HOLO | Oui | Non | Manquant | Hors périmètre : autre branche. |
+| Planificateur des hologrammes (`HoloPreplanner`, déclencheurs) | Oui | Non | Manquant | Hors périmètre : autre branche. |
+| Export des hologrammes | Oui | Non | Manquant | Hors périmètre : autre branche. |
 
 ## 8. Mise en scène et réglages
 
@@ -133,7 +144,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Deux polices | Oui | Oui (`video.cpp`, `window.cpp`) | À vérifier | |
 | Décor (couche de perspective) | Oui | Oui : couche de perspective de `scene-decor.js`, couleurs du projet (mur, sol, horizon, néon) | Fait | Test : `decorLayer` (le sol change le bas de l’image, le mur le haut). Test de projection : `allRigs` |
 | Présentation plein écran | Oui | Oui : bouton « Présenter », F5, Échap ; la scène et la lecture seules, plein écran | Fait | D21. Test : `presentationMode`. Run CI `49775810720` |
-| Cadrage (portrait, paysage, personnage agrandi) | Oui | Non décrit | À vérifier | |
+| Cadrage (portrait, paysage, personnage agrandi) | Oui (`FramingPanel.java`) | Partiel : page Caméra, taille 1–5000 %, défaut, animations réduites | Partiel | Écart à traiter au lot suivant (comparaison lue, aucune modification). |
 | Langue FR et EN | Oui | Non décrit | À vérifier | |
 
 ## 9. Général
@@ -149,18 +160,18 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 ## Synthèse
 
-Décompte sur les 61 lignes des tableaux ci-dessus (recalculé par script après le jalon B) :
+Décompte sur les 62 lignes des tableaux ci-dessus (recalculé par script, dernier état : commit `6d94052` et docs suivantes) :
 
 | Statut | Nombre |
 |---|---:|
 | Fait | 30 |
-| Partiel | 5 |
+| Partiel | 6 |
 | À vérifier | 12 |
 | Manquant | 11 |
 | Sans objet (absente d’Android) | 1 |
 | Impossible sur PC | 2 |
 
-- **Les plus lourds à porter** : les hologrammes (hors périmètre), l’Atlas (téléchargement, mise à jour) et l’échange `.lectura` (jalon C). Le cadrage détaillé et la langue EN restent à traiter.
+- **Les plus lourds à porter** : l’échange `.lectura` (jalon C, point 6), la médiathèque (lecture à vérifier), le cadrage (écart à traiter) et la langue EN. Les hologrammes restent hors périmètre (autre branche), comme demandé.
 - **Impossible sur PC** : la mise à jour automatique de l'application, à remplacer par `apt` une fois qu'un dépôt existe.
 - **Les statuts « à vérifier » ne sont pas des succès** : ils attendent une exécution de la CI `linux.yml` ou un test sur machine réelle.
 
