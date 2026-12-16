@@ -140,7 +140,10 @@ private:
     QPushButton *movieButton = nullptr, *deckExportButton = nullptr;
     TileLoader *loader = nullptr;
     QDoubleSpinBox *cameraSize = nullptr, *cameraZoom = nullptr, *cameraHorizontal = nullptr, *cameraVertical = nullptr;
-    QSpinBox *cps = nullptr;
+    QSpinBox *cps = nullptr, *terminalSizeBox = nullptr;
+    QComboBox *terminalFontBox = nullptr;
+    QLineEdit *terminalTitleEdit = nullptr;
+    QLabel *consoleTitle = nullptr, *terminalPreview = nullptr;
     QPushButton *decorButtons[4] = {};
     QCheckBox *solidBackground = nullptr;
     QPushButton *fondButton = nullptr;

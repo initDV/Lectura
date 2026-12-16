@@ -16,6 +16,10 @@ inline int visiblePrefix(const QString &text, int chars) {
 struct TerminalLook {
     QColor bg, bar, fg, prompt, cmd, com, border;
 };
+/** Polices du terminal, comme Android : JetBrains Mono (fournie) ou la police à chasse fixe du système. */
+inline QStringList terminalFontIds() { return {QStringLiteral("JetBrains Mono"), QStringLiteral("Système")}; }
+/** Taille du terminal en pixels, bornée à 12–40 comme Android. */
+inline int clampTerminalSize(int px) { return std::clamp(px, 12, 40); }
 inline QStringList terminalThemeIds() { return {"sombre", "matrix", "ambre", "ocean"}; }
 inline QStringList terminalThemeLabels() { return {QStringLiteral("Sombre"), QStringLiteral("Matrix"), QStringLiteral("Ambre"), QStringLiteral("Océan")}; }
 /** Quatre thèmes du terminal, valeurs de src/modules/themes.js (Android et Web). Identifiant inconnu : Sombre. */

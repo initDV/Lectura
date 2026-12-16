@@ -32,6 +32,8 @@
 #include <QJsonDocument>
 #include <QInputDialog>
 #include <QLabel>
+#include <QSpinBox>
+#include <QFontDatabase>
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPainter>
@@ -859,6 +861,35 @@ void DesktopChecks::terminalThemes() {
     QVERIFY(terminalView->styleSheet().contains("#020a03"));
     QVERIFY(window.findChild<QFrame *>("console")->styleSheet().contains("#06150a"));
     QCOMPARE(openProject(path).value("terminal").toObject().value("theme").toString(), QString("sombre"));
+
+    // Police, taille et titre du terminal, comme Android : police JetBrains Mono (fournie) ou système, taille 12–40 px.
+    QCOMPARE(clampTerminalSize(5), 12);
+    QCOMPARE(clampTerminalSize(99), 40);
+    QCOMPARE(terminalFontIds().size(), 2);
+    auto *font = window.findChild<QComboBox *>("terminalFont");
+    auto *size = window.findChild<QSpinBox *>("terminalSize");
+    auto *title = window.findChild<QLineEdit *>("terminalTitle");
+    auto *preview = window.findChild<QLabel *>("terminalPreview");
+    auto *consoleTitle = window.findChild<QLabel *>("consoleTitle");
+    QVERIFY(font && size && title && preview && consoleTitle);
+    QVERIFY2(QFontDatabase::hasFamily("JetBrains Mono"), "La police JetBrains Mono doit être chargée depuis les ressources.");
+    QCOMPARE(terminalView->font().family(), QString("JetBrains Mono"));
+    QCOMPARE(terminalView->font().pixelSize(), 18);
+    size->setValue(30);
+    QCOMPARE(terminalView->font().pixelSize(), 30);
+    font->setCurrentIndex(font->findText("Système"));
+    QVERIFY(terminalView->font().family() != QString("JetBrains Mono"));
+    QVERIFY(preview->font().pixelSize() == 30 && preview->text().contains("Bonjour, Lectura."));
+    // Titre du terminal : global (QSettings), affiché dans la barre du terminal ; saisie utilisateur seulement.
+    QSettings().remove("terminal/titre");
+    QVERIFY(consoleTitle->isHidden());
+    title->setText("Scène du soir");
+    QVERIFY(consoleTitle->isHidden());
+    title->textEdited("Scène du soir");
+    QVERIFY(!consoleTitle->isHidden());
+    QCOMPARE(consoleTitle->text(), QString("Scène du soir"));
+    QCOMPARE(QSettings().value("terminal/titre").toString(), QString("Scène du soir"));
+    QSettings().remove("terminal/titre");
 }
 
 void DesktopChecks::mediaLibrary() {

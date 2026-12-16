@@ -268,6 +268,9 @@ private:
 };
 
 Window::Window(const QString &assets) : assetPath(assets), characters(catalogue(QDir(assets).filePath("characters"))) {
+    // Police du terminal (JetBrains Mono, OFL) : chargée une seule fois, comme sur Android.
+    static const int terminalFontId = QFontDatabase::addApplicationFont(QDir(assets).filePath("jetbrains-mono.ttf"));
+    Q_UNUSED(terminalFontId);
     ui(assets);
     draftFile = draft::defaultPath();
     if (const auto kept = draft::load(draftFile)) {
@@ -410,7 +413,9 @@ void Window::ui(const QString &assets) {
     auto *log = new QVBoxLayout(console);
     log->setContentsMargins(12, 10, 12, 9); log->setSpacing(6);
     auto *bar = new QHBoxLayout;
-    bar->addWidget(label("●", "liveDot")); bar->addWidget(label("TERMINAL", "eyebrow")); bar->addStretch();
+    bar->addWidget(label("●", "liveDot")); bar->addWidget(label("TERMINAL", "eyebrow"));
+    consoleTitle = label(QString(), "hint"); consoleTitle->setObjectName("consoleTitle"); consoleTitle->setVisible(false);
+    bar->addWidget(consoleTitle); bar->addStretch();
     bar->addWidget(label("LECTURA / 01", "hint")); log->addLayout(bar);
     terminal = new QTextEdit; terminal->setObjectName("terminal"); terminal->setReadOnly(true); terminal->setAcceptRichText(false);
     terminal->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont)); terminal->setAccessibleName("Terminal de lecture");
@@ -544,6 +549,18 @@ void Window::ui(const QString &assets) {
     auto *exportSubs = button("Exporter les sous-titres (SRT, VTT)…", "exportSubtitles");
     texte->addWidget(importSubs);
     texte->addWidget(exportSubs);
+    texte->addWidget(label("Titre du terminal", "caption"));
+    terminalTitleEdit = new QLineEdit; terminalTitleEdit->setObjectName("terminalTitle"); terminalTitleEdit->setMaxLength(60);
+    terminalTitleEdit->setAccessibleName("Titre du terminal"); terminalTitleEdit->setPlaceholderText("Aucun titre");
+    texte->addWidget(terminalTitleEdit);
+    texte->addWidget(label("Police du terminal", "caption"));
+    terminalFontBox = new QComboBox; terminalFontBox->setObjectName("terminalFont"); terminalFontBox->setAccessibleName("Police du terminal");
+    terminalFontBox->addItems({"JetBrains Mono", "Système"});
+    texte->addWidget(terminalFontBox);
+    texte->addWidget(label("Taille du terminal", "caption"));
+    terminalSizeBox = new QSpinBox; terminalSizeBox->setObjectName("terminalSize"); terminalSizeBox->setRange(12, 40); terminalSizeBox->setSuffix(" px");
+    terminalSizeBox->setAccessibleName("Taille du terminal");
+    texte->addWidget(terminalSizeBox);
     texte->addWidget(label("Vitesse du terminal", "caption"));
     cps = new QSpinBox; cps->setRange(5, 120); cps->setSuffix(" car/s"); cps->setAccessibleName("Vitesse du terminal");
     texte->addWidget(cps);
@@ -554,11 +571,23 @@ void Window::ui(const QString &assets) {
         for (int i = 0; i < ids.size(); ++i) terminalThemeBox->addItem(names.at(i), ids.at(i));
     }
     texte->addWidget(terminalThemeBox);
-    connect(terminalThemeBox, &QComboBox::currentIndexChanged, this, [this] {
+    terminalPreview = label(QString(), "terminalPreview"); terminalPreview->setObjectName("terminalPreview");
+    terminalPreview->setTextFormat(Qt::RichText); terminalPreview->setWordWrap(true); terminalPreview->setAccessibleName("Aperçu du terminal");
+    texte->addWidget(label("Aperçu", "caption"));
+    texte->addWidget(terminalPreview);
+    // Réglages du terminal dans le projet (comme Android) ; le titre est global, comme sur Android.
+    const auto saveTerminal = [this](const QString &key, const QJsonValue &value) {
         auto terminalSettings = project.value("terminal").toObject();
-        terminalSettings["theme"] = terminalThemeBox->currentData().toString();
+        terminalSettings[key] = value;
         project["terminal"] = terminalSettings;
         changed(false); applyTerminalLook(); restyleTerminal();
+    };
+    connect(terminalThemeBox, &QComboBox::currentIndexChanged, this, [this, saveTerminal] { saveTerminal("theme", terminalThemeBox->currentData().toString()); });
+    connect(terminalFontBox, &QComboBox::currentIndexChanged, this, [this, saveTerminal] { saveTerminal("police", terminalFontBox->currentText()); });
+    connect(terminalSizeBox, &QSpinBox::valueChanged, this, [saveTerminal](int px) { saveTerminal("taille", clampTerminalSize(px)); });
+    connect(terminalTitleEdit, &QLineEdit::textEdited, this, [this](const QString &title) {
+        QSettings().setValue("terminal/titre", title.left(60));
+        applyTerminalLook();
     });
     texte->addWidget(note("Rythme des lettres sans voix. Avec une voix, le texte suit la voix."));
     texte->addStretch();
@@ -1101,8 +1130,12 @@ void Window::controls() {
 
 void Window::looks() {
     const QSignalBlocker sizeBlock(cameraSize), zoomBlock(cameraZoom), hBlock(cameraHorizontal), vBlock(cameraVertical),
-        speedBlock(cps), themeBlock(terminalThemeBox);
-    terminalThemeBox->setCurrentIndex(std::max(0, terminalThemeBox->findData(project.value("terminal").toObject().value("theme").toString("sombre"))));
+        speedBlock(cps), themeBlock(terminalThemeBox), fontBlock(terminalFontBox), sizeBlock2(terminalSizeBox), titleBlock(terminalTitleEdit);
+    const auto terminalSettings = project.value("terminal").toObject();
+    terminalThemeBox->setCurrentIndex(std::max(0, terminalThemeBox->findData(terminalSettings.value("theme").toString("sombre"))));
+    terminalFontBox->setCurrentIndex(std::max(0, terminalFontBox->findText(terminalSettings.value("police").toString("JetBrains Mono"))));
+    terminalSizeBox->setValue(clampTerminalSize(terminalSettings.value("taille").toInt(18)));
+    terminalTitleEdit->setText(QSettings().value("terminal/titre").toString());
     applyTerminalLook();
     const auto camera = project.value("camera").toObject();
     cameraSize->setValue(camera.value("taille").toDouble(100.));
@@ -1128,12 +1161,35 @@ void Window::looks() {
     }
 }
 
+// Police du terminal : JetBrains Mono si elle est chargée, sinon la police à chasse fixe du système.
+static QFont terminalFontFor(const QString &police, int px) {
+    const bool jetbrains = police != QLatin1String("Système") && QFontDatabase::hasFamily(QStringLiteral("JetBrains Mono"));
+    QFont font = jetbrains ? QFont(QStringLiteral("JetBrains Mono")) : QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    font.setPixelSize(clampTerminalSize(px));
+    return font;
+}
+
 void Window::applyTerminalLook() {
-    terminalLook = terminalLookFor(project.value("terminal").toObject().value("theme").toString("sombre"));
+    const auto settings = project.value("terminal").toObject();
+    terminalLook = terminalLookFor(settings.value("theme").toString("sombre"));
+    const QFont font = terminalFontFor(settings.value("police").toString("JetBrains Mono"), settings.value("taille").toInt(18));
     console->setStyleSheet(QString("QFrame#console{background:%1;border:1px solid %2;border-radius:12px;}")
         .arg(terminalLook.bar.name(), terminalLook.border.name()));
     terminal->setStyleSheet(QString("QTextEdit#terminal{background:%1;color:%2;border:none;}")
         .arg(terminalLook.bg.name(), terminalLook.fg.name()));
+    terminal->setFont(font);
+    const QString title = QSettings().value("terminal/titre").toString();
+    consoleTitle->setText(title);
+    consoleTitle->setVisible(!title.isEmpty());
+    // Aperçu : même thème, même police et même taille que le terminal.
+    const auto span = [](const QColor &color, const QString &text) {
+        return QStringLiteral("<span style='color:%1'>%2</span>").arg(color.name(), text.toHtmlEscaped());
+    };
+    terminalPreview->setText(span(terminalLook.prompt, QStringLiteral("$ ")) + span(terminalLook.cmd, QStringLiteral("ls")) + QStringLiteral("<br>")
+        + span(terminalLook.com, QStringLiteral("# note")) + QStringLiteral("<br>") + span(terminalLook.fg, QStringLiteral("Bonjour, Lectura.")));
+    terminalPreview->setFont(font);
+    terminalPreview->setStyleSheet(QString("QLabel#terminalPreview{background:%1;border:1px solid %2;border-radius:8px;padding:10px;}")
+        .arg(terminalLook.bg.name(), terminalLook.border.name()));
 }
 
 // Réécrit le texte déjà affiché avec les couleurs du thème courant, sans relancer la lecture.

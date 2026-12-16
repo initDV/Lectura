@@ -31,9 +31,10 @@ get_filename_component(ORT_NAME "${ORT_LIBRARY}" NAME)
 add_custom_target(lectura-assets ALL
   COMMAND "${NODE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/assets.mjs" "${ASSETS}"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/desktop/theme.qss" "${ASSETS}/theme.qss"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/desktop/jetbrains-mono.ttf" "${ASSETS}/jetbrains-mono.ttf"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${ASSETS}/native"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${ORT_CACHE}/${ORT_LIBRARY}" "${ASSETS}/native/${ORT_NAME}"
-  BYPRODUCTS "${ASSETS}/motion.js" "${ASSETS}/siwis.js" "${ASSETS}/theme.qss" "${ASSETS}/native/${ORT_NAME}"
+  BYPRODUCTS "${ASSETS}/motion.js" "${ASSETS}/siwis.js" "${ASSETS}/theme.qss" "${ASSETS}/jetbrains-mono.ttf" "${ASSETS}/native/${ORT_NAME}"
   COMMENT "Préparer le catalogue partagé et les animations"
   VERBATIM)
 
@@ -76,6 +77,7 @@ install(FILES "${ORT_CACHE}/${ORT_LIBRARY}" DESTINATION "${CMAKE_INSTALL_LIBDIR}
 install(FILES "${ORT_CACHE}/onnxruntime/LICENSE" DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/lectura" RENAME ONNX-Runtime-LICENSE.txt)
 install(FILES "${ORT_CACHE}/onnxruntime/ThirdPartyNotices.txt" DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/lectura" RENAME ONNX-Runtime-ThirdPartyNotices.txt)
 install(FILES voice/Siwis-LICENCE.md DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/lectura")
+install(FILES ../fonts/OFL-JetBrainsMono.txt DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/lectura")
 install(FILES desktop/io.github.initdv.Lectura.desktop DESTINATION "${CMAKE_INSTALL_DATADIR}/applications")
 install(FILES desktop/io.github.initdv.Lectura.xml DESTINATION "${CMAKE_INSTALL_DATADIR}/mime/packages")
 install(FILES ../icons/192.png DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/192x192/apps" RENAME io.github.initdv.Lectura.png)
