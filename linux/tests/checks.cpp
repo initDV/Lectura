@@ -25,6 +25,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPainter>
 #include <QPlainTextEdit>
 #include <QSettings>
 #include <QMediaDevices>
@@ -108,6 +109,8 @@ private Q_SLOTS:
     void audioAndWebm();
     void atlasDirectory();
     void presentationMode();
+    void decorLayer();
+    void appearances();
 };
 
 void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -668,6 +671,40 @@ void DesktopChecks::presentationMode() {
     QVERIFY(window.presenting());
     QTest::keyClick(&window, Qt::Key_Escape);
     QVERIFY(!window.presenting());
+}
+
+void DesktopChecks::decorLayer() {
+    // La couche de perspective est dessinée depuis le projet : le sol change le bas, le mur change le haut.
+    const auto art = catalogue(QDir(assets).filePath("characters")).at(0);
+    const auto render = [&](const QJsonObject &decor) {
+        auto project = newProject(text);
+        project["decor"] = decor;
+        const auto track = prepare({project, Source::Silent, {}});
+        SceneCanvas canvas(assets);
+        canvas.configure(art, track.animation(project));
+        canvas.frame(1500, .5, false, 0);
+        QImage image(320, 480, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::black);
+        QPainter painter(&image);
+        canvas.paint(painter, QSizeF(320, 480));
+        painter.end();
+        return image;
+    };
+    const auto base = render({});
+    const auto floor = render(QJsonObject{{"sol", "#00ff00"}});
+    const auto wall = render(QJsonObject{{"mur", "#ff0000"}});
+    QVERIFY(base.pixelColor(4, 470) != floor.pixelColor(4, 470));
+    QCOMPARE(base.pixelColor(4, 3), floor.pixelColor(4, 3));
+    QVERIFY(base.pixelColor(4, 3) != wall.pixelColor(4, 3));
+    QVERIFY(!base.isNull() && base.pixelColor(160, 240) != QColor(Qt::black));
+}
+
+void DesktopChecks::appearances() {
+    // Mêmes onze apparences, dans le même ordre que l'écran Application d'Android (Screens.THEME_IDS).
+    const QStringList android{"noir-rouge", "actuel", "eminence-clair", "eminence-sombre", "pastel", "papier",
+        "minimaliste", "ocean", "foret", "retro", "safran"};
+    QCOMPARE(themeIds(), android);
+    QCOMPARE(themeLabels().size(), android.size());
 }
 
 QTEST_MAIN(DesktopChecks)
