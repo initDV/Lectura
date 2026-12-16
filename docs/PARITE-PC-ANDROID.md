@@ -16,56 +16,26 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 ## Journal des lots
 
 - **Lot 1 (commit `ea50dd1`)** : logique de bibliothèque et sous-titres SRT/VTT, sans Qt. Test `linux-pure` ajouté à `ctest`. Run CI `49759856341` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Interface : pas encore branchée.
+- **Lot Atlas (commits `437fe47`, `51ef422`, `7d63942`)** : packs vérifiés (index schéma 1, comparaison de versions, SHA-256, reprise), fenêtre « Atlas des dessins… », question à l’ouverture seulement (D5, D24). Tests : `atlasPacks`, `atlasDialog` (run `49786068330`, vert).
+- **Lot débits (commits `c3537a2`, `6d94052`)** : débits d’export alignés sur Android (96 kb/s mono, 160 kb/s stéréo ; MP3 LAME qualité 3). `c3537a2` rouge sur l’assertion `bit_rate` AAC ; `6d94052` la retire (voir « État des jalons »).
+- **Lot échange `.lectura` (commits `d6c18c3`, `b3adf91`)** : fixtures lues depuis le dépôt (`LECTURA_TEST_FIXTURES`), test `lecturaExchange` (run `49790437076`, vert sur trois distributions ; `49789984189` rouge, fixtures absentes du répertoire de build). D27.
 - **Point 1 (émotions de contexte, commit à venir)** : contextes de `direction.json` ajoutés au lexique PC des robots (D28). Le Web n’est pas modifié.
 - **Jalon B (commits `514f4bb`, `1bd33ff`, `beca6ec`, `466415e`, `c941d3c`, `978001c`)** : présentation plein écran, décor en perspective (test), onze apparences, quatre thèmes du terminal, médiathèque (liste, filtre, renommage, retrait). Runs CI : `49782817138`, `49784110655` (verts).
 - **Jalon B, état initial** :  : présentation plein écran (test `presentationMode`) ; recherche dans la lecture classée « Sans objet » (absente d’Android et du Web, D20). Restent : décor en couche de perspective, dix apparences, quatre thèmes du terminal, cadrage, médiathèque (point 4).
 - **Lot 3 (commits `78c1f53`, `52e6284`, `fd6f3e8`, `1fb0dc6`)** : export MP3 par FFmpeg (`libmp3lame`) et export WebM (VP9 + Opus) dans la fenêtre. Réglages alignés sur Android (D19). Tests : `audioAndWebm` (`checks.cpp`). Runs CI : `49769799529` (échec du test MP4 : message d’erreur renommé, corrigé), `49770343377` (échec d’installation : dialogue renommé dans le test `installed.sh`, corrigé), `49772400870` (vert), `49773812471` (vert après alignement mono/stéréo, compilation, `ctest` et trois installations). Captures : non vérifiées.
 - **Lot 2 (commits `2d84664`, `8cab385`)** : interface de la bibliothèque (liste, recherche, tri, duplication avec audio, renommage), import et export SRT/VTT dans la fenêtre, reprise de l’audio gardé à côté du projet. Tests : `libraryAndSubtitles` (`checks.cpp`), captures `bibliotheque.png` dans les artefacts. Run CI `49768464779` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Non vérifié : les captures n’ont pas pu être téléchargées depuis le bac à sable, donc leur contenu visuel reste à regarder.
 
-## Jalon A (points 1 et 2) : fin
+## État des jalons
 
-- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49787547122` (commit `6d94052`). Compilation, `ctest` et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : vertes. Version inchangée (1.2.1) : aucune release PC demandée.
-- **Captures** : `bibliotheque.png` et `atlas.png` sont produites par la CI (`LECTURA_TEST_OUTPUT`). Leur contenu n’a pas été regardé ici : à vérifier dans les artefacts.
-- **À vérifier à la main (10 lignes)** :
-  1. Ctrl+L ouvre la bibliothèque : liste des projets, recherche sans accents par titre, tri Récents, Anciens, Titre A–Z.
-  2. Dupliquer un projet avec audio : la copie porte « (copie) » et le fichier audio voisin est copié.
-  3. Renommer un projet depuis la bibliothèque ; le projet ouvert se renomme dans le champ Titre (D15).
-  4. Ouvrir un `.srt` crée un projet ; « Importer des sous-titres » remplace le texte et garde le titre.
-  5. Exporter SRT puis VTT après une lecture préparée ; sans lecture, un message demande de lire d’abord.
-  6. « Exporter la piste en MP3… » : fichier lisible, voix mono à 128 kb/s, aucun fichier restant dans le dossier.
-  7. « Exporter la vidéo » : MP4 et WebM (choix du filtre) se lisent ; le WebM a VP9 et Opus.
-  8. Piste muette : l’export MP3 est refusé avec un message, aucun fichier créé.
-  9. Annuler un export vidéo en cours : aucun fichier incomplet à l’emplacement choisi.
-  10. Menu « Atlas des dessins… » : rien ne se télécharge à l’ouverture ; « Vérifier les mises à jour » liste les packs ; « Plus tard » retire la proposition ; « Installer » demande une connexion réseau (non testée en CI).
+Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 lignes) ne sont écrits qu’à la fin de chaque jalon, comme demandé. Les listes des états précédents sont dans l’historique git (`4f9a5c8`, `bfe097e`, `b1608fc`).
 
-## Jalon B (points 3 et 4) : fin
-
-- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49788930630` (commit `d72c14d`, code le plus récent du jalon). Compilation, `ctest` (`linux-desktop` et `linux-pure`) et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : verts. Version inchangée (1.2.1).
-- **Fait au jalon B** : présentation plein écran (`presentationMode`), décor en perspective (`decorLayer`), apparences (`appearances`), quatre thèmes du terminal (`terminalThemes`), médiathèque (`mediaLibrary`, `checkMedia`). Recherche dans la lecture : « Sans objet » (D20). Cadrage : partiel (`framing`, D26), ajouté après la lecture du code Android.
-- **À vérifier à la main (8 lignes)** :
-  1. « Présenter » (ou F5) : la scène occupe la fenêtre ; Échap ou F5 revient à l’écran normal.
-  2. Section Texte : choisir Matrix. Le terminal devient vert, et le texte déjà affiché est recoloré.
-  3. Exporter une vidéo en MP4 puis en WebM : la barre du terminal prend le thème choisi.
-  4. Section Décors : changer la couleur du sol. L’aperçu change en bas de l’image, pas en haut.
-  5. Export, « Médiathèque des exports… » : les exports récents apparaissent ; le filtre Vidéo n’affiche que les MP4 et WebM.
-  6. « Lire » ouvre le fichier avec le lecteur du système (non testé en CI).
-  7. « Renommer… » : le fichier change de nom sur le disque ; un nom déjà pris donne « (2) ».
-  8. « Retirer de la liste » : le fichier reste sur le disque.
-  9. Caméra : zoom à 50 % divise le personnage par deux ; décalage horizontal à 100 % le colle au bord droit ; « Cadrage par défaut » remet tout à zéro.
-
-## Jalon C (points 5 et 6) : fin
-
-- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49790437076` (commit `b3adf91`). Compilation, `ctest` (`linux-desktop` et `linux-pure`) et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : verts. Version inchangée (1.2.1) : aucune release PC demandée.
-- **Fait au jalon C** : Atlas à la demande (`atlasPacks`, `atlasDialog`) avec question à l’ouverture de la fenêtre et contrôle seulement avec accord (D5, D24). Échange `.lectura` : lecture et écriture des trois exemples (`lecturaExchange`, `tests/lectura-echange.test.js`, D27). Le téléchargement réseau de l’Atlas et les fichiers réels des appareils restent à vérifier.
-- **À vérifier à la main (8 lignes)** :
-  1. Menu « Atlas des dessins… » : une question demande d’abord si l’on vérifie maintenant ; « Pas maintenant » ne lance aucune connexion.
-  2. « Vérifier » : la liste des packs (domaine, version, nombre de dessins, taille) apparaît ; hors ligne, un message clair, et Lectura reste utilisable.
-  3. « Plus tard » : la proposition disparaît sans rien installer.
-  4. « Installer » : après téléchargement et vérification, la version installée s’affiche ; l’ancienne version est retirée.
-  5. Couper le réseau pendant « Installer », puis relancer : la reprise continue là où le téléchargement s’est arrêté (à vérifier).
-  6. Ouvrir sur PC un `.lectura` enregistré sur Android ou le Web : texte, sous-titres, personnage et thème du terminal sont là.
-  7. Enregistrer un projet PC puis l’ouvrir sur Android ou le Web : texte et sous-titres sont là ; le cadrage et le décor PC n’y apparaissent pas (attendu, D27).
-  8. Installer le `.deb` sur une machine propre (`sudo apt install ./lectura_1.2.1_amd64.deb`) : l’application se lance depuis le menu.
+- **Jalon A (points 1 et 2) : non fermé.**
+  - Débits d’export : `c3537a2` a été rouge (`videoExports`, assertion `bit_rate` AAC mono). `6d94052` retire cette assertion, car ffprobe ne restitue pas le débit du flux AAC d’un MP4 ; seule la voie unique est prouvée. Le 96 kb/s reste appliqué par `video.cpp`, sans test qui le prouve.
+  - Captures `bibliotheque.png` et `atlas.png` : produites par la CI, contenu non regardé.
+  - Menu Atlas : le téléchargement réseau n’est pas testé en CI.
+- **Jalon B (points 3 et 4) : non fermé.** Restent le classement du décor (voir section 2), le cadrage (`partiel`, D26) et les lignes « Manquant » de la section 8.
+- **Jalon C (points 5 et 6) : non fermé.** Restent le fond uni (`reglages.fond`, non dessiné), le téléchargement réseau de l’Atlas (non testé) et l’échange avec des fichiers réels (non vérifié).
+- **Ordre restant (demande du 2e message)** : 1. émotions de contexte (fait, D28, `69db167`) ; 2. brouillon automatique ; 3. Journal et « À propos » ; 4. didacticiel ; 5. fond uni ; 6. lignes « À vérifier » à prouver ou à marquer.
 
 ## 1. Personnages et dessins
 

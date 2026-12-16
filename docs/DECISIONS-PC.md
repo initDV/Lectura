@@ -17,7 +17,7 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Choix** : une fonction présente dans le code mais jamais exécutée reste « à vérifier ».
 - **Raison** : éviter de déclarer la parité sur de simples lectures de code.
 
-## D4 — Moteurs vocaux propres à Android non portés
+## D4 — Moteurs vocaux propres à Android non portés (confirmé par l'utilisateur)
 
 - **Choix** : Kokoro (Sherpa-ONNX), Estelle (Pocket TTS, Mimi) et Piper restent Android seulement. Le PC garde eSpeak NG et Siwis HD.
 - **Raison** : chacun ajoute un runtime, un modèle et une licence à vérifier, et augmente la taille du paquet. Le « garde la taille de l'application raisonnable » demandé exclut de les embarquer sans décision explicite.
@@ -25,6 +25,7 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 ## D5 — Mises à jour de l'Atlas : à l'ouverture de la fenêtre Atlas, avec accord
 
 - **Choix (validé par l'utilisateur)** : aucune requête réseau au démarrage. La vérification d'une nouvelle version de l'agent de l'Atlas n'a lieu qu'à l'ouverture de la fenêtre Atlas, et seulement après l'accord de l'utilisateur. Rien ne s'installe sans « Installer ». « Plus tard » reporte la proposition.
+- **Déroulement** (`7d63942`, `51ef422`) : à l'ouverture de la fenêtre Atlas, une question demande si l'on vérifie maintenant. « Pas maintenant » ne lance aucune connexion. Un accord lance la vérification ; « Installer » télécharge, « Plus tard » retire la proposition.
 - **Raison** : le « hors ligne par défaut » interdit toute requête au lancement. L'Atlas doit pourtant détecter une nouvelle version comme sur Android. Les mises à jour de l'application elle-même restent manuelles, en attendant un dépôt `apt`.
 
 ## D6 — Pas de télémétrie
