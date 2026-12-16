@@ -32,10 +32,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Choix** : aucune collecte, sur PC. La télémétrie Android reste vide tant qu'aucun serveur n'est défini (`Telemetry.java`), et n'est pas portée.
 - **Raison** : garde-fou « sans statistique ».
 
-## D7 — Médiathèque et bibliothèque de projets : à décider
+## D7 — Projets et exports dans `~/Lectura/Projets` (confirmé)
 
-- **Choix** : non tranché à ce stade. Sur PC, la bibliothèque pourrait s'appuyer sur un dossier de l'utilisateur plutôt que sur une base privée. Le « partage » Android (URI avec autorisation temporaire) n'a pas d'équivalent direct sur PC.
-- **Raison** : le modèle Android repose sur MediaStore et des URI, qui n'existent pas sur Linux. Le choix dépend de votre décision sur l'emplacement des fichiers. Je ne le fais pas seul.
+- **Choix (validé par l'utilisateur)** : projets et exports vont dans `~/Lectura/Projets` par défaut, modifiable. La bibliothèque lit ce dossier ; elle n'utilise pas de base privée.
+- **Raison** : le modèle Android repose sur MediaStore et des URI, qui n'existent pas sur Linux. Un dossier visible par l'utilisateur remplace ces URI sans rien cacher.
 
 ## D8 — Aucune donnée utilisateur modifiée
 
@@ -120,3 +120,17 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Choix** : Sombre, Matrix, Ambre et Océan, avec les couleurs de `src/modules/themes.js`. Un préfixe « $ » prend la couleur d'invite, la commande la couleur de commande, « # » la couleur de commentaire, la parole la couleur de texte, comme sur Android. Le thème Sombre remplace les couleurs du terminal qui existaient sur PC par celles d'Android : la mise en page par défaut change légèrement.
 - **Apparences** : onze identifiants des deux côtés (noir-rouge par défaut, plus dix). Le libellé « dix apparences » de l'état des lieux était faux. Un test vérifie la liste et l'ordre.
 - **Raison** : mêmes valeurs que le Web et Android, donc les projets se comprennent d'une plateforme à l'autre.
+
+## D24 — Atlas des dessins : fenêtre à part, packs à la demande
+
+- **Choix** : l'entrée « Atlas des dessins… » du menu ouvre une fenêtre. Elle ne télécharge rien à l'ouverture. « Vérifier les mises à jour » lit l'index publié ; chaque pack absent ou plus récent est proposé avec « Installer » ou « Plus tard ». « Plus tard » retire la proposition pour la session ; elle revient à la prochaine vérification. Rien ne s'installe sans « Installer ».
+- **Reprise et vérification** : même logique que `HoloAtlas.java` (index schéma 1 ; une entrée invalide refuse l'index ; 206 ajoute la suite, 200 repart de zéro, 416 vaut complet ; taille puis SHA-256 avant installation ; une seule version gardée par domaine). Le fichier partiel reste en `.zip.part` et ne compte pas comme installé.
+- **Écart** : le panneau de répertoire existant (page HOLO, `AtlasPanel`) n'est pas modifié. Il appartient à la branche HOLO. Les dessins, eux, arrivent par cette fenêtre.
+- **Raison** : les 400 dessins ne vont pas dans le `.deb` ; sans Atlas installé, tout reste utilisable hors ligne.
+
+## D25 — Mono détecté sur le contenu, pas sur les canaux de la source
+
+- **Choix** : `Track` reste en 48 kHz stéréo. Le mono est détecté quand les deux voies sont identiques partout (`monoContent`) : 128 kb/s mono en MP3, 96 kb/s mono en AAC et Opus, sinon 192 et 160 kb/s stéréo. Qualité LAME 3, sans ID3 ni en-tête Xing, comme `Mp3.java`.
+- **Écart** : Android se base sur le nombre de canaux de la source. Une source stéréo dont les deux voies sont identiques sort en mono sur PC (et en stéréo sur Android). Les voix de Lectura étant mono à l'origine, le cas courant est identique.
+- **Raison** : l'import passe par `-ac 2` (`model.cpp`), donc le nombre de canaux d'origine n'est plus disponible à l'export sans changer le format de piste.
+- **Test** : `audioAndWebm` (MP3 mono 128 kb/s, stéréo 192 kb/s) et `videoExports` (AAC mono, une voie).
