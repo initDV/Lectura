@@ -195,3 +195,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Résultat** : sur le ton de test (signal simple), le débit mesuré est de 72 kb/s, sous la cible. Le test borne donc entre 58 et 106 kb/s : il prouve que le réglage agit, sans prétendre atteindre 96 kb/s sur tous les signaux.
 - **Limite** : débit sur une voix réelle non mesuré ; à vérifier à la main (ligne « Partiel », PARITE).
 
+## D34 — Vitest des contextes d’émotions et de l’échange `.lectura` branché dans `linux.yml`
+
+- **Choix** : `linux.yml` lance `npx vitest run tests/linux-contextes.test.js tests/lectura-echange.test.js` après la recette `ctest`, avec le Node 22 déjà installé dans le job.
+- **Raison** : sans cela, ces preuves restaient locales ; elles ne comptaient pas dans la CI (D2, D3). Coût : un `npm ci` à la racine.
+- **Preuve** : run `49809680497` vert sur `f0737bc`.
+- **Limite** : les autres tests Vitest (dont `build-catalogue`, rouge hors périmètre PC) ne sont pas branchés.
+
