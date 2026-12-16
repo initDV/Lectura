@@ -111,6 +111,18 @@ static void checkParse() {
         threw = true;
     }
     CHECK(threw);
+    // Cas de bord alignés sur Script.importSubtitles (Android) :
+    bool noFraction = false;  // horodatage sans fraction : bloc ignoré
+    try {
+        sub::parse("1\n00:00:01 --> 00:00:02\nSans fraction\n");
+    } catch (const std::runtime_error &) {
+        noFraction = true;
+    }
+    CHECK(noFraction);
+    const auto kept = sub::parse("A\n00:00:01,000 --> 00:00:02,000\nA < B et C\n");
+    CHECK(kept.size() == 1 && kept[0].text == "A < B et C");  // « < » sans fermeture conservé
+    const auto blank = sub::parse("00:00:01.000 --> 00:00:02.000\n<b>\n\n00:00:03.000 --> 00:00:04.000\nOk\n");
+    CHECK(blank.size() == 1 && blank[0].text == "Ok");  // bloc sans texte ignoré
 }
 
 static void checkFormat() {
