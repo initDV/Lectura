@@ -209,3 +209,23 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Ce qui est prouvé** : coupure à 20 000 octets, reprise `Range: bytes=20000-` en 206, installation seulement après vérification de taille et d’empreinte, remplacement si le serveur ignore la reprise (200), refus et suppression si l’empreinte est fausse.
 - **Limite** : le téléchargement réel depuis GitHub n’est pas testé en CI (pas de réseau vers `github.com` depuis la recette) ; à vérifier à la main avec le pack publié.
 
+## D36 — Sortie audio : « Suivre le système » par défaut, reprise en direct
+
+- **Choix** : la sortie n’est plus fixée au lancement. Par défaut, Lectura suit la sortie par défaut du système. Si un périphérique change pendant la lecture (écouteurs Bluetooth connectés, sortie modifiée), la lecture reprend sur la nouvelle sortie à la même position (`Transport::refreshOutput`).
+- **Réglage** : « Sortie audio » dans Réglages / Voix et son. Le choix est gardé ; s’il est absent (écouteurs débranchés), la sortie par défaut prend le relais sans effacer le choix.
+- **Preuve** : `audioControls` (changement de sortie pendant la lecture, position conservée) et `interfaceText` (liste présente). Le Bluetooth réel n’est pas testable en CI : à vérifier à la main.
+
+## D37 — Voix Siwis HD : téléchargement dans Lectura
+
+- **Choix** : le modèle se télécharge dans l’application (`ModelDownload`) : progression, reprise par `Range`, vérification de taille puis de SHA-256 avant rangement, activation automatique. Plus d’ouverture du navigateur. Un seul bouton (« Télécharger » / « Supprimer »). L’import manuel reste, sous « Avancé ».
+- **Preuve** : `voiceDownload` (coupure à 20 000 octets, reprise 206, empreinte fausse refusée et supprimée). Le téléchargement depuis l’adresse publique du modèle n’est pas testé en CI : à vérifier à la main.
+
+## D38 — Toutes les voix d’Android sur PC : décision, licences et état
+
+- **Décision** : le PC doit proposer les mêmes voix qu’Android (Estelle, Kokoro, Piper, eSpeak NG, Siwis HD). Cela remplace D4, annulé par le retour utilisateur. Chaque voix se télécharge à la demande, comme sur Android.
+- **Licences vérifiées** (sources publiques) :
+  - Kokoro-82M : poids Apache-2.0 ; la phonétisation passe par eSpeak NG (GPLv3). Le pack « Siwis » de Kokoro (voix 30 d’Android) : licence à vérifier avant intégration.
+  - Pocket TTS (Estelle) : poids CC BY 4.0, avec attribution et une clause d’usage interdit (pas de clonage sans accord). La voix Estelle est CC0 selon Kyutai. Les voix cosette et jean sont CC BY-NC : exclues.
+  - Piper : licence par voix (fiche du modèle). Siwis : CC BY 4.0 (déjà noté dans `THIRD_PARTY_LICENSES.md`).
+- **État** : Siwis HD téléchargée dans l’application (D37). Kokoro, Estelle et Piper : **pas encore**. Il faut le moteur natif (sherpa-onnx ou ONNX Runtime avec un phonémiseur), puis les packs vérifiés. Le code Android (`Kokoro.java`, `VoicePacks.java`, `Hd.java`) sert de référence. La partie téléchargement est déjà disponible (`ModelDownload`). Ce chantier est noté « Manquant » dans `PARITE-PC-ANDROID.md`, avec sa raison.
+
