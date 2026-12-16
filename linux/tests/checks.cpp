@@ -690,7 +690,7 @@ void DesktopChecks::presentationMode() {
 void DesktopChecks::lecturaExchange() {
     // Mêmes exemples que tests/lectura-echange.test.js (Web) : le PC lit les trois, garde ses clés et celles des autres.
     QTemporaryDir tmp;
-    const auto dir = QDir(assets).filePath("tests/fixtures/lectura");
+    const QString dir = LECTURA_TEST_FIXTURES;
     const auto pc = openProject(QDir(dir).filePath("exemple-pc.lectura"));
     QCOMPARE(pc.value("titre").toString(), QString("Exemple PC"));
     QCOMPARE(pc.value("segments").toArray().size(), 2);
