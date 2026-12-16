@@ -39,8 +39,8 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 ## Jalon B (points 3 et 4) : fin
 
-- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49784110655` (commit `978001c`). Compilation, `ctest` (`linux-desktop` et `linux-pure`) et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : verts. Version inchangée (1.2.1).
-- **Fait au jalon B** : présentation plein écran (`presentationMode`), décor en perspective (`decorLayer`), apparences (`appearances`), quatre thèmes du terminal (`terminalThemes`), médiathèque (`mediaLibrary`, `checkMedia`). Recherche dans la lecture : « Sans objet » (D20).
+- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49788930630` (commit `d72c14d`, code le plus récent du jalon). Compilation, `ctest` (`linux-desktop` et `linux-pure`) et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : verts. Version inchangée (1.2.1).
+- **Fait au jalon B** : présentation plein écran (`presentationMode`), décor en perspective (`decorLayer`), apparences (`appearances`), quatre thèmes du terminal (`terminalThemes`), médiathèque (`mediaLibrary`, `checkMedia`). Recherche dans la lecture : « Sans objet » (D20). Cadrage : partiel (`framing`, D26), ajouté après la lecture du code Android.
 - **À vérifier à la main (8 lignes)** :
   1. « Présenter » (ou F5) : la scène occupe la fenêtre ; Échap ou F5 revient à l’écran normal.
   2. Section Texte : choisir Matrix. Le terminal devient vert, et le texte déjà affiché est recoloré.
@@ -50,6 +50,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
   6. « Lire » ouvre le fichier avec le lecteur du système (non testé en CI).
   7. « Renommer… » : le fichier change de nom sur le disque ; un nom déjà pris donne « (2) ».
   8. « Retirer de la liste » : le fichier reste sur le disque.
+  9. Caméra : zoom à 50 % divise le personnage par deux ; décalage horizontal à 100 % le colle au bord droit ; « Cadrage par défaut » remet tout à zéro.
 
 ## 1. Personnages et dessins
 
@@ -144,7 +145,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Deux polices | Oui | Oui (`video.cpp`, `window.cpp`) | À vérifier | |
 | Décor (couche de perspective) | Oui | Oui : couche de perspective de `scene-decor.js`, couleurs du projet (mur, sol, horizon, néon) | Fait | Test : `decorLayer` (le sol change le bas de l’image, le mur le haut). Test de projection : `allRigs` |
 | Présentation plein écran | Oui | Oui : bouton « Présenter », F5, Échap ; la scène et la lecture seules, plein écran | Fait | D21. Test : `presentationMode`. Run CI `49775810720` |
-| Cadrage (portrait, paysage, personnage agrandi) | Oui (`FramingPanel.java`) | Partiel : page Caméra, taille 1–5000 %, défaut, animations réduites | Partiel | Écart à traiter au lot suivant (comparaison lue, aucune modification). |
+| Cadrage (portrait, paysage, personnage agrandi) | Oui (`FramingPanel.java`, mode Classic) | Oui pour la taille (1–5000 %), le zoom (5–1000 %) et les décalages horizontal et vertical (±100 %) : page Caméra, « Cadrage par défaut ». Pas de largeur, hauteur ni position du texte sur la scène PC | Partiel | Test `framing` (zoom, bornes, décalages, défauts inchangés). Run CI `49788930630`. D26. |
 | Langue FR et EN | Oui | Non décrit | À vérifier | |
 
 ## 9. Général

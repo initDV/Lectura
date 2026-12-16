@@ -134,3 +134,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Écart** : Android se base sur le nombre de canaux de la source. Une source stéréo dont les deux voies sont identiques sort en mono sur PC (et en stéréo sur Android). Les voix de Lectura étant mono à l'origine, le cas courant est identique.
 - **Raison** : l'import passe par `-ac 2` (`model.cpp`), donc le nombre de canaux d'origine n'est plus disponible à l'export sans changer le format de piste.
 - **Test** : `audioAndWebm` (MP3 mono 128 kb/s, stéréo 192 kb/s) et `videoExports` (AAC mono, une voie).
+
+## D26 — Cadrage : taille, zoom et décalages dans le projet ; largeur, hauteur et texte non portés
+
+- **Choix** : la page Caméra règle la taille (1–5000 %), le zoom (5–1000 %), le décalage horizontal et le décalage vertical (±100 %). Les bornes et les valeurs par défaut sont celles du mode Classic d'Android (`SceneLayout.Control`). Les réglages sont enregistrés dans `camera` du projet, à côté de `taille` déjà présent. « Cadrage par défaut » remet les quatre valeurs à leur défaut. Sans réglage, le personnage reste centré comme avant.
+- **Écart** : Android garde le cadrage par mode dans les réglages de l'appareil (`cadrageScene`) ; le PC le garde dans le projet, qui le transporte avec lui. Largeur et hauteur de la colonne, et position du texte, n'ont pas d'équivalent sur la scène PC : le terminal est un panneau à part, pas une zone de la scène. Ces trois réglages ne sont pas portés.
+- **Raison** : le format `.lectura` partagé n'est pas modifié (Android et le Web ignorent `camera`). Le cadrage par mode des hologrammes est hors périmètre.
+- **Test** : `framing` (zoom, bornes, décalages extrêmes, défauts inchangés).
