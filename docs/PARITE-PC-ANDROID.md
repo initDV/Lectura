@@ -19,6 +19,21 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 - **Lot 3 (commits `78c1f53`, `52e6284`, `fd6f3e8`, `1fb0dc6`)** : export MP3 par FFmpeg (`libmp3lame`) et export WebM (VP9 + Opus) dans la fenêtre. Réglages alignés sur Android (D19). Tests : `audioAndWebm` (`checks.cpp`). Runs CI : `49769799529` (échec du test MP4 : message d’erreur renommé, corrigé), `49770343377` (échec d’installation : dialogue renommé dans le test `installed.sh`, corrigé), `49772400870` (vert), `49773812471` (vert après alignement mono/stéréo, compilation, `ctest` et trois installations). Captures : non vérifiées.
 - **Lot 2 (commits `2d84664`, `8cab385`)** : interface de la bibliothèque (liste, recherche, tri, duplication avec audio, renommage), import et export SRT/VTT dans la fenêtre, reprise de l’audio gardé à côté du projet. Tests : `libraryAndSubtitles` (`checks.cpp`), captures `bibliotheque.png` dans les artefacts. Run CI `49768464779` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Non vérifié : les captures n’ont pas pu être téléchargées depuis le bac à sable, donc leur contenu visuel reste à regarder.
 
+## Jalon A (points 1 et 2) : fin
+
+- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49773812471` (commit `1fb0dc6`, code identique au commit de docs `3503bf2`). Compilation, `ctest` (`linux-desktop` et `linux-pure`) et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : vertes. Version inchangée (1.2.1) : aucune release PC demandée.
+- **Captures** : `Recette-Linux-Medias` et `Apercu-Lectura-*` produites par la CI. Le téléchargement depuis le bac à sable a échoué (EOF) : elles ne sont pas vérifiées ici, à regarder dans les artefacts du run.
+- **À vérifier à la main (9 lignes)** :
+  1. Ctrl+L ouvre la bibliothèque : liste des projets, recherche sans accents par titre, tri Récents, Anciens, Titre A–Z.
+  2. Dupliquer un projet avec audio : la copie porte « (copie) » et le fichier audio voisin est copié.
+  3. Renommer un projet depuis la bibliothèque ; le projet ouvert ne se renomme pas (message D15).
+  4. Ouvrir un `.srt` crée un projet ; « Importer des sous-titres » remplace le texte et garde le titre.
+  5. Exporter SRT puis VTT après une lecture préparée ; sans lecture, un message demande de lire d’abord.
+  6. « Exporter la piste en MP3… » : fichier lisible, voix mono à 128 kb/s, aucun fichier restant dans le dossier.
+  7. « Exporter la vidéo » : MP4 et WebM (choix du filtre) se lisent ; le WebM a VP9 et Opus.
+  8. Piste muette : l’export MP3 est refusé avec un message, aucun fichier créé.
+  9. Annuler un export vidéo en cours : aucun fichier incomplet à l’emplacement choisi.
+
 ## 1. Personnages et dessins
 
 | Fonction | Android | PC | Statut | Note |
