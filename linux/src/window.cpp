@@ -4,6 +4,7 @@
 #include "transcript.hpp"
 #include "video.hpp"
 #include "library_dialog.hpp"
+#include "atlas_dialog.hpp"
 #include "media_dialog.hpp"
 #include "mp3.hpp"
 #include "subtitles.hpp"
@@ -670,6 +671,8 @@ void Window::ui(const QString &assets) {
     exportMovie->setShortcut(QKeySequence("Ctrl+Shift+E"));
     addAction(exportMovie);
     menu->addSeparator();
+    auto *atlas = menu->addAction("Atlas des dessins…");
+    connect(atlas, &QAction::triggered, this, [this] { AtlasDialog dialog(atlasRoot(), this); dialog.exec(); });
     auto *siwis = menu->addAction("Gérer la voix Siwis HD…");
     auto *info = menu->addAction("À propos de Lectura");
     more->setMenu(menu);

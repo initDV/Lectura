@@ -1,4 +1,5 @@
 #include "atlas.hpp"
+#include "atlas_dialog.hpp"
 #include "atlas_packs.hpp"
 #include "library_dialog.hpp"
 #include "media_dialog.hpp"
@@ -14,7 +15,6 @@
 #include <QAction>
 #include <QCryptographicHash>
 #include <QJsonArray>
-#include <QJsonDocument>
 #include <QApplication>
 #include <QAudioDevice>
 #include <QComboBox>
@@ -119,6 +119,7 @@ private Q_SLOTS:
     void terminalThemes();
     void mediaLibrary();
     void atlasPacks();
+    void atlasDialog();
 };
 
 void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -859,6 +860,42 @@ void DesktopChecks::atlasPacks() {
     QVERIFY(resumeAction(416, 100, 100, "") == ResumeAction::Complete);
     QVERIFY(resumeAction(416, 50, 100, "") == ResumeAction::Fail);
     QVERIFY(resumeAction(500, 0, 100, "") == ResumeAction::Fail);
+}
+
+void DesktopChecks::atlasDialog() {
+    QTemporaryDir tmp;
+    const auto root = tmp.filePath("atlas");
+    QDir().mkpath(root + "/processeur");
+    saveFile(root + "/processeur/0.7.2.zip", QByteArray("x"));
+    AtlasDialog dialog(root);
+    QVERIFY(dialog.findChild<QLabel *>("atlasInstalled")->text().contains("processeur 0.7.2"));
+    // Hors réseau tant que l’utilisateur ne clique pas : aucune proposition sans index.
+    QCOMPARE(dialog.proposals(), 0);
+    // Index publié (lu ici sans réseau) : une mise à jour et un domaine absent.
+    const QByteArray index = QJsonDocument(QJsonObject{{"schema_version", 1}, {"packs", QJsonArray{
+        QJsonObject{{"domain_id", "processeur"}, {"slug", "001-processeur"}, {"title_fr", "Processeur"}, {"version", "0.7.3"},
+            {"url", "https://github.com/initDV/atlas/releases/download/v0.7.3/001.zip"}, {"sha256", QString(64, 'a')},
+            {"size_bytes", 1000}, {"hologram_count", 100}},
+        QJsonObject{{"domain_id", "informatique"}, {"slug", "003-informatique"}, {"title_fr", "Informatique"}, {"version", "0.2.0"},
+            {"url", "https://github.com/initDV/atlas/releases/download/v0.2.0/003.zip"}, {"sha256", QString(64, 'b')},
+            {"size_bytes", 2000}, {"hologram_count", 50}}}}}).toJson();
+    dialog.showIndex(index);
+    QCOMPARE(dialog.proposals(), 2);
+    QCOMPARE(dialog.findChildren<QPushButton *>("atlasInstall").size(), 2);
+    // « Plus tard » retire la proposition sans rien installer.
+    dialog.findChildren<QPushButton *>("atlasLater").first()->click();
+    QCOMPARE(dialog.proposals(), 1);
+    QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.2"));
+    QVERIFY(!QFile::exists(root + "/informatique/0.2.0.zip"));
+    // Un index invalide ne propose rien et le dit.
+    dialog.showIndex(QByteArray("{}"));
+    QCOMPARE(dialog.proposals(), 0);
+    QVERIFY(dialog.findChild<QLabel *>("atlasStatus")->text().contains("schéma"));
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) {
+        dialog.showIndex(index);
+        QVERIFY(dialog.grab().save(shots + "/atlas.png", "PNG"));
+    }
 }
 
 void DesktopChecks::appearances() {
