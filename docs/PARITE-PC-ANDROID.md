@@ -52,6 +52,20 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
   8. « Retirer de la liste » : le fichier reste sur le disque.
   9. Caméra : zoom à 50 % divise le personnage par deux ; décalage horizontal à 100 % le colle au bord droit ; « Cadrage par défaut » remet tout à zéro.
 
+## Jalon C (points 5 et 6) : fin
+
+- **Paquet** : `lectura_1.2.1_amd64.deb`, artefact `Lectura-Linux-amd64-deb` du run CI `49790437076` (commit `b3adf91`). Compilation, `ctest` (`linux-desktop` et `linux-pure`) et installation sur Debian 12, Debian 13 et Ubuntu 24.04 : verts. Version inchangée (1.2.1) : aucune release PC demandée.
+- **Fait au jalon C** : Atlas à la demande (`atlasPacks`, `atlasDialog`) avec question à l’ouverture de la fenêtre et contrôle seulement avec accord (D5, D24). Échange `.lectura` : lecture et écriture des trois exemples (`lecturaExchange`, `tests/lectura-echange.test.js`, D27). Le téléchargement réseau de l’Atlas et les fichiers réels des appareils restent à vérifier.
+- **À vérifier à la main (8 lignes)** :
+  1. Menu « Atlas des dessins… » : une question demande d’abord si l’on vérifie maintenant ; « Pas maintenant » ne lance aucune connexion.
+  2. « Vérifier » : la liste des packs (domaine, version, nombre de dessins, taille) apparaît ; hors ligne, un message clair, et Lectura reste utilisable.
+  3. « Plus tard » : la proposition disparaît sans rien installer.
+  4. « Installer » : après téléchargement et vérification, la version installée s’affiche ; l’ancienne version est retirée.
+  5. Couper le réseau pendant « Installer », puis relancer : la reprise continue là où le téléchargement s’est arrêté (à vérifier).
+  6. Ouvrir sur PC un `.lectura` enregistré sur Android ou le Web : texte, sous-titres, personnage et thème du terminal sont là.
+  7. Enregistrer un projet PC puis l’ouvrir sur Android ou le Web : texte et sous-titres sont là ; le cadrage et le décor PC n’y apparaissent pas (attendu, D27).
+  8. Installer le `.deb` sur une machine propre (`sudo apt install ./lectura_1.2.1_amd64.deb`) : l’application se lance depuis le menu.
+
 ## 1. Personnages et dessins
 
 | Fonction | Android | PC | Statut | Note |
@@ -120,7 +134,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
-| `.lectura` : format v1 partagé avec Android et le Web | Oui | Oui, format conservé | À vérifier | Aucun test croisé Android ↔ PC n'a encore été fait |
+| `.lectura` : format v1 partagé avec Android et le Web | Oui | Oui, format conservé ; clés inconnues gardées | À vérifier | Tests `lecturaExchange` (ctest) et `tests/lectura-echange.test.js` sur les mêmes exemples (D27). Limite : Android et le Web perdent `decor` et `camera` du PC. Un fichier réel d’appareil reste à ouvrir à la main |
 | Textes `.txt` et `.md` | Oui | Oui (`.txt` UTF-8) | Partiel | `.md` non vérifié |
 | Sous-titres `.srt` et `.vtt` à l'import | Oui | Oui : dans le projet ouvert, ou en nouveau projet à l’ouverture | Fait | Test : `libraryAndSubtitles` (texte importé, commande « $ » conservée) |
 | Brouillon automatique | Oui | Non | Manquant | |
@@ -143,6 +157,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Dix apparences | Oui (onze identifiants dans `Screens.THEME_IDS`) | Oui : les mêmes onze, dans le même ordre (`themes.inc`, `theme.qss`) | Fait | Le libellé « dix » de l’état des lieux était faux : onze des deux côtés. Test : `appearances` |
 | Quatre thèmes du terminal | Oui | Oui : Sombre, Matrix, Ambre, Océan, dans le terminal, la barre et la vidéo | Fait | D23. Test : `terminalThemes` (couleurs par type de ligne, choix dans la fenêtre) |
 | Deux polices | Oui | Oui (`video.cpp`, `window.cpp`) | À vérifier | |
+| Fond uni de la scène (`reglages.fond`) | Oui (réglage « Fond uni ») | Non : valeur conservée dans le fichier, pas dessinée | Manquant | D27. Le décor PC (`decor`) est une autre chose. |
 | Décor (couche de perspective) | Oui | Oui : couche de perspective de `scene-decor.js`, couleurs du projet (mur, sol, horizon, néon) | Fait | Test : `decorLayer` (le sol change le bas de l’image, le mur le haut). Test de projection : `allRigs` |
 | Présentation plein écran | Oui | Oui : bouton « Présenter », F5, Échap ; la scène et la lecture seules, plein écran | Fait | D21. Test : `presentationMode`. Run CI `49775810720` |
 | Cadrage (portrait, paysage, personnage agrandi) | Oui (`FramingPanel.java`, mode Classic) | Oui pour la taille (1–5000 %), le zoom (5–1000 %) et les décalages horizontal et vertical (±100 %) : page Caméra, « Cadrage par défaut ». Pas de largeur, hauteur ni position du texte sur la scène PC | Partiel | Test `framing` (zoom, bornes, décalages, défauts inchangés). Run CI `49788930630`. D26. |
@@ -161,14 +176,14 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 ## Synthèse
 
-Décompte sur les 62 lignes des tableaux ci-dessus (recalculé par script, dernier état : commit `6d94052` et docs suivantes) :
+Décompte sur les 63 lignes des tableaux ci-dessus (recalculé par script, dernier état : commit `6d94052` et docs suivantes) :
 
 | Statut | Nombre |
 |---|---:|
 | Fait | 30 |
 | Partiel | 6 |
 | À vérifier | 12 |
-| Manquant | 11 |
+| Manquant | 12 |
 | Sans objet (absente d’Android) | 1 |
 | Impossible sur PC | 2 |
 

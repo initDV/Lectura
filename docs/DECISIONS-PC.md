@@ -141,3 +141,11 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Écart** : Android garde le cadrage par mode dans les réglages de l'appareil (`cadrageScene`) ; le PC le garde dans le projet, qui le transporte avec lui. Largeur et hauteur de la colonne, et position du texte, n'ont pas d'équivalent sur la scène PC : le terminal est un panneau à part, pas une zone de la scène. Ces trois réglages ne sont pas portés.
 - **Raison** : le format `.lectura` partagé n'est pas modifié (Android et le Web ignorent `camera`). Le cadrage par mode des hologrammes est hors périmètre.
 - **Test** : `framing` (zoom, bornes, décalages extrêmes, défauts inchangés).
+
+## D27 — Échange `.lectura` : format v1 inchangé, limites connues
+
+- **Choix** : le format v1 n'est pas modifié. Le PC lit les champs du Web et d'Android, et conserve à l'enregistrement les champs qu'il ne connaît pas (`decor`, `camera`, `reglages.decisionsHolo`, `reglages.fond`, `reglages.contexteHolo`). Trois exemples (`tests/fixtures/lectura/`, un par plateforme) sont lus par le PC (`lecturaExchange`) et par le Web (`tests/lectura-echange.test.js`). Ce sont des exemples écrits à la main d'après les sérialiseurs de chaque plateforme, pas des sorties d'appareils.
+- **Limite 1** : le Web et Android n'enregistrent que leurs propres champs. Un projet ouvert puis enregistré sur Android ou le Web perd `decor` et `camera` du PC : le cadrage et les couleurs du décor reviennent aux valeurs par défaut. Android et le Web ne sont pas modifiés (demande de la passe).
+- **Limite 2** : `reglages.fond` (fond uni d'Android et du Web) est conservé par le PC, mais le PC ne le dessine pas. Ligne « Fond uni » en « Manquant ».
+- **Raison** : changer le format ou les deux autres plateformes dépasse le périmètre du PC. Le fichier reste lisible dans les deux sens.
+- **Test** : `lecturaExchange` (ctest) et `tests/lectura-echange.test.js` (Vitest). Un fichier réel, produit par un téléphone ou le Web, reste à ouvrir sur PC à la main.
