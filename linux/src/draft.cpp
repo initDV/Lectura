@@ -1,7 +1,7 @@
 #include "draft.hpp"
 
 #include <QDir>
-#include <QtCore/qenvironment.h>
+#include <QProcessEnvironment>
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -27,7 +27,7 @@ bool hasText(const QJsonObject &project) {
 }  // namespace
 
 QString defaultPath() {
-    const auto override = qEnvironmentVariable("LECTURA_TEST_DRAFT");
+    const auto override = QProcessEnvironment::systemEnvironment().value(QStringLiteral("LECTURA_TEST_DRAFT"));
     if (!override.isEmpty()) return override;
     return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("brouillon.json"));
 }
