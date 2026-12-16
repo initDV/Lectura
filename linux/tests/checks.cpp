@@ -443,7 +443,8 @@ void DesktopChecks::windowControls() {
     const auto *content = window.findChild<QWidget *>("sceneContent");
     QVERIFY(content && content->width() > 340);
     QCOMPARE(window.findChild<QWidget *>("characterStage")->accessibleName(), QString("Scène : Prisca"));
-    window.resize(824, 640);
+    // Panneau de 360 px : à 872 px de large, le centre garde au moins 389 px.
+    window.resize(872, 640);
     QTest::qWait(100);
     QVERIFY(content->width() >= 389);
     if (qEnvironmentVariableIsSet("LECTURA_SCREENSHOT")) {
@@ -1282,7 +1283,13 @@ void DesktopChecks::tutorialSteps() {
 
 void DesktopChecks::interfaceText() {
     // Interface PC : nom sous chaque icône, raccourcis lisibles, « Aïcha », terminal à droite sur toutes les pages.
+    QTemporaryDir tmp;
+    auto p = newProject("Bonjour.");
+    p["personnageId"] = "aicha";
+    const auto path = tmp.filePath("Interface.lectura");
+    saveProject(path, p);
     Window window(assets);
+    window.openPath(path);
     window.show();
     QVERIFY(QTest::qWaitForWindowExposed(&window));
     auto *rail = window.findChild<QFrame *>("rail");
