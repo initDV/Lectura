@@ -35,6 +35,10 @@
 #include <QListWidget>
 #include <QPainter>
 #include <QTextDocument>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QHostAddress>
+#include <QProcessEnvironment>
 #include <QPlainTextEdit>
 #include <QSettings>
 #include <QMediaDevices>
@@ -84,6 +88,11 @@ QString pathAttr(const QByteArray &svg, const QString &id, const QString &attr) 
     }
     return {};
 }
+QString sha256Hex(const QString &path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return QString::fromLatin1(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex());
+}
 QByteArray mediaTool(const QString &executable, const QStringList &args) {
     QProcess p;
     p.start(executable, args);
@@ -129,6 +138,7 @@ private Q_SLOTS:
     void mediaLibrary();
     void atlasPacks();
     void atlasDialog();
+    void atlasDownload();
     void draftRestore();
     void aboutAndJournal();
     void tutorialSteps();
@@ -891,6 +901,59 @@ void DesktopChecks::mediaLibrary() {
     QVERIFY(window.findChild<QPushButton *>("mediaButton") != nullptr);
 }
 
+// Serveur HTTP minimal de la recette : index, ZIP avec reprise (206), coupure après N octets, ou refus de la reprise (200).
+struct AtlasServer {
+    QByteArray index, pack;
+    qint64 cutAfter = -1;     // première réponse du ZIP seulement : coupée après N octets du corps
+    bool honourRange = true;  // false : la réponse ignore « Range » et renvoie 200 complet
+    QStringList ranges;       // valeurs « Range » reçues, par exemple « 20000- »
+    int packResponses = 0;
+    QTcpServer server;
+    AtlasServer() {
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [this] {
+            auto *socket = server.nextPendingConnection();
+            socket->setParent(&server);
+            QObject::connect(socket, &QTcpSocket::readyRead, socket, [this, socket] { serve(socket); });
+        });
+        server.listen(QHostAddress::LocalHost);
+    }
+    QString url(const QString &path) const { return QStringLiteral("http://127.0.0.1:%1%2").arg(server.serverPort()).arg(path); }
+    void serve(QTcpSocket *socket) {
+        const auto request = QString::fromLatin1(socket->readAll());
+        if (!request.contains(QStringLiteral("\r\n\r\n"))) return;
+        const auto lines = request.split(QStringLiteral("\r\n"));
+        const auto path = lines.value(0).section(' ', 1, 1);
+        qint64 start = 0;
+        for (const auto &line : lines) {
+            if (line.startsWith(QStringLiteral("Range: bytes="), Qt::CaseInsensitive)) {
+                const auto spec = line.mid(QStringLiteral("Range: bytes=").size());
+                ranges << spec;
+                if (honourRange) start = spec.section('-', 0, 0).toLongLong();
+            }
+        }
+        QByteArray body, head;
+        if (path.endsWith(QStringLiteral(".json"))) {
+            body = index;
+            head = "HTTP/1.1 200 OK\r\n";
+        } else {
+            const auto first = packResponses++ == 0;
+            qint64 send = pack.size() - start;
+            if (start > 0) head = QStringLiteral("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes %1-%2/%3\r\n")
+                .arg(start).arg(pack.size() - 1).arg(pack.size()).toLatin1();
+            else head = "HTTP/1.1 200 OK\r\n";
+            body = pack.mid(start);
+            head += QStringLiteral("Content-Length: %1\r\n").arg(send).toLatin1();
+            if (first && cutAfter >= 0) {
+                socket->write(head + "Connection: close\r\n\r\n" + body.left(cutAfter));
+                socket->disconnectFromHost();
+                return;
+            }
+        }
+        socket->write(head + QByteArray("Connection: close\r\n\r\n") + body);
+        socket->disconnectFromHost();
+    }
+};
+
 void DesktopChecks::atlasPacks() {
     QTemporaryDir tmp;
     const QByteArray zip("contenu du pack");
@@ -950,6 +1013,88 @@ void DesktopChecks::atlasPacks() {
     QVERIFY(resumeAction(416, 100, 100, "") == ResumeAction::Complete);
     QVERIFY(resumeAction(416, 50, 100, "") == ResumeAction::Fail);
     QVERIFY(resumeAction(500, 0, 100, "") == ResumeAction::Fail);
+}
+
+void DesktopChecks::atlasDownload() {
+    // Téléchargement réel par HTTP local : coupure, reprise en 206, empreinte fausse, serveur qui ignore la reprise.
+    qputenv("no_proxy", "127.0.0.1,localhost");
+    QByteArray pack(64 * 1024, '\0');
+    for (int i = 0; i < pack.size(); ++i) pack[i] = char((i * 31 + i / 7) % 251);
+    const auto sha = QString::fromLatin1(QCryptographicHash::hash(pack, QCryptographicHash::Sha256).toHex());
+    AtlasServer server;
+    server.pack = pack;
+    qputenv("LECTURA_TEST_ATLAS_INDEX", server.url("/packs-index.json").toUtf8());
+    qputenv("LECTURA_TEST_ATLAS_PREFIX", server.url("/releases/").toUtf8());
+    const auto publish = [&](const QString &hash) {
+        server.index = QJsonDocument(QJsonObject{{"schema_version", 1}, {"packs", QJsonArray{
+            QJsonObject{{"domain_id", "processeur"}, {"slug", "001-processeur"}, {"title_fr", "Processeur"}, {"version", "0.7.2"},
+                {"url", server.url("/releases/001-processeur-0.7.2.zip")}, {"sha256", hash},
+                {"size_bytes", pack.size()}, {"hologram_count", 100}}}}}).toJson();
+    };
+    const auto button = [](AtlasDialog &dialog, const char *name) { return dialog.findChild<QPushButton *>(name); };
+    const auto status = [](AtlasDialog &dialog) { return dialog.findChild<QLabel *>("atlasStatus")->text(); };
+
+    // Cas 1 : coupure après 20 000 octets, puis reprise depuis 20 000.
+    publish(sha);
+    server.cutAfter = 20000;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(status(dialog).contains("interrompu"), 15000);
+        const auto part = QDir(root).filePath("processeur/0.7.2.zip.part");
+        QCOMPARE(QFileInfo(part).size(), qint64(20000));
+        QVERIFY(installedAtlasVersion(root, "processeur").isEmpty());
+        server.cutAfter = -1;
+        button(dialog, "atlasInstall")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 0, 15000);
+        QCOMPARE(server.ranges.last(), QStringLiteral("20000-"));
+        QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.2"));
+        const auto installed = QDir(root).filePath("processeur/0.7.2.zip");
+        QCOMPARE(sha256Hex(installed), sha);
+        QVERIFY(!QFile::exists(part));
+    }
+
+    // Cas 2 : le serveur ignore la reprise (200 complet) : le fichier est remplacé, puis installé.
+    server.ranges.clear();
+    server.packResponses = 0;
+    server.honourRange = false;
+    server.cutAfter = 20000;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(status(dialog).contains("interrompu"), 15000);
+        server.cutAfter = -1;
+        button(dialog, "atlasInstall")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 0, 15000);
+        QCOMPARE(sha256Hex(QDir(root).filePath("processeur/0.7.2.zip")), sha);
+    }
+    server.honourRange = true;
+
+    // Cas 3 : empreinte publiée fausse : le pack est refusé, supprimé, rien n’est installé.
+    publish(QString(64, 'c'));
+    server.packResponses = 0;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(status(dialog).contains("Empreinte incorrecte"), 15000);
+        QVERIFY(installedAtlasVersion(root, "processeur").isEmpty());
+        QVERIFY(!QFile::exists(QDir(root).filePath("processeur/0.7.2.zip.part")));
+        QCOMPARE(dialog.proposals(), 1);
+    }
+    qputenv("LECTURA_TEST_ATLAS_INDEX", QByteArray());
+    qputenv("LECTURA_TEST_ATLAS_PREFIX", QByteArray());
 }
 
 void DesktopChecks::atlasDialog() {

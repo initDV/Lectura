@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QProcessEnvironment>
 #include <QRegularExpression>
 #include <QSet>
 #include <QStringList>
@@ -16,6 +17,7 @@
 namespace lectura {
 namespace {
 const QString kPackPrefix = QStringLiteral("https://github.com/initDV/atlas/releases/");
+const QString kIndexUrl = QStringLiteral("https://github.com/initDV/atlas/releases/latest/download/packs-index.json");
 const QString kSlug = QStringLiteral("[a-z0-9]+(?:-[a-z0-9]+)*");
 const QString kVersion = QStringLiteral("[0-9]+(?:\\.[0-9]+)*");
 const QString kSha = QStringLiteral("[a-f0-9]{64}");
@@ -33,6 +35,17 @@ QString sha256Of(const QString &path) {
 }
 }
 
+QString atlasIndexUrl() {
+    // Seul le test de la recette change cette adresse (LECTURA_TEST_ATLAS_INDEX, serveur local).
+    const auto override = QProcessEnvironment::systemEnvironment().value(QStringLiteral("LECTURA_TEST_ATLAS_INDEX"));
+    return override.isEmpty() ? kIndexUrl : override;
+}
+
+QString atlasPackPrefix() {
+    const auto override = QProcessEnvironment::systemEnvironment().value(QStringLiteral("LECTURA_TEST_ATLAS_PREFIX"));
+    return override.isEmpty() ? kPackPrefix : override;
+}
+
 bool parseAtlasPacks(const QByteArray &bytes, QVector<AtlasPack> *packs, QString *error) {
     const auto document = QJsonDocument::fromJson(bytes);
     if (!document.isObject()) { *error = "Index de l’Atlas illisible."; return false; }
@@ -48,7 +61,7 @@ bool parseAtlasPacks(const QByteArray &bytes, QVector<AtlasPack> *packs, QString
             p.value("version").toString(), p.value("url").toString(), p.value("sha256").toString().toLower(),
             qint64(p.value("size_bytes").toDouble()), p.value("hologram_count").toInt()};
         if (!fullMatch(kSlug, pack.slug) || !fullMatch(kSlug, pack.domainId) || !fullMatch(kVersion, pack.version)
-            || pack.title.isEmpty() || !pack.url.startsWith(kPackPrefix) || !pack.url.endsWith(".zip")
+            || pack.title.isEmpty() || !pack.url.startsWith(atlasPackPrefix()) || !pack.url.endsWith(".zip")
             || !fullMatch(kSha, pack.sha256) || pack.size <= 0 || pack.count <= 0 || slugs.contains(pack.slug)) {
             *error = "Index de l’Atlas : entrée invalide.";
             return false;

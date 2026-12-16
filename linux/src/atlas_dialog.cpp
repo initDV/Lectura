@@ -17,7 +17,6 @@
 
 namespace lectura {
 namespace {
-const QString kIndexUrl = QStringLiteral("https://github.com/initDV/atlas/releases/latest/download/packs-index.json");
 constexpr qint64 kIndexLimit = 256 * 1024;
 
 void followRedirects(QNetworkRequest &request) {
@@ -81,7 +80,7 @@ void AtlasDialog::say(const QString &text, bool error) {
 void AtlasDialog::check() {
     if (busy) return;
     if (!network) network = new QNetworkAccessManager(this);
-    QNetworkRequest request{QUrl(kIndexUrl)};
+    QNetworkRequest request{QUrl(atlasIndexUrl())};
     followRedirects(request);
     checkButton->setEnabled(false);
     say(QStringLiteral("Vérification en cours…"));

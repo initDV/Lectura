@@ -12,6 +12,9 @@ struct AtlasPack {
     int count = 0;
 };
 
+/** Adresse de l’index publié, et préfixe obligatoire des ZIP. Seule la recette les change (LECTURA_TEST_ATLAS_*). */
+QString atlasIndexUrl();
+QString atlasPackPrefix();
 /** Lit l’index publié (schéma 1). Une seule entrée invalide refuse tout l’index, comme HoloAtlas.parseIndex sur Android. */
 bool parseAtlasPacks(const QByteArray &bytes, QVector<AtlasPack> *packs, QString *error);
 /** Compare deux versions « 0.7.2 » nombre par nombre : négatif, nul ou positif. */
