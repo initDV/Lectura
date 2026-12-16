@@ -92,3 +92,9 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 
 - **Choix** : importer un fichier audio n'écrit rien dans le dossier des projets. La copie voisine est créée au moment d'enregistrer le projet.
 - **Raison** : garde-fou « ne jamais modifier de données sans action de l'utilisateur ». Un projet non enregistré ne laisse aucun fichier.
+
+## D19 — MP3 et WebM par FFmpeg, réglages d'Android
+
+- **Choix** : le MP3 est encodé par FFmpeg (`libmp3lame`), sans étiquette ID3 ni en-tête Xing. Le débit suit la règle de `Mp3.java` : 128 kb/s si les deux canaux sont identiques partout (voix mono), 192 kb/s sinon. La piste interne reste stéréo (`Track::channels = 2`). Le WebM utilise VP9 à 1,2 Mb/s et Opus à 96 kb/s en mono ou 160 kb/s en stéréo, comme `MediaExport.java`. Le MP4 garde AAC à 160 kb/s stéréo, inchangé depuis 1.2.1.
+- **Raison** : le PC n'a pas de LAME en Java. FFmpeg est déjà une dépendance du paquet (`package.sh`). Le même encodeur LAME ne donne pas forcément les mêmes octets qu'Android. Le débit fixe du WebM remplace le CRF, pour rester dans les réglages Android.
+- **Écarts** : le MP4 n'applique pas la règle mono (96 kb/s) d'Android. Il n'est pas changé, car sa sortie est déjà livrée ; à aligner dans un lot ultérieur si la parité l'exige.

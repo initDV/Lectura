@@ -16,6 +16,7 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 ## Journal des lots
 
 - **Lot 1 (commit `ea50dd1`)** : logique de bibliothèque et sous-titres SRT/VTT, sans Qt. Test `linux-pure` ajouté à `ctest`. Run CI `49759856341` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Interface : pas encore branchée.
+- **Lot 3 (commits `78c1f53`, `52e6284`, `fd6f3e8`, `1fb0dc6`)** : export MP3 par FFmpeg (`libmp3lame`) et export WebM (VP9 + Opus) dans la fenêtre. Réglages alignés sur Android (D19). Tests : `audioAndWebm` (`checks.cpp`). Runs CI : `49769799529` (échec du test MP4 : message d’erreur renommé, corrigé), `49770343377` (échec d’installation : dialogue renommé dans le test `installed.sh`, corrigé), `49772400870` (vert), `49773812471` (vert après alignement mono/stéréo, compilation, `ctest` et trois installations). Captures : non vérifiées.
 - **Lot 2 (commits `2d84664`, `8cab385`)** : interface de la bibliothèque (liste, recherche, tri, duplication avec audio, renommage), import et export SRT/VTT dans la fenêtre, reprise de l’audio gardé à côté du projet. Tests : `libraryAndSubtitles` (`checks.cpp`), captures `bibliotheque.png` dans les artefacts. Run CI `49768464779` : compilation, `ctest` et installation du `.deb` vertes sur Debian 12, Debian 13 et Ubuntu 24.04. Non vérifié : les captures n’ont pas pu être téléchargées depuis le bac à sable, donc leur contenu visuel reste à regarder.
 
 ## 1. Personnages et dessins
@@ -65,9 +66,9 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 | Fonction | Android | PC | Statut | Note |
 |---|---|---|---|---|
 | Capture PNG de la scène | Oui | Oui | Fait | README |
-| Vidéo MP4 (H.264/AAC), paysage et portrait | Oui (16:9 et 9:16, HD et 4K UHD) | Oui (1280×720 et 720×1280, 30 im/s) | Partiel | Pas de choix HD ou 4K UHD |
-| Vidéo WebM (VPx/Opus) | Oui, alternative | Non | Manquant | |
-| Audio MP3 | Oui (LAME) | Non (WAV seulement) | Manquant | |
+| Vidéo MP4 (H.264/AAC), paysage et portrait | Oui (16:9 et 9:16, HD et 4K UHD) | Oui (1280×720 et 720×1280, 30 im/s) | Partiel | Pas de choix HD ou 4K UHD. AAC toujours 160 kb/s stéréo, pas de mono 96 kb/s comme Android (D19) |
+| Vidéo WebM (VPx/Opus) | Oui, alternative | Oui : VP9 à 1,2 Mb/s, Opus 96 kb/s mono ou 160 kb/s stéréo | Fait | D19. Test : `audioAndWebm` (ffprobe : vp9, opus, 1280×720). Run CI `49773812471` |
+| Audio MP3 | Oui (LAME) | Oui : FFmpeg `libmp3lame`, 128 kb/s mono ou 192 kb/s stéréo, sans étiquette | Fait | D19. Test : `audioAndWebm` (ffprobe : mp3, canaux, débit, dossier propre). Run CI `49773812471` |
 | Audio WAV | Oui | Oui | Fait | README |
 | Sous-titres SRT | Oui | Oui : export des répliques parlées, numérotées | Fait | Après une lecture préparée (D17). Tests : `libraryAndSubtitles`, `linux-pure` |
 | Sous-titres VTT | Oui | Oui : export avec en-tête `WEBVTT` | Fait | Après une lecture préparée (D17). Tests : `libraryAndSubtitles`, `linux-pure` |
@@ -126,17 +127,17 @@ Le bac à sable de travail ne peut pas compiler la version PC (pas de Qt 6 ni d�
 
 ## Synthèse
 
-Décompte sur les 61 lignes des tableaux ci-dessus (recalculé par script après le lot 2) :
+Décompte sur les 61 lignes des tableaux ci-dessus (recalculé par script après le lot 3) :
 
 | Statut | Nombre |
 |---|---:|
-| Fait | 22 |
+| Fait | 24 |
 | Partiel | 6 |
 | À vérifier | 12 |
-| Manquant | 20 |
+| Manquant | 18 |
 | Impossible sur PC | 1 |
 
-- **Les plus lourds à porter** : les hologrammes (dessins, planificateur, lecture, export), la bibliothèque de projets, la médiathèque, et les exports MP3, WebM, SRT et VTT.
+- **Les plus lourds à porter** : les hologrammes (dessins, planificateur, lecture, export), la médiathèque, l’Atlas et l’échange `.lectura` (jalons B et C).
 - **Impossible sur PC** : la mise à jour automatique de l'application, à remplacer par `apt` une fois qu'un dépôt existe.
 - **Les statuts « à vérifier » ne sont pas des succès** : ils attendent une exécution de la CI `linux.yml` ou un test sur machine réelle.
 
