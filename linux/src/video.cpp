@@ -147,17 +147,22 @@ void exportMp4(const QString &assets, const Art &art, const Track &track, const 
     // Same filesystem as the selected output: commit at the end without exposing a partial MP4.
     QTemporaryDir work(target.absolutePath() + "/.lectura-video-XXXXXX");
     if (!work.isValid()) fail("Impossible d’écrire dans le dossier de destination.");
-    const auto tmp = work.filePath("film.mp4");
+    const auto tmp = work.filePath(options.webm ? "film.webm" : "film.mp4");
     Frames frames(assets, art, track, project, options);
     QStringList args{"-hide_banner", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr0",
         "-video_size", QString("%1x%2").arg(frames.size().width()).arg(frames.size().height()), "-framerate", QString::number(fps), "-i", "pipe:0"};
     if (!track.pcm.isEmpty()) {
         const auto wav = work.filePath("son.wav");
         saveFile(wav, track.wav());
-        args << "-i" << wav << "-map" << "0:v:0" << "-map" << "1:a:0" << "-c:a" << "aac" << "-b:a" << "160k";
+        args << "-i" << wav << "-map" << "0:v:0" << "-map" << "1:a:0" << "-c:a" << (options.webm ? "libopus" : "aac") << "-b:a" << (options.webm ? "128k" : "160k");
     } else args << "-map" << "0:v:0" << "-an";
-    args << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "20" << "-threads" << "2" << "-filter_threads" << "2"
-        << "-pix_fmt" << "yuv420p" << "-movflags" << "+faststart";
+    if (options.webm) {
+        args << "-c:v" << "libvpx-vp9" << "-crf" << "34" << "-b:v" << "0" << "-deadline" << "realtime" << "-cpu-used" << "6"
+            << "-row-mt" << "1" << "-threads" << "2" << "-pix_fmt" << "yuv420p";
+    } else {
+        args << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "20" << "-threads" << "2" << "-filter_threads" << "2"
+            << "-pix_fmt" << "yuv420p" << "-movflags" << "+faststart";
+    }
     if (track.siwis) args << "-metadata" << QString("comment=%1").arg(QString::fromUtf8(credit));
     args << tmp;
 
@@ -183,7 +188,7 @@ void exportMp4(const QString &assets, const Art &art, const Track &track, const 
         checkCancel(cancel);
         if (encoder.exitStatus() != QProcess::NormalExit || encoder.exitCode() != 0 || QFileInfo(tmp).size() == 0) encodeError(encoder);
         if (::rename(QFile::encodeName(tmp).constData(), QFile::encodeName(target.absoluteFilePath()).constData()) != 0)
-            fail("Impossible d’enregistrer le MP4 : " + QString::fromLocal8Bit(std::strerror(errno)));
+            fail("Impossible d’enregistrer la vidéo : " + QString::fromLocal8Bit(std::strerror(errno)));
         if (progress) progress(100);
     } catch (...) {
         if (encoder.state() != QProcess::NotRunning) { encoder.kill(); encoder.waitForFinished(3500); }

@@ -1,5 +1,6 @@
 #include "atlas.hpp"
 #include "library_dialog.hpp"
+#include "mp3.hpp"
 #include "model.hpp"
 #include "subtitles.hpp"
 #include "siwis.hpp"
@@ -103,6 +104,7 @@ private Q_SLOTS:
     void windowControls();
     void windowExport();
     void libraryAndSubtitles();
+    void audioAndWebm();
     void atlasDirectory();
 };
 
@@ -570,6 +572,51 @@ void DesktopChecks::libraryAndSubtitles() {
 
     if (previous.isValid()) settings.setValue("library/folder", previous);
     else settings.remove("library/folder");
+}
+
+void DesktopChecks::audioAndWebm() {
+    QTemporaryDir tmp;
+
+    // MP3 : LAME 192 kb/s stéréo, 48 kHz, durée de la piste, sans étiquette ni dossier restant.
+    const auto mp3 = tmp.filePath("Piste test.mp3");
+    exportMp3(tone(), mp3);
+    const auto probe = checkVideo(mp3);
+    const auto streams = probe.value("streams").toArray();
+    QCOMPARE(streams.size(), 1);
+    const auto audio = streams.at(0).toObject();
+    QCOMPARE(audio.value("codec_name").toString(), QString("mp3"));
+    QCOMPARE(audio.value("channels").toInt(), 2);
+    QCOMPARE(audio.value("sample_rate").toString().toInt(), 48000);
+    const auto format = probe.value("format").toObject();
+    QVERIFY(qAbs(format.value("duration").toString().toDouble() - 3.0) < 0.2);
+    QVERIFY(qAbs(format.value("bit_rate").toString().toInt() - 192000) < 16000);
+    QCOMPARE(QDir(tmp.path()).entryList(QDir::Files | QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot), QStringList{"Piste test.mp3"});
+
+    // Piste muette : refus clair, aucun fichier créé.
+    Track silent;
+    silent.duration = 3000;
+    QVERIFY_EXCEPTION_THROWN(exportMp3(silent, tmp.filePath("Muet.mp3")), std::runtime_error);
+    QVERIFY(!QFileInfo::exists(tmp.filePath("Muet.mp3")));
+
+    // WebM : même scène et même son que le MP4, conteneur VP9 + Opus.
+    const auto original = tmp.filePath("Audio original.wav");
+    saveFile(original, tone().wav());
+    const auto project = newProject("Bonjour ! Marche vers moi.\n# Exemple de terminal");
+    const auto t = prepare({project, Source::File, original});
+    const auto art = catalogue(QDir(assets).filePath("characters")).at(0);
+    const auto webm = tmp.filePath("Scène.webm");
+    VideoOptions options;
+    options.webm = true;
+    const auto error = exportFromWorker(art, t, project, webm, options);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    const auto video = checkVideo(webm).value("streams").toArray();
+    QCOMPARE(video.size(), 2);
+    const auto v = video.at(0).toObject(), a = video.at(1).toObject();
+    QCOMPARE(v.value("codec_name").toString(), QString("vp9"));
+    QCOMPARE(v.value("width").toInt(), 1280);
+    QCOMPARE(v.value("height").toInt(), 720);
+    QCOMPARE(a.value("codec_name").toString(), QString("opus"));
+    QCOMPARE(a.value("sample_rate").toString().toInt(), 48000);
 }
 
 QTEST_MAIN(DesktopChecks)

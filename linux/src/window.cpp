@@ -4,6 +4,7 @@
 #include "transcript.hpp"
 #include "video.hpp"
 #include "library_dialog.hpp"
+#include "mp3.hpp"
 #include "subtitles.hpp"
 
 #include <QAction>
@@ -512,9 +513,10 @@ void Window::ui(const QString &assets) {
     auto *exportPage = new QWidget; auto *exporting = column(exportPage);
     exporting->addWidget(label("06  /  EXPORT", "eyebrow"));
     exporting->addWidget(label("Exporter", "heading"));
-    auto *capture = button("Capturer la scène en PNG…"), *wavOut = button("Exporter la piste en WAV…"), *movie = button("Exporter la vidéo MP4…");
+    auto *capture = button("Capturer la scène en PNG…"), *wavOut = button("Exporter la piste en WAV…"),
+        *mp3Out = button("Exporter la piste en MP3…", "exportMp3"), *movie = button("Exporter la vidéo…");
     movie->setObjectName("exportMovieButton"); movieButton = movie;
-    exporting->addWidget(capture); exporting->addWidget(wavOut); exporting->addWidget(movie);
+    exporting->addWidget(capture); exporting->addWidget(wavOut); exporting->addWidget(mp3Out); exporting->addWidget(movie);
     exporting->addWidget(note("La vidéo est générée depuis le début de la scène, même si la lecture n’a pas été lancée."));
     exporting->addStretch();
     pages->addWidget(scrolled(exportPage));
@@ -621,6 +623,7 @@ void Window::ui(const QString &assets) {
     });
     connect(capture, &QPushButton::clicked, this, &Window::exportPng);
     connect(wavOut, &QPushButton::clicked, this, &Window::exportWav);
+    connect(mp3Out, &QPushButton::clicked, this, &Window::exportMp3);
     connect(movie, &QPushButton::clicked, this, &Window::exportVideo);
     connect(deckExport, &QPushButton::clicked, this, &Window::exportVideo);
     deckExportButton = deckExport;
@@ -635,7 +638,8 @@ void Window::ui(const QString &assets) {
     menu->addSeparator();
     auto *png = menu->addAction("Capturer la scène en PNG…");
     auto *wav = menu->addAction("Exporter la piste en WAV…");
-    exportMovie = menu->addAction("Exporter la vidéo MP4…");
+    auto *mp3 = menu->addAction("Exporter la piste en MP3…");
+    exportMovie = menu->addAction("Exporter la vidéo…");
     exportMovie->setObjectName("exportMp4");
     exportMovie->setShortcut(QKeySequence("Ctrl+Shift+E"));
     addAction(exportMovie);
@@ -643,8 +647,9 @@ void Window::ui(const QString &assets) {
     auto *siwis = menu->addAction("Gérer la voix Siwis HD…");
     auto *info = menu->addAction("À propos de Lectura");
     more->setMenu(menu);
-    connect(menu, &QMenu::aboutToShow, this, [this, wav] {
-        wav->setEnabled(player.track() && !player.track()->pcm.isEmpty());
+    connect(menu, &QMenu::aboutToShow, this, [this, wav, mp3] {
+        const bool sound = player.track() && !player.track()->pcm.isEmpty();
+        wav->setEnabled(sound); mp3->setEnabled(sound);
     });
     connect(make, &QPushButton::clicked, this, [this] { if (confirmDiscard()) readProject(newProject(), {}); });
     connect(open, &QPushButton::clicked, this, [this] {
@@ -655,6 +660,7 @@ void Window::ui(const QString &assets) {
     connect(saveAs, &QAction::triggered, this, [this] { save(true); });
     connect(png, &QAction::triggered, this, &Window::exportPng);
     connect(wav, &QAction::triggered, this, &Window::exportWav);
+    connect(mp3, &QAction::triggered, this, &Window::exportMp3);
     connect(exportMovie, &QAction::triggered, this, &Window::exportVideo);
     connect(siwis, &QAction::triggered, this, &Window::manageSiwis);
     connect(info, &QAction::triggered, this, [this] { about(this); });
@@ -1043,25 +1049,50 @@ void Window::exportWav() {
     try { saveFile(ensureExtension(path, ".wav"), track->wav()); notify("Piste WAV enregistrée."); }
     catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); }
 }
+void Window::exportMp3() {
+    const auto track = player.track();
+    if (!track || track->pcm.isEmpty()) return;
+    const auto path = QFileDialog::getSaveFileName(this, "Exporter la piste en MP3", QDir(documentPath()).filePath(suggestedName(project, ".mp3")), "Audio MP3 (*.mp3)");
+    if (path.isEmpty()) return;
+    const auto destination = ensureExtension(path, ".mp3");
+    notify("Encodage MP3 en cours…");
+    // L’encodage tourne hors de l’interface ; le fichier n’apparaît qu’une fois complet.
+    auto *watcher = new QFutureWatcher<QString>(this);
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, destination] {
+        const auto error = watcher->result();
+        watcher->deleteLater();
+        if (error.isEmpty()) notify("Piste MP3 enregistrée · " + QFileInfo(destination).fileName());
+        else notify(error, true);
+    });
+    watcher->setFuture(QtConcurrent::run([track, destination] {
+        try { lectura::exportMp3(*track, destination); return QString(); }
+        catch (const std::exception &e) { return QString::fromUtf8(e.what()); }
+    }));
+}
+
 void Window::exportVideo() {
     if (!exportMovie->isEnabled()) return;
     if (!ensureSource()) return;
     const QStringList formats{"Paysage · 1280 × 720", "Portrait · 720 × 1280"};
     bool ok = false;
-    const auto layout = QInputDialog::getItem(this, "Exporter en MP4", "Format vidéo · 30 images/s", formats,
+    const auto layout = QInputDialog::getItem(this, "Exporter la vidéo", "Format vidéo · 30 images/s", formats,
         QSettings().value("export/portrait", false).toBool() ? 1 : 0, false, &ok);
     if (!ok) return;
     const bool portrait = layout == formats.at(1);
-    QFileDialog file(this, "Enregistrer la vidéo", documentPath(), "Vidéo MP4 (*.mp4)");
+    QFileDialog file(this, "Enregistrer la vidéo", documentPath(), "Vidéo MP4 (*.mp4);;Vidéo WebM (*.webm)");
     file.setAcceptMode(QFileDialog::AcceptSave);
-    file.setDefaultSuffix("mp4");
     file.selectFile(suggestedName(project, ".mp4"));
     if (!file.exec() || file.selectedFiles().isEmpty()) return;
     videoPath = file.selectedFiles().constFirst();
-    if (!videoPath.endsWith(".mp4", Qt::CaseInsensitive)) { notify("Choisis un nom de fichier terminé par .mp4.", true); return; }
+    // Le filtre choisi donne le conteneur : MP4 (H.264 + AAC) ou WebM (VP9 + Opus).
+    const bool webm = file.selectedNameFilter().contains("WebM");
+    const QString extension = webm ? QStringLiteral(".webm") : QStringLiteral(".mp4");
+    const bool named = videoPath.endsWith(".mp4", Qt::CaseInsensitive) || videoPath.endsWith(".webm", Qt::CaseInsensitive);
+    if (!named) videoPath += extension;
+    else if (!videoPath.endsWith(extension, Qt::CaseInsensitive)) { notify("Choisis un nom de fichier terminé par " + extension + ".", true); return; }
     QSettings().setValue("export/portrait", portrait);
     player.pause(); syncProject();
-    const auto options = VideoOptions{portrait ? VideoFormat::Portrait : VideoFormat::Landscape, reduced->isChecked()};
+    const auto options = VideoOptions{portrait ? VideoFormat::Portrait : VideoFormat::Landscape, reduced->isChecked(), webm};
     cancelVideo = std::make_shared<std::atomic_bool>(false);
     percent = std::make_shared<std::atomic_int>(-1);
     exportDialog = new QProgressDialog("Préparation de la piste sonore…", "Annuler", 0, 0, this);
@@ -1104,7 +1135,7 @@ void Window::videoFinished() {
     cancelVideo.reset(); percent.reset();
     if (exportDialog) { exportDialog->hide(); exportDialog->deleteLater(); exportDialog = nullptr; }
     controls();
-    if (result.wrote) notify("Vidéo MP4 enregistrée · " + QFileInfo(videoPath).fileName());
+    if (result.wrote) notify(QString(videoPath.endsWith(".webm", Qt::CaseInsensitive) ? "Vidéo WebM enregistrée · " : "Vidéo MP4 enregistrée · ") + QFileInfo(videoPath).fileName());
     else if (cancelled) notify("Export vidéo annulé. Aucun fichier partiel n’a été conservé.");
     else notify(result.error, true);
 }

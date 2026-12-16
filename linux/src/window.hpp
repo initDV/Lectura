@@ -67,6 +67,7 @@ private:
     Request request() const;
     void exportPng();
     void exportWav();
+    void exportMp3();
     void exportVideo();
     void videoProgress();
     void videoFinished();
