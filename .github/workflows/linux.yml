@@ -70,8 +70,10 @@ jobs:
       - name: "Pré-planificateur : attendu.json reproduit par la référence ref.py"
         run: |
           bash linux/tests/ci-step.sh bash -ec '
+            copie=$(mktemp)
+            cp tests/fixtures/preplanificateur/attendu.json "$copie"
             python3 tools/preplanificateur/export_attendu.py
-            git diff --exit-code -- tests/fixtures/preplanificateur/attendu.json
+            diff -u "$copie" tests/fixtures/preplanificateur/attendu.json
           '
       - name: Vérifier le modèle Siwis de la recette
         run: bash linux/tests/ci-step.sh bash linux/tests/siwis-fixture.sh linux/build/test-model/siwis.onnx
