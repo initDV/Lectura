@@ -334,3 +334,12 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Ce qui bloque** : (a) aucune des deux voix n’est encore portée sur PC : une voix téléchargeable sans moteur serait trompeuse, donc rien n’est proposé au téléchargement ; (b) l’extraction ZIP et tar.bz2 demande un outil sur le poste (`unzip`, `tar`), à ajouter aux dépendances du `.deb` ; (c) le test d’audio réel suppose le téléchargement des 190 Mo depuis GitHub dans la CI, et l’écoute reste manuelle.
 - **Ordre proposé pour les voix** : Kokoro d’abord (une seule passe ONNX, moins d’états), puis Estelle (boucle Pocket).
 - **Blocages externes** : (a) la sortie Bluetooth attend le collage de `pactl list short sinks`, `pactl list sink-inputs short` et `wpctl status` ; ce message ne les contenait pas (placeholder « [à coller] ») ; (b) les captures Android ne sont pas dans le dépôt.
+
+## D50 — Planificateur des hologrammes porté en C++ (bloc 3, étape 1)
+
+- **Port** : `linux/src/holo_plan.{hpp,cpp}` reprend `HoloPreplanner` et `HoloTriggers` d’Android, ligne à ligne : mêmes constantes (2,5 s, 3 s, 14 caractères par seconde, plancher 0,8, seuil 0,55 × ln(N+1)), mêmes listes de mots (banals, négations, passé, pronoms, mots vides), même lemmatisation, même programmation pondérée sans chevauchement, même répétition progressive (score / k), mêmes décisions manuelles (bloquer, forcer, conflit) et même relecture JSON.
+- **Détecteur émotionnel** : le planificateur Android dépend du contexte `Mood`, absent sur PC. Le PC utilise le lexique `data/sentiments_fr.json` avec la règle « deux » et les termes forts, comme `LexiconGate` dans `HoloPreplannerCheck.java`.
+- **Test CI** : `linux/tests/holo_checks.cpp` (exécutable `lectura-holo-tests`, test `holo-planner` dans `ctest`) lit le catalogue de 400 hologrammes, le corpus, `attendu.json`, le lexique et les passages `tests/fixtures/preplanificateur/six-passages.txt` (texte extrait du test Java). Il reprend les assertions de `HoloPreplannerCheck.java`.
+- **Référence Python** : une étape de CI régénère `attendu.json` avec `tools/preplanificateur/export_attendu.py` (qui appelle `ref.py`) et échoue si le fichier change. `python3` est ajouté aux dépendances de la CI Linux.
+- **Non porté à ce stade** : `HoloPlanCheck` (mesure de temps, indicative sur téléphone) et le délai entre hologrammes à l’affichage en direct (`HoloTriggers.pick`, `DEFAULT_COOLDOWN_MS`). Le délai relève de l’affichage sur la scène, étape 3.
+- **Statut** : écrit sans compilation locale (pas de Qt sur le poste de travail). La validation est la CI.

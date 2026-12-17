@@ -52,7 +52,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential cmake pkg-config dpkg-dev \
             qt6-base-dev qt6-multimedia-dev qt6-qpa-plugins librsvg2-dev libcairo2-dev \
-            ffmpeg espeak-ng xvfb xauth fonts-dejavu-core pulseaudio pulseaudio-utils
+            ffmpeg espeak-ng xvfb xauth fonts-dejavu-core pulseaudio pulseaudio-utils python3
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -66,6 +66,12 @@ jobs:
             npm ci --prefix linux --no-audit --no-fund
             cmake -S linux -B linux/build -DCMAKE_BUILD_TYPE=Release
             cmake --build linux/build --parallel 2
+          '
+      - name: "Pré-planificateur : attendu.json reproduit par la référence ref.py"
+        run: |
+          bash linux/tests/ci-step.sh bash -ec '
+            python3 tools/preplanificateur/export_attendu.py
+            git diff --exit-code -- tests/fixtures/preplanificateur/attendu.json
           '
       - name: Vérifier le modèle Siwis de la recette
         run: bash linux/tests/ci-step.sh bash linux/tests/siwis-fixture.sh linux/build/test-model/siwis.onnx
