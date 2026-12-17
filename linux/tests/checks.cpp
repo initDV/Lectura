@@ -1030,20 +1030,21 @@ void DesktopChecks::hdVoiceCatalogue() {
     QCOMPARE(hdVoiceById(QStringLiteral("mls_m3"))->speaker, 5);
     QCOMPARE(hdVoiceById(QStringLiteral("gilles"))->speaker, -1);
     const auto hash = QString(64, QLatin1Char('a'));
-    const auto entry = [](const QString &id, const QString &model, const QString &digest, qint64 bytes = 63000000) {
+    const auto entry = [](const QString &id, const QString &model, const QString &digest, qint64 bytes) {
         return QJsonObject{{"id", id}, {"nom", id}, {"config", model + ".onnx.json"},
             {"parts", QJsonArray{QJsonObject{{"fichier", model + ".onnx"}, {"taille", double(bytes)}, {"sha256", digest}}}}};
     };
+    const auto big = qint64(63000000);
     const auto index = [](const QJsonArray &voices) { return QJsonDocument(QJsonObject{{"voix", voices}}).toJson(); };
-    const auto parsed = parseHdIndex(index({entry("tom", "tom", hash), entry("mls_f1", "mls", hash), entry("inconnue", "x", hash)}));
+    const auto parsed = parseHdIndex(index({entry("tom", "tom", hash, big), entry("mls_f1", "mls", hash, big), entry("inconnue", "x", hash, big)}));
     QCOMPARE(parsed.size(), 2);  // une voix inconnue est ignorée
     QCOMPARE(parsed.at(0).model.bytes, qint64(63000000));
     QCOMPARE(parsed.at(0).model.sha256.size(), 32);
     QCOMPARE(parsed.at(1).model.name, QStringLiteral("mls.onnx"));
     // Refus : sans empreinte, empreinte courte, fichier qui ne correspond pas, taille hors limites, catalogue vide.
-    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", QString())})), std::runtime_error);
-    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", QString(10, QLatin1Char('a')))})), std::runtime_error);
-    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "autre", hash)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", QString(), big)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", QString(10, QLatin1Char('a')), big)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "autre", hash, big)})), std::runtime_error);
     QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", hash, 4096)})), std::runtime_error);
     QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({})), std::runtime_error);
     // Configuration : table des phonèmes, taux et réglages d’inférence obligatoires.

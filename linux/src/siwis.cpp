@@ -71,12 +71,12 @@ public:
         api = getBase()->GetApi(ORT_API_VERSION);
         if (!api) fail("Version du moteur de voix incompatible.");
         env = make<OrtEnv>(api->ReleaseEnv, [&](auto out) { return api->CreateEnv(ORT_LOGGING_LEVEL_WARNING, "Lectura", out); });
-        const auto settings = make<OrtSessionOptions>(api->ReleaseSessionOptions, [&](auto out) { return api->CreateSessionOptions(out); });
-        check(api->SetIntraOpNumThreads(settings.get(), 2));
-        check(api->SetSessionGraphOptimizationLevel(settings.get(), ORT_ENABLE_ALL));
-        check(api->AddSessionConfigEntry(settings.get(), "session.intra_op.allow_spinning", "0"));
+        const auto options = make<OrtSessionOptions>(api->ReleaseSessionOptions, [&](auto out) { return api->CreateSessionOptions(out); });
+        check(api->SetIntraOpNumThreads(options.get(), 2));
+        check(api->SetSessionGraphOptimizationLevel(options.get(), ORT_ENABLE_ALL));
+        check(api->AddSessionConfigEntry(options.get(), "session.intra_op.allow_spinning", "0"));
         session = make<OrtSession>(api->ReleaseSession, [&](auto out) {
-            return api->CreateSessionFromArray(env.get(), model.constData(), model.size(), settings.get(), out);
+            return api->CreateSessionFromArray(env.get(), model.constData(), model.size(), options.get(), out);
         });
         memory = make<OrtMemoryInfo>(api->ReleaseMemoryInfo, [&](auto out) { return api->CreateCpuMemoryInfo(OrtArenaAllocator, OrtMemTypeDefault, out); });
     }
