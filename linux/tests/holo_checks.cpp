@@ -2,7 +2,14 @@
 // sur les mêmes fichiers (catalogue de 400 hologrammes, corpus réel, attendu produit par
 // tools/preplanificateur/ref.py, lexique data/sentiments_fr.json, passages de test).
 
+#include "holo_catalog.hpp"
 #include "holo_plan.hpp"
+#include "zipread.hpp"
+
+#include <QDir>
+#include <QTemporaryDir>
+
+#include <zlib.h>
 
 #include <QElapsedTimer>
 #include <QFile>
@@ -20,6 +27,9 @@
 #include <set>
 
 using namespace lectura::holo;
+using lectura::emotionGate;
+using lectura::installedHolograms;
+namespace zip = lectura::zip;
 
 namespace {
 
@@ -76,6 +86,119 @@ bool sameRun(const Result &a, const Result &b) {
 Result planAuto(const QString &text, const std::vector<TriggerEntry> &entries, const Gate &gate,
                 const std::vector<Decision> &decisions = {}) {
     return plan(text, entries, gate, kContextAuto, decisions);
+}
+
+// Écriture d’un ZIP de test : entrées stockées ou deflate (zlib brut), comme les packs de l’Atlas.
+struct TestEntry {
+    QString name;
+    QByteArray data;
+    bool deflate;
+};
+
+QByteArray makeZip(const std::vector<TestEntry> &entries) {
+    QByteArray out, central;
+    const auto put16 = [](QByteArray &b, quint32 v) {
+        b.append(char(v & 0xff));
+        b.append(char((v >> 8) & 0xff));
+    };
+    const auto put32 = [&](QByteArray &b, quint32 v) {
+        put16(b, v & 0xffff);
+        put16(b, v >> 16);
+    };
+    for (const TestEntry &e : entries) {
+        QByteArray packed = e.data;
+        if (e.deflate) {
+            z_stream s{};
+            deflateInit2(&s, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY);
+            packed.resize(int(deflateBound(&s, uLong(e.data.size()))));
+            s.next_in = reinterpret_cast<Bytef *>(const_cast<char *>(e.data.constData()));
+            s.avail_in = uInt(e.data.size());
+            s.next_out = reinterpret_cast<Bytef *>(packed.data());
+            s.avail_out = uInt(packed.size());
+            deflate(&s, Z_FINISH);
+            packed.resize(int(s.total_out));
+            deflateEnd(&s);
+        }
+        const quint32 local = quint32(out.size());
+        const QByteArray name = e.name.toUtf8();
+        const quint32 method = e.deflate ? 8 : 0;
+        put32(out, 0x04034b50); put16(out, 20); put16(out, 0); put16(out, method); put16(out, 0); put16(out, 0);
+        put32(out, 0); put32(out, quint32(packed.size())); put32(out, quint32(e.data.size()));
+        put16(out, quint32(name.size())); put16(out, 0);
+        out.append(name);
+        out.append(packed);
+        put32(central, 0x02014b50); put16(central, 20); put16(central, 20); put16(central, 0); put16(central, method);
+        put16(central, 0); put16(central, 0); put32(central, 0); put32(central, quint32(packed.size()));
+        put32(central, quint32(e.data.size())); put16(central, quint32(name.size())); put16(central, 0);
+        put16(central, 0); put16(central, 0); put16(central, 0); put32(central, 0); put32(central, local);
+        central.append(name);
+    }
+    const quint32 start = quint32(out.size());
+    out.append(central);
+    put32(out, 0x06054b50); put16(out, 0); put16(out, 0); put16(out, quint32(entries.size()));
+    put16(out, quint32(entries.size())); put32(out, quint32(central.size())); put32(out, start); put16(out, 0);
+    return out;
+}
+
+bool writeFile(const QString &path, const QByteArray &bytes) {
+    QFile f(path);
+    if (!f.open(QIODevice::WriteOnly)) return false;
+    return f.write(bytes) == bytes.size();
+}
+
+void zipChecks(const QString &dir) {
+    const QByteArray stored("texte stocké"), packed = QByteArray(400, 'a') + "fin";
+    const QString file = dir + QStringLiteral("/pack.zip");
+    writeFile(file, makeZip({{QStringLiteral("a.txt"), stored, false},
+                             {QStringLiteral("dossier/b.txt"), packed, true},
+                             {QStringLiteral("vide.txt"), QByteArray(), true}}));
+    const zip::Archive archive(file);
+    check(archive.ok(), QStringLiteral("zip : archive lisible"));
+    check(archive.names() == (QStringList() << "a.txt" << "dossier/b.txt" << "vide.txt"),
+          QStringLiteral("zip : noms dans l’ordre du répertoire central"));
+    check(archive.entry(QStringLiteral("a.txt"), 1000) == stored, QStringLiteral("zip : entrée stockée relue"));
+    check(archive.entry(QStringLiteral("dossier/b.txt"), 1000) == packed, QStringLiteral("zip : entrée deflate relue"));
+    check(archive.entry(QStringLiteral("dossier/b.txt"), 10).isEmpty(), QStringLiteral("zip : taille maximale respectée"));
+    check(archive.entry(QStringLiteral("absent.txt"), 1000).isEmpty(), QStringLiteral("zip : entrée absente"));
+    writeFile(dir + QStringLiteral("/bruit.zip"), QByteArray("pas une archive"));
+    check(!zip::Archive(dir + QStringLiteral("/bruit.zip")).ok(), QStringLiteral("zip : fichier non ZIP refusé"));
+    check(!zip::Archive(dir + QStringLiteral("/absent.zip")).ok(), QStringLiteral("zip : fichier absent refusé"));
+}
+
+void catalogueChecks(const QString &dir) {
+    const QString root = dir + QStringLiteral("/atlas");
+    QDir().mkpath(root + QStringLiteral("/processor"));
+    const QByteArray good = QByteArrayLiteral("{\"id\":\"cpu-001-test\",\"title_fr\":\"Processeur test\",\"triggers\":[\"processeur cache\",\"mémoire\"]}");
+    const QByteArray svg("<svg/>");
+    writeFile(root + QStringLiteral("/processor/1.0.0.zip"), makeZip({
+        {QStringLiteral("holograms/cpu-001-test.json"), good, false},
+        {QStringLiteral("holograms/cpu-001-test.svg"), svg, false},
+        // Sans SVG : ignoré. Identifiant invalide : ignoré. Identifiant différent du nom : ignoré.
+        {QStringLiteral("holograms/cpu-002-sans-svg.json"), QByteArrayLiteral("{\"id\":\"cpu-002-sans-svg\",\"triggers\":[\"x\"]}"), false},
+        {QStringLiteral("holograms/Mauvais_ID.json"), QByteArrayLiteral("{\"id\":\"Mauvais_ID\",\"triggers\":[\"x\"]}"), false},
+        {QStringLiteral("holograms/Mauvais_ID.svg"), svg, false},
+        {QStringLiteral("holograms/cpu-003-id.json"), QByteArrayLiteral("{\"id\":\"autre\",\"triggers\":[\"x\"]}"), false},
+        {QStringLiteral("holograms/cpu-003-id.svg"), svg, false}}));
+    const auto found = installedHolograms(root);
+    check(found.size() == 1 && found[0].id == QStringLiteral("cpu-001-test"),
+          QStringLiteral("catalogue : seul l’hologramme complet est retenu (%1)").arg(int(found.size())));
+    if (found.size() == 1) {
+        check(found[0].title == QStringLiteral("Processeur test"), QStringLiteral("catalogue : titre title_fr"));
+        check(found[0].terms.count(QStringLiteral("memoire")) == 1 && found[0].terms.count(QStringLiteral("processeur")) == 1,
+              QStringLiteral("catalogue : déclencheurs normalisés (accents, mots vides)"));
+    }
+    check(installedHolograms(dir + QStringLiteral("/absent")).empty(), QStringLiteral("catalogue : dossier absent, aucun hologramme"));
+}
+
+void emotionChecks(const QString &dir) {
+    bool loaded = false;
+    const Gate gate = emotionGate(QStringLiteral(LECTURA_TEST_REPO), &loaded);
+    check(loaded && gate(QStringLiteral("Elle était triste et en colère.")),
+          QStringLiteral("émotion : lexique des ressources chargé"));
+    bool missing = true;
+    const Gate none = emotionGate(dir, &missing);
+    check(!missing && !none(QStringLiteral("Elle était triste et en colère.")),
+          QStringLiteral("émotion : lexique absent, aucun passage émotionnel"));
 }
 
 }  // namespace
@@ -301,6 +424,14 @@ int main() {
     const std::vector<Decision> clean = decisionsFromJson(raw);
     check(clean.size() == 1 && clean[0].action == kActionBlock && clean[0].text == QStringLiteral("abc def"),
           QStringLiteral("relecture : entrées invalides ignorées, la dernière décision d’un texte l’emporte"));
+
+    {
+        QTemporaryDir tmp;
+        check(tmp.isValid(), QStringLiteral("zip : dossier temporaire"));
+        zipChecks(tmp.path());
+        catalogueChecks(tmp.path());
+        emotionChecks(tmp.path());
+    }
 
     std::printf("%d OK, %d ECHEC\n", passed, failures);
     return failures > 0 ? 1 : 0;

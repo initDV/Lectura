@@ -343,3 +343,13 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Référence Python** : une étape de CI régénère `attendu.json` avec `tools/preplanificateur/export_attendu.py` (qui appelle `ref.py`) et échoue si le fichier change. `python3` est ajouté aux dépendances de la CI Linux.
 - **Non porté à ce stade** : `HoloPlanCheck` (mesure de temps, indicative sur téléphone) et le délai entre hologrammes à l’affichage en direct (`HoloTriggers.pick`, `DEFAULT_COOLDOWN_MS`). Le délai relève de l’affichage sur la scène, étape 3.
 - **Statut** : écrit sans compilation locale (pas de Qt sur le poste de travail). La validation est la CI.
+
+## D51 — Hologrammes sur PC : Oui / Non, contexte, diagnostic (bloc 3, étape 2)
+
+- **Oui / Non** : réglage de l’application (`modeAtlas` dans QSettings), comme `db.set("modeAtlas")` sur Android. Il n’est pas dans le projet. Non : le planificateur ne tourne pas et le diagnostic est indisponible. Oui : le plan est calculé sur le texte affiché. Le rendu des hologrammes sur la scène relève de l’étape 3 : sur Android, l’atlasMode change aussi la mise en scène, ce que le PC ne fait pas encore.
+- **Automatique / Technique / Récit** : `reglages.contexteHolo` du projet, valeurs `auto`, `technique`, `recit`, comme Android. Une valeur inconnue revient à `auto`.
+- **Diagnostic** : une fenêtre par passage (type, émotions, candidats), avec les statuts du planificateur en français. Actions : Désactiver (bloquer une fenêtre retenue), Réactiver ou Retirer (retour au mode automatique), Forcer (poser un candidat faible ou écarté). Les décisions sont dans `reglages.decisionsHolo`, une par texte de fenêtre, la dernière gagne, comme Android.
+- **Catalogue** : les déclencheurs sont lus dans les ZIP installés de l’Atlas (`holograms/<id>.json` et `<id>.svg`, identifiant valide, identifiant du fichier égal à celui du JSON). Lecture ZIP minimale (`zipread.cpp`, méthodes 0 et 8, zlib). Un hologramme n’est retenu qu’une fois.
+- **Lexique** : `data/sentiments_fr.json` est copié dans les ressources par CMake (`assets/data/`). S’il manque, le détecteur émotionnel ne retient rien.
+- **Tests** : `holo_checks.cpp` vérifie le ZIP (stocké, deflate, taille maximale, fichier invalide), le catalogue (entrées invalides ignorées) et le lexique chargé.
+- **Non vérifié ici** : compilation et affichage (pas de Qt ni d’écran sur le poste). La validation est la CI, puis une vérification à la main de la page HOLO.

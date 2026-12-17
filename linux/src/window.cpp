@@ -16,6 +16,8 @@
 #include "draft.hpp"
 #include "journal.hpp"
 #include "tutorial_dialog.hpp"
+#include "holo_catalog.hpp"
+#include "holo_panel.hpp"
 #include "mp3.hpp"
 #include "subtitles.hpp"
 
@@ -880,6 +882,17 @@ void Window::ui(const QString &assets) {
     auto *holoPage = new QWidget; auto *holo = column(holoPage);
     holo->addWidget(label("09  /  HOLO", "eyebrow"));
     holo->addWidget(label("Hologramme", "heading"));
+    holoPanel = new HoloPanel(holoPage);
+    holoOn = QSettings().value(QStringLiteral("modeAtlas"), false).toBool();
+    holoPanel->setMode(holoOn);
+    holoPanel->setContext(holoContext);
+    connect(holoPanel, &HoloPanel::modeChanged, this, &Window::holoSetMode);
+    connect(holoPanel, &HoloPanel::contextChanged, this, [this](const QString &context) {
+        holoContext = context; changed(false); holoRefresh();
+    });
+    connect(holoPanel, &HoloPanel::decide, this, &Window::holoDecide);
+    connect(holoPanel, &HoloPanel::activated, this, [this] { holoLoadCatalogue(); holoRefresh(); });
+    holo->addWidget(holoPanel);
     holo->addWidget(new AtlasPanel(holoPage), 1);
     pages->addWidget(holoPage);
 
@@ -1124,6 +1137,48 @@ void Window::openPath(const QString &path) {
     } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); }
 }
 
+void Window::holoSetMode(bool on) {
+    holoOn = on;
+    QSettings().setValue(QStringLiteral("modeAtlas"), on);
+    holoRefresh();
+}
+
+void Window::holoLoadCatalogue() {
+    holoEntries = installedHolograms(atlasRoot());
+}
+
+void Window::holoRefresh() {
+    if (!holoPanel) return;
+    const QString shown = script->toPlainText();
+    if (!holoGate) {
+        bool loaded = false;
+        holoGate = emotionGate(assetPath, &loaded);
+    }
+    if (!holoOn) {
+        holoPanel->setPlan(shown, {}, false, QStringLiteral("Hologrammes désactivés (Non)."));
+        return;
+    }
+    if (holoEntries.empty()) {
+        holoPanel->setPlan(shown, {}, false,
+                           QStringLiteral("Aucun hologramme installé. Installe un domaine dans l’Atlas HOLO, plus bas sur cette page."));
+        return;
+    }
+    const auto plan = holo::plan(shown, holoEntries, holoGate, holoContext, holoDecisions);
+    holoPanel->setPlan(shown, plan, true, QString());
+}
+
+void Window::holoDecide(const QString &action, const QString &text, const QString &id) {
+    if (text.isEmpty() || text.size() > holo::kMaxWindow) return;
+    // Une seule décision par texte de fenêtre : la dernière gagne. action vide : retour au mode automatique.
+    holoDecisions.erase(std::remove_if(holoDecisions.begin(), holoDecisions.end(),
+                                       [&](const holo::Decision &d) { return d.text == text; }),
+                        holoDecisions.end());
+    if (!action.isEmpty() && int(holoDecisions.size()) < holo::kMaxDecisions)
+        holoDecisions.push_back(holo::Decision{action, text, id.left(holo::kMaxId)});
+    changed(false);
+    holoRefresh();
+}
+
 void Window::readProject(QJsonObject data, const QString &path) {
     loading = true; project = std::move(data); projectPath = path; audioPath.clear();
     title->setText(project.value("titre").toString()); script->setPlainText(project.value("texte").toString());
@@ -1132,6 +1187,10 @@ void Window::readProject(QJsonObject data, const QString &path) {
     const auto settings = project.value("reglages").toObject(), input = project.value("audio").toObject();
     motion->setCurrentIndex(std::max(0, motion->findData(settings.value("mouvements").toString())));
     emotions->setChecked(settings.value("emotions").toBool(true));
+    holoContext = settings.value("contexteHolo").toString();
+    if (holoContext != holo::kContextTechnique && holoContext != holo::kContextRecit) holoContext = holo::kContextAuto;
+    holoDecisions = holo::decisionsFromJson(settings.value("decisionsHolo").toArray());
+    if (holoPanel) holoPanel->setContext(holoContext);
     const auto voice = input.value("voix").toObject();
     projectSpeed->setValue(std::clamp(int(std::lround(voice.value("vitesse").toDouble(1.15) * 100)), 50, 200));
     refreshSpeed();
@@ -1152,7 +1211,7 @@ void Window::readProject(QJsonObject data, const QString &path) {
         if (QFileInfo(sidecar).isFile()) audioPath = sidecar;
     }
     looks();
-    loading = false; dirty = false; updateTitle(); resetReading();
+    loading = false; dirty = false; updateTitle(); resetReading(); holoRefresh();
     if (inputSource == Source::File) notify(audioPath.isEmpty() ? "Projet ouvert. Réimporte le fichier sonore pour le lire." : "Projet ouvert. Audio retrouvé à côté du projet.");
     else if (cast->currentData().toString() != project.value("personnageId").toString())
         notify("Personnage indisponible : aperçu avec Robot Lectura. Le choix d’origine est conservé.");
@@ -1210,12 +1269,15 @@ void Window::syncProject() {
     }
     project["audio"] = a;
     auto r = project.value("reglages").toObject();
-    r["mouvements"] = motion->currentData().toString(); r["emotions"] = emotions->isChecked(); project["reglages"] = r;
+    r["mouvements"] = motion->currentData().toString(); r["emotions"] = emotions->isChecked();
+    r["contexteHolo"] = holoContext; r["decisionsHolo"] = holo::decisionsToJson(holoDecisions);
+    project["reglages"] = r;
 }
 
 void Window::changed(bool invalidates) {
     if (loading) return;
     syncProject(); dirty = true; updateTitle();
+    if (holoPanel && holoPanel->isVisible()) holoRefresh();
     if (invalidates) { resetReading(); notify({}); }
 }
 

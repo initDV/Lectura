@@ -5,6 +5,7 @@
 #include "transcript.hpp"
 #include "model_download.hpp"
 #include "hd_voices.hpp"
+#include "holo_plan.hpp"
 #include "updater.hpp"
 #include "transport.hpp"
 #include "reading.hpp"
@@ -13,6 +14,7 @@
 #include <QStringList>
 #include <QMainWindow>
 #include <QTimer>
+#include <vector>
 
 class QAction;
 class QCheckBox;
@@ -31,6 +33,7 @@ class QStackedWidget;
 class QTextEdit;
 
 namespace lectura {
+class HoloPanel;
 class TileLoader;
 /** Thèmes d’apparence (identifiants et libellés, dans l’ordre du menu Appli). */
 QStringList themeIds();
@@ -148,6 +151,19 @@ private:
     QString videoPath;
 
     Stage *stage = nullptr;
+
+    // Hologrammes : Oui / Non (réglage de l’application, comme atlasMode), contexte et décisions du projet.
+    // Le plan est calculé sur le texte affiché par holo::plan (planificateur C++).
+    HoloPanel *holoPanel = nullptr;
+    bool holoOn = false;
+    QString holoContext = QStringLiteral("auto");
+    std::vector<holo::Decision> holoDecisions;
+    std::vector<holo::TriggerEntry> holoEntries;
+    holo::Gate holoGate;
+    void holoSetMode(bool on);
+    void holoLoadCatalogue();
+    void holoRefresh();
+    void holoDecide(const QString &action, const QString &text, const QString &id);
     QWidget *content = nullptr;
     QWidget *console = nullptr;
     QStackedWidget *pages = nullptr;
