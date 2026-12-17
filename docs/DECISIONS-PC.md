@@ -260,5 +260,5 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 ## D42 — Pré-versions du `.deb` : révision incrémentée, SHA-256 affiché
 
 - **Choix** : le paquet vaut `X.Y.Z-R`. `R` vient de `linux/PACKAGE_REVISION` (1.2.1-2, 1.2.1-3…). Il est incrémenté à chaque test publié. `--version` et « À propos » affichent la même valeur (`packageVersion()`).
-- **Publication** : job `publish` de `linux.yml`, lancé à la main avec `gh workflow run linux.yml --ref linux-vX.Y.Z-R`. Il ne tourne qu’après les jobs `build` et `install` verts. Il vérifie que le `.deb` correspond au tag, puis crée une **pré-version** GitHub (jamais « Latest ») avec le `.deb` et son `.sha256`.
+- **Publication** : job `publish` de `linux.yml`, lancé à la main avec `gh workflow run linux.yml --ref arena/d2229c4f-lectura -f publier=linux-vX.Y.Z-R`. Il ne tourne qu’après les jobs `build` et `install` verts, sur le commit testé. Il vérifie que le `.deb` correspond au tag, puis crée le tag et une **pré-version** GitHub (jamais « Latest ») avec le `.deb` et son `.sha256`. Le tag est créé par la CI : aucun `git push --tags` à la main.
 - **Limites** : rien n’est publié tant que la CI n’est pas verte. Le téléchargement réel depuis GitHub reste à vérifier à la main.

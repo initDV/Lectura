@@ -2,6 +2,12 @@ name: Lectura Linux — paquet natif
 
 on:
   workflow_dispatch:
+    inputs:
+      publier:
+        description: 'Pré-version à publier, par exemple linux-v1.2.1-2 (vide = aucune publication)'
+        required: false
+        default: ''
+        type: string
   pull_request:
     branches: [main]
     paths:
@@ -151,15 +157,16 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publier la pré-version GitHub (tag linux-v…)
+    name: Publier la pré-version GitHub (linux-v…, à la demande)
     needs: [build, install]
-    if: startsWith(github.ref, 'refs/tags/linux-v')
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.event.inputs.publier, 'linux-v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.event.inputs.publier }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -168,18 +175,20 @@ jobs:
       - name: Vérifier que le tag correspond au paquet testé
         run: |
           set -euo pipefail
-          expected="lectura_${GITHUB_REF_NAME#linux-v}_amd64.deb"
+          expected="lectura_${TAG#linux-v}_amd64.deb"
           test -f "linux/out/$expected"
           test -f "linux/out/$expected.sha256"
           (cd linux/out && sha256sum -c "$expected.sha256")
           ls linux/out
-      - name: Créer la pré-version
+      - name: Créer la pré-version (sur le commit testé, jamais « Latest »)
         run: |
           set -euo pipefail
-          notes="Pré-version de test du PC Linux (paquet Debian amd64). Non « Latest » : l’application ne propose que les tags linux-v…
-
-          SHA-256 :
-          \`\`\`
-          $(cat linux/out/*.sha256)
-          \`\`\`"
-          gh release create "$GITHUB_REF_NAME" --prerelease --title "Lectura Linux ${GITHUB_REF_NAME#linux-v} (pré-version)" --notes "$notes" linux/out/*.deb linux/out/*.sha256
+          {
+            echo "Pré-version de test du PC Linux (paquet Debian amd64). Ce n’est pas la version « Latest » : l’application cherche les tags linux-v… pour « Rechercher une mise à jour »."
+            echo
+            echo "SHA-256 :"
+            echo '```'
+            cat linux/out/*.sha256
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Lectura Linux ${TAG#linux-v} (pré-version)" --notes-file notes.md linux/out/*.deb linux/out/*.sha256
