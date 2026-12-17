@@ -271,7 +271,7 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Décision** : demande 9. La voix Gilles est retirée du catalogue PC, de `tools/fetch_voice.mjs` et des licences publiées, tant que sa licence n’est pas vérifiée.
 - **Motif** : la fiche Gilles annonce CC0, mais le modèle est affiné depuis Ryan (low), dont la fiche indique CC BY-NC-SA 4.0. Le conflit n’est pas tranché.
 - **Android** : non modifié (la demande ne le prévoit pas ; Android garde Gilles, à trancher séparément).
-- **Index** : `models/index.json` est régénéré sans Gilles, dans un commit séparé sur `main` (outil et fichier seulement).
+- **Index** : `models/index.json` n’est pas versionné. Il est généré par `tools/fetch_voice.mjs` dans la CI de déploiement (`deploy.yml`, `npm run voice`), avec les sha256 calculés là-bas. Le retrait prend donc effet au premier déploiement de `main` qui contient ce commit ; la clé de cache `models/` dépend de l’outil, donc le cache est renouvelé. Un commit direct sur `main` n’a pas été fait : la branche de travail ne pousse que sur elle-même. Un commit séparé sur `main`, limité à l’outil, reste à faire après fusion ou sur demande.
 - **Test** : `hdVoiceCatalogue` (CI) vérifie 9 voix et l’absence de Gilles.
 - **Reste à vérifier** : qu’aucune copie de Gilles ne reste dans un paquet installé.
 
