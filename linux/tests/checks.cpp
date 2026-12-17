@@ -1174,7 +1174,7 @@ void DesktopChecks::updateDownload() {
     // Programme factice : enregistre ses arguments et réussit.
     const auto args = tmp.filePath("args.txt"), script = tmp.filePath("pkexec.sh");
     { QFile file(script); QVERIFY(file.open(QIODevice::WriteOnly)); file.write("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + QFile::encodeName(args) + "\"\nexit 0\n"); }
-    QVERIFY(QFile::setPermissions(script, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExecOwner));
+    QVERIFY(QFile::setPermissions(script, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
     qputenv("no_proxy", "127.0.0.1,localhost");
     qputenv("LECTURA_TEST_UPDATE_API", server.url(QStringLiteral("/releases.json")).toUtf8());
     qputenv("LECTURA_TEST_PKEXEC", QFile::encodeName(script));
