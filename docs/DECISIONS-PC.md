@@ -304,3 +304,33 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Hypothèse non confirmée** : `Transport` demande d’abord le format 48 kHz stéréo 16 bits (format de la piste), puis un format accepté par le périphérique (fréquence préférée, 44,1 / 32 / 16 / 8 kHz, mono ou stéréo, 16 bits ou flottant), et convertit le PCM de la piste.
 - **Diagnostic** : « Voix et son » affiche la sortie réellement utilisée (« Lecture sur : … »), le libellé « Suivre le système » indique le périphérique par défaut courant, et « Actualiser les sorties » relit la liste.
 - **Limite** : aucun test Bluetooth n’est possible dans le bac à sable. À vérifier à la main avec l’Air-5 et les AirPods, en profil A2DP puis HFP.
+
+## D48 — Bloc 2 : design PC repris d’Android (pré-version 1.2.1-4)
+
+- **Jetons** : `tools/gen-pc-themes.py` génère `linux/src/themes.inc` depuis `src/ui/styles/themes.css`, la même source qu’Android. 22 jetons, dont `violet` et `violet-fill` (couleur du bouton primaire Android). Les 19 premiers jetons ne changent pas.
+- **Boutons** : secondaires sur `surface-2` avec contour ; primaire rouge plein en `violet-fill`, rayon 12 px, texte blanc gras (comme `Ui.button` sur Android). Survol, pressé, actif, focus et désactivé sont distincts.
+- **Rail** : état actif avec un trait d’accent à gauche ; focus en couleur de focus.
+- **Champs, cases, barres** : contours de 1 px, survol plus marqué, focus en couleur de focus ; cases et barres de défilement arrondies.
+- **Cartes et ombres** : cartes en `radius-lg` (18 px) ; « À propos » présente ses sections comme des cartes avec ombre portée (`QGraphicsDropShadowEffect`). **Limite** : une fenêtre de premier niveau ne peut pas porter d’ombre hors de ses bords sous Qt ; les autres dialogues gardent contour et fond `surface`.
+- **Icônes** : les icônes du rail existaient déjà (chemins dessinés) ; elles sont conservées.
+- **Largeur** : minimum 900 px (824 px auparavant). `noClippedText` teste 900, 1280, 1920 et 2560 px.
+- **Captures** : si `LECTURA_CAPTURE_DIR` est défini, le test écrit une capture de la page Projet à chaque largeur ; le workflow les publie dans l’artefact `Captures-Linux-responsive`.
+- **Limites** : aucune comparaison visuelle avec Android n’a été faite : les captures Android ne sont pas dans le dépôt et l’artefact n’est pas téléchargeable depuis le bac à sable. À comparer à la main, à partir de l’artefact et des captures Android fournies.
+
+## D49 — Bloc 3 : état, éléments bloquants et ordre de travail
+
+- **Hologrammes, ce qui existe**
+  - Android : planificateur `HoloPreplanner.java` (718 lignes), `HoloPlan.java`, `HoloTriggers.java`, `HoloMoodGate.java` ; catalogue `HoloCatalog.java` ; Atlas `HoloAtlas.java`, `HoloAtlasPanel.java`, `AtlasPlan.java`, `AtlasPacks.java` ; rendu `HoloView.java`, `HoloMotion.java`, `FrameCadence.java`. Tests hôte : `android/tests/host/HoloPreplannerCheck.java`, `HoloPlanCheck.java`, `HoloTriggersCheck.java`.
+  - Référence de données : `tools/preplanificateur/ref.py`, `export_attendu.py`, et les jeux `tests/fixtures/preplanificateur`.
+  - Web : `src/modules/atlas/` (calage, catalogue, projection, gestes, planches, répertoire, condensation, scénarios…) et `src/ui/atlas-hors-ligne.js`.
+  - Dessins : `android/atlas-hologrammes/dessins/*.svg` (une quarantaine de fichiers).
+  - Autres branches : aucune. Les preuves `docs/preuves-holo/` sont non suivies et ne sont pas versionnées.
+- **Hologrammes, ce qui existe sur PC** : répertoire Atlas (`atlas.cpp`, « Télécharger le répertoire »), packs avec « Installer » et « Plus tard » (`atlas_dialog.cpp`), page HOLO (`window.cpp`, `AtlasPanel`). **Absents** : planificateur, Oui / Non, Automatique, Diagnostic, rendu sur la scène et fond.
+- **Ordre proposé** : (1) planificateur, porté de `HoloPreplanner` et `HoloTriggers` vers C++, vérifié contre `tests/fixtures/preplanificateur` en test CI ; (2) réglages Oui / Non / Automatique et Diagnostic ; (3) affichage sur la scène.
+- **Voix Estelle et Kokoro, ce qui existe**
+  - Estelle : `Pocket.java` (boucle d’inférence avec états, 125 lignes), `Mimi.java`, `LocalUnigram.java` (tokeniseur), `EstelleVariant.java`, `EstelleGain.java`, `VoicePacks.java` (archive ZIP, SHA-256, taille). Le paquet est `fr-pocket-tts-202610-preset.zip` (193 598 080 octets).
+  - Kokoro : `Kokoro.java` (79 lignes, via l’API Kotlin/JNI de sherpa-onnx), `G2p.java` (205 lignes, phonétisation), archive `kokoro-int8-multi-lang-v1_0.tar.bz2` (132 353 410 octets).
+  - Sur PC, la voix Piper HD fonctionne déjà via ONNX Runtime (`siwis.cpp`). Estelle demande une boucle d’inférence avec états, Kokoro une bibliothèque native sherpa-onnx ou un portage de la phonétisation.
+- **Ce qui bloque** : (a) aucune des deux voix n’est encore portée sur PC : une voix téléchargeable sans moteur serait trompeuse, donc rien n’est proposé au téléchargement ; (b) l’extraction ZIP et tar.bz2 demande un outil sur le poste (`unzip`, `tar`), à ajouter aux dépendances du `.deb` ; (c) le test d’audio réel suppose le téléchargement des 190 Mo depuis GitHub dans la CI, et l’écoute reste manuelle.
+- **Ordre proposé pour les voix** : Kokoro d’abord (une seule passe ONNX, moins d’états), puis Estelle (boucle Pocket).
+- **Blocages externes** : (a) la sortie Bluetooth attend le collage de `pactl list short sinks`, `pactl list sink-inputs short` et `wpctl status` ; ce message ne les contenait pas (placeholder « [à coller] ») ; (b) les captures Android ne sont pas dans le dépôt.
