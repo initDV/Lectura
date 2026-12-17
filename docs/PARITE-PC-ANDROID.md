@@ -71,7 +71,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Import d'un modèle Siwis sans réseau (clé USB) | Oui | Oui (« Importer le fichier… ») | Fait | |
 | Kokoro (Siwis, voix 30) | Oui (Sherpa-ONNX) | Non | Manquant | Porté après le moteur, téléchargement à la demande (D38) |
 | Estelle (Pocket TTS) et Mimi | Oui | Non | Manquant | Porté après le moteur, téléchargement à la demande (D38) |
-| Piper (Gilles) | Oui | Non | Manquant | Porté après le moteur, téléchargement à la demande (D38) |
+| Voix Piper Lectura HD (Siwis, Tom, UPMC, MLS 1–6, Gilles) | Oui (même liste et mêmes noms) | Partiel : catalogue, téléchargement avec reprise et SHA-256, configuration, locuteurs MLS (`sid`), taux de la voix ; sélecteur « Voix Lectura HD » dans Voix et son | Partiel | Tests CI `hdVoiceCatalogue` et `hdVoiceDownload` (serveur local, `LECTURA_TEST_HD_BASE`). Synthèse avec un vrai modèle Piper non testée en CI (aucune fixture). Index publié : doit contenir `sha256` (généré par `tools/fetch_voice.mjs`, `e89e070`). Tom (AGPLv3) et UPMC (CC BY-SA) : licence à trancher, voir THIRD_PARTY_LICENSES.md |
 | Sans son (lecture muette et lip-sync) | Oui | Oui | Fait | README |
 | Importer un fichier audio (WAV, MP3, Ogg, FLAC, M4A) | Oui | Oui | Fait | README |
 | Décodage MP3 | Oui (LAME/Mp3.java) | Oui (`window.cpp`) | Fait | Test `importedAudio` : WAV et MP3 décodés, fichier MP3 invalide refusé |
@@ -158,14 +158,14 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 
 ## Synthèse
 
-Décompte sur les 67 lignes des tableaux ci-dessus (recalculé par script après le lot formats vidéo, CI `4e49a4b`) :
+Décompte sur les 67 lignes des tableaux ci-dessus (recalculé après le lot voix Lectura HD, CI `8557d8d` ; Piper passe de « Manquant » à « Partiel ») :
 
 | Statut | Nombre |
 |---|---:|
 | Fait | 40 |
-| Partiel | 11 |
+| Partiel | 12 |
 | À vérifier | 4 |
-| Manquant | 9 |
+| Manquant | 8 |
 | Sans objet (absente d’Android) | 1 |
 | Impossible sur PC | 2 |
 

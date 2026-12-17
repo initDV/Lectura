@@ -43,7 +43,8 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, QWidget *parent) : QDialog(
                        "la voix HD ne se télécharge que si tu la demandes."));
     addSection(layout, QStringLiteral("Licences"),
         QStringLiteral("• Lectura : code sous licence MIT.\n"
-                       "• Voix HD « fr_FR-siwis-medium » (Piper) : CC BY 4.0, corpus SIWIS de l’Université d’Édimbourg.\n"
+                       "• Voix Piper Siwis et Tom, UPMC, Gilles, MLS (Piper, MIT) : Siwis CC BY 4.0 (corpus SIWIS, Université d’Édimbourg) ; MLS CC BY 4.0 (OpenSLR 94) ; UPMC CC BY-SA 4.0 ; Gilles CC0 ; Tom AGPLv3 (fiche du modèle).\n"
+                       "• Estelle (Kyutai Pocket TTS, conversion ONNX Okuvia) : CC BY 4.0. Kokoro (Sherpa-ONNX) : Apache-2.0, corpus SIWIS CC BY 4.0. Ces deux voix arrivent sur PC.\n"
                        "• ONNX Runtime (Microsoft) : MIT.\n"
                        "• eSpeak NG (voix de secours) : GPL v3.\n"
                        "• Qt 6 : LGPL v3.\n"
