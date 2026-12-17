@@ -230,6 +230,7 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
   - Piper (Gilles) : licence de la voix à vérifier sur sa fiche de modèle avant la publication ; attribution et clauses d’usage à reporter dans `THIRD_PARTY_LICENSES.md` et « À propos ».
 - **Test** : serveur HTTP local (`LECTURA_TEST_*`), comme `voiceDownload` et `atlasDownload`, branché en CI. Le téléchargement réel depuis les dépôts publics reste à vérifier à la main.
 - **Statut** : « Manquant » dans `PARITE-PC-ANDROID.md` tant que le moteur et les tests ne sont pas en CI.
+- **État** (CI `738f339` verte) : voix Piper Lectura HD portées (catalogue, configuration, téléchargement avec reprise et SHA-256, locuteurs MLS, sélecteur dans Voix et son). Tests `hdVoiceCatalogue` et `hdVoiceDownload` (serveur local). Estelle et Kokoro restent à porter. Licences par voix dans `THIRD_PARTY_LICENSES.md` (section « Voix Lectura HD ») et dans « À propos ». Tom (AGPLv3) et UPMC (CC BY-SA 4.0) restent sur PC avec auteurs, licences et note AGPLv3 : décision de l’utilisateur (demande 8). Gilles : fiche CC0, mais base Ryan CC BY-NC-SA 4.0 : **conflit ouvert**, à trancher avant diffusion. L’index publié (`models/index.json`, avec `sha256`) n’est pas encore régénéré ni publié : cela demande un push sur `main` (`deploy.yml`), à faire à part.
 
 ## D39 — Terminal : police, taille et titre comme Android
 
@@ -247,4 +248,17 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Réglage** : `export/format` (16:9, 1:1 ou 9:16). L’ancien `export/portrait` est encore lu s’il n’y a pas encore de `export/format`.
 - **Preuve** : `videoExports` (carré 720 × 720 avec ffprobe, conversion de format). `linux/tests/installed.sh` attend désormais 720 × 1280 après un export depuis le `.deb` installé (défaut 9:16).
 - **À vérifier** : rendu du carré à l’écran (texte à 23 px dans 300 px de large) sur un vrai export.
-- **État** (CI `8557d8d` verte) : voix Piper Lectura HD portées (catalogue, configuration, téléchargement avec reprise et SHA-256, locuteurs MLS, sélecteur dans Voix et son). Tests `hdVoiceCatalogue` et `hdVoiceDownload` (serveur local). Estelle et Kokoro restent à porter. Licences détaillées par voix dans `THIRD_PARTY_LICENSES.md`, section « Voix Lectura HD ». Tom (AGPLv3) et UPMC (CC BY-SA 4.0) sont présentes pour la parité Android, mais hors de la règle de licences du projet : **décision du mainteneur à prendre**. L’index publié doit contenir `sha256` (généré par `tools/fetch_voice.mjs`).
+
+## D41 — « Rechercher une mise à jour » : jamais au démarrage, téléchargement vérifié
+
+- **Décision** : demande de l’utilisateur (demande 8). « Ouvrir la page des versions » est remplacé par « Rechercher une mise à jour », dans « À propos » et dans Réglages. Aucun appel réseau au démarrage ni à l’ouverture de la fenêtre ; seul le clic sur « Rechercher » interroge GitHub.
+- **Source** : publications `linux-vX.Y.Z-R` de `initDV/Lectura` (API GitHub), brouillons exclus. `releases/latest` n’est pas utilisé : il pointe vers l’Android (`v1.2.3`).
+- **Parcours** : « Rechercher » → « Installer » ou « Plus tard ». Le téléchargement du `.deb` reprend avec `Range` (fichier `.part`), puis vérifie la taille et le SHA-256 publié dans le `.sha256` du même tag. Rien n’est installé sans empreinte correcte. L’installation passe par `pkexec apt-get install -y <paquet>`. Ensuite, « Relancer Lectura ».
+- **Test** : `releaseParsing` (tags, brouillons, `.deb` et `.sha256` requis, comparaison des révisions, empreinte) et `updateDownload` (serveur local, `LECTURA_TEST_UPDATE_API`, `LECTURA_TEST_PKEXEC` pointant vers un faux `pkexec`, empreinte fausse refusée). CI seulement.
+- **À vérifier à la main** : fenêtre d’authentification réelle de `pkexec` sur un bureau, relance après installation, et une vraie mise à jour entre deux pré-versions.
+
+## D42 — Pré-versions du `.deb` : révision incrémentée, SHA-256 affiché
+
+- **Choix** : le paquet vaut `X.Y.Z-R`. `R` vient de `linux/PACKAGE_REVISION` (1.2.1-2, 1.2.1-3…). Il est incrémenté à chaque test publié. `--version` et « À propos » affichent la même valeur (`packageVersion()`).
+- **Publication** : job `publish` de `linux.yml`, lancé à la main avec `gh workflow run linux.yml --ref linux-vX.Y.Z-R`. Il ne tourne qu’après les jobs `build` et `install` verts. Il vérifie que le `.deb` correspond au tag, puis crée une **pré-version** GitHub (jamais « Latest ») avec le `.deb` et son `.sha256`.
+- **Limites** : rien n’est publié tant que la CI n’est pas verte. Le téléchargement réel depuis GitHub reste à vérifier à la main.

@@ -151,7 +151,7 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Texte coupé sur les pages (Texte, Appli, Caméra) | Oui (mise en page Android) | Oui : aucun libellé ni bouton coupé à 900 et 1280 px | Fait | Test `noClippedText` (`e5638a9`) : compare la largeur utile à la taille du texte sur les huit pages. Ne voit pas les champs ni les listes, ni les textes à retour de ligne |
 | Hors ligne, sans compte, sans licence d'accès | Oui | Oui | Fait | README PC |
 | Sans statistique | Oui (télémétrie vide tant qu'aucun serveur n'est défini) | Aucune télémétrie | Fait | `Telemetry.java` reste vide par défaut |
-| Mise à jour de l'application | Oui (`Updater`, lecture de `releases/latest`) | Non | Impossible sur PC | Le paquet se met à jour par `apt` ; un dépôt apt n'existe pas encore |
+| Mise à jour de l'application | Oui (`Updater`, lecture de `releases/latest`) | Oui : « Rechercher une mise à jour » dans « À propos » ; aucun appel réseau au démarrage ; lit les pré-versions `linux-v…` (pas `releases/latest`) ; reprise, SHA-256, installation par `pkexec`, puis « Relancer » | À vérifier | D41. Tests `releaseParsing` et `updateDownload` (serveur local, faux `pkexec`). Vérifier à la main : fenêtre `pkexec`, relance, vraie mise à jour entre deux pré-versions |
 | Didacticiel (trois étapes, « Passer », « Revoir le tutoriel ») | Oui | Oui : `tutorial_dialog`, trois étapes, ouvert une fois à la première ouverture, « Revoir » dans « À propos » | Fait | D31. Test : `tutorialSteps` (module et fenêtre ; capture `tutoriel.png`). |
 | Journal et écran « À propos » | Oui (50 erreurs, copier, vider ; licences ; confidentialité) | Partiel : fenêtre « À propos » avec journal des 50 dernières erreurs affichées (copier, vider), confidentialité, licences. Manquent la liste des raccourcis et le lien de téléchargement | Partiel | D30. Tests : `aboutAndJournal` (capture `apropos.png`), `journal` (`linux-pure`). Licences PC : à relire avant une release. |
 | Gestion du stockage (libérer l'espace, voix) | Oui | Partiel (suppression de la voix Siwis) | Partiel | |
@@ -164,13 +164,13 @@ Décompte sur les 67 lignes des tableaux ci-dessus (recalculé après le lot voi
 |---|---:|
 | Fait | 40 |
 | Partiel | 12 |
-| À vérifier | 4 |
+| À vérifier | 5 |
 | Manquant | 8 |
 | Sans objet (absente d’Android) | 1 |
-| Impossible sur PC | 2 |
+| Impossible sur PC | 1 |
 
 - **Les plus lourds à porter** : le cadrage (écart à traiter, D26), le décor en zone (écart D32), la médiathèque (lecture à vérifier), l’échange `.lectura` avec Android et le Web (preuve locale), et la langue EN. Les hologrammes restent hors périmètre (autre branche), comme demandé.
-- **Impossible sur PC** : la mise à jour automatique de l'application, à remplacer par `apt` une fois qu'un dépôt existe.
+- **Mise à jour** : sur PC, elle se fait à la demande (D41) depuis les pré-versions `linux-v…`, pas par un dépôt `apt`. Les pré-versions ne sont pas « Latest » et ne sont publiées qu’après une CI verte (D42).
 - **Les statuts « à vérifier » ne sont pas des succès** : ils attendent une exécution de la CI `linux.yml` ou un test sur machine réelle.
 
 Voir `docs/DECISIONS-PC.md` pour les choix faits et leur raison.
