@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QScrollArea>
 #include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -31,7 +32,7 @@ QString atlasRoot() {
 
 AtlasDialog::AtlasDialog(const QString &rootDir, QWidget *parent) : QDialog(parent), root(rootDir) {
     setWindowTitle(QStringLiteral("Atlas des dessins"));
-    setMinimumSize(560, 420);
+    setMinimumSize(640, 480);
     auto *layout = new QVBoxLayout(this);
     auto *intro = new QLabel(QStringLiteral("Les dessins de l’Atlas se téléchargent à la demande. Rien n’est téléchargé "
         "sans ton accord, et Lectura reste utilisable hors ligne."));
@@ -42,9 +43,15 @@ AtlasDialog::AtlasDialog(const QString &rootDir, QWidget *parent) : QDialog(pare
     checkButton = new QPushButton(QStringLiteral("Vérifier les mises à jour"));
     checkButton->setObjectName("atlasCheck");
     layout->addWidget(checkButton);
+    // Les propositions défilent dans une zone à part : chaque ligne garde sa hauteur, rien n’est écrasé.
+    auto *scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
     proposalBox = new QFrame; proposalBox->setObjectName("atlasProposals");
-    layout->addWidget(proposalBox, 1);
-    new QVBoxLayout(proposalBox);
+    auto *proposals = new QVBoxLayout(proposalBox);
+    proposals->setAlignment(Qt::AlignTop);
+    scroll->setWidget(proposalBox);
+    layout->addWidget(scroll, 1);
     status = new QLabel; status->setObjectName("atlasStatus"); status->setWordWrap(true);
     layout->addWidget(status);
     auto *closeButton = new QPushButton(QStringLiteral("Fermer"));
