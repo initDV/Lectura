@@ -31,6 +31,7 @@ int main(int argc, char **argv) {
     const QString packaged = bin.filePath("../" LECTURA_SHARE);
     const QString assets = QFileInfo::exists(QDir(packaged).filePath("motion.js")) ? packaged : bin.filePath("assets");
     try {
+        lectura::registerFonts(assets);
         lectura::applyTheme(assets, QSettings().value("appearance/theme", "noir-rouge").toString());
         lectura::Window window(assets);
         if (!cli.positionalArguments().isEmpty()) window.openPath(cli.positionalArguments().constFirst());

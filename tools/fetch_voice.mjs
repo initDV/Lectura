@@ -12,19 +12,17 @@ const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR';
 const MODELES = {
   siwis: `${HF}/siwis/medium/fr_FR-siwis-medium`,
   tom: `${HF}/tom/medium/fr_FR-tom-medium`,
-  gilles: `${HF}/gilles/low/fr_FR-gilles-low`,
   upmc: `${HF}/upmc/medium/fr_FR-upmc-medium`,
   mls: `${HF}/mls/medium/fr_FR-mls-medium`,
 };
 
 // Licence et attribution PAR VOIX (fiches rhasspy/piper-voices) : pas de licence MIT commune.
-// Gilles : fiche CC0, mais la base Ryan est CC BY-NC-SA 4.0 : décision à prendre avant publication (voir THIRD_PARTY_LICENSES.md).
+// Gilles est retiré : sa base Ryan est CC BY-NC-SA 4.0, malgré la fiche CC0. Réintégration seulement après vérification (THIRD_PARTY_LICENSES.md).
 const LICENCES = {
   siwis: { licence: 'CC BY 4.0', attribution: 'SIWIS (Université d’Édimbourg), rhasspy/piper-voices' },
   mls: { licence: 'CC BY 4.0', attribution: 'OpenSLR 94 (MLS), rhasspy/piper-voices' },
   upmc: { licence: 'CC BY-SA 4.0', attribution: 'MaryTTS (Jessica et Pierre), rhasspy/piper-voices' },
   tom: { licence: 'AGPLv3', attribution: 'Tjiho/French-tts-model-piper, rhasspy/piper-voices' },
-  gilles: { licence: 'CC0 (fiche) ; base Ryan CC BY-NC-SA 4.0 — à trancher', attribution: 'Gilles (Kaggle), rhasspy/piper-voices' },
 };
 
 const VOIX = [
@@ -34,7 +32,6 @@ const VOIX = [
   { id: 'mls_f2', nom: 'MLS 2 · F · chaleureuse', modele: 'mls', speakerId: 1 },
   { id: 'mls_f3', nom: 'MLS 3 · F · neutre',      modele: 'mls', speakerId: 2 },
   { id: 'tom',    nom: 'Tom · M · grave',         modele: 'tom' },
-  { id: 'gilles', nom: 'Gilles · M · posé',       modele: 'gilles' },
   { id: 'mls_m1', nom: 'MLS 4 · M · clair',       modele: 'mls', speakerId: 3 },
   { id: 'mls_m2', nom: 'MLS 5 · M · jeune',       modele: 'mls', speakerId: 4 },
   { id: 'mls_m3', nom: 'MLS 6 · M · chaleureux',  modele: 'mls', speakerId: 5 },

@@ -35,13 +35,14 @@ add_custom_target(lectura-assets ALL
   COMMAND "${NODE_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/assets.mjs" "${ASSETS}"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/desktop/theme.qss" "${ASSETS}/theme.qss"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/desktop/jetbrains-mono.ttf" "${ASSETS}/jetbrains-mono.ttf"
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/desktop/fonts" "${ASSETS}/fonts"
   COMMAND "${CMAKE_COMMAND}" -E make_directory "${ASSETS}/native"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${ORT_CACHE}/${ORT_LIBRARY}" "${ASSETS}/native/${ORT_NAME}"
   BYPRODUCTS "${ASSETS}/motion.js" "${ASSETS}/siwis.js" "${ASSETS}/theme.qss" "${ASSETS}/jetbrains-mono.ttf" "${ASSETS}/native/${ORT_NAME}"
   COMMENT "Préparer le catalogue partagé et les animations"
   VERBATIM)
 
-add_library(lectura-core STATIC src/about_dialog.cpp src/atlas.cpp src/hd_voices.cpp src/atlas_dialog.cpp src/atlas_packs.cpp src/draft.cpp src/tutorial_dialog.cpp src/journal.cpp src/library_core.cpp src/library_dialog.cpp src/media_dialog.cpp src/mp3.cpp src/release.cpp src/updater.cpp src/model.cpp src/model_download.cpp src/siwis.cpp src/stage.cpp src/subtitles.cpp src/transport.cpp src/video.cpp src/window.cpp)
+add_library(lectura-core STATIC src/about_dialog.cpp src/atlas.cpp src/hd_voices.cpp src/atlas_dialog.cpp src/atlas_packs.cpp src/draft.cpp src/tutorial_dialog.cpp src/journal.cpp src/library_core.cpp src/library_dialog.cpp src/media_dialog.cpp src/mp3.cpp src/release.cpp src/reading.cpp src/updater.cpp src/model.cpp src/model_download.cpp src/siwis.cpp src/stage.cpp src/subtitles.cpp src/transport.cpp src/video.cpp src/window.cpp)
 set_target_properties(lectura-core PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE YES)
 target_compile_features(lectura-core PUBLIC cxx_std_17)
 target_compile_options(lectura-core PRIVATE -Wall -Wextra -Wformat=2)

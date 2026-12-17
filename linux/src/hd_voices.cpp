@@ -32,7 +32,6 @@ const QVector<HdVoice> &hdVoices() {
         {QStringLiteral("mls_f1"), QStringLiteral("MLS 1 · F · claire"), QStringLiteral("mls"), 0},
         {QStringLiteral("mls_f2"), QStringLiteral("MLS 2 · F · chaleureuse"), QStringLiteral("mls"), 1},
         {QStringLiteral("mls_f3"), QStringLiteral("MLS 3 · F · neutre"), QStringLiteral("mls"), 2},
-        {QStringLiteral("gilles"), QStringLiteral("Gilles · M · posé"), QStringLiteral("gilles"), -1},
         {QStringLiteral("mls_m1"), QStringLiteral("MLS 4 · M · clair"), QStringLiteral("mls"), 3},
         {QStringLiteral("mls_m2"), QStringLiteral("MLS 5 · M · jeune"), QStringLiteral("mls"), 4},
         {QStringLiteral("mls_m3"), QStringLiteral("MLS 6 · M · chaleureux"), QStringLiteral("mls"), 5},

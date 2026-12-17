@@ -227,10 +227,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Licences à respecter** :
   - Estelle (Pocket TTS, Kyutai) : poids CC BY 4.0. Attribution à l’auteur de la voix dans « À propos » et `THIRD_PARTY_LICENSES.md`. Clause d’usage : pas de clonage ni d’usage trompeur sans accord (à relire sur la fiche officielle avant publication).
   - Kokoro-82M (hexgrad) : poids Apache-2.0. La phonétisation passe par eSpeak NG (GPLv3, déjà embarqué). Attribution dans `THIRD_PARTY_LICENSES.md`.
-  - Piper (Gilles) : licence de la voix à vérifier sur sa fiche de modèle avant la publication ; attribution et clauses d’usage à reporter dans `THIRD_PARTY_LICENSES.md` et « À propos ».
+  - Piper (Gilles) : **retiré du PC** (demande 9, voir D43) ; licence à vérifier avant toute réintégration.
 - **Test** : serveur HTTP local (`LECTURA_TEST_*`), comme `voiceDownload` et `atlasDownload`, branché en CI. Le téléchargement réel depuis les dépôts publics reste à vérifier à la main.
 - **Statut** : « Manquant » dans `PARITE-PC-ANDROID.md` tant que le moteur et les tests ne sont pas en CI.
-- **État** (CI `738f339` verte) : voix Piper Lectura HD portées (catalogue, configuration, téléchargement avec reprise et SHA-256, locuteurs MLS, sélecteur dans Voix et son). Tests `hdVoiceCatalogue` et `hdVoiceDownload` (serveur local). Estelle et Kokoro restent à porter. Licences par voix dans `THIRD_PARTY_LICENSES.md` (section « Voix Lectura HD ») et dans « À propos ». Tom (AGPLv3) et UPMC (CC BY-SA 4.0) restent sur PC avec auteurs, licences et note AGPLv3 : décision de l’utilisateur (demande 8). Gilles : fiche CC0, mais base Ryan CC BY-NC-SA 4.0 : **conflit ouvert**, à trancher avant diffusion. L’index publié (`models/index.json`, avec `sha256`) n’est pas encore régénéré ni publié : cela demande un push sur `main` (`deploy.yml`), à faire à part.
+- **État** (CI `738f339` verte) : voix Piper Lectura HD portées (catalogue, configuration, téléchargement avec reprise et SHA-256, locuteurs MLS, sélecteur dans Voix et son). Tests `hdVoiceCatalogue` et `hdVoiceDownload` (serveur local). Estelle et Kokoro restent à porter. Licences par voix dans `THIRD_PARTY_LICENSES.md` (section « Voix Lectura HD ») et dans « À propos ». Tom (AGPLv3) et UPMC (CC BY-SA 4.0) restent sur PC avec auteurs, licences et note AGPLv3 : décision de l’utilisateur (demande 8). Gilles : **retiré du PC** (D43) ; fiche CC0, mais base Ryan CC BY-NC-SA 4.0 : **conflit ouvert**. L’index publié (`models/index.json`, avec `sha256`) n’est pas encore régénéré ni publié : cela demande un push sur `main` (`deploy.yml`), à faire à part.
 
 ## D39 — Terminal : police, taille et titre comme Android
 
@@ -265,3 +265,42 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Premier essai** : `linux-v1.2.1-2` publiée le 2026-12-17 à partir du run CI `50031618679` (commit `f4c6d0a`, tous les jobs verts). SHA-256 du `.deb` : `4abf9c0e…9af7792`, dans le corps de la pré-version et dans le `.sha256`.
 - **Écart** : « À propos » n’affiche pas le SHA-256 du paquet. Le `.deb` ne peut pas contenir sa propre empreinte ; elle reste sur la page de la pré-version. Affichage possible plus tard, par exemple depuis un fichier d’empreinte installé à part.
 - **Limite** : les jobs `install` vérifient le `.deb` sur trois distributions ; l’artefact n’a pas pu être téléchargé depuis le bac à sable (hôte de stockage hors liste autorisée).
+
+## D43 — Gilles retiré du PC et de l’index
+
+- **Décision** : demande 9. La voix Gilles est retirée du catalogue PC, de `tools/fetch_voice.mjs` et des licences publiées, tant que sa licence n’est pas vérifiée.
+- **Motif** : la fiche Gilles annonce CC0, mais le modèle est affiné depuis Ryan (low), dont la fiche indique CC BY-NC-SA 4.0. Le conflit n’est pas tranché.
+- **Android** : non modifié (la demande ne le prévoit pas ; Android garde Gilles, à trancher séparément).
+- **Index** : `models/index.json` est régénéré sans Gilles, dans un commit séparé sur `main` (outil et fichier seulement).
+- **Test** : `hdVoiceCatalogue` (CI) vérifie 9 voix et l’absence de Gilles.
+- **Reste à vérifier** : qu’aucune copie de Gilles ne reste dans un paquet installé.
+
+## D44 — Vitesse de la voix : 1,15 par défaut sur PC
+
+- **Décision** : demande 9. Défaut 1,15 ; curseur de 0,50 à 2,00 (pas de 0,05) dans Projet, enregistré dans `audio.voix.vitesse`.
+- **Écart avec Android** : Android part de 1,00 (`Project.java`, défaut) ; le PC part de 1,15. À trancher si la parité doit être exacte.
+- **Effet** : la synthèse Piper utilise `length_scale = 1 / vitesse` (`siwis.cpp`). Un projet ancien garde sa vitesse ; sans valeur enregistrée, 1,15.
+- **Test** : à vérifier à la main (écoute du rythme à 1,15 et 2,00).
+
+## D45 — Polices libres, taille et lisibilité
+
+- **Polices** : JetBrains Mono, Inter, Lora, Nunito, Atkinson Hyperlegible, et « Système ». Toutes sont sous licence OFL 1.1 ; les TTF viennent des paquets npm `@expo-google-fonts/*` (inter 0.4.3, lora 0.4.2, nunito 0.4.2, atkinson-hyperlegible 0.4.1) et sont dans `linux/desktop/fonts/` avec leurs textes de licence `OFL-*.txt`.
+- **Chargement** : `registerFonts()` enregistre les TTF au démarrage (avant le thème).
+- **Interface** : police et taille (10 à 22 px, 13 par défaut) dans « Appli ». Le thème met ses tailles à l’échelle ; `font-size` fixe du terminal retiré du QSS.
+- **Terminal** : police et taille par projet, comme Android (D39) ; les deux réglages sont séparés de l’interface.
+- **Lisibilité** : interlettrage 0 à 2 px, espace entre les mots 0 à 8 px, interligne 100 à 200 %, marges 60 à 160 %. Préréglages : Confort (0,6 / 4 / 150 / 140), Standard (0,3 / 2 / 130 / 100), Compact (0 / 0 / 115 / 70). Aperçu en direct.
+- **Limite** : ces valeurs sont des points de départ, non validés par des lecteurs ; le rendu réel reste à vérifier à la main.
+
+## D46 — Projet regroupe le rendu
+
+- **Décision** : demande 9. Dans Projet : format vidéo en un clic (16:9 YouTube, 1:1, 9:16 TikTok ; même réglage `export/format` que l’export), vitesse de la voix, volume (même valeur que la barre de lecture).
+- **Taille** : Lectura n’a pas de réglage de taille de vidéo séparé ; le format fixe la résolution (1280 × 720, 720 × 720, 720 × 1280). Interprétation de « taille et format » : c’est le format qui règle la taille.
+- **Zone de texte** : réduite à 92 px (environ quatre lignes) ; « Agrandir la zone de texte » la porte à 340 px.
+- **Page** : Projet défile désormais, pour que les réglages tiennent sur petit écran.
+
+## D47 — Sortie audio « Suivre le système »
+
+- **Problème signalé** : sur le `.deb` 1.2.1-2, « Suivre le système » restait sur « Interne stéréo » et n’atteignait pas les écouteurs Bluetooth (Air-5, AirPods).
+- **Hypothèse non confirmée** : `Transport` demande d’abord le format 48 kHz stéréo 16 bits (format de la piste), puis un format accepté par le périphérique (fréquence préférée, 44,1 / 32 / 16 / 8 kHz, mono ou stéréo, 16 bits ou flottant), et convertit le PCM de la piste.
+- **Diagnostic** : « Voix et son » affiche la sortie réellement utilisée (« Lecture sur : … »), le libellé « Suivre le système » indique le périphérique par défaut courant, et « Actualiser les sorties » relit la liste.
+- **Limite** : aucun test Bluetooth n’est possible dans le bac à sable. À vérifier à la main avec l’Air-5 et les AirPods, en profil A2DP puis HFP.

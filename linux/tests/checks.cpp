@@ -14,6 +14,7 @@
 #include "siwis.hpp"
 #include "hd_voices.hpp"
 #include "release.hpp"
+#include "reading.hpp"
 #include "updater.hpp"
 #include "stage.hpp"
 #include "transport.hpp"
@@ -162,6 +163,7 @@ private Q_SLOTS:
     void hdVoiceDownload();
     void releaseParsing();
     void updateDownload();
+    void readingLook();
 };
 
 void DesktopChecks::initTestCase() {
@@ -1035,11 +1037,12 @@ struct AtlasServer {
 
 void DesktopChecks::hdVoiceCatalogue() {
     // Liste et catalogue des voix Lectura HD : mêmes voix et mêmes noms que sur Android, entrée vérifiée avant tout téléchargement.
-    QCOMPARE(hdVoices().size(), 10);
+    // Gilles retiré du PC : licence de la base Ryan (CC BY-NC-SA 4.0) à vérifier avant toute réintégration.
+    QCOMPARE(hdVoices().size(), 9);
     QCOMPARE(hdVoices().at(0).id, QStringLiteral("siwis"));
     QCOMPARE(hdVoices().at(1).id, QStringLiteral("tom"));
     QCOMPARE(hdVoiceById(QStringLiteral("mls_m3"))->speaker, 5);
-    QCOMPARE(hdVoiceById(QStringLiteral("gilles"))->speaker, -1);
+    QVERIFY(!hdVoiceById(QStringLiteral("gilles")));
     const auto hash = QString(64, QLatin1Char('a'));
     const auto entry = [](const QString &id, const QString &model, const QString &digest, qint64 bytes) {
         return QJsonObject{{"id", id}, {"nom", id}, {"config", model + ".onnx.json"},
@@ -1116,6 +1119,19 @@ void DesktopChecks::hdVoiceDownload() {
     QVERIFY(!hdVoiceInstalled(*hdVoiceById(QStringLiteral("tom"))));
     bad->deleteLater();
     qputenv("LECTURA_TEST_HD_BASE", QByteArray());  // vide : adresse réelle
+}
+
+// Lot 1 : préréglages de lisibilité, bornes et nom du préréglage correspondant.
+void DesktopChecks::readingLook() {
+    QCOMPARE(lectura::readingPresets(), (QStringList{"Confort", "Standard", "Compact"}));
+    QCOMPARE(lectura::readingNameFor(lectura::readingPreset("Compact")), QString("Compact"));
+    QCOMPARE(lectura::readingNameFor(lectura::readingPreset("Inconnu")), QString("Standard"));
+    const auto clamped = lectura::readingClamp({9.0, 99.0, 500, 10});
+    QCOMPARE(clamped.letter, 2.0);
+    QCOMPARE(clamped.word, 8.0);
+    QCOMPARE(clamped.line, 200);
+    QCOMPARE(clamped.margin, 60);
+    QCOMPARE(lectura::readingNameFor(clamped), QString("Personnalisé"));
 }
 
 void DesktopChecks::releaseParsing() {

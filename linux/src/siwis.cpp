@@ -206,7 +206,7 @@ void installSiwis(const QString &source, const QString &destination) {
 
 QVector<float> synthesizeSiwis(Track &track, const Request &request, const std::atomic_bool *cancel) {
     const auto voice = request.project.value("audio").toObject().value("voix").toObject();
-    const double speed = std::clamp(voice.value("vitesse").toDouble(1), .5, 2.);
+    const double speed = std::clamp(voice.value("vitesse").toDouble(1.15), .5, 2.);
     const int cps = std::clamp(request.project.value("terminal").toObject().value("vitesseCps").toInt(28), 5, 120);
     const int rate = request.hdRate > 0 ? request.hdRate : siwisRate;
     QVector<float> pcm;

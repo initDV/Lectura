@@ -7,6 +7,7 @@
 #include "hd_voices.hpp"
 #include "updater.hpp"
 #include "transport.hpp"
+#include "reading.hpp"
 #include <QFutureWatcher>
 #include <QList>
 #include <QStringList>
@@ -36,6 +37,8 @@ QStringList themeIds();
 QStringList themeLabels();
 /** Applique le thème à l’application : palette Qt et feuille de style modèle theme.qss. */
 void applyTheme(const QString &assets, const QString &id);
+/** Charge les polices libres (OFL) de assets/fonts, une seule fois. */
+void registerFonts(const QString &assets);
 class Window final : public QMainWindow {
 public:
     explicit Window(const QString &assets);
@@ -83,6 +86,15 @@ private:
     void chooseAudio();
     /** Remplit la liste « Sortie audio » ; la sortie choisie reste sélectionnée si elle est présente. */
     void fillOutputs();
+    void refreshOutputStatus();
+    /** Vitesse de la voix : enregistrée dans le projet ; la piste est refaite. */
+    void applySpeed();
+    void refreshSpeed();
+    /** Lisibilité et polices : enregistrées, puis appliquées au thème, au terminal et au texte. */
+    void applyLook();
+    void updateReadingPreview();
+    void choosePreset(const QString &name);
+    ReadingLook currentReading() const;
     void openLibrary();
     void importSubtitles();
     void exportSubtitles();
@@ -151,6 +163,13 @@ private:
     QDoubleSpinBox *cameraSize = nullptr, *cameraZoom = nullptr, *cameraHorizontal = nullptr, *cameraVertical = nullptr;
     QSpinBox *cps = nullptr, *terminalSizeBox = nullptr;
     QComboBox *terminalFontBox = nullptr;
+    // Lot 1 : projet, sortie audio, polices et lisibilité.
+    QComboBox *projectFormat = nullptr, *interfaceFont = nullptr, *readingPresetBox = nullptr;
+    QSpinBox *interfaceSizeBox = nullptr;
+    QSlider *projectSpeed = nullptr, *projectVolume = nullptr;
+    QSlider *readingLetter = nullptr, *readingWord = nullptr, *readingLine = nullptr, *readingMargin = nullptr;
+    QLabel *projectSpeedValue = nullptr, *outputStatus = nullptr, *readingPreview = nullptr, *readingValues = nullptr;
+    QPushButton *expandText = nullptr;
     QLineEdit *terminalTitleEdit = nullptr;
     QLabel *consoleTitle = nullptr, *terminalPreview = nullptr;
     QPushButton *decorButtons[4] = {};

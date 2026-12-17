@@ -9,6 +9,9 @@
 #include "atlas_dialog.hpp"
 #include "media_dialog.hpp"
 #include "about_dialog.hpp"
+#include <QTextBlockFormat>
+#include <QTextCursor>
+#include <QTextDocument>
 #include "release.hpp"
 #include "draft.hpp"
 #include "journal.hpp"
@@ -86,6 +89,50 @@ const ThemeTokens &themeFor(const QString &id) {
 QStringList themeIds() { QStringList out; for (const auto &theme : themeTable) out << QString::fromUtf8(theme.id); return out; }
 QStringList themeLabels() { QStringList out; for (const auto &theme : themeTable) out << QString::fromUtf8(theme.label); return out; }
 
+namespace {
+// Lot 1 : polices, lisibilité et format, partagés par l’interface, le terminal et l’export.
+QStringList fontChoices() {
+    return {QStringLiteral("Système"), QStringLiteral("JetBrains Mono"), QStringLiteral("Inter"),
+            QStringLiteral("Lora"), QStringLiteral("Nunito"), QStringLiteral("Atkinson Hyperlegible")};
+}
+int interfaceSize() { return std::clamp(QSettings().value(QStringLiteral("interface/taille"), 13).toInt(), 10, 22); }
+ReadingLook savedReading() {
+    const auto standard = readingPreset(QStringLiteral("Standard"));
+    QSettings settings;
+    ReadingLook look;
+    look.letter = settings.value(QStringLiteral("lecture/interlettrage"), standard.letter).toDouble();
+    look.word = settings.value(QStringLiteral("lecture/mots"), standard.word).toDouble();
+    look.line = settings.value(QStringLiteral("lecture/lignes"), standard.line).toInt();
+    look.margin = settings.value(QStringLiteral("lecture/marges"), standard.margin).toInt();
+    return readingClamp(look);
+}
+// Format de la vidéo : même réglage que l’export (export/format). L’ancien « export/portrait » reste lu.
+QString savedVideoRatio() {
+    if (QSettings().contains(QStringLiteral("export/format"))) return QSettings().value(QStringLiteral("export/format")).toString();
+    if (QSettings().contains(QStringLiteral("export/portrait")))
+        return QSettings().value(QStringLiteral("export/portrait")).toBool() ? QStringLiteral("9:16") : QStringLiteral("16:9");
+    return QStringLiteral("9:16");
+}
+// Hauteur de ligne en pourcentage, appliquée à tous les blocs d’un document.
+void setLineHeight(QTextDocument *document, int percent) {
+    QTextCursor cursor(document);
+    cursor.select(QTextCursor::Document);
+    QTextBlockFormat format;
+    format.setLineHeight(percent, QTextBlockFormat::ProportionalHeight);
+    cursor.mergeBlockFormat(format);
+}
+}  // namespace
+
+// Polices libres (OFL) de assets/fonts, chargées une seule fois, avant le thème.
+void registerFonts(const QString &assets) {
+    static bool loaded = false;
+    if (loaded) return;
+    loaded = true;
+    QFontDatabase::addApplicationFont(QDir(assets).filePath(QStringLiteral("jetbrains-mono.ttf")));
+    const QDir fonts(QDir(assets).filePath(QStringLiteral("fonts")));
+    for (const auto &file : fonts.entryList({QStringLiteral("*.ttf")}, QDir::Files)) QFontDatabase::addApplicationFont(fonts.filePath(file));
+}
+
 void applyTheme(const QString &assets, const QString &id) {
     const auto &theme = themeFor(id);
     QHash<QString, const char *> tokens;
@@ -105,6 +152,20 @@ void applyTheme(const QString &assets, const QString &id) {
         last = match.capturedEnd();
     }
     sheet += model.mid(last);
+    // Taille de l’interface : les tailles « font-size » du thème sont mises à l’échelle depuis 13 px.
+    const double scale = interfaceSize() / 13.0;
+    QString scaled;
+    qsizetype cut = 0;
+    static const QRegularExpression fontSize(QStringLiteral("font-size:\\s*(\\d+)px"));
+    auto sizes = fontSize.globalMatch(sheet);
+    while (sizes.hasNext()) {
+        const auto size = sizes.next();
+        scaled += sheet.mid(cut, size.capturedStart() - cut);
+        scaled += QStringLiteral("font-size: %1px").arg(std::lround(size.captured(1).toDouble() * scale));
+        cut = size.capturedEnd();
+    }
+    scaled += sheet.mid(cut);
+    sheet = scaled;
     QPalette palette;
     palette.setColor(QPalette::Window, QColor(tokens.value("surface")));
     palette.setColor(QPalette::WindowText, QColor(tokens.value("text")));
@@ -117,6 +178,15 @@ void applyTheme(const QString &assets, const QString &id) {
     palette.setColor(QPalette::Highlight, QColor(tokens.value("accent")));
     palette.setColor(QPalette::HighlightedText, QColor(tokens.value("accentText")));
     QApplication::setPalette(palette);
+    // Police de l’interface (réglage) et interlettrage des textes ; la taille est celle du réglage.
+    const auto family = QSettings().value(QStringLiteral("interface/police"), QStringLiteral("Système")).toString();
+    QFont font = QApplication::font();
+    if (family != QStringLiteral("Système") && QFontDatabase::hasFamily(family)) font = QFont(family);
+    font.setPixelSize(interfaceSize());
+    const auto look = savedReading();
+    font.setLetterSpacing(QFont::AbsoluteSpacing, look.letter);
+    font.setWordSpacing(look.word);
+    QApplication::setFont(font);
     qApp->setStyleSheet(sheet);
 }
 
@@ -272,8 +342,7 @@ private:
 
 Window::Window(const QString &assets) : assetPath(assets), characters(catalogue(QDir(assets).filePath("characters"))) {
     // Police du terminal (JetBrains Mono, OFL) : chargée une seule fois, comme sur Android.
-    static const int terminalFontId = QFontDatabase::addApplicationFont(QDir(assets).filePath("jetbrains-mono.ttf"));
-    Q_UNUSED(terminalFontId);
+    registerFonts(assets);
     ui(assets);
     draftFile = draft::defaultPath();
     if (const auto kept = draft::load(draftFile)) {
@@ -465,18 +534,49 @@ void Window::ui(const QString &assets) {
     projet->addWidget(label("Ton texte", "heading"));
     title = new QLineEdit; title->setPlaceholderText("Titre du projet"); title->setMaxLength(200); title->setAccessibleName("Titre du projet");
     projet->addWidget(title);
+    // Rendu, visible en un clic : format vidéo (même réglage que l’export), vitesse de la voix, volume.
+    projet->addWidget(label("Format de la vidéo", "caption"));
+    projectFormat = new QComboBox; projectFormat->setObjectName("projectFormat"); projectFormat->setAccessibleName("Format de la vidéo");
+    projectFormat->addItem("YouTube · 16:9 · 1280 × 720", videoRatio(VideoFormat::Landscape));
+    projectFormat->addItem("Carré · 1:1 · 720 × 720", videoRatio(VideoFormat::Square));
+    projectFormat->addItem("TikTok · 9:16 · 720 × 1280", videoRatio(VideoFormat::Portrait));
+    projectFormat->setCurrentIndex(std::max(0, projectFormat->findData(savedVideoRatio())));
+    connect(projectFormat, &QComboBox::currentIndexChanged, this, [this] { QSettings().setValue("export/format", projectFormat->currentData().toString()); });
+    projet->addWidget(projectFormat);
+    auto *speedHead = new QHBoxLayout;
+    speedHead->addWidget(label("Vitesse de la voix", "caption")); speedHead->addStretch();
+    projectSpeedValue = label(QString(), "hint"); speedHead->addWidget(projectSpeedValue);
+    projet->addLayout(speedHead);
+    projectSpeed = new QSlider(Qt::Horizontal); projectSpeed->setObjectName("projectSpeed"); projectSpeed->setAccessibleName("Vitesse de la voix");
+    projectSpeed->setRange(50, 200); projectSpeed->setSingleStep(5); projectSpeed->setPageStep(10); projectSpeed->setValue(115);
+    projectSpeed->setToolTip("De 0,50 à 2,00 ; 1,15 par défaut");
+    projet->addWidget(projectSpeed);
+    connect(projectSpeed, &QSlider::valueChanged, this, [this] { refreshSpeed(); if (!projectSpeed->isSliderDown()) applySpeed(); });
+    connect(projectSpeed, &QSlider::sliderReleased, this, [this] { applySpeed(); });
+    refreshSpeed();
+    projet->addWidget(label("Volume de la voix", "caption"));
+    projectVolume = new QSlider(Qt::Horizontal); projectVolume->setObjectName("projectVolume"); projectVolume->setAccessibleName("Volume de la voix, dans Projet");
+    projectVolume->setRange(0, 100); projectVolume->setValue(volume->value());
+    projet->addWidget(projectVolume);
+    connect(volume, &QSlider::valueChanged, this, [this](int value) { QSignalBlocker blocker(projectVolume); projectVolume->setValue(value); });
+    connect(projectVolume, &QSlider::valueChanged, this, [this](int value) { volume->setValue(value); });
     script = new QPlainTextEdit; script->setObjectName("script"); script->setAccessibleName("Texte à lire");
-    script->setPlaceholderText("Colle ou écris le texte à lire ici…"); script->setMinimumHeight(120);
-    projet->addWidget(script, 1);
+    script->setPlaceholderText("Colle ou écris le texte à lire ici…"); script->setFixedHeight(92);  // environ quatre lignes ; « Agrandir » donne la place d’un long texte
+    projet->addWidget(script);
     auto *hints = new QHBoxLayout;
     hints->addWidget(label("$ commande · # commentaire", "hint")); hints->addStretch();
     count = label("0", "hint"); count->setToolTip("Caractères · maximum 12 000"); hints->addWidget(count);
     projet->addLayout(hints);
     auto *edits = new QHBoxLayout; edits->setSpacing(7);
     auto *paste = button("Coller"), *clear = button("Effacer");
-    edits->addWidget(paste); edits->addWidget(clear); edits->addStretch();
+    expandText = button("Agrandir la zone de texte", "expandText"); expandText->setCheckable(true);
+    connect(expandText, &QPushButton::toggled, this, [this](bool on) {
+        script->setFixedHeight(on ? 340 : 92);
+        expandText->setText(on ? QStringLiteral("Réduire la zone de texte") : QStringLiteral("Agrandir la zone de texte"));
+    });
+    edits->addWidget(paste); edits->addWidget(clear); edits->addWidget(expandText); edits->addStretch();
     projet->addLayout(edits);
-    pages->addWidget(projetPage);
+    pages->addWidget(scrolled(projetPage));
 
     auto *personPage = new QWidget; auto *perso = column(personPage);
     perso->addWidget(label("02  /  PERSOS", "eyebrow"));
@@ -558,7 +658,7 @@ void Window::ui(const QString &assets) {
     texte->addWidget(terminalTitleEdit);
     texte->addWidget(label("Police du terminal", "caption"));
     terminalFontBox = new QComboBox; terminalFontBox->setObjectName("terminalFont"); terminalFontBox->setAccessibleName("Police du terminal");
-    terminalFontBox->addItems({"JetBrains Mono", "Système"});
+    terminalFontBox->addItems(fontChoices());
     texte->addWidget(terminalFontBox);
     texte->addWidget(label("Taille du terminal", "caption"));
     terminalSizeBox = new QSpinBox; terminalSizeBox->setObjectName("terminalSize"); terminalSizeBox->setRange(12, 40); terminalSizeBox->setSuffix(" px");
@@ -653,6 +753,15 @@ void Window::ui(const QString &assets) {
     voice->addWidget(label("Sortie audio", "caption"));
     output = new QComboBox; output->setObjectName("audioOutput"); output->setAccessibleName("Sortie audio");
     voice->addWidget(output);
+    // Ce que la voix utilise réellement : pour diagnostiquer une sortie qui ne change pas.
+    outputStatus = label(QString(), "hint"); outputStatus->setWordWrap(true); outputStatus->setAccessibleName("Sortie audio utilisée");
+    voice->addWidget(outputStatus);
+    auto *refreshOutputs = button("Actualiser les sorties", "refreshOutputs");
+    connect(refreshOutputs, &QPushButton::clicked, this, [this] {
+        fillOutputs(); refreshOutputStatus();
+        notify(QStringLiteral("Sorties audio : %1 trouvée(s).").arg(QMediaDevices::audioOutputs().size()));
+    });
+    voice->addWidget(refreshOutputs);
     devices = new QMediaDevices(this);
     connect(devices, &QMediaDevices::audioOutputsChanged, this, [this] { fillOutputs(); });
     connect(output, &QComboBox::currentIndexChanged, this, [this] {
@@ -713,6 +822,50 @@ void Window::ui(const QString &assets) {
         applyTheme(assetPath, id);
         paintRail(id);
     });
+    // Police, taille et lisibilité de l’interface : aperçu en direct, préréglages Confort, Standard et Compact.
+    application->addWidget(label("Police de l’interface", "caption"));
+    interfaceFont = new QComboBox; interfaceFont->setObjectName("interfaceFont"); interfaceFont->setAccessibleName("Police de l’interface");
+    interfaceFont->addItems(fontChoices());
+    interfaceFont->setCurrentIndex(std::max(0, interfaceFont->findText(QSettings().value(QStringLiteral("interface/police"), QStringLiteral("Système")).toString())));
+    application->addWidget(interfaceFont);
+    application->addWidget(label("Taille de l’interface", "caption"));
+    interfaceSizeBox = new QSpinBox; interfaceSizeBox->setObjectName("interfaceSize"); interfaceSizeBox->setRange(10, 22);
+    interfaceSizeBox->setSuffix(" px"); interfaceSizeBox->setAccessibleName("Taille de l’interface");
+    interfaceSizeBox->setValue(interfaceSize());
+    application->addWidget(interfaceSizeBox);
+    application->addWidget(label("Lisibilité du texte", "caption"));
+    readingPresetBox = new QComboBox; readingPresetBox->setObjectName("readingPreset"); readingPresetBox->setAccessibleName("Préréglage de lisibilité");
+    readingPresetBox->addItems(readingPresets()); readingPresetBox->addItem(QStringLiteral("Personnalisé"));
+    application->addWidget(readingPresetBox);
+    const auto saved = savedReading();
+    const auto addSlider = [this, application](QSlider *&slot, const char *name, const QString &caption, int low, int high, int value) {
+        slot = new QSlider(Qt::Horizontal); slot->setObjectName(QLatin1String(name)); slot->setAccessibleName(caption);
+        slot->setRange(low, high); slot->setValue(value);
+        application->addWidget(label(caption, "hint")); application->addWidget(slot);
+    };
+    addSlider(readingLetter, "readingLetter", QStringLiteral("Interlettrage (0 à 2 px)"), 0, 20, int(std::lround(saved.letter * 10)));
+    addSlider(readingWord, "readingWord", QStringLiteral("Espace entre les mots (0 à 8 px)"), 0, 80, int(std::lround(saved.word * 10)));
+    addSlider(readingLine, "readingLine", QStringLiteral("Interligne (100 à 200 %)"), 100, 200, saved.line);
+    addSlider(readingMargin, "readingMargin", QStringLiteral("Marges (60 à 160 %)"), 60, 160, saved.margin);
+    readingPreview = label(QString(), "notice"); readingPreview->setWordWrap(true); readingPreview->setTextFormat(Qt::RichText);
+    readingPreview->setAccessibleName("Aperçu de la lisibilité");
+    application->addWidget(readingPreview);
+    readingValues = label(QString(), "hint"); application->addWidget(readingValues);
+    readingPresetBox->setCurrentIndex(std::max(0, readingPresetBox->findText(readingNameFor(saved))));
+    updateReadingPreview();
+    connect(interfaceFont, &QComboBox::currentIndexChanged, this, [this] {
+        QSettings().setValue("interface/police", interfaceFont->currentText());
+        applyLook();
+    });
+    connect(interfaceSizeBox, &QSpinBox::valueChanged, this, [this](int value) {
+        QSettings().setValue("interface/taille", value);
+        applyLook();
+    });
+    connect(readingPresetBox, &QComboBox::currentIndexChanged, this, [this] {
+        const auto name = readingPresetBox->currentText();
+        if (name != QStringLiteral("Personnalisé")) choosePreset(name);
+    });
+    for (auto *slider : {readingLetter, readingWord, readingLine, readingMargin}) connect(slider, &QSlider::valueChanged, this, [this] { applyLook(); });
     application->addWidget(label("Mises à jour", "caption"));
     application->addWidget(note("Lectura ne vérifie les mises à jour que si tu le demandes. Le téléchargement reprend après une interruption et la version est vérifiée (SHA-256) avant l’installation. Seul le répertoire HOLO se télécharge, quand tu le demandes."));
     auto *updates = button("Rechercher une mise à jour");
@@ -973,11 +1126,14 @@ void Window::openPath(const QString &path) {
 void Window::readProject(QJsonObject data, const QString &path) {
     loading = true; project = std::move(data); projectPath = path; audioPath.clear();
     title->setText(project.value("titre").toString()); script->setPlainText(project.value("texte").toString());
+    setLineHeight(script->document(), savedReading().line);
     cast->setCurrentIndex(characterRow(project.value("personnageId").toString()));
     const auto settings = project.value("reglages").toObject(), input = project.value("audio").toObject();
     motion->setCurrentIndex(std::max(0, motion->findData(settings.value("mouvements").toString())));
     emotions->setChecked(settings.value("emotions").toBool(true));
     const auto voice = input.value("voix").toObject();
+    projectSpeed->setValue(std::clamp(int(std::lround(voice.value("vitesse").toDouble(1.15) * 100)), 50, 200));
+    refreshSpeed();
     const auto mode = input.value("modeLinux").toString();
     const auto *projectVoice = voice.value("moteur").toString() == "piper" ? hdVoiceById(voice.value("id").toString()) : nullptr;
     const auto inputSource = input.value("source").toString() == "fichier" ? Source::File : mode == "muet" ? Source::Silent
@@ -1110,6 +1266,7 @@ void Window::prepared() {
 
 void Window::refresh() {
     using State = Transport::State;
+    refreshOutputStatus();
     const auto state = player.state(); const auto track = player.track();
     const double ms = player.position();
     if (!seek->isSliderDown()) { const QSignalBlocker block(seek); seek->setValue(int(ms)); }
@@ -1140,6 +1297,7 @@ void Window::controls() {
     stop->setEnabled(preparing || s == State::Playing || s == State::Paused || s == State::Finished);
     stop->setText(preparing ? "Annuler" : "Arrêter");
     volume->setEnabled(source() != Source::Silent);
+    if (projectVolume) projectVolume->setEnabled(volume->isEnabled());
     { const QSignalBlocker block(seek); seek->setRange(0, track ? track->duration : 0); }
     seek->setEnabled(bool(track));
     const QString filename = audioPath.isEmpty() ? project.value("audio").toObject().value("nomFichier").toString() : QFileInfo(audioPath).fileName();
@@ -1189,9 +1347,12 @@ void Window::looks() {
 
 // Police du terminal : JetBrains Mono si elle est chargée, sinon la police à chasse fixe du système.
 static QFont terminalFontFor(const QString &police, int px) {
-    const bool jetbrains = police != QStringLiteral("Système") && QFontDatabase::hasFamily(QStringLiteral("JetBrains Mono"));
-    QFont font = jetbrains ? QFont(QStringLiteral("JetBrains Mono")) : QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    const bool chosen = police != QStringLiteral("Système") && QFontDatabase::hasFamily(police);
+    QFont font = chosen ? QFont(police) : QFontDatabase::systemFont(QFontDatabase::FixedFont);
     font.setPixelSize(clampTerminalSize(px));
+    const auto look = savedReading();
+    font.setLetterSpacing(QFont::AbsoluteSpacing, look.letter);
+    font.setWordSpacing(look.word);
     return font;
 }
 
@@ -1234,6 +1395,7 @@ void Window::transcript(const QString &text, int chars) {
     if (text != terminalText || end < visibleChars) { terminal->clear(); terminalText = text; visibleChars = 0; }
     auto cursor = terminal->textCursor(); cursor.movePosition(QTextCursor::End);
     appendTranscript(cursor, text, visibleChars, end, terminalLook);
+    setLineHeight(terminal->document(), savedReading().line);
     visibleChars = end;
     terminal->setTextCursor(cursor); terminal->ensureCursorVisible();
 }
@@ -1242,10 +1404,11 @@ void Window::fillOutputs() {
     const QByteArray chosen = QSettings().value("audio/output").toByteArray();
     QSignalBlocker blocker(output);
     output->clear();
-    output->addItem("Suivre le système", QByteArray());
+    output->addItem(QStringLiteral("Suivre le système (actuellement : %1)").arg(QMediaDevices::defaultAudioOutput().description()), QByteArray());
     for (const auto &device : QMediaDevices::audioOutputs()) output->addItem(device.description(), device.id());
     const int index = output->findData(chosen);
     output->setCurrentIndex(index < 0 ? 0 : index);
+    refreshOutputStatus();
 }
 
 void Window::chooseAudio() {
@@ -1563,4 +1726,79 @@ void Window::closeEvent(QCloseEvent *event) {
     if (cancelVideo) cancelVideo->store(true);
     QMainWindow::closeEvent(event);
 }
+
+void Window::refreshOutputStatus() {
+    if (!outputStatus) return;
+    const auto summary = player.sinkSummary();
+    outputStatus->setText(summary.isEmpty() ? QStringLiteral("Sortie prête : %1").arg(player.outputName())
+                                            : QStringLiteral("Lecture sur : %1").arg(summary));
+}
+
+void Window::refreshSpeed() {
+    if (projectSpeedValue) projectSpeedValue->setText(QString::number(projectSpeed->value() / 100.0, 'f', 2) + QStringLiteral(" ×"));
+}
+
+void Window::applySpeed() {
+    if (loading || !projectSpeed) return;
+    const double speed = projectSpeed->value() / 100.0;
+    auto sound = project.value("audio").toObject();
+    auto voice = sound.value("voix").toObject();
+    if (std::fabs(voice.value("vitesse").toDouble(1.15) - speed) < 1e-9) return;
+    voice["vitesse"] = speed;
+    sound["voix"] = voice;
+    project["audio"] = sound;
+    changed(true);
+}
+
+ReadingLook Window::currentReading() const {
+    return readingClamp({readingLetter->value() / 10.0, readingWord->value() / 10.0, readingLine->value(), readingMargin->value()});
+}
+
+void Window::choosePreset(const QString &name) {
+    const auto preset = readingPreset(name);
+    {
+        QSignalBlocker a(readingLetter), b(readingWord), c(readingLine), d(readingMargin);
+        readingLetter->setValue(int(std::lround(preset.letter * 10)));
+        readingWord->setValue(int(std::lround(preset.word * 10)));
+        readingLine->setValue(preset.line);
+        readingMargin->setValue(preset.margin);
+    }
+    applyLook();
+}
+
+void Window::updateReadingPreview() {
+    if (!readingPreview) return;
+    const auto look = currentReading();
+    QFont font = QApplication::font();
+    font.setPixelSize(15);
+    font.setLetterSpacing(QFont::AbsoluteSpacing, look.letter);
+    font.setWordSpacing(look.word);
+    readingPreview->setFont(font);
+    readingPreview->setText(QStringLiteral("Le texte se lit mieux quand les lettres, les mots et les lignes respirent."));
+    readingPreview->setStyleSheet(QStringLiteral("QLabel#notice { line-height: %1%; }").arg(look.line));
+    readingValues->setText(QStringLiteral("Interlettrage %1 px · mots %2 px · interligne %3 % · marges %4 %")
+        .arg(look.letter, 0, 'f', 1).arg(look.word, 0, 'f', 1).arg(look.line).arg(look.margin));
+}
+
+void Window::applyLook() {
+    const auto look = currentReading();
+    QSettings settings;
+    settings.setValue("lecture/interlettrage", look.letter);
+    settings.setValue("lecture/mots", look.word);
+    settings.setValue("lecture/lignes", look.line);
+    settings.setValue("lecture/marges", look.margin);
+    {
+        QSignalBlocker blocker(readingPresetBox);
+        const int index = readingPresetBox->findText(readingNameFor(look));
+        readingPresetBox->setCurrentIndex(index < 0 ? readingPresetBox->count() - 1 : index);
+    }
+    applyTheme(assetPath, settings.value("appearance/theme", "noir-rouge").toString());
+    applyTerminalLook();
+    setLineHeight(script->document(), look.line);
+    const qreal pad = 12.0 * look.margin / 100.0;
+    script->document()->setDocumentMargin(pad);
+    terminal->document()->setDocumentMargin(pad);
+    updateReadingPreview();
+}
+
 }

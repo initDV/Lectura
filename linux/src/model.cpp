@@ -43,7 +43,7 @@ QJsonObject newProject(const QString &text) {
     const auto date = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
     return {{"version", 1}, {"id", QUuid::createUuid().toString(QUuid::WithoutBraces)}, {"titre", ""},
         {"creeLe", date}, {"modifieLe", date}, {"texte", text}, {"personnageId", "robot_lectura"},
-        {"audio", QJsonObject{{"source", "voix"}, {"voix", QJsonObject{{"moteur", "webspeech"}, {"vitesse", 1}, {"hauteur", 1}}}}},
+        {"audio", QJsonObject{{"source", "voix"}, {"voix", QJsonObject{{"moteur", "webspeech"}, {"vitesse", 1.15}, {"hauteur", 1}}}}},
         {"timing", "auto"}, {"segments", QJsonArray{}}, {"terminal", QJsonObject{{"theme", "sombre"}, {"vitesseCps", 28}}},
         {"reglages", QJsonObject{{"mouvements", "normal"}, {"emotions", true}}}};
 }

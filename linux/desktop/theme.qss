@@ -25,7 +25,7 @@ QLabel#offline { color: @mutedText; font-size: 10px; font-weight: 750; }
 QLabel#timecode { color: @text; font-family: monospace; font-size: 12px; }
 QLabel#notice { color: @mutedText; font-size: 11px; }
 QFrame#console { background: @termBg; border: 1px solid @termBord; border-radius: @radius; }
-QTextEdit#terminal { background: transparent; color: @text; border: none; font-size: 14px; padding: 4px;
+QTextEdit#terminal { background: transparent; color: @text; border: none; padding: 4px;
   selection-background-color: @border; }
 QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {
   background: @surface; color: @textStrong; border-radius: @radius; border: 1px solid @border; padding: 5px 8px;

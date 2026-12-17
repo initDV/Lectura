@@ -7,6 +7,64 @@
 #include <cmath>
 
 namespace lectura {
+namespace {
+QAudioFormat trackFormat() {
+    QAudioFormat format;
+    format.setSampleRate(Track::rate);
+    format.setChannelCount(Track::channels);
+    format.setSampleFormat(QAudioFormat::Int16);
+    return format;
+}
+}  // namespace
+
+QAudioFormat chooseOutputFormat(const QAudioDevice &device) {
+    if (device.isNull()) return {};
+    if (device.isFormatSupported(trackFormat())) return trackFormat();
+    const int preferred = device.preferredFormat().sampleRate();
+    for (const int rate : {preferred, 48000, 44100, 32000, 16000, 8000}) {
+        if (rate <= 0) continue;
+        for (const int channels : {2, 1}) {
+            for (const auto sample : {QAudioFormat::Int16, QAudioFormat::Float}) {
+                QAudioFormat format;
+                format.setSampleRate(rate); format.setChannelCount(channels); format.setSampleFormat(sample);
+                if (device.isFormatSupported(format)) return format;
+            }
+        }
+    }
+    return {};
+}
+
+QByteArray convertTrackPcm(const QByteArray &pcm, const QAudioFormat &format) {
+    const qint64 inFrames = pcm.size() / (Track::channels * 2);
+    if (inFrames <= 0 || !format.isValid()) return {};
+    if (format.sampleRate() == Track::rate && format.channelCount() == Track::channels && format.sampleFormat() == QAudioFormat::Int16) return pcm;
+    const double step = double(Track::rate) / format.sampleRate();  // images d’entrée par image de sortie
+    const auto outFrames = qint64(std::floor(double(inFrames) / step));
+    const int channels = format.channelCount();
+    const bool floating = format.sampleFormat() == QAudioFormat::Float;
+    QByteArray out(outFrames * channels * (floating ? 4 : 2), Qt::Uninitialized);
+    const auto *src = reinterpret_cast<const qint16 *>(pcm.constData());
+    auto *dst16 = reinterpret_cast<qint16 *>(out.data());
+    auto *dstFloat = reinterpret_cast<float *>(out.data());
+    for (qint64 i = 0; i < outFrames; ++i) {
+        const double position = i * step;
+        const auto k = qint64(position);
+        const auto next = std::min(k + 1, inFrames - 1);
+        const double frac = position - double(k);
+        float values[2];
+        for (int c = 0; c < 2; ++c) {
+            const double a = src[k * 2 + c], b = src[next * 2 + c];
+            values[c] = float((a + (b - a) * frac) / 32768.0);
+        }
+        for (int c = 0; c < channels; ++c) {
+            const float value = channels == 1 ? (values[0] + values[1]) / 2.f : values[std::min(c, 1)];
+            if (floating) dstFloat[i * channels + c] = value;
+            else dst16[i * channels + c] = qint16(std::clamp(std::lround(value * 32767.0), -32768L, 32767L));
+        }
+    }
+    return out;
+}
+
 Transport::Transport(QObject *parent) : QObject(parent) {
     // Un écouteur Bluetooth connecté pendant la lecture : la voix passe dessus, à la même position.
     connect(&devices, &QMediaDevices::audioOutputsChanged, this, [this] { refreshOutput(); });
@@ -35,7 +93,12 @@ void Transport::refreshOutput() {
 }
 Transport::~Transport() { release(); }
 
+QString Transport::outputName() const {
+    return device().isNull() ? QStringLiteral("aucune sortie") : device().description();
+}
+
 void Transport::release() {
+    sinkSummary_.clear();
     if (sink) { sink->reset(); sink.reset(); }
     pcm.close();
     pcm.setData({});
@@ -57,25 +120,27 @@ void Transport::play() {
     state_ = State::Playing;
     if (!track_->pcm.isEmpty()) {
         const auto target = device();
-        QAudioFormat format;
-        format.setSampleRate(Track::rate);
-        format.setChannelCount(Track::channels);
-        format.setSampleFormat(QAudioFormat::Int16);
-        if (target.isNull() || !target.isFormatSupported(format)) {
+        // Le périphérique n’accepte pas toujours 48 kHz stéréo (écouteurs Bluetooth en mode téléphone, par exemple) :
+        // la piste est alors convertie au format que la sortie accepte.
+        const auto format = chooseOutputFormat(target);
+        if (!format.isValid()) {
             state_ = State::Paused;
             Q_EMIT changed();
-            Q_EMIT audioError("Aucune sortie audio compatible. Vérifie le son du système, ou choisis « Sans son ».");
+            Q_EMIT audioError("Aucune sortie audio compatible avec la voix. Choisis une autre sortie, « Suivre le système » ou « Sans son ».");
             return;
         }
-        pcm.setData(track_->pcm);
+        pcm.setData(convertTrackPcm(track_->pcm, format));
         pcm.open(QIODevice::ReadOnly);
-        const qint64 sample = std::llround(base * Track::rate / 1000.);
-        pcm.seek(std::min(sample * Track::frameBytes, pcm.size()));
+        const qint64 frame = std::llround(base * format.sampleRate() / 1000.);
+        pcm.seek(std::min(frame * format.bytesPerFrame(), pcm.size()));
         sink = std::make_unique<QAudioSink>(target, format);
-        sink->setBufferSize(Track::rate * Track::frameBytes * 64 / 1000);
+        sink->setBufferSize(format.bytesForDuration(64000));
         sink->setVolume(volume_);
         sink->start(&pcm);
         sinkId = target.id();
+        sinkSummary_ = QStringLiteral("%1 · %2 Hz · %3")
+            .arg(target.description()).arg(format.sampleRate())
+            .arg(format.channelCount() == 1 ? QStringLiteral("mono") : QStringLiteral("stéréo"));
     }
     route.start();
     clock.start();
