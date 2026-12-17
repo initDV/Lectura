@@ -4,6 +4,7 @@
 #include "stage.hpp"
 #include "transcript.hpp"
 #include "model_download.hpp"
+#include "hd_voices.hpp"
 #include "transport.hpp"
 #include <QFutureWatcher>
 #include <QList>
@@ -88,6 +89,9 @@ private:
     void removeSiwis();
     void importSiwis();
     void refreshSiwis();
+    /** Voix Lectura HD choisie dans Réglages (Siwis par défaut) ; téléchargement des autres voix Piper. */
+    const HdVoice &currentHdVoice() const;
+    void downloadHd();
     bool ensureSource();
     Request request() const;
     void exportPng();
@@ -117,6 +121,8 @@ private:
     QLabel *siwisStatus = nullptr;
     QProgressBar *siwisBar = nullptr;
     ModelDownload *siwisDownload = nullptr;
+    HdVoiceDownload *hdDownload = nullptr;
+    QComboBox *hdVoiceBox = nullptr;
     QMediaDevices *devices = nullptr;
     QFutureWatcher<Prepared> job;
     std::shared_ptr<std::atomic_bool> cancel;

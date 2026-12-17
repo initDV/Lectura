@@ -1,6 +1,8 @@
 #include "window.hpp"
 #include "atlas.hpp"
 #include "siwis.hpp"
+
+#include <stdexcept>
 #include "transcript.hpp"
 #include "video.hpp"
 #include "library_dialog.hpp"
@@ -643,7 +645,7 @@ void Window::ui(const QString &assets) {
     voice->addWidget(label("Source sonore", "caption"));
     audio = new QComboBox; audio->setObjectName("audio"); audio->setAccessibleName("Source sonore");
     audio->addItem("Voix française locale", int(Source::LocalVoice));
-    audio->addItem("Siwis HD · hors ligne", int(Source::Siwis));
+    audio->addItem("Voix Lectura HD · hors ligne", int(Source::Siwis));
     audio->addItem("Fichier audio", int(Source::File)); audio->addItem("Sans son", int(Source::Silent));
     voice->addWidget(audio);
     // Sortie : « Suivre le système » par défaut ; la liste suit les périphériques branchés (écouteurs Bluetooth).
@@ -659,11 +661,24 @@ void Window::ui(const QString &assets) {
     });
     player.setOutput(QSettings().value("audio/output").toByteArray());
     fillOutputs();
-    voice->addWidget(label("Voix Siwis HD", "caption"));
+    voice->addWidget(label("Voix Lectura HD", "caption"));
+    hdVoiceBox = new QComboBox; hdVoiceBox->setObjectName("hdVoice"); hdVoiceBox->setAccessibleName("Voix Lectura HD");
+    for (const auto &item : hdVoices()) hdVoiceBox->addItem(item.name, item.id);
+    {
+        const auto saved = QSettings().value("voix/hd", QStringLiteral("siwis")).toString();
+        hdVoiceBox->setCurrentIndex(std::max(0, hdVoiceBox->findData(hdVoiceById(saved) ? saved : QStringLiteral("siwis"))));
+    }
+    voice->addWidget(hdVoiceBox);
+    connect(hdVoiceBox, &QComboBox::currentIndexChanged, this, [this] {
+        QSettings().setValue("voix/hd", currentHdVoice().id);
+        if (source() == Source::Siwis) resetReading();
+        syncProject(); dirty = true; updateTitle();
+        refreshSiwis();
+    });
     siwisStatus = label({}, "hint"); siwisStatus->setWordWrap(true); voice->addWidget(siwisStatus);
     siwisBar = new QProgressBar; siwisBar->setObjectName("siwisProgress"); siwisBar->setRange(0, 1000);
     siwisBar->setFormat("%p %"); siwisBar->hide(); voice->addWidget(siwisBar);
-    siwisButton = button("Télécharger la voix Siwis HD", "siwisDownload"); siwisButton->setAccessibleName("Voix Siwis HD");
+    siwisButton = button("Télécharger la voix", "siwisDownload"); siwisButton->setAccessibleName("Télécharger la voix Lectura HD");
     voice->addWidget(siwisButton);
     receipt = label({}, "hint"); receipt->setWordWrap(true);
     voice->addWidget(receipt);
@@ -781,8 +796,9 @@ void Window::ui(const QString &assets) {
     deckExportButton = deckExport;
     connect(siwisButton, &QPushButton::clicked, this, [this] {
         if (siwisDownload) siwisDownload->cancel();
-        else if (siwisInstalled()) removeSiwis();
-        else downloadSiwis();
+        else if (hdDownload) hdDownload->cancel();
+        else if (hdVoiceInstalled(currentHdVoice())) removeSiwis();
+        else downloadHd();
     });
     connect(aboutButton, &QPushButton::clicked, this, [this] { showAbout(); });
     connect(releases, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/initDV/Lectura/releases/latest"))); });
@@ -961,8 +977,14 @@ void Window::readProject(QJsonObject data, const QString &path) {
     emotions->setChecked(settings.value("emotions").toBool(true));
     const auto voice = input.value("voix").toObject();
     const auto mode = input.value("modeLinux").toString();
+    const auto *projectVoice = voice.value("moteur").toString() == "piper" ? hdVoiceById(voice.value("id").toString()) : nullptr;
     const auto inputSource = input.value("source").toString() == "fichier" ? Source::File : mode == "muet" ? Source::Silent
-        : mode != "espeak" && voice.value("moteur").toString() == "piper" && voice.value("id").toString() == "siwis" ? Source::Siwis : Source::LocalVoice;
+        : mode != "espeak" && projectVoice ? Source::Siwis : Source::LocalVoice;
+    if (projectVoice && hdVoiceBox) {
+        // La voix du projet s’affiche sans changer le choix mémorisé pour les autres projets.
+        QSignalBlocker blocker(hdVoiceBox);
+        hdVoiceBox->setCurrentIndex(hdVoiceBox->findData(projectVoice->id));
+    }
     audio->setCurrentIndex(audio->findData(int(inputSource)));
     // Copie de l’audio gardée à côté du projet (audio.fichierLocal) : reprise automatique si elle existe.
     const auto kept = input.value("fichierLocal").toString();
@@ -1023,7 +1045,7 @@ void Window::syncProject() {
     else a.remove("modeLinux");
     if (source() == Source::Siwis) {
         auto voice = a.value("voix").toObject();
-        voice["moteur"] = "piper"; voice["id"] = "siwis"; a["voix"] = voice;
+        voice["moteur"] = "piper"; voice["id"] = currentHdVoice().id; a["voix"] = voice;
     }
     project["audio"] = a;
     auto r = project.value("reglages").toObject();
@@ -1119,7 +1141,7 @@ void Window::controls() {
     const QString filename = audioPath.isEmpty() ? project.value("audio").toObject().value("nomFichier").toString() : QFileInfo(audioPath).fileName();
     const QString sound = source() == Source::File ? (audioPath.isEmpty() ? filename.isEmpty() ? "Aucun fichier" : "À réimporter : " + filename : filename)
         : source() == Source::Silent ? "Répétition muette"
-        : source() == Source::Siwis ? siwisInstalled() ? "Modèle Siwis installé" : "Modèle non installé" : "Via eSpeak NG";
+        : source() == Source::Siwis ? hdVoiceInstalled(currentHdVoice()) ? "Voix Lectura HD installée" : "Voix non installée" : "Via eSpeak NG";
     refreshSiwis();
     receipt->setText(sound); receipt->setToolTip(sound);
     phase->setText(preparing ? "●  PRÉPARATION" : s == State::Playing ? "●  EN LECTURE" : s == State::Paused ? "●  EN PAUSE"
@@ -1232,27 +1254,74 @@ void Window::chooseAudio() {
     notify("Audio associé. Tu peux le lire ou exporter la vidéo.");
 }
 
-Request Window::request() const { return {project, source(), audioPath, assetPath, siwisModelPath(), {}}; }
+Request Window::request() const {
+    const auto &voice = currentHdVoice();
+    Request r{project, source(), audioPath, assetPath, hdModelFile(voice.model), {}};
+    if (voice.model != QStringLiteral("siwis")) {
+        // Configuration lue ici : une voix Piper sans configuration lisible échoue à la préparation (ensureSource).
+        try { r.hdConfig = readHdConfigFile(voice.model); } catch (const std::exception &) {}
+    }
+    r.hdSpeaker = voice.speaker;
+    r.hdRate = hdSampleRate(voice);
+    return r;
+}
+
+const HdVoice &Window::currentHdVoice() const {
+    const auto *voice = hdVoiceById(hdVoiceBox ? hdVoiceBox->currentData().toString() : QStringLiteral("siwis"));
+    return voice ? *voice : hdVoices().first();
+}
 
 bool Window::ensureSource() {
     if (source() == Source::File && audioPath.isEmpty()) chooseAudio();
-    if (source() == Source::Siwis && !siwisInstalled()) {
-        downloadSiwis();
-        notify("La voix Siwis HD se télécharge dans Réglages. Relance la lecture quand elle est installée.", true);
+    if (source() == Source::Siwis && !hdVoiceInstalled(currentHdVoice())) {
+        downloadHd();
+        notify("La voix Lectura HD se télécharge dans Réglages. Relance la lecture quand elle est installée.", true);
     }
-    return (source() != Source::File || !audioPath.isEmpty()) && (source() != Source::Siwis || siwisInstalled());
+    return (source() != Source::File || !audioPath.isEmpty()) && (source() != Source::Siwis || hdVoiceInstalled(currentHdVoice()));
 }
 
 void Window::refreshSiwis() {
     if (!siwisButton) return;
-    const bool installed = siwisInstalled();
-    const bool running = siwisDownload && siwisDownload->running();
+    const auto &voice = currentHdVoice();
+    const bool installed = hdVoiceInstalled(voice);
+    const bool running = (siwisDownload && siwisDownload->running()) || (hdDownload && hdDownload->running());
     siwisButton->setText(running ? QStringLiteral("Interrompre le téléchargement")
-        : installed ? QStringLiteral("Supprimer la voix Siwis HD") : QStringLiteral("Télécharger la voix Siwis HD (60 Mio)"));
+        : installed ? QStringLiteral("Supprimer la voix « %1 »").arg(voice.name)
+        : QStringLiteral("Télécharger la voix « %1 »").arg(voice.name));
     siwisStatus->setText(installed ? QStringLiteral("Installée et vérifiée (SHA-256). La synthèse se fait sur cet ordinateur.")
         : running ? QStringLiteral("Téléchargement en cours. Il reprend là où il s’est arrêté après une interruption.")
         : QStringLiteral("Non installée. Lectura la télécharge ici, avec vérification. Rien ne s’ouvre dans le navigateur."));
     siwisBar->setVisible(running);
+}
+
+void Window::downloadHd() {
+    const auto &voice = currentHdVoice();
+    if (voice.model == QStringLiteral("siwis")) { downloadSiwis(); return; }
+    if (preparing || cancelVideo) { notify("Attends la fin de la préparation ou clique sur Annuler."); return; }
+    if (hdVoiceInstalled(voice) || hdDownload || siwisDownload) { refreshSiwis(); return; }
+    hdDownload = new HdVoiceDownload(voice, this);
+    connect(hdDownload, &HdVoiceDownload::progress, this, [this](qint64 got, qint64 total) {
+        siwisBar->setValue(total > 0 ? int(got * 1000 / total) : 0);
+    });
+    connect(hdDownload, &HdVoiceDownload::finished, this, [this, id = voice.id](bool ok, const QString &message) {
+        hdDownload->deleteLater();
+        hdDownload = nullptr;
+        siwisBar->setValue(0);
+        if (!ok) { notify(message, true); refreshSiwis(); return; }
+        const auto *installed = hdVoiceById(id);
+        notify(QStringLiteral("Voix « %1 » installée et vérifiée (SHA-256).").arg(installed ? installed->name : id));
+        // Activation : la voix devient la source du son si c’est celle qui est choisie.
+        if (currentHdVoice().id == id) {
+            const int index = audio->findData(int(Source::Siwis));
+            if (index >= 0) audio->setCurrentIndex(index);
+            resetReading();
+        }
+        refreshSiwis();
+        controls();
+    });
+    siwisBar->setValue(0);
+    hdDownload->start();
+    refreshSiwis();
 }
 
 void Window::downloadSiwis() {
@@ -1282,15 +1351,23 @@ void Window::downloadSiwis() {
 }
 
 void Window::removeSiwis() {
-    if (QMessageBox::question(this, "Supprimer la voix Siwis HD ?",
+    const auto &voice = currentHdVoice();
+    if (QMessageBox::question(this, QStringLiteral("Supprimer la voix « %1 » ?").arg(voice.name),
             "Supprimer la copie locale du modèle ? Tu peux la télécharger à nouveau.") != QMessageBox::Yes) return;
-    if (QFile::remove(siwisModelPath())) {
+    // Modèle et configuration : fichiers téléchargés par Lectura, rien de ce que tu as écrit.
+    bool removed = false;
+    if (voice.model == QStringLiteral("siwis")) removed = QFile::remove(siwisModelPath());
+    else {
+        removed = QFile::remove(hdModelFile(voice.model));
+        QFile::remove(hdConfigFile(voice.model));  // la configuration partagée se retélécharge avec le modèle
+    }
+    if (removed) {
         if (source() == Source::Siwis) {
             audio->setCurrentIndex(audio->findData(int(Source::LocalVoice)));
             resetReading();
         }
-        notify("Voix Siwis HD supprimée. La voix eSpeak NG reste disponible.");
-    } else notify("Impossible de supprimer la voix Siwis HD.", true);
+        notify(QStringLiteral("Voix « %1 » supprimée. La voix eSpeak NG reste disponible.").arg(voice.name));
+    } else notify(QStringLiteral("Impossible de supprimer la voix « %1 ».").arg(voice.name), true);
     refreshSiwis();
     controls();
 }

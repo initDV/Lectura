@@ -2,9 +2,10 @@
 // Lancé UNIQUEMENT dans GitHub Actions (pas en local) pour éviter 350 Mo sur ton PC.
 // Les fichiers sont ensuite copiés dans dist/ et servis depuis ton propre domaine : pas de CORS.
 import { mkdir, writeFile, stat, rename } from 'node:fs/promises';
-import { existsSync, createWriteStream } from 'node:fs';
+import { existsSync, createWriteStream, createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 import { join } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR';
 
@@ -28,6 +29,13 @@ const VOIX = [
   { id: 'mls_m2', nom: 'MLS 5 · M · jeune',       modele: 'mls', speakerId: 4 },
   { id: 'mls_m3', nom: 'MLS 6 · M · chaleureux',  modele: 'mls', speakerId: 5 },
 ];
+
+// Empreinte SHA-256 du fichier publié : le PC refuse un modèle qui ne correspond pas (D38).
+async function sha256(dest) {
+  const hash = createHash('sha256');
+  for await (const morceau of createReadStream(dest)) hash.update(morceau);
+  return hash.digest('hex');
+}
 
 async function telecharger(url, dest) {
   if (existsSync(dest)) {
@@ -63,11 +71,12 @@ async function main() {
     catch (e) { console.warn(`  ⚠ ${dst} (${e.code})`); }
   }
   // 1. Télécharger chaque modèle unique UNE seule fois
-  const tailles = {};
+  const tailles = {}, empreintes = {};
   for (const [id, base] of Object.entries(MODELES)) {
     const onnx = join('models', `${id}.onnx`);
     const cfg = join('models', `${id}.onnx.json`);
     tailles[id] = await telecharger(`${base}.onnx`, onnx);
+    empreintes[id] = await sha256(onnx);
     await telecharger(`${base}.onnx.json`, cfg);
   }
   // 2. Générer index.json avec URLs RELATIVES
@@ -77,7 +86,7 @@ async function main() {
     nom: v.nom,
     config: `${v.modele}.onnx.json`,
     tailleConfig: 6000,
-    parts: [{ fichier: `${v.modele}.onnx`, taille: tailles[v.modele] }],
+    parts: [{ fichier: `${v.modele}.onnx`, taille: tailles[v.modele], sha256: empreintes[v.modele] }],
     speakerId: v.speakerId ?? null,
     licence: 'MIT (Piper)',
     attribution: 'rhasspy/piper-voices',

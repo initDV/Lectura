@@ -12,6 +12,7 @@
 #include "model.hpp"
 #include "subtitles.hpp"
 #include "siwis.hpp"
+#include "hd_voices.hpp"
 #include "stage.hpp"
 #include "transport.hpp"
 #include "video.hpp"
@@ -152,6 +153,8 @@ private Q_SLOTS:
     void interfaceText();
     void noClippedText();
     void voiceDownload();
+    void hdVoiceCatalogue();
+    void hdVoiceDownload();
 };
 
 void DesktopChecks::initTestCase() {
@@ -965,7 +968,7 @@ void DesktopChecks::mediaLibrary() {
 
 // Serveur HTTP minimal de la recette : index, ZIP avec reprise (206), coupure après N octets, ou refus de la reprise (200).
 struct AtlasServer {
-    QByteArray index, pack;
+    QByteArray index, pack, config;  // config : configuration Piper servie pour « *.onnx.json » (sinon index)
     qint64 cutAfter = -1;     // première réponse du ZIP seulement : coupée après N octets du corps
     bool honourRange = true;  // false : la réponse ignore « Range » et renvoie 200 complet
     QStringList ranges;       // valeurs « Range » reçues, par exemple « 20000- »
@@ -994,7 +997,10 @@ struct AtlasServer {
             }
         }
         QByteArray body, head;
-        if (path.endsWith(QStringLiteral(".json"))) {
+        if (path.endsWith(QStringLiteral(".onnx.json")) && !config.isEmpty()) {
+            body = config;
+            head = "HTTP/1.1 200 OK\r\n";
+        } else if (path.endsWith(QStringLiteral(".json"))) {
             body = index;
             head = "HTTP/1.1 200 OK\r\n";
         } else {
@@ -1015,6 +1021,90 @@ struct AtlasServer {
         socket->disconnectFromHost();
     }
 };
+
+void DesktopChecks::hdVoiceCatalogue() {
+    // Liste et catalogue des voix Lectura HD : mêmes voix et mêmes noms que sur Android, entrée vérifiée avant tout téléchargement.
+    QCOMPARE(hdVoices().size(), 10);
+    QCOMPARE(hdVoices().at(0).id, QStringLiteral("siwis"));
+    QCOMPARE(hdVoices().at(1).id, QStringLiteral("tom"));
+    QCOMPARE(hdVoiceById(QStringLiteral("mls_m3"))->speaker, 5);
+    QCOMPARE(hdVoiceById(QStringLiteral("gilles"))->speaker, -1);
+    const auto hash = QString(64, QLatin1Char('a'));
+    const auto entry = [](const QString &id, const QString &model, const QString &digest, qint64 bytes = 63000000) {
+        return QJsonObject{{"id", id}, {"nom", id}, {"config", model + ".onnx.json"},
+            {"parts", QJsonArray{QJsonObject{{"fichier", model + ".onnx"}, {"taille", double(bytes)}, {"sha256", digest}}}}};
+    };
+    const auto index = [](const QJsonArray &voices) { return QJsonDocument(QJsonObject{{"voix", voices}}).toJson(); };
+    const auto parsed = parseHdIndex(index({entry("tom", "tom", hash), entry("mls_f1", "mls", hash), entry("inconnue", "x", hash)}));
+    QCOMPARE(parsed.size(), 2);  // une voix inconnue est ignorée
+    QCOMPARE(parsed.at(0).model.bytes, qint64(63000000));
+    QCOMPARE(parsed.at(0).model.sha256.size(), 32);
+    QCOMPARE(parsed.at(1).model.name, QStringLiteral("mls.onnx"));
+    // Refus : sans empreinte, empreinte courte, fichier qui ne correspond pas, taille hors limites, catalogue vide.
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", QString())})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", QString(10, QLatin1Char('a')))})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "autre", hash)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", hash, 4096)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({})), std::runtime_error);
+    // Configuration : table des phonèmes, taux et réglages d’inférence obligatoires.
+    QVERIFY_EXCEPTION_THROWN(readHdConfig("{}"), std::runtime_error);
+    QCOMPARE(readHdConfig(R"({"audio":{"sample_rate":22050},"phoneme_id_map":{"_":[0]},"inference":{"noise_scale":0.667}})")
+        .value("audio").toObject().value("sample_rate").toInt(), 22050);
+}
+
+void DesktopChecks::hdVoiceDownload() {
+    // Voix Piper : catalogue, configuration, modèle avec coupure et reprise 206, SHA-256 ; empreinte fausse refusée.
+    QTemporaryDir tmp;
+    QByteArray model(1536 * 1024, '\0');
+    for (int i = 0; i < model.size(); ++i) model[i] = char((i * 17 + i / 13) % 251);
+    const auto sha = QCryptographicHash::hash(model, QCryptographicHash::Sha256);
+    const auto hex = QString::fromLatin1(sha.toHex());
+    const auto entry = [&](const QString &id, const QString &name, const QString &digest) {
+        return QJsonObject{{"id", id}, {"nom", id}, {"config", name + ".onnx.json"},
+            {"parts", QJsonArray{QJsonObject{{"fichier", name + ".onnx"}, {"taille", double(model.size())}, {"sha256", digest}}}}};
+    };
+    AtlasServer server;
+    server.pack = model;
+    server.config = QByteArray(R"({"audio":{"sample_rate":22050},"phoneme_id_map":{"_":[0]},"inference":{"noise_scale":0.667,"length_scale":1,"noise_w":0.8},"num_speakers":6})");
+    server.index = QJsonDocument(QJsonObject{{"voix", QJsonArray{entry("mls_f1", "mls", hex), entry("tom", "tom", QString(64, QLatin1Char('0')))}}}).toJson();
+    qputenv("no_proxy", "127.0.0.1,localhost");
+    qputenv("LECTURA_TEST_HD_BASE", server.url(QStringLiteral("/")).toUtf8());
+    const auto mls = hdModelFile(QStringLiteral("mls"));
+    QVERIFY(!hdVoiceInstalled(*hdVoiceById(QStringLiteral("mls_f1"))));
+    // Première tentative coupée : le partiel reste, rien n’est rangé.
+    server.cutAfter = 20000;
+    auto *first = new HdVoiceDownload(*hdVoiceById(QStringLiteral("mls_f1")));
+    QSignalSpy interrupted(first, &HdVoiceDownload::finished);
+    first->start();
+    QTRY_COMPARE_WITH_TIMEOUT(interrupted.count(), 1, 15000);
+    QVERIFY(!interrupted.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(mls));
+    QVERIFY(QFileInfo::exists(mls + QStringLiteral(".part")));
+    first->deleteLater();
+    // Reprise : Range depuis 20000, SHA-256 vérifié, configuration et modèle rangés.
+    server.cutAfter = -1;
+    auto *second = new HdVoiceDownload(*hdVoiceById(QStringLiteral("mls_f1")));
+    QSignalSpy done(second, &HdVoiceDownload::finished);
+    second->start();
+    QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 15000);
+    QVERIFY2(done.at(0).at(0).toBool(), qPrintable(done.at(0).at(1).toString()));
+    QCOMPARE(server.ranges.last(), QStringLiteral("20000-"));
+    QCOMPARE(sha256Hex(mls), hex);
+    QVERIFY(!QFile::exists(mls + QStringLiteral(".part")));
+    QVERIFY(hdVoiceInstalled(*hdVoiceById(QStringLiteral("mls_f1"))));
+    QCOMPARE(hdSampleRate(*hdVoiceById(QStringLiteral("mls_f1"))), 22050);
+    second->deleteLater();
+    // Empreinte fausse (catalogue) : rien n’est rangé pour « tom ».
+    auto *bad = new HdVoiceDownload(*hdVoiceById(QStringLiteral("tom")));
+    QSignalSpy refused(bad, &HdVoiceDownload::finished);
+    bad->start();
+    QTRY_COMPARE_WITH_TIMEOUT(refused.count(), 1, 15000);
+    QVERIFY(!refused.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(hdModelFile(QStringLiteral("tom"))));
+    QVERIFY(!hdVoiceInstalled(*hdVoiceById(QStringLiteral("tom"))));
+    bad->deleteLater();
+    qunsetenv("LECTURA_TEST_HD_BASE");
+}
 
 void DesktopChecks::atlasPacks() {
     QTemporaryDir tmp;

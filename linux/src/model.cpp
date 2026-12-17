@@ -261,7 +261,7 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
             const auto mono = synthesizeSiwis(track, r, cancel);
             const auto raw = tmp.filePath("siwis.f32");
             saveFile(raw, QByteArray::fromRawData(reinterpret_cast<const char *>(mono.constData()), mono.size()*qsizetype(sizeof(float))));
-            exec("ffmpeg", {"-nostdin", "-v", "error", "-y", "-f", "f32le", "-ar", QString::number(siwisRate), "-ac", "1", "-i", raw,
+            exec("ffmpeg", {"-nostdin", "-v", "error", "-y", "-f", "f32le", "-ar", QString::number(r.hdRate), "-ac", "1", "-i", raw,
                 "-ac", "2", "-ar", QString::number(Track::rate), "-f", "s16le", out}, cancel);
             track.pcm = readFile(out, qint64(Track::maxMs) * Track::rate * Track::frameBytes / 1000);
             track.duration = track.audioDuration();
