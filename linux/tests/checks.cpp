@@ -1671,7 +1671,7 @@ void DesktopChecks::interfaceText() {
     QVERIFY(left(play) < left(halt) && left(halt) < left(back) && left(back) < left(time) && left(time) < left(forward)
         && left(forward) < left(volumeSlider) && left(volumeSlider) < left(exportButton));
     auto *outputs = window.findChild<QComboBox *>("audioOutput");
-    QVERIFY(outputs && outputs->count() >= 1 && outputs->itemText(0) == QStringLiteral("Suivre le système"));
+    QVERIFY(outputs && outputs->count() >= 1 && outputs->itemText(0).startsWith(QStringLiteral("Suivre le système")));  // suffixe « (actuellement : … ) » ajouté au lot 1
     QVERIFY(!doubled);
     bool aicha = false;
     for (auto *label : window.findChildren<QLabel *>()) aicha |= label->text() == QStringLiteral("Aïcha");
