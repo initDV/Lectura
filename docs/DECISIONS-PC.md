@@ -364,3 +364,10 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Hors périmètre de cette étape** : l’export vidéo n’affiche pas encore les hologrammes (Android les exporte). Cadre réglable, côté du personnage et animation de sortie : à faire.
 - **Vérification** : `holo_checks` (fenêtres, délai, cadre, animations, lecture SVG du pack) en CI. L’affichage réel reste à vérifier à la main après installation d’un pack.
 
+## D53 — Téléchargement des packs Atlas : redirections GitHub (révision 12)
+
+- **Constat** : les ZIP publiés dans `initDV/atlas` (GitHub Releases) répondent 302 vers le stockage `objects.githubusercontent.com`. Le téléchargement refusait la réponse 302 annoncée en premier (« Téléchargement refusé par le serveur »).
+- **Choix** : une redirection n’est pas une réponse finale. La décision (200, 206 avec plage contiguë, 416) n’est prise qu’à la réponse finale ; une réponse 3xx est ignorée. Les données reçues avant la décision ne sont plus perdues.
+- **Test** : `atlasDownload`, cas 4 : le serveur local répond 302 vers un autre chemin ; le pack doit être installé et son empreinte vérifiée.
+- **Publication Pages (cause du 404 sur `embarque.js`)** : la dernière publication Pages réussie (`21fd0a3`, 29 nov.) ne contient pas `src/modules/atlas/embarque.js`. Les déploiements suivants sur `main` ont échoué (Node 20 sans `Object.groupBy`, puis liens de la page d’accueil figés en v1.1.6). Ce dépôt corrige ces deux points (`deploy.yml` en Node 22). Il faudra fusionner dans `main` pour republier Pages ; cette fusion reste une décision de l’utilisateur.
+- **À vérifier à la main** : installation d’un pack depuis la fenêtre Atlas (une seule fois, puis reprise après coupure).

@@ -162,15 +162,26 @@ void AtlasDialog::install(int index) {
     auto *file = new QFile(part, reply);
     auto failed = std::make_shared<bool>(false);
     auto complete = std::make_shared<bool>(false);
-    connect(reply, &QNetworkReply::metaDataChanged, this, [=, this] {
+    auto decided = std::make_shared<bool>(false);
+    // GitHub Releases répond 302 vers le stockage du ZIP : Qt suit la redirection, mais le 302 peut être
+    // annoncé en premier. Seule la réponse finale décide ; une redirection n’est pas un refus.
+    const auto decide = [=, this] {
+        if (*decided) return;
         const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (code >= 300 && code < 400) return;
+        *decided = true;
         const auto action = resumeAction(code, have, pack.size, QString::fromLatin1(reply->rawHeader("Content-Range")));
         if (action == ResumeAction::Fail) { *failed = true; reply->abort(); return; }
         if (action == ResumeAction::Complete) { *complete = true; return; }
         if (action == ResumeAction::Replace) file->open(QIODevice::WriteOnly | QIODevice::Truncate);
         else if (action == ResumeAction::Append) file->open(QIODevice::WriteOnly | QIODevice::Append);
+    };
+    connect(reply, &QNetworkReply::metaDataChanged, this, decide);
+    connect(reply, &QNetworkReply::readyRead, this, [=, this] {
+        decide();
+        const auto data = reply->readAll();
+        if (file->isOpen()) file->write(data);
     });
-    connect(reply, &QNetworkReply::readyRead, this, [=, this] { if (file->isOpen()) file->write(reply->readAll()); });
     connect(reply, &QNetworkReply::finished, this, [=, this] {
         if (file->isOpen()) file->close();
         reply->deleteLater();

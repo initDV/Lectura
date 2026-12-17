@@ -981,6 +981,7 @@ struct AtlasServer {
     QMap<QString, QByteArray> files;  // fichiers nommés par chemin (prioritaires sur index et pack)
     qint64 cutAfter = -1;     // première réponse du ZIP seulement : coupée après N octets du corps
     bool honourRange = true;  // false : la réponse ignore « Range » et renvoie 200 complet
+    bool redirectPack = false;  // true : le ZIP est d’abord redirigé (302) vers un autre chemin, comme GitHub Releases
     QStringList ranges;       // valeurs « Range » reçues, par exemple « 20000- »
     int packResponses = 0;
     QTcpServer server;
@@ -1016,6 +1017,11 @@ struct AtlasServer {
         } else if (path.endsWith(QStringLiteral(".json"))) {
             body = index;
             head = "HTTP/1.1 200 OK\r\n";
+        } else if (redirectPack && path.startsWith(QStringLiteral("/releases/"))) {
+            socket->write(QByteArrayLiteral("HTTP/1.1 302 Found\r\nLocation: ") + url(QStringLiteral("/objects/pack.zip")).toLatin1()
+                + QByteArrayLiteral("\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+            socket->disconnectFromHost();
+            return;
         } else {
             const auto first = packResponses++ == 0;
             qint64 send = pack.size() - start;
@@ -1365,6 +1371,23 @@ void DesktopChecks::atlasDownload() {
         QVERIFY(!QFile::exists(QDir(root).filePath("processeur/0.7.2.zip.part")));
         QCOMPARE(dialog.proposals(), 1);
     }
+
+    // Cas 4 : GitHub Releases répond 302 vers le stockage du ZIP : Qt suit la redirection, le pack est installé.
+    publish(sha);
+    server.packResponses = 0;
+    server.redirectPack = true;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 0, 15000);
+        QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.2"));
+        QCOMPARE(sha256Hex(QDir(root).filePath("processeur/0.7.2.zip")), sha);
+    }
+    server.redirectPack = false;
     qputenv("LECTURA_TEST_ATLAS_INDEX", QByteArray());
     qputenv("LECTURA_TEST_ATLAS_PREFIX", QByteArray());
 }
