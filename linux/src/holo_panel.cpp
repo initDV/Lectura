@@ -61,15 +61,15 @@ HoloPanel::HoloPanel(QWidget *parent) : QWidget(parent) {
         b->setCursor(Qt::PointingHandCursor);
         modes->addWidget(b);
     }
-    connect(yes, &QPushButton::clicked, this, [this] { setMode(true); emit modeChanged(true); });
-    connect(no, &QPushButton::clicked, this, [this] { setMode(false); emit modeChanged(false); });
+    connect(yes, &QPushButton::clicked, this, [this] { setMode(true); Q_EMIT modeChanged(true); });
+    connect(no, &QPushButton::clicked, this, [this] { setMode(false); Q_EMIT modeChanged(false); });
     layout->addLayout(modes);
 
     contextBox = new QComboBox;
     for (const char *id : {holo::kContextAuto, holo::kContextTechnique, holo::kContextRecit})
         contextBox->addItem(contextLabel(QLatin1String(id)), QLatin1String(id));
     connect(contextBox, &QComboBox::currentIndexChanged, this, [this](int) {
-        emit contextChanged(contextBox->currentData().toString());
+        Q_EMIT contextChanged(contextBox->currentData().toString());
     });
     layout->addWidget(contextBox);
 
@@ -128,7 +128,7 @@ void HoloPanel::setPlan(const QString &shown, const holo::Result &plan, bool isP
 
 void HoloPanel::showEvent(QShowEvent *event) {
     QWidget::showEvent(event);
-    emit activated();
+    Q_EMIT activated();
 }
 
 void HoloPanel::rebuildDiagnosis() {
@@ -167,7 +167,7 @@ void HoloPanel::rebuildDiagnosis() {
             else { action = holo::kActionForce; label = QStringLiteral("Forcer"); id = pick.id; }
             auto *button = new QPushButton(label);
             button->setCursor(Qt::PointingHandCursor);
-            connect(button, &QPushButton::clicked, this, [this, action, window, id] { emit decide(action, window, id); });
+            connect(button, &QPushButton::clicked, this, [this, action, window, id] { Q_EMIT decide(action, window, id); });
             row->addWidget(button);
             diagnosisLayout->addLayout(row);
         }

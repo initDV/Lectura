@@ -30,7 +30,7 @@ public:
      */
     void setPlan(const QString &text, const holo::Result &result, bool planned, const QString &status);
 
-signals:
+Q_SIGNALS:
     void modeChanged(bool on);
     void contextChanged(const QString &context);
     /** action : bloquer, forcer, ou vide pour retirer la décision de cette fenêtre. */
