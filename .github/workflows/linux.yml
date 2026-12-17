@@ -72,10 +72,11 @@ jobs:
       - name: Recette intégrée de la scène, du son et des projets
         run: |
           useradd -m lectura-test
-          mkdir -p linux/build/verification
+          mkdir -p linux/build/verification linux/build/captures
           chown -R lectura-test linux/build
           bash linux/tests/ci-step.sh runuser -u lectura-test -- env \
             LECTURA_TEST_SIWIS="$PWD/linux/build/test-model/siwis.onnx" LECTURA_TEST_OUTPUT="$PWD/linux/build/verification" \
+            LECTURA_CAPTURE_DIR="$PWD/linux/build/captures" \
             bash linux/tests/with-desktop.sh ctest --test-dir linux/build -V
       - name: Tests des contextes d’émotions et de l’échange .lectura (Vitest)
         run: |
@@ -98,6 +99,13 @@ jobs:
         with:
           name: Recette-Linux-Medias
           path: linux/build/verification/*
+          if-no-files-found: error
+
+      # Captures de la page Projet à 900, 1280, 1920 et 2560 px, à comparer aux captures Android.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Captures-Linux-responsive
+          path: linux/build/captures/*
           if-no-files-found: error
 
   install:

@@ -5,6 +5,9 @@
 #include "updater.hpp"
 
 #include <QClipboard>
+#include <QColor>
+#include <QFrame>
+#include <QGraphicsDropShadowEffect>
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QHBoxLayout>
@@ -22,13 +25,31 @@ namespace {
 
 const char *kEmptyJournal = "Aucune erreur enregistrée.";
 
+// Titre de section : légende en gras, style « caption » du thème.
+QLabel *sectionTitle(const QString &text) {
+    auto *title = new QLabel(text);
+    title->setObjectName(QStringLiteral("caption"));
+    return title;
+}
+
+// Section en carte (fond surface, contour, rayon large) avec ombre portée, comme les fenêtres Android.
 void addSection(QVBoxLayout *layout, const QString &heading, const QString &body) {
-    auto *title = new QLabel(QStringLiteral("<b>%1</b>").arg(heading));
-    layout->addWidget(title);
+    auto *box = new QFrame;
+    box->setProperty("card", true);
+    auto *inside = new QVBoxLayout(box);
+    inside->setContentsMargins(18, 14, 18, 16);
+    inside->setSpacing(6);
+    inside->addWidget(sectionTitle(heading));
     auto *text = new QLabel(body);
     text->setWordWrap(true);
     text->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    layout->addWidget(text);
+    inside->addWidget(text);
+    auto *shadow = new QGraphicsDropShadowEffect(box);
+    shadow->setBlurRadius(22);
+    shadow->setOffset(0, 6);
+    shadow->setColor(QColor(0, 0, 0, 110));
+    box->setGraphicsEffect(shadow);
+    layout->addWidget(box);
 }
 
 }  // namespace
@@ -38,6 +59,15 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, Updater *updates, QWidget *
     setWindowTitle(QStringLiteral("À propos de Lectura"));
     setMinimumWidth(560);
     auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(22, 20, 22, 22);
+    layout->setSpacing(12);
+    // En-tête : surtitre et titre, comme les autres fenêtres du studio.
+    auto *eyebrow = new QLabel(QStringLiteral("À PROPOS"));
+    eyebrow->setObjectName(QStringLiteral("eyebrow"));
+    layout->addWidget(eyebrow);
+    auto *heading = new QLabel(QStringLiteral("Lectura"));
+    heading->setObjectName(QStringLiteral("heading"));
+    layout->addWidget(heading);
 
     addSection(layout, QStringLiteral("Lectura %1 · Linux").arg(packageVersion()),
         QStringLiteral("Lectura transforme un texte en scène animée : un robot parle à côté d’un terminal où le texte s’affiche. "
@@ -50,7 +80,7 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, Updater *updates, QWidget *
                        "sur « Rechercher une mise à jour »."));
 
     if (updater) {
-        layout->addWidget(new QLabel(QStringLiteral("<b>Mise à jour</b>")));
+        layout->addWidget(sectionTitle(QStringLiteral("Mise à jour")));
         updateStatus = new QLabel(QStringLiteral("Lectura ne vérifie jamais les mises à jour toute seule."));
         updateStatus->setWordWrap(true);
         layout->addWidget(updateStatus);
@@ -116,7 +146,7 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, Updater *updates, QWidget *
                        "• Qt 6 : LGPL v3.\n"
                        "• FFmpeg (exports MP3, MP4 et WebM) : LGPL ou GPL selon sa compilation ; LAME (MP3) : LGPL."));
 
-    layout->addWidget(new QLabel(QStringLiteral("<b>Journal d’erreurs</b>")));
+    layout->addWidget(sectionTitle(QStringLiteral("Journal d’erreurs")));
     auto *help = new QLabel(QStringLiteral("Les 50 dernières erreurs, gardées uniquement sur cet ordinateur. "
                                            "Copie le rapport pour demander de l’aide."));
     help->setWordWrap(true);

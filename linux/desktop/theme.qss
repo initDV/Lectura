@@ -1,21 +1,33 @@
 /* Modèle de thème Lectura desktop. Les jetons @nom sont remplacés par les couleurs du thème choisi
-   (table issue de src/ui/styles/themes.css). Thème par défaut : noir mat et rouge. */
-QMainWindow, QDialog { background: @bg; color: @text; }
+   (table générée par tools/gen-pc-themes.py depuis src/ui/styles/themes.css, la même source qu’Android).
+   Thème par défaut : noir mat et rouge. Rayons, contours et états calqués sur l’interface Android :
+   boutons arrondis (12 px), primaire plein en violet-fill, cartes et fenêtres en radius-lg, contours de 1 px. */
+
+/* Fond en couches : bg (fenêtre), surface (panneaux et cartes), surface-2 (champs et survols). */
+QMainWindow { background: @bg; color: @text; }
+QDialog { background: @surface; color: @text; }
 QWidget { color: @text; }
+QToolTip { background: @surface2; color: @textStrong; border: 1px solid @border; border-radius: 8px; padding: 6px 8px; }
+
 QFrame[card="true"] { background: @surface; border: 1px solid @border; border-radius: @radiusLg; }
 QFrame#header { background: @bg; border-bottom: 1px solid @border; }
 QFrame#rail { background: @bg; border-right: 1px solid @border; }
 QFrame#deck { background: @surface; border-top: 1px solid @border; }
 QWidget#panel { background: @surface; }
-QToolButton[rail="true"] { background: transparent; border: 1px solid transparent; color: @mutedText;
-  font-size: 10px; font-weight: 700; padding: 4px 2px; border-radius: @radius; }
-QToolButton[rail="true"]:hover { background: @surface2; color: @textStrong; }
-QToolButton[rail="true"]:checked { background: @surface2; border-color: @accent; color: @textStrong; }
 QSplitter::handle { background: transparent; }
 QSplitter::handle:hover { background: @border; }
+
+/* Barre latérale : état survolé, actif (trait d’accent à gauche) et focus. */
+QToolButton[rail="true"] { background: transparent; border: 1px solid transparent; color: @mutedText;
+  font-size: 10px; font-weight: 700; padding: 4px 2px; border-radius: 12px; }
+QToolButton[rail="true"]:hover { background: @surface2; color: @textStrong; border-color: @border; }
+QToolButton[rail="true"]:checked { background: @surface2; border: 1px solid @border; border-left: 3px solid @accent; color: @textStrong; }
+QToolButton[rail="true"]:focus { border-color: @focus; }
+
+/* Textes : marque, surtitre, titre de section, légende, aide. */
 QLabel#brand { font-size: 25px; font-weight: 750; color: @textStrong; }
 QLabel#eyebrow { color: @mutedText; font-size: 10px; font-weight: 750; }
-QLabel#platform, QLabel#chip { color: @accentText; background: @surface2; border: 1px solid @border; border-radius: @radius;
+QLabel#platform, QLabel#chip { color: @accentText; background: @surface2; border: 1px solid @border; border-radius: 12px;
   padding: 4px 8px; font-size: 10px; font-weight: 750; }
 QLabel#heading { color: @textStrong; font-size: 19px; font-weight: 700; }
 QLabel#caption { color: @text; font-size: 12px; font-weight: 700; }
@@ -24,36 +36,72 @@ QLabel#liveDot, QLabel#phase { color: @accent; font-size: 10px; font-weight: 750
 QLabel#offline { color: @mutedText; font-size: 10px; font-weight: 750; }
 QLabel#timecode { color: @text; font-family: monospace; font-size: 12px; }
 QLabel#notice { color: @mutedText; font-size: 11px; }
-QFrame#console { background: @termBg; border: 1px solid @termBord; border-radius: @radius; }
+
+/* Terminal : carte à bordure, texte sans cadre. */
+QFrame#console { background: @termBg; border: 1px solid @termBord; border-radius: @radiusLg; }
 QTextEdit#terminal { background: transparent; color: @text; border: none; padding: 4px;
   selection-background-color: @border; }
+
+/* Champs : fond surface-2, contour, focus en couleur de focus. */
 QLineEdit, QPlainTextEdit, QComboBox, QSpinBox, QDoubleSpinBox {
-  background: @surface; color: @textStrong; border-radius: @radius; border: 1px solid @border; padding: 5px 8px;
+  background: @surface2; color: @textStrong; border-radius: 12px; border: 1px solid @border; padding: 5px 8px;
   selection-background-color: @accent; selection-color: @accentText;
 }
+QLineEdit:hover, QPlainTextEdit:hover, QComboBox:hover, QSpinBox:hover, QDoubleSpinBox:hover { border-color: @mutedText; }
+QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus { border: 1px solid @focus; }
+QLineEdit:disabled, QPlainTextEdit:disabled, QComboBox:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: @muted; }
 QPlainTextEdit { font-size: 13px; }
-QComboBox { min-height: 20px; }
-QComboBox QAbstractItemView { background: @surface2; color: @textStrong; border: 1px solid @border;
-  selection-background-color: @border; selection-color: @textStrong; }
-QLineEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPushButton:focus { border-color: @focus; }
-QCheckBox { spacing: 6px; color: @text; }
-QPushButton { background: @surface2; border: 1px solid @border; border-radius: @radius; color: @textStrong;
-  min-height: 25px; padding: 3px 9px; font-weight: 600; }
+QComboBox { min-height: 20px; padding-right: 8px; }
+QComboBox::drop-down { border: none; width: 22px; }
+QComboBox QAbstractItemView { background: @surface2; color: @textStrong; border: 1px solid @border; border-radius: 8px;
+  selection-background-color: @border; selection-color: @textStrong; outline: none; }
+
+QCheckBox { spacing: 8px; color: @text; }
+QCheckBox::indicator { width: 16px; height: 16px; border: 1px solid @mutedText; border-radius: 5px; background: @surface2; }
+QCheckBox::indicator:hover { border-color: @textStrong; }
+QCheckBox::indicator:checked { background: @violetFill; border-color: @violetFill; }
+QCheckBox::indicator:focus { border-color: @focus; }
+QCheckBox::indicator:disabled { border-color: @border; background: @surface; }
+
+/* Boutons : secondaire sur surface-2 ; survol, pressé, actif, focus et désactivé. */
+QPushButton { background: @surface2; border: 1px solid @border; border-radius: 12px; color: @textStrong;
+  min-height: 30px; padding: 4px 12px; font-weight: 600; }
 QPushButton::menu-indicator { width: 0px; }
-QPushButton:hover { background: @border; }
-QPushButton:pressed, QPushButton:checked { background: @border; }
+QPushButton:hover { background: @border; border-color: @mutedText; }
+QPushButton:pressed { background: @surface; border-color: @muted; }
+QPushButton:checked { background: @border; border-color: @accent; }
+QPushButton:focus { border: 1px solid @focus; }
 QPushButton:disabled { color: @muted; background: @surface; border-color: @border; }
-QPushButton[primary="true"] { color: @accentText; background: @accent; border-color: @accent; font-weight: 800; }
-QPushButton[primary="true"]:focus { border-color: @textStrong; }
-QPushButton[primary="true"]:hover { background: @accent2; }
+/* Bouton primaire : rouge plein, arrondi, texte blanc en gras, comme sur Android. */
+QPushButton[primary="true"] { color: @accentText; background: @violetFill; border: 1px solid @violetFill;
+  font-weight: 800; min-height: 34px; padding: 6px 16px; }
+QPushButton[primary="true"]:hover { background: @accent2; border-color: @accent2; }
+QPushButton[primary="true"]:pressed { background: @violet; border-color: @violet; }
+QPushButton[primary="true"]:focus { border: 2px solid @textStrong; }
 QPushButton[primary="true"]:disabled { color: @muted; background: @surface2; border-color: @border; }
+
 QSlider { min-height: 19px; }
 QSlider::groove:horizontal { height: 4px; border-radius: 2px; background: @border; }
 QSlider::sub-page:horizontal { background: @accent; border-radius: 2px; }
 QSlider::handle:horizontal { background: @textStrong; border: 1px solid @accent; width: 13px; border-radius: 6px; margin: -5px 0; }
+QSlider::handle:horizontal:hover { border: 2px solid @accent; }
+QSlider::handle:horizontal:focus { border: 2px solid @focus; }
 QSlider::handle:horizontal:disabled { background: @muted; border-color: @muted; }
-QMenu { padding: 5px; background: @surface; color: @text; border: 1px solid @border; }
-QMenu::item { padding: 6px 12px; }
+
+QProgressBar { background: @surface2; border: 1px solid @border; border-radius: 8px; color: @textStrong;
+  text-align: center; min-height: 16px; }
+QProgressBar::chunk { background: @violetFill; border-radius: 7px; }
+
+QScrollBar:vertical { background: transparent; width: 10px; margin: 2px; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 2px; }
+QScrollBar::handle:vertical { background: @border; border-radius: 4px; min-height: 28px; }
+QScrollBar::handle:horizontal { background: @border; border-radius: 4px; min-width: 28px; }
+QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover { background: @mutedText; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0px; height: 0px; }
+QScrollBar::add-page, QScrollBar::sub-page { background: none; }
+
+QMenu { padding: 5px; background: @surface; color: @text; border: 1px solid @border; border-radius: 12px; }
+QMenu::item { padding: 6px 12px; border-radius: 8px; }
 QMenu::item:selected { background: @surface2; color: @textStrong; }
 QMenu::item:disabled { color: @muted; }
 QMenu::separator { height: 1px; margin: 4px 6px; background: @border; }

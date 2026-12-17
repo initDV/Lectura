@@ -76,9 +76,10 @@
 namespace lectura {
 namespace {
 // Jetons d’un thème, dans l’ordre de tokenNames (valeurs de src/ui/styles/themes.css).
-struct ThemeTokens { const char *id; const char *label; const char *values[19]; };
-const char *const tokenNames[19] = {"bg", "surface", "surface2", "border", "text", "textStrong", "muted", "mutedText",
-    "accent", "accentText", "accent2", "danger", "ok", "warn", "focus", "termBg", "termBord", "radius", "radiusLg"};
+struct ThemeTokens { const char *id; const char *label; const char *values[22]; };
+const char *const tokenNames[22] = {"bg", "surface", "surface2", "border", "text", "textStrong", "muted", "mutedText",
+    "accent", "accentText", "accent2", "danger", "ok", "warn", "focus", "termBg", "termBord", "radius", "radiusLg",
+    "violet", "violetFill", "termBar"};
 #include "themes.inc"
 const ThemeTokens &themeFor(const QString &id) {
     for (const auto &theme : themeTable) if (id == QString::fromUtf8(theme.id)) return theme;
@@ -136,7 +137,7 @@ void registerFonts(const QString &assets) {
 void applyTheme(const QString &assets, const QString &id) {
     const auto &theme = themeFor(id);
     QHash<QString, const char *> tokens;
-    for (int i = 0; i < 19; ++i) tokens.insert(QString::fromLatin1(tokenNames[i]), theme.values[i]);
+    for (int i = 0; i < 22; ++i) tokens.insert(QString::fromLatin1(tokenNames[i]), theme.values[i]);
     QFile file(QDir(assets).filePath("theme.qss"));
     const QString model = file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.readAll()) : QString();
     // Chaque jeton @nom est remplacé ; un nom inconnu reste tel quel.
@@ -396,7 +397,7 @@ QLabel *note(const QString &text) { auto *out = label(text, "notice"); out->setW
 
 void Window::ui(const QString &assets) {
     resize(1280, 800);
-    setMinimumSize(824, 640);
+    setMinimumSize(900, 640);  // largeur minimale du studio : 900 px (jusqu’à 2560 px sans texte coupé)
     auto *root = new QWidget;
     setCentralWidget(root);
     auto *main = new QVBoxLayout(root);

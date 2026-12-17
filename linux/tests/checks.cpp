@@ -1598,7 +1598,8 @@ void DesktopChecks::noClippedText() {
     saveProject(path, p);
     // Deux largeurs : la plus étroite utilisable (panneau de 360 px) et une fenêtre courante.
     QStringList clipped;
-    for (const QSize size : {QSize(900, 700), QSize(1280, 800)}) {
+    // Quatre largeurs du studio : 900 (minimum), 1280, 1920 et 2560 px.
+    for (const QSize size : {QSize(900, 700), QSize(1280, 800), QSize(1920, 1080), QSize(2560, 1440)}) {
         Window window(assets);
         window.openPath(path);
         window.resize(size);
@@ -1625,6 +1626,12 @@ void DesktopChecks::noClippedText() {
                 if (widget->sizeHint().width() > widget->width() + 1)
                     clipped << QStringLiteral("%1 px [%2] %3 : %4 px utiles pour %5 px").arg(QString::number(size.width()), tab->text(), widget->objectName(), QString::number(widget->width()), QString::number(widget->sizeHint().width())) + QStringLiteral(" « ") + text.left(40) + QStringLiteral(" »");
             }
+        }
+        // Capture de la page Projet à cette largeur, pour la CI (artefact) ; sans variable, rien n’est écrit.
+        if (qEnvironmentVariableIsSet("LECTURA_CAPTURE_DIR")) {
+            tabs.first()->click();
+            QTest::qWait(50);
+            window.grab().save(qEnvironmentVariable("LECTURA_CAPTURE_DIR") + QStringLiteral("/lectura-%1x%2.png").arg(size.width()).arg(size.height()));
         }
     }
     QCOMPARE(clipped, QStringList());
