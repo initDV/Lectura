@@ -12,6 +12,7 @@ class QComboBox;
 class QDialog;
 class QLabel;
 class QPushButton;
+class QSpinBox;
 class QVBoxLayout;
 
 namespace lectura {
@@ -24,6 +25,8 @@ public:
     void setMode(bool on);
     /** Contexte : auto, technique ou recit. Sans signal. */
     void setContext(const QString &context);
+    /** Délai de réapparition d’un même hologramme, en secondes (0 à 600). Sans signal. */
+    void setDelay(int seconds);
     /**
      * Affiche le bilan. planned faux : `status` explique pourquoi (Non, pas d’installation).
      * text est le texte affiché, sur lequel les fenêtres du diagnostic sont repérées.
@@ -37,13 +40,18 @@ Q_SIGNALS:
     void decide(const QString &action, const QString &text, const QString &id);
     /** La page HOLO s’affiche : la fenêtre recharge le catalogue et le plan. */
     void activated();
+    /** Ouvre la fenêtre des packs de l’Atlas (vérification et installation, avec accord). */
+    void installRequested();
+    /** Délai de réapparition choisi, en secondes. */
+    void delayChanged(int seconds);
 
 protected:
     void showEvent(QShowEvent *event) override;
 
 private:
     void rebuildDiagnosis();
-    QPushButton *yes = nullptr, *no = nullptr, *diagnosis = nullptr;
+    QPushButton *yes = nullptr, *no = nullptr, *diagnosis = nullptr, *install = nullptr;
+    QSpinBox *delay = nullptr;
     QComboBox *contextBox = nullptr;
     QLabel *summary = nullptr;
     QDialog *dialog = nullptr;

@@ -6,10 +6,12 @@
 #include "model_download.hpp"
 #include "hd_voices.hpp"
 #include "holo_plan.hpp"
+#include "holo_show.hpp"
 #include "updater.hpp"
 #include "transport.hpp"
 #include "reading.hpp"
 #include <QFutureWatcher>
+#include <QHash>
 #include <QList>
 #include <QStringList>
 #include <QMainWindow>
@@ -160,9 +162,18 @@ private:
     std::vector<holo::Decision> holoDecisions;
     std::vector<holo::TriggerEntry> holoEntries;
     holo::Gate holoGate;
+    // Fenêtres d’apparition sur la lecture (recalculées quand le texte, le contexte, les décisions, le catalogue ou le délai changent).
+    std::vector<holo::Show> holoShows;
+    QString holoShowsKey;
+    QHash<QString, std::shared_ptr<const holo::HologramArt>> holoArts;
     void holoSetMode(bool on);
+    void holoSetDelay(int seconds);
     void holoLoadCatalogue();
     void holoRefresh();
+    void holoUpdatePanel();
+    void holoEnsureGate();
+    const std::vector<holo::Show> &holoTimeline(const Track &track);
+    void openAtlas();
     void holoDecide(const QString &action, const QString &text, const QString &id);
     QWidget *content = nullptr;
     QWidget *console = nullptr;

@@ -1,6 +1,7 @@
 #include "holo_panel.hpp"
 
 #include <QComboBox>
+#include <QSpinBox>
 #include <QMap>
 #include <QSignalBlocker>
 #include <QDialog>
@@ -77,6 +78,20 @@ HoloPanel::HoloPanel(QWidget *parent) : QWidget(parent) {
     summary->setWordWrap(true);
     layout->addWidget(summary);
 
+    install = new QPushButton(QStringLiteral("Installer des packs Atlas…"));
+    install->setCursor(Qt::PointingHandCursor);
+    connect(install, &QPushButton::clicked, this, [this] { Q_EMIT installRequested(); });
+    layout->addWidget(install);
+
+    auto *timing = new QHBoxLayout;
+    timing->addWidget(new QLabel(QStringLiteral("Délai avant qu’un même hologramme revienne")));
+    delay = new QSpinBox;
+    delay->setRange(0, 600);
+    delay->setSuffix(QStringLiteral(" s"));
+    connect(delay, &QSpinBox::valueChanged, this, [this](int seconds) { Q_EMIT delayChanged(seconds); });
+    timing->addWidget(delay);
+    layout->addLayout(timing);
+
     diagnosis = new QPushButton(QStringLiteral("Diagnostic"));
     diagnosis->setCursor(Qt::PointingHandCursor);
     connect(diagnosis, &QPushButton::clicked, this, [this] {
@@ -104,6 +119,11 @@ void HoloPanel::setMode(bool on) {
     QSignalBlocker a(yes), b(no);
     yes->setChecked(on);
     no->setChecked(!on);
+}
+
+void HoloPanel::setDelay(int seconds) {
+    QSignalBlocker blocker(delay);
+    delay->setValue(std::clamp(seconds, 0, 600));
 }
 
 void HoloPanel::setContext(const QString &context) {

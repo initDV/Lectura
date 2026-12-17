@@ -353,3 +353,14 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Lexique** : `data/sentiments_fr.json` est copié dans les ressources par CMake (`assets/data/`). S’il manque, le détecteur émotionnel ne retient rien.
 - **Tests** : `holo_checks.cpp` vérifie le ZIP (stocké, deflate, taille maximale, fichier invalide), le catalogue (entrées invalides ignorées) et le lexique chargé.
 - **Non vérifié ici** : compilation et affichage (pas de Qt ni d’écran sur le poste). La validation est la CI, puis une vérification à la main de la page HOLO.
+
+## D52 — Hologrammes sur la scène PC (bloc 3, étape 2 suite)
+
+- **Mise en page** : en mode Oui, la scène se partage : personnage à gauche (45 %), hologramme à droite (55 %). Android règle la voie du personnage et la zone par son layout (côté, composition) ; le PC garde un partage fixe, sans réglage de côté pour l’instant.
+- **Cadre** : 100 %, centré, dans la zone (96 % de la zone, 2 px de marge). Pas encore de réglage de taille ni de décalage sur PC (Android en a) ; à porter ensuite.
+- **Calendrier** : chaque hologramme est planifié sur les répliques de la piste (même règle qu’Android : début dans la réplique parlée, fin au plus tard au début de la suivante, 2,5 s minimum). Le délai de réapparition d’un même hologramme est réglé dans la page HOLO (0 à 600 s, 20 s par défaut, réglage de l’application comme `holoDelai` sur Android).
+- **Animations** : le SVG est lu une fois ; à chaque image, les animations CSS (opacité, tirets, translation) sont calculées à l’instant depuis le début de la fenêtre, puis appliquées en style inline (opacité, tirets) et en `<g transform>` (translation). Ainsi la transform propre au dessin est conservée. « Réduire les animations » affiche le dessin figé.
+- **Installation** : bouton « Installer des packs Atlas… » dans la page HOLO (même fenêtre que le menu « Atlas des dessins… », même accord avant toute connexion). Le catalogue est relu à la fermeture.
+- **Hors périmètre de cette étape** : l’export vidéo n’affiche pas encore les hologrammes (Android les exporte). Cadre réglable, côté du personnage et animation de sortie : à faire.
+- **Vérification** : `holo_checks` (fenêtres, délai, cadre, animations, lecture SVG du pack) en CI. L’affichage réel reste à vérifier à la main après installation d’un pack.
+

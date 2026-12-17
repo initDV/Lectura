@@ -10,6 +10,7 @@
 #include "media_dialog.hpp"
 #include "about_dialog.hpp"
 #include <QTextBlockFormat>
+#include <QSpinBox>
 #include <QTextCursor>
 #include <QTextDocument>
 #include "release.hpp"
@@ -18,6 +19,7 @@
 #include "tutorial_dialog.hpp"
 #include "holo_catalog.hpp"
 #include "holo_panel.hpp"
+#include "holo_show.hpp"
 #include "mp3.hpp"
 #include "subtitles.hpp"
 
@@ -886,7 +888,11 @@ void Window::ui(const QString &assets) {
     holoOn = QSettings().value(QStringLiteral("modeAtlas"), false).toBool();
     holoPanel->setMode(holoOn);
     holoPanel->setContext(holoContext);
+    holoPanel->setDelay(QSettings().value(QStringLiteral("holoDelai"), 20).toInt());
+    stage->setAtlas(holoOn);
     connect(holoPanel, &HoloPanel::modeChanged, this, &Window::holoSetMode);
+    connect(holoPanel, &HoloPanel::delayChanged, this, &Window::holoSetDelay);
+    connect(holoPanel, &HoloPanel::installRequested, this, &Window::openAtlas);
     connect(holoPanel, &HoloPanel::contextChanged, this, [this](const QString &context) {
         holoContext = context; changed(false); holoRefresh();
     });
@@ -986,19 +992,7 @@ void Window::ui(const QString &assets) {
     addAction(exportMovie);
     menu->addSeparator();
     auto *atlas = menu->addAction("Atlas des dessins…");
-    connect(atlas, &QAction::triggered, this, [this] {
-        // D5 : à l’ouverture de la fenêtre Atlas, et seulement avec l’accord de l’utilisateur.
-        AtlasDialog dialog(atlasRoot(), this);
-        QMessageBox ask(this);
-        ask.setWindowTitle("Atlas des dessins");
-        ask.setText("Vérifier maintenant les mises à jour de l’Atlas ?");
-        ask.setInformativeText("Lectura se connecte à GitHub seulement si tu acceptes. Rien ne s’installe sans « Installer ».");
-        auto *yes = ask.addButton("Vérifier", QMessageBox::AcceptRole);
-        ask.addButton("Pas maintenant", QMessageBox::RejectRole);
-        ask.exec();
-        if (ask.clickedButton() == yes) dialog.check();
-        dialog.exec();
-    });
+    connect(atlas, &QAction::triggered, this, [this] { openAtlas(); });
     auto *info = menu->addAction("À propos de Lectura");
     more->setMenu(menu);
     connect(menu, &QMenu::aboutToShow, this, [this, wav, mp3] {
@@ -1137,34 +1131,95 @@ void Window::openPath(const QString &path) {
     } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); }
 }
 
+void Window::openAtlas() {
+    // D5 : à l’ouverture de la fenêtre Atlas, et seulement avec l’accord de l’utilisateur.
+    AtlasDialog dialog(atlasRoot(), this);
+    QMessageBox ask(this);
+    ask.setWindowTitle("Atlas des dessins");
+    ask.setText("Vérifier maintenant les mises à jour de l’Atlas ?");
+    ask.setInformativeText("Lectura se connecte à GitHub seulement si tu acceptes. Rien ne s’installe sans « Installer ».");
+    auto *yes = ask.addButton("Vérifier", QMessageBox::AcceptRole);
+    ask.addButton("Pas maintenant", QMessageBox::RejectRole);
+    ask.exec();
+    if (ask.clickedButton() == yes) dialog.check();
+    dialog.exec();
+    // Un pack installé ou retiré change le catalogue, donc les hologrammes possibles.
+    holoLoadCatalogue();
+    holoRefresh();
+}
+
 void Window::holoSetMode(bool on) {
     holoOn = on;
     QSettings().setValue(QStringLiteral("modeAtlas"), on);
     holoRefresh();
 }
 
+void Window::holoSetDelay(int seconds) {
+    QSettings().setValue(QStringLiteral("holoDelai"), std::clamp(seconds, 0, 600));
+    holoShowsKey.clear();
+    holoRefresh();
+}
+
 void Window::holoLoadCatalogue() {
     holoEntries = installedHolograms(atlasRoot());
+    holoShowsKey.clear();
+    holoArts.clear();
+}
+
+void Window::holoEnsureGate() {
+    if (holoGate) return;
+    bool loaded = false;
+    holoGate = emotionGate(assetPath, &loaded);
 }
 
 void Window::holoRefresh() {
     if (!holoPanel) return;
+    holoUpdatePanel();
+    stage->setAtlas(holoOn);
+    lastFrame = -2;
+    refresh();
+}
+
+void Window::holoUpdatePanel() {
     const QString shown = script->toPlainText();
-    if (!holoGate) {
-        bool loaded = false;
-        holoGate = emotionGate(assetPath, &loaded);
-    }
+    holoEnsureGate();
     if (!holoOn) {
         holoPanel->setPlan(shown, {}, false, QStringLiteral("Hologrammes désactivés (Non)."));
         return;
     }
     if (holoEntries.empty()) {
         holoPanel->setPlan(shown, {}, false,
-                           QStringLiteral("Aucun hologramme installé. Installe un domaine dans l’Atlas HOLO, plus bas sur cette page."));
+                           QStringLiteral("Aucun hologramme installé. Clique sur « Installer des packs Atlas… » ci-dessus."));
         return;
     }
     const auto plan = holo::plan(shown, holoEntries, holoGate, holoContext, holoDecisions);
     holoPanel->setPlan(shown, plan, true, QString());
+}
+
+const std::vector<holo::Show> &Window::holoTimeline(const Track &track) {
+    const int delaySeconds = std::clamp(QSettings().value(QStringLiteral("holoDelai"), 20).toInt(), 0, 600);
+    const QString key = QStringList{QString::number(qulonglong(qHash(track.text))), QString::number(track.text.size()),
+                                    holoContext, QString::number(holoEntries.size()), holo::decisionsKey(holoDecisions),
+                                    QString::number(delaySeconds)}.join(QLatin1Char('|'));
+    if (key == holoShowsKey) return holoShows;
+    holoShowsKey = key;
+    holoShows.clear();
+    holoEnsureGate();
+    std::set<QString> installed;
+    for (const auto &entry : holoEntries) installed.insert(entry.id);
+    const auto placed = holo::plan(track.text, holoEntries, holoGate, holoContext, holoDecisions).placements;
+    for (auto &show : holo::timeline(placed, track.cues, installed, delaySeconds * 1000.0)) {
+        auto found = holoArts.constFind(show.id);
+        if (found == holoArts.cend()) {
+            const QByteArray svg = installedHologramSvg(atlasRoot(), show.id);
+            found = holoArts.insert(show.id, svg.isEmpty() ? std::shared_ptr<const holo::HologramArt>()
+                                                           : std::make_shared<const holo::HologramArt>(svg));
+        }
+        if (!found.value()) continue;  // dessin absent du pack : rien à afficher
+        show.art = found.value();
+        holoShows.push_back(show);
+    }
+    return holoShows;
 }
 
 void Window::holoDecide(const QString &action, const QString &text, const QString &id) {
@@ -1342,7 +1397,15 @@ void Window::refresh() {
     lastFrame = t; lastIdle = wait; lastReduced = low;
     if (isMinimized()) { lastFrame = -2; return; }
     try {
-        const int chars = stage->frame(t, track ? track->level(t) : 0, low, wait);
+        // Hologramme du moment : seulement en mode Atlas (Oui), dans sa fenêtre d’apparition.
+        std::shared_ptr<const holo::HologramArt> art;
+        double local = 0;
+        if (holoOn && track && !rest) {
+            for (const auto &show : holoTimeline(*track)) {
+                if (t >= show.from && t < show.to) { art = show.art; local = t - show.from; break; }
+            }
+        }
+        const int chars = stage->frame(t, track ? track->level(t) : 0, low, wait, art, local);
         transcript(track ? track->text : QString(), chars);
     } catch (const std::exception &error) { notify(QString::fromUtf8(error.what()), true); }
 }

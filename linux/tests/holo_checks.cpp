@@ -4,6 +4,8 @@
 
 #include "holo_catalog.hpp"
 #include "holo_plan.hpp"
+#include "holo_show.hpp"
+#include "model.hpp"
 #include "zipread.hpp"
 
 #include <QDir>
@@ -29,6 +31,7 @@
 using namespace lectura::holo;
 using lectura::emotionGate;
 using lectura::installedHolograms;
+using lectura::installedHologramSvg;
 namespace zip = lectura::zip;
 
 namespace {
@@ -188,6 +191,65 @@ void catalogueChecks(const QString &dir) {
               QStringLiteral("catalogue : déclencheurs normalisés (accents, mots vides)"));
     }
     check(installedHolograms(dir + QStringLiteral("/absent")).empty(), QStringLiteral("catalogue : dossier absent, aucun hologramme"));
+    check(installedHologramSvg(root, QStringLiteral("cpu-001-test")) == svg,
+          QStringLiteral("catalogue : SVG de l’hologramme complet lu dans le pack"));
+    check(installedHologramSvg(root, QStringLiteral("cpu-002-sans-svg")).isEmpty(),
+          QStringLiteral("catalogue : SVG absent, rien à afficher"));
+}
+
+// Fenêtres d’apparition, placement et animation des hologrammes sur la scène (holo_show).
+void showChecks() {
+    const QString text = QStringLiteral("Première phrase du passage. Seconde phrase ici.");
+    QVector<lectura::Cue> cues = lectura::splitText(text);
+    check(cues.size() == 2, QStringLiteral("affichage : deux répliques pour deux phrases"));
+    if (cues.size() != 2) return;
+    cues[0].start = 0; cues[0].speechEnd = 3000; cues[0].end = 3000;
+    cues[1].start = 3000; cues[1].speechEnd = 6000; cues[1].end = 6000;
+    const std::set<QString> installed{QStringLiteral("alpha")};
+    // Deux placements du même hologramme, au début de chaque réplique.
+    const std::vector<Placement> placed{
+        {QStringLiteral("alpha"), QStringLiteral("Alpha"), int(cues[0].offset), int(cues[0].offset) + 10, 1.0, false},
+        {QStringLiteral("alpha"), QStringLiteral("Alpha"), int(cues[1].offset), int(cues[1].offset) + 10, 1.0, false}};
+
+    const auto blocked = lectura::holo::timeline(placed, cues, installed, 20000);
+    check(blocked.size() == 1 && blocked[0].from == 0,
+          QStringLiteral("affichage : délai de réapparition respecté (un seul passage à 20 s)"));
+    if (!blocked.empty()) check(blocked[0].to >= 2500, QStringLiteral("affichage : durée minimale de 2,5 s"));
+
+    const auto repeated = lectura::holo::timeline(placed, cues, installed, 0);
+    check(repeated.size() == 2 && std::abs(repeated[1].from - 3000) < 1e-6,
+          QStringLiteral("affichage : délai nul, second passage calé sur la seconde réplique"));
+    if (repeated.size() == 2) check(repeated[0].to <= repeated[1].from + 1e-6,
+                                    QStringLiteral("affichage : une fenêtre ne dépasse pas le début de la suivante"));
+
+    const auto absent = lectura::holo::timeline(placed, cues, std::set<QString>{}, 0);
+    check(absent.empty(), QStringLiteral("affichage : hologramme non installé, rien à afficher"));
+
+    // Cadre : 480 × 300 ajusté à 96 % de la zone, centré ; décalage borné au bord.
+    const QRectF centred = lectura::holo::placementRect(QRectF(0, 0, 480, 300), 100, 0, 0);
+    check(std::abs(centred.width() - 460.8) < 1e-6 && std::abs(centred.left() - 9.6) < 1e-6,
+          QStringLiteral("placement : 96 % de la zone, centré"));
+    const QRectF shifted = lectura::holo::placementRect(QRectF(0, 0, 480, 300), 100, 50, 0);
+    check(std::abs(shifted.right() - 480) < 1e-6, QStringLiteral("placement : décalage borné au bord de la zone"));
+
+    // Animations : opacité (linéaire) et translation (ease-in-out, symétrique à mi-course).
+    const QByteArray svg = QByteArrayLiteral(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 480 300\"><style>"
+        ".atlas-motion{animation: fade 1000ms linear infinite}"
+        ".atlas-motion.slide{animation: slide 2000ms ease-in-out infinite}"
+        "@keyframes fade{from{opacity:0} to{opacity:1}}"
+        "@keyframes slide{from{transform:translateX(0px)} to{transform:translateX(100px)}}"
+        "</style><rect class=\"atlas-motion\" width=\"10\" height=\"10\"/>"
+        "<path class=\"atlas-motion slide\" d=\"M0 0\"/><circle cx=\"5\" cy=\"5\" r=\"2\"/></svg>");
+    const lectura::holo::HologramArt art(svg);
+    check(art.ok(), QStringLiteral("animation : SVG lu"));
+    // À 1 s : l’opacité (1 s) est au début de son cycle, la translation (2 s) à mi-course.
+    const QByteArray mid = art.at(1000, false);
+    check(mid.contains("opacity:0.000") && mid.contains("translate(50.000 0.000)") && mid.contains("<circle"),
+          QStringLiteral("animation : opacité et translation calculées à l’instant donné"));
+    check(art.at(500, true) == svg, QStringLiteral("animation : Réduire les animations rend le SVG source"));
+    check(lectura::holo::HologramArt(QByteArrayLiteral("<html/>")).at(0, false) == QByteArrayLiteral("<html/>"),
+          QStringLiteral("animation : document qui n’est pas un SVG rendu tel quel"));
 }
 
 void emotionChecks(const QString &dir) {
@@ -432,6 +494,7 @@ int main() {
         catalogueChecks(tmp.path());
         emotionChecks(tmp.path());
     }
+    showChecks();
 
     std::printf("%d OK, %d ECHEC\n", passed, failures);
     return failures > 0 ? 1 : 0;

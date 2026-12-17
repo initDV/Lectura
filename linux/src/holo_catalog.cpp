@@ -42,6 +42,23 @@ std::vector<holo::TriggerEntry> installedHolograms(const QString &root) {
     return out;
 }
 
+QByteArray installedHologramSvg(const QString &root, const QString &id) {
+    const QString json = QStringLiteral("holograms/") + id + QStringLiteral(".json");
+    const QString svg = QStringLiteral("holograms/") + id + QStringLiteral(".svg");
+    for (const QString &domain : QDir(root).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
+        const QString version = installedAtlasVersion(root, domain);
+        if (version.isEmpty()) continue;
+        const zip::Archive archive(QDir(atlasDomainDir(root, domain)).filePath(version + QStringLiteral(".zip")));
+        if (!archive.ok()) continue;
+        const QStringList names = archive.names();
+        if (!names.contains(json) || !names.contains(svg)) continue;
+        // Même limite que la lecture des dessins de l’Atlas (512 Kio).
+        const QByteArray bytes = archive.entry(svg, 512 * 1024);
+        if (!bytes.isEmpty()) return bytes;
+    }
+    return {};
+}
+
 holo::Gate emotionGate(const QString &assets, bool *loaded) {
     QFile file(QDir(assets).filePath(QStringLiteral("data/sentiments_fr.json")));
     QJsonObject sentiments;

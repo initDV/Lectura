@@ -13,6 +13,8 @@
 
 namespace lectura {
 namespace {
+// Part de la largeur réservée au personnage en mode Atlas ; le reste accueille l’hologramme.
+constexpr qreal kLaneShare = 0.45;
 // Only bundled SVG is parsed here, never assets passed in a .lectura or picked by the user.
 QJsonArray shape(QXmlStreamReader &reader, int depth = 0) {
     if (depth > 40) fail("Le dessin est imbriqué trop profondément.");
@@ -123,12 +125,28 @@ void SceneCanvas::configure(const Art &art, const QJsonObject &track) {
     offsetY = std::clamp(camera.value("vertical").toDouble(0.), -100., 100.) / 100.;
     current = {}; pixels = {}; tiles = {};
 }
-bool SceneCanvas::frame(double ms, double level, bool reduced, double idle) {
+bool SceneCanvas::frame(double ms, double level, bool reduced, double idle,
+                        const std::shared_ptr<const holo::HologramArt> &art, double localMs) {
     auto next = motion.frame(ms, level, reduced, idle);
     if (next.svg != current.svg) pixels = {};
-    const bool redraw = pixels.isEmpty() || next.advance != current.advance;
+    bool redraw = pixels.isEmpty() || next.advance != current.advance;
     current = std::move(next);
+    if (atlas) {
+        // L’hologramme change à chaque image de son animation : seule une image modifiée redessine la scène.
+        QByteArray bytes = art ? art->at(localMs, reduced) : QByteArray();
+        if (art != holoArt || bytes != holoBytes) {
+            holoArt = art;
+            holoBytes = std::move(bytes);
+            holoPixels = {};
+            redraw = true;
+        }
+    }
     return redraw;
+}
+void SceneCanvas::setAtlas(bool on) {
+    if (atlas == on) return;
+    atlas = on;
+    pixels = {}; holoPixels = {}; holoArt.reset(); holoBytes.clear();
 }
 QRectF SceneCanvas::viewport(const QSizeF &surface) const {
     if (view.isEmpty()) return {};
@@ -201,17 +219,40 @@ void SceneCanvas::decor(QPainter &p, const QSizeF &surface, const QRectF &target
 }
 
 void SceneCanvas::paint(QPainter &p, const QSizeF &surface, qreal dpr) {
-    const auto vp = viewport(surface);
+    // Mode Atlas : le personnage occupe la voie de gauche, l’hologramme la zone de droite (Android : actorLane).
+    const qreal laneWidth = atlas ? surface.width() * kLaneShare : surface.width();
+    const auto vp = viewport(QSizeF(laneWidth, surface.height()));
     if (vp.isEmpty() || current.svg.isEmpty()) {
-        p.fillRect(QRectF(QPointF(0,0), surface), "#14121e"); return;
+        p.fillRect(QRectF(QPointF(0,0), surface), "#14121e");
+    } else {
+        // Fond du projet d’abord ; le fond uni retire le décor (Android : Stage.drawScreen, D32).
+        p.fillRect(QRectF(QPointF(0,0), surface), fond);
+        if (!solid) decor(p, surface, vp);
+        auto size = (vp.size()*std::min(dpr, 2.)).toSize();
+        size.scale(size.boundedTo({2048, 2048}), Qt::KeepAspectRatio);
+        if (pixels != size) { portrait = rasterize(current.svg, size); pixels = size; }
+        p.drawImage(vp, portrait);
     }
-    // Fond du projet d’abord ; le fond uni retire le décor (Android : Stage.drawScreen, D32).
-    p.fillRect(QRectF(QPointF(0,0), surface), fond);
-    if (!solid) decor(p, surface, vp);
-    auto size = (vp.size()*std::min(dpr, 2.)).toSize();
+    if (atlas) hologram(p, QRectF(QPointF(laneWidth, 0), QSizeF(surface.width() - laneWidth, surface.height())), dpr);
+}
+
+void SceneCanvas::hologram(QPainter &p, const QRectF &zone, qreal dpr) {
+    if (!holoArt || holoBytes.isEmpty() || zone.isEmpty()) return;
+    // Cadre par défaut (100 %, centré) : même règle que la zone libre d’Android, marge de 2 px.
+    const QRectF box = holo::placementRect(zone.adjusted(2, 2, -2, -2), 100, 0, 0);
+    if (box.isEmpty()) return;
+    auto size = (box.size()*std::min(dpr, 2.)).toSize();
     size.scale(size.boundedTo({2048, 2048}), Qt::KeepAspectRatio);
-    if (pixels != size) { portrait = rasterize(current.svg, size); pixels = size; }
-    p.drawImage(vp, portrait);
+    if (holoPixels != size) {
+        try { holoImage = rasterize(holoBytes, size); }
+        catch (const std::exception &) {
+            // Un dessin qui ne se rend pas n’arrête jamais la lecture : il est simplement retiré.
+            holoArt.reset(); holoBytes.clear(); holoPixels = {};
+            return;
+        }
+        holoPixels = size;
+    }
+    p.drawImage(box, holoImage);
 }
 
 Stage::Stage(const QString &assets, QWidget *parent) : QWidget(parent), canvas(assets) {
@@ -225,9 +266,14 @@ void Stage::configure(const Art &art, const QJsonObject &track) {
     canvas.configure(art, track);
     setAccessibleName("Scène : " + art.name);
 }
-int Stage::frame(double ms, double level, bool reduced, double idle) {
-    if (canvas.frame(ms, level, reduced, idle)) update();
+int Stage::frame(double ms, double level, bool reduced, double idle,
+                 const std::shared_ptr<const holo::HologramArt> &art, double localMs) {
+    if (canvas.frame(ms, level, reduced, idle, art, localMs)) update();
     return canvas.visibleChars();
+}
+void Stage::setAtlas(bool on) {
+    canvas.setAtlas(on);
+    update();
 }
 void Stage::paintEvent(QPaintEvent *) {
     QPainter p(this);
