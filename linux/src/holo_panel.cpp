@@ -84,7 +84,9 @@ HoloPanel::HoloPanel(QWidget *parent) : QWidget(parent) {
     layout->addWidget(install);
 
     auto *timing = new QHBoxLayout;
-    timing->addWidget(new QLabel(QStringLiteral("Délai avant qu’un même hologramme revienne")));
+    auto *delayLabel = new QLabel(QStringLiteral("Délai avant qu’un même hologramme revienne"));
+    delayLabel->setWordWrap(true);
+    timing->addWidget(delayLabel, 1);
     delay = new QSpinBox;
     delay->setRange(0, 600);
     delay->setSuffix(QStringLiteral(" s"));
