@@ -13,6 +13,8 @@
 #include "subtitles.hpp"
 #include "siwis.hpp"
 #include "hd_voices.hpp"
+#include "release.hpp"
+#include "updater.hpp"
 #include "stage.hpp"
 #include "transport.hpp"
 #include "video.hpp"
@@ -21,6 +23,9 @@
 #include <QAction>
 #include <QCryptographicHash>
 #include <QJsonArray>
+#include <QJsonObject>
+#include <QMap>
+#include <QSysInfo>
 #include <QApplication>
 #include <QAudioDevice>
 #include <QComboBox>
@@ -155,6 +160,8 @@ private Q_SLOTS:
     void voiceDownload();
     void hdVoiceCatalogue();
     void hdVoiceDownload();
+    void releaseParsing();
+    void updateDownload();
 };
 
 void DesktopChecks::initTestCase() {
@@ -969,6 +976,7 @@ void DesktopChecks::mediaLibrary() {
 // Serveur HTTP minimal de la recette : index, ZIP avec reprise (206), coupure après N octets, ou refus de la reprise (200).
 struct AtlasServer {
     QByteArray index, pack, config;  // config : configuration Piper servie pour « *.onnx.json » (sinon index)
+    QMap<QString, QByteArray> files;  // fichiers nommés par chemin (prioritaires sur index et pack)
     qint64 cutAfter = -1;     // première réponse du ZIP seulement : coupée après N octets du corps
     bool honourRange = true;  // false : la réponse ignore « Range » et renvoie 200 complet
     QStringList ranges;       // valeurs « Range » reçues, par exemple « 20000- »
@@ -997,7 +1005,10 @@ struct AtlasServer {
             }
         }
         QByteArray body, head;
-        if (path.endsWith(QStringLiteral(".onnx.json")) && !config.isEmpty()) {
+        if (files.contains(path)) {
+            body = files.value(path);
+            head = "HTTP/1.1 200 OK\r\n";
+        } else if (path.endsWith(QStringLiteral(".onnx.json")) && !config.isEmpty()) {
             body = config;
             head = "HTTP/1.1 200 OK\r\n";
         } else if (path.endsWith(QStringLiteral(".json"))) {
@@ -1105,6 +1116,98 @@ void DesktopChecks::hdVoiceDownload() {
     QVERIFY(!hdVoiceInstalled(*hdVoiceById(QStringLiteral("tom"))));
     bad->deleteLater();
     qputenv("LECTURA_TEST_HD_BASE", QByteArray());  // vide : adresse réelle
+}
+
+void DesktopChecks::releaseParsing() {
+    // Versions du PC : seules les publications « linux-v… » complètes (brouillon exclu, .deb et .sha256 requis) sont proposées.
+    const auto asset = [](const QString &name, qint64 size, const QString &url) {
+        return QJsonObject{{"name", name}, {"size", double(size)}, {"browser_download_url", url}};
+    };
+    const QString base = QStringLiteral("https://example.test/");
+    const auto releases = QJsonArray{
+        QJsonObject{{"tag_name", "v1.2.3"}, {"draft", false}, {"prerelease", false}, {"assets", QJsonArray{}}},
+        QJsonObject{{"tag_name", "linux-v1.2.1-2"}, {"draft", false}, {"prerelease", true}, {"assets", QJsonArray{
+            asset("lectura_1.2.1-2_amd64.deb", 1000, base + "a.deb"), asset("lectura_1.2.1-2_amd64.deb.sha256", 90, base + "a.sha")}}},
+        QJsonObject{{"tag_name", "linux-v1.2.1-3"}, {"draft", true}, {"prerelease", true}, {"assets", QJsonArray{
+            asset("lectura_1.2.1-3_amd64.deb", 1000, base + "b.deb"), asset("lectura_1.2.1-3_amd64.deb.sha256", 90, base + "b.sha")}}},
+        QJsonObject{{"tag_name", "linux-v1.2.1-4"}, {"draft", false}, {"prerelease", true}, {"assets", QJsonArray{
+            asset("lectura_1.2.1-4_amd64.deb", 1000, base + "c.deb")}}},
+    };
+    const auto parsed = parseLinuxReleases(QJsonDocument(releases).toJson(), QStringLiteral("amd64"));
+    QCOMPARE(parsed.size(), 1);
+    QCOMPARE(parsed.at(0).version, QStringLiteral("1.2.1-2"));
+    QCOMPARE(parsed.at(0).debName, QStringLiteral("lectura_1.2.1-2_amd64.deb"));
+    QCOMPARE(parsed.at(0).debBytes, qint64(1000));
+    QVERIFY(parsed.at(0).prerelease);
+    QVERIFY(parseLinuxReleases(QJsonDocument(releases).toJson(), QStringLiteral("arm64")).isEmpty());
+    QVERIFY_EXCEPTION_THROWN(parseLinuxReleases("{}", QStringLiteral("amd64")), std::runtime_error);
+    // Comparaison : la révision compte, 10 est après 9, une version mal formée est la plus ancienne.
+    QVERIFY(packageVersion().startsWith(QStringLiteral("1.2.1-")));
+    QCOMPARE(compareVersions(QStringLiteral("1.2.1-3"), QStringLiteral("1.2.1-2")), 1);
+    QCOMPARE(compareVersions(QStringLiteral("1.2.1-10"), QStringLiteral("1.2.1-9")), 1);
+    QCOMPARE(compareVersions(QStringLiteral("1.2.2-1"), QStringLiteral("1.2.1-9")), 1);
+    QCOMPARE(compareVersions(QStringLiteral("1.2.1-2"), QStringLiteral("1.2.1-2")), 0);
+    QCOMPARE(compareVersions(QStringLiteral("bon"), QStringLiteral("1.2.1-2")), -1);
+    // Empreinte : format « sha  nom », astérisque du mode binaire accepté, nom absent refusé.
+    const auto hash = QString(64, QLatin1Char('c'));
+    QCOMPARE(parseChecksum((hash + "  lectura_1.2.1-2_amd64.deb\n").toLatin1(), QStringLiteral("lectura_1.2.1-2_amd64.deb")).toHex(), hash.toLatin1());
+    QCOMPARE(parseChecksum((hash + " *lectura_1.2.1-2_amd64.deb\n").toLatin1(), QStringLiteral("lectura_1.2.1-2_amd64.deb")).size(), 32);
+    QVERIFY_EXCEPTION_THROWN(parseChecksum((hash + "  autre.deb\n").toLatin1(), QStringLiteral("lectura_1.2.1-2_amd64.deb")), std::runtime_error);
+}
+
+void DesktopChecks::updateDownload() {
+    // Mise à jour : recherche sur demande, téléchargement avec SHA-256, installation par pkexec (programme factice ici).
+    if (QSysInfo::currentCpuArchitecture() != QStringLiteral("x86_64")) QSKIP("Paquet amd64 seulement.");
+    QTemporaryDir tmp;
+    QByteArray deb(300 * 1024, '\0');
+    for (int i = 0; i < deb.size(); ++i) deb[i] = char((i * 31 + i / 7) % 253);
+    // Version plus récente que toute révision réelle du paquet, pour ne pas dépendre de PACKAGE_REVISION.
+    const auto name = QStringLiteral("lectura_99.0.0-1_amd64.deb");
+    const auto hex = QString::fromLatin1(QCryptographicHash::hash(deb, QCryptographicHash::Sha256).toHex());
+    AtlasServer server;
+    server.files.insert(QStringLiteral("/download/") + name, deb);
+    server.files.insert(QStringLiteral("/download/") + name + QStringLiteral(".sha256"), (hex + QStringLiteral("  ") + name + QStringLiteral("\n")).toUtf8());
+    const auto releases = QJsonArray{QJsonObject{{"tag_name", "linux-v99.0.0-1"}, {"draft", false}, {"prerelease", true}, {"assets", QJsonArray{
+        QJsonObject{{"name", name}, {"size", double(deb.size())}, {"browser_download_url", server.url(QStringLiteral("/download/") + name)}},
+        QJsonObject{{"name", name + QStringLiteral(".sha256")}, {"size", 90}, {"browser_download_url", server.url(QStringLiteral("/download/") + name + QStringLiteral(".sha256"))}}}}}};
+    server.files.insert(QStringLiteral("/releases.json"), QJsonDocument(releases).toJson());
+    // Programme factice : enregistre ses arguments et réussit.
+    const auto args = tmp.filePath("args.txt"), script = tmp.filePath("pkexec.sh");
+    { QFile file(script); QVERIFY(file.open(QIODevice::WriteOnly)); file.write("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + QFile::encodeName(args) + "\"\nexit 0\n"); }
+    QVERIFY(QFile::setPermissions(script, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExecOwner));
+    qputenv("no_proxy", "127.0.0.1,localhost");
+    qputenv("LECTURA_TEST_UPDATE_API", server.url(QStringLiteral("/releases.json")).toUtf8());
+    qputenv("LECTURA_TEST_PKEXEC", QFile::encodeName(script));
+    Updater updater;
+    QSignalSpy checked(&updater, &Updater::checked);
+    updater.check();
+    QTRY_COMPARE_WITH_TIMEOUT(checked.count(), 1, 15000);
+    QVERIFY(checked.at(0).at(0).toBool());
+    QVERIFY(checked.at(0).at(1).toString().contains(QStringLiteral("99.0.0-1")));
+    // Installation : téléchargement, vérification, pkexec apt-get install -y <paquet>, paquet supprimé.
+    QSignalSpy done(&updater, &Updater::finished);
+    updater.install();
+    QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 20000);
+    QVERIFY2(done.at(0).at(0).toBool(), qPrintable(done.at(0).at(1).toString()));
+    const auto recorded = QString::fromUtf8(readFile(args, 4096)).split(QLatin1Char('\n'));
+    QCOMPARE(recorded.value(0), QStringLiteral("apt-get"));
+    QCOMPARE(recorded.value(1), QStringLiteral("install"));
+    QCOMPARE(recorded.value(2), QStringLiteral("-y"));
+    QVERIFY(recorded.value(3).endsWith(QStringLiteral("/updates/") + name));
+    QVERIFY(!QFile::exists(recorded.value(3)));
+    // Empreinte fausse : rien n’est installé.
+    QFile::remove(args);
+    server.files.insert(QStringLiteral("/download/") + name + QStringLiteral(".sha256"), (QString(64, QLatin1Char('0')) + QStringLiteral("  ") + name).toUtf8());
+    QSignalSpy refused(&updater, &Updater::finished);
+    updater.check();
+    QTRY_COMPARE_WITH_TIMEOUT(checked.count(), 2, 15000);
+    updater.install();
+    QTRY_COMPARE_WITH_TIMEOUT(refused.count(), 1, 20000);
+    QVERIFY(!refused.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(args));
+    QVERIFY(!updater.busy());
+    qputenv("LECTURA_TEST_UPDATE_API", QByteArray());
+    qputenv("LECTURA_TEST_PKEXEC", QByteArray());
 }
 
 void DesktopChecks::atlasPacks() {
@@ -1392,7 +1495,7 @@ void DesktopChecks::draftRestore() {
 
 void DesktopChecks::aboutAndJournal() {
     journal::Journal errors;
-    AboutDialog dialog(&errors, nullptr);
+    AboutDialog dialog(&errors, nullptr, nullptr);
     dialog.resize(640, 820);
     dialog.show();
     QCOMPARE(dialog.journalView()->toPlainText(), QString::fromUtf8("Aucune erreur enregistrée."));

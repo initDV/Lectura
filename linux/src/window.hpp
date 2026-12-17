@@ -5,6 +5,7 @@
 #include "transcript.hpp"
 #include "model_download.hpp"
 #include "hd_voices.hpp"
+#include "updater.hpp"
 #include "transport.hpp"
 #include <QFutureWatcher>
 #include <QList>
@@ -61,7 +62,8 @@ private:
     void autosave();
     /** Didacticiel (D31) : une fois, à la première ouverture ; ouvert aussi depuis « À propos ». */
     void showTutorial();
-    void showAbout();
+    /** checkNow : lance la recherche de mise à jour (clic sur « Rechercher une mise à jour » dans Réglages). */
+    void showAbout(bool checkNow = false);
     void changed(bool invalidates);
     void resetReading();
     void setScene();
@@ -122,6 +124,7 @@ private:
     QProgressBar *siwisBar = nullptr;
     ModelDownload *siwisDownload = nullptr;
     HdVoiceDownload *hdDownload = nullptr;
+    Updater *updater = nullptr;
     QComboBox *hdVoiceBox = nullptr;
     QMediaDevices *devices = nullptr;
     QFutureWatcher<Prepared> job;

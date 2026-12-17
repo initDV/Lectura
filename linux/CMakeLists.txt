@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.24)
 project(LecturaLinux VERSION 1.2.1 LANGUAGES C CXX)
+# Révision du paquet (1.2.1-2…) : une par pré-version publiée, affichée dans « À propos ».
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/PACKAGE_REVISION" LECTURA_REVISION LIMIT_COUNT 1 REGEX "^[0-9]+$")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/PACKAGE_REVISION")
 
 include(CTest)
 include(FetchContent)
@@ -38,11 +41,11 @@ add_custom_target(lectura-assets ALL
   COMMENT "Préparer le catalogue partagé et les animations"
   VERBATIM)
 
-add_library(lectura-core STATIC src/about_dialog.cpp src/atlas.cpp src/hd_voices.cpp src/atlas_dialog.cpp src/atlas_packs.cpp src/draft.cpp src/tutorial_dialog.cpp src/journal.cpp src/library_core.cpp src/library_dialog.cpp src/media_dialog.cpp src/mp3.cpp src/model.cpp src/model_download.cpp src/siwis.cpp src/stage.cpp src/subtitles.cpp src/transport.cpp src/video.cpp src/window.cpp)
+add_library(lectura-core STATIC src/about_dialog.cpp src/atlas.cpp src/hd_voices.cpp src/atlas_dialog.cpp src/atlas_packs.cpp src/draft.cpp src/tutorial_dialog.cpp src/journal.cpp src/library_core.cpp src/library_dialog.cpp src/media_dialog.cpp src/mp3.cpp src/release.cpp src/updater.cpp src/model.cpp src/model_download.cpp src/siwis.cpp src/stage.cpp src/subtitles.cpp src/transport.cpp src/video.cpp src/window.cpp)
 set_target_properties(lectura-core PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE YES)
 target_compile_features(lectura-core PUBLIC cxx_std_17)
 target_compile_options(lectura-core PRIVATE -Wall -Wextra -Wformat=2)
-target_compile_definitions(lectura-core PUBLIC QT_NO_KEYWORDS PRIVATE LECTURA_ORT_NAME="${ORT_NAME}" LECTURA_LIBDIR="${CMAKE_INSTALL_LIBDIR}")
+target_compile_definitions(lectura-core PUBLIC QT_NO_KEYWORDS PRIVATE LECTURA_ORT_NAME="${ORT_NAME}" LECTURA_LIBDIR="${CMAKE_INSTALL_LIBDIR}" LECTURA_VERSION="${PROJECT_VERSION}" LECTURA_REVISION="${LECTURA_REVISION}")
 target_include_directories(lectura-core SYSTEM PRIVATE "${ort_headers_SOURCE_DIR}")
 target_include_directories(lectura-core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(lectura-core PUBLIC Qt6::Widgets Qt6::Multimedia Qt6::Concurrent Qt6::Network PRIVATE PkgConfig::SVG lectura-qjs)

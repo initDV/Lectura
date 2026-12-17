@@ -149,3 +149,37 @@ jobs:
           name: Apercu-Lectura-${{ matrix.slug }}
           path: linux/out/capture/Lectura.png
           if-no-files-found: error
+
+  publish:
+    name: Publier la pré-version GitHub (tag linux-v…)
+    needs: [build, install]
+    if: startsWith(github.ref, 'refs/tags/linux-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Linux-amd64-deb
+          path: linux/out
+      - name: Vérifier que le tag correspond au paquet testé
+        run: |
+          set -euo pipefail
+          expected="lectura_${GITHUB_REF_NAME#linux-v}_amd64.deb"
+          test -f "linux/out/$expected"
+          test -f "linux/out/$expected.sha256"
+          (cd linux/out && sha256sum -c "$expected.sha256")
+          ls linux/out
+      - name: Créer la pré-version
+        run: |
+          set -euo pipefail
+          notes="Pré-version de test du PC Linux (paquet Debian amd64). Non « Latest » : l’application ne propose que les tags linux-v…
+
+          SHA-256 :
+          \`\`\`
+          $(cat linux/out/*.sha256)
+          \`\`\`"
+          gh release create "$GITHUB_REF_NAME" --prerelease --title "Lectura Linux ${GITHUB_REF_NAME#linux-v} (pré-version)" --notes "$notes" linux/out/*.deb linux/out/*.sha256

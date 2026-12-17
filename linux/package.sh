@@ -10,7 +10,10 @@ if [[ ! -x $build/lectura ]]; then
 fi
 version=$("$build/lectura" --version | awk 'NR == 1 { print $2 }')
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-version="$version-1"
+# Révision du paquet (linux/PACKAGE_REVISION) : 1.2.1-2, 1.2.1-3… à chaque pré-version testée.
+revision=$(tr -d '[:space:]' < "$root/PACKAGE_REVISION")
+[[ $revision =~ ^[0-9]+$ ]]
+version="$version-$revision"
 arch=$(dpkg --print-architecture)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT

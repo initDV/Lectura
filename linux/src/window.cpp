@@ -9,6 +9,7 @@
 #include "atlas_dialog.hpp"
 #include "media_dialog.hpp"
 #include "about_dialog.hpp"
+#include "release.hpp"
 #include "draft.hpp"
 #include "journal.hpp"
 #include "tutorial_dialog.hpp"
@@ -693,7 +694,7 @@ void Window::ui(const QString &assets) {
     auto *appPage = new QWidget; auto *application = column(appPage);
     application->addWidget(label("08  /  APPLI", "eyebrow"));
     application->addWidget(label("Application", "heading"));
-    application->addWidget(note("Lectura " + QCoreApplication::applicationVersion() + " · Linux natif. Tout le traitement se fait sur cet ordinateur."));
+    application->addWidget(note("Lectura " + packageVersion() + " · Linux natif. Tout le traitement se fait sur cet ordinateur."));
     application->addWidget(label("Raccourcis", "caption"));
     // Les flèches ne s’affichent pas avec toutes les polices : mots à la place.
     const auto arrows = QFontMetrics(font()).inFontUcs4(0x2190) && QFontMetrics(font()).inFontUcs4(0x2192);
@@ -713,9 +714,10 @@ void Window::ui(const QString &assets) {
         paintRail(id);
     });
     application->addWidget(label("Mises à jour", "caption"));
-    application->addWidget(note("Lectura ne vérifie pas les mises à jour. Le bouton ouvre la page des versions dans le navigateur. Seul le répertoire HOLO se télécharge, quand tu le demandes."));
-    auto *releases = button("Ouvrir la page des versions");
-    application->addWidget(releases);
+    application->addWidget(note("Lectura ne vérifie les mises à jour que si tu le demandes. Le téléchargement reprend après une interruption et la version est vérifiée (SHA-256) avant l’installation. Seul le répertoire HOLO se télécharge, quand tu le demandes."));
+    auto *updates = button("Rechercher une mise à jour");
+    updates->setObjectName("checkUpdate");
+    application->addWidget(updates);
     auto *aboutButton = button("À propos de Lectura");
     application->addWidget(aboutButton);
     application->addStretch();
@@ -801,7 +803,7 @@ void Window::ui(const QString &assets) {
         else downloadHd();
     });
     connect(aboutButton, &QPushButton::clicked, this, [this] { showAbout(); });
-    connect(releases, &QPushButton::clicked, this, [] { QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/initDV/Lectura/releases/latest"))); });
+    connect(updates, &QPushButton::clicked, this, [this] { showAbout(true); });
     connect(back, &QPushButton::clicked, this, [this] { player.seek(player.position() - 5000); });
     connect(forward, &QPushButton::clicked, this, [this] { player.seek(player.position() + 5000); });
 
@@ -1000,12 +1002,14 @@ void Window::readProject(QJsonObject data, const QString &path) {
     else notify(path.isEmpty() ? "Choisis un personnage, puis lance la lecture." : "Projet ouvert.");
 }
 
-void Window::showAbout() {
-    AboutDialog dialog(&errorLog, this);
+void Window::showAbout(bool checkNow) {
+    if (!updater) updater = new Updater(this);  // aucun réseau ici : seul le clic sur « Rechercher » interroge GitHub
+    AboutDialog dialog(&errorLog, updater, this);
     connect(&dialog, &AboutDialog::tutorialRequested, this, [this] {
         QSettings().setValue(kTutorialSeenKey, false);
         showTutorial();
     });
+    if (checkNow) dialog.startCheck();
     dialog.exec();
 }
 
