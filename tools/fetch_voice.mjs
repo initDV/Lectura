@@ -17,6 +17,16 @@ const MODELES = {
   mls: `${HF}/mls/medium/fr_FR-mls-medium`,
 };
 
+// Licence et attribution PAR VOIX (fiches rhasspy/piper-voices) : pas de licence MIT commune.
+// Gilles : fiche CC0, mais la base Ryan est CC BY-NC-SA 4.0 : décision à prendre avant publication (voir THIRD_PARTY_LICENSES.md).
+const LICENCES = {
+  siwis: { licence: 'CC BY 4.0', attribution: 'SIWIS (Université d’Édimbourg), rhasspy/piper-voices' },
+  mls: { licence: 'CC BY 4.0', attribution: 'OpenSLR 94 (MLS), rhasspy/piper-voices' },
+  upmc: { licence: 'CC BY-SA 4.0', attribution: 'MaryTTS (Jessica et Pierre), rhasspy/piper-voices' },
+  tom: { licence: 'AGPLv3', attribution: 'Tjiho/French-tts-model-piper, rhasspy/piper-voices' },
+  gilles: { licence: 'CC0 (fiche) ; base Ryan CC BY-NC-SA 4.0 — à trancher', attribution: 'Gilles (Kaggle), rhasspy/piper-voices' },
+};
+
 const VOIX = [
   { id: 'siwis',  nom: 'Siwis · F · douce',       modele: 'siwis' },
   { id: 'upmc',   nom: 'UPMC · F · posée',        modele: 'upmc' },
@@ -88,8 +98,8 @@ async function main() {
     tailleConfig: 6000,
     parts: [{ fichier: `${v.modele}.onnx`, taille: tailles[v.modele], sha256: empreintes[v.modele] }],
     speakerId: v.speakerId ?? null,
-    licence: 'MIT (Piper)',
-    attribution: 'rhasspy/piper-voices',
+    licence: LICENCES[v.modele].licence,
+    attribution: LICENCES[v.modele].attribution,
   }));
   await writeFile('models/index.json', JSON.stringify({ moteur, voix }, null, 2));
   const total = Object.values(tailles).reduce((a, b) => a + b, 0);
