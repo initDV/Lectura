@@ -69,9 +69,9 @@ Aucun jalon n’est fermé. Le `.deb` et la liste « à vérifier » (5 à 10 li
 | Voix système | `TextToSpeech` Android | eSpeak NG (« Voix française locale ») | Partiel | Impossible de reproduire les voix Android telles quelles |
 | Siwis HD (téléchargement, reprise, vérification SHA-256, activation) | Oui, téléchargement avec reprise | Oui : bouton unique « Télécharger » dans Voix et son, sans navigateur (D37) | Fait | Test `voiceDownload` (`185d921`) : coupure, reprise en 206, empreinte fausse refusée. Téléchargement depuis l’adresse publique sur machine réelle : à vérifier |
 | Import d'un modèle Siwis sans réseau (clé USB) | Oui | Oui (« Importer le fichier… ») | Fait | |
-| Kokoro (Siwis, voix 30) | Oui (Sherpa-ONNX) | Non | Hors périmètre (D4) | Non porté, décision de l’utilisateur (D38) |
-| Estelle (Pocket TTS) et Mimi | Oui | Non | Hors périmètre (D4) | Non porté, décision de l’utilisateur (D38) |
-| Piper (Gilles) | Oui | Non | Hors périmètre (D4) | Non porté, décision de l’utilisateur (D38) |
+| Kokoro (Siwis, voix 30) | Oui (Sherpa-ONNX) | Non | Manquant | Porté après le moteur, téléchargement à la demande (D38) |
+| Estelle (Pocket TTS) et Mimi | Oui | Non | Manquant | Porté après le moteur, téléchargement à la demande (D38) |
+| Piper (Gilles) | Oui | Non | Manquant | Porté après le moteur, téléchargement à la demande (D38) |
 | Sans son (lecture muette et lip-sync) | Oui | Oui | Fait | README |
 | Importer un fichier audio (WAV, MP3, Ogg, FLAC, M4A) | Oui | Oui | Fait | README |
 | Décodage MP3 | Oui (LAME/Mp3.java) | Oui (`window.cpp`) | Fait | Test `importedAudio` : WAV et MP3 décodés, fichier MP3 invalide refusé |
@@ -165,10 +165,9 @@ Décompte sur les 67 lignes des tableaux ci-dessus (recalculé par script après
 | Fait | 40 |
 | Partiel | 11 |
 | À vérifier | 4 |
-| Manquant | 6 |
+| Manquant | 9 |
 | Sans objet (absente d’Android) | 1 |
 | Impossible sur PC | 2 |
-| Hors périmètre (D4 : Kokoro, Estelle, Piper) | 3 |
 
 - **Les plus lourds à porter** : le cadrage (écart à traiter, D26), le décor en zone (écart D32), la médiathèque (lecture à vérifier), l’échange `.lectura` avec Android et le Web (preuve locale), et la langue EN. Les hologrammes restent hors périmètre (autre branche), comme demandé.
 - **Impossible sur PC** : la mise à jour automatique de l'application, à remplacer par `apt` une fois qu'un dépôt existe.

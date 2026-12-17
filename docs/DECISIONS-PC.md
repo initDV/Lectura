@@ -220,12 +220,16 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Choix** : le modèle se télécharge dans l’application (`ModelDownload`) : progression, reprise par `Range`, vérification de taille puis de SHA-256 avant rangement, activation automatique. Plus d’ouverture du navigateur. Un seul bouton (« Télécharger » / « Supprimer »). L’import manuel reste, sous « Avancé ».
 - **Preuve** : `voiceDownload` (coupure à 20 000 octets, reprise 206, empreinte fausse refusée et supprimée). Le téléchargement depuis l’adresse publique du modèle n’est pas testé en CI : à vérifier à la main. Licence du modèle : CC BY 4.0 (`linux/voice/Siwis-LICENCE.md`, à garder dans le paquet).
 
-## D38 — Voix non portées sur PC : Kokoro, Estelle et Piper (D4 confirmé)
+## D38 — Toutes les voix et tous les moteurs d’Android existent sur PC
 
-- **Décision** : le PC garde eSpeak NG et Siwis HD, comme le demande l’utilisateur (D4 confirmé). Kokoro (Siwis, voix 30), Estelle (Pocket TTS) et Mimi, Piper (Gilles) ne sont pas portés. Ils restent dans Android (moteur Sherpa-ONNX).
-- **Statut dans `PARITE-PC-ANDROID.md`** : « Hors périmètre (D4) », pas « Manquant ». Ces lignes ne comptent pas dans les fonctions à porter.
-- **Licences (sources publiques, non utilisées ici)** : Kokoro-82M, poids Apache-2.0, avec eSpeak NG (GPLv3) pour la phonétisation ; Pocket TTS, poids CC BY 4.0 avec une clause d’usage interdit, voix Estelle annoncée CC0 par Kyutai. Ces points ne servent que si l’utilisateur demande ces voix plus tard. Il faudra alors les revérifier sur les fiches officielles.
-- **Preuve** : aucune. Rien n’est ajouté au PC pour ces voix.
+- **Décision** : demande de l’utilisateur (correction du 2e message) : toutes les voix et tous les moteurs d’Android doivent exister sur PC. D4 (« eSpeak NG et Siwis HD seuls ») est **annulée**. Kokoro (Siwis, voix 30), Estelle (Pocket TTS) et Mimi, Piper (Gilles) sont donc à porter.
+- **Mode de livraison** : chaque voix se télécharge à la demande dans l’application, comme Siwis HD (D37) : progression, reprise par `Range`, vérification SHA-256 avant rangement, sans navigateur. Même liste et mêmes noms qu’Android.
+- **Licences à respecter** :
+  - Estelle (Pocket TTS, Kyutai) : poids CC BY 4.0. Attribution à l’auteur de la voix dans « À propos » et `THIRD_PARTY_LICENSES.md`. Clause d’usage : pas de clonage ni d’usage trompeur sans accord (à relire sur la fiche officielle avant publication).
+  - Kokoro-82M (hexgrad) : poids Apache-2.0. La phonétisation passe par eSpeak NG (GPLv3, déjà embarqué). Attribution dans `THIRD_PARTY_LICENSES.md`.
+  - Piper (Gilles) : licence de la voix à vérifier sur sa fiche de modèle avant la publication ; attribution et clauses d’usage à reporter dans `THIRD_PARTY_LICENSES.md` et « À propos ».
+- **Test** : serveur HTTP local (`LECTURA_TEST_*`), comme `voiceDownload` et `atlasDownload`, branché en CI. Le téléchargement réel depuis les dépôts publics reste à vérifier à la main.
+- **Statut** : « Manquant » dans `PARITE-PC-ANDROID.md` tant que le moteur et les tests ne sont pas en CI.
 
 ## D39 — Terminal : police, taille et titre comme Android
 
