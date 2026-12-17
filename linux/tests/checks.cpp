@@ -1104,7 +1104,7 @@ void DesktopChecks::hdVoiceDownload() {
     QVERIFY(!QFile::exists(hdModelFile(QStringLiteral("tom"))));
     QVERIFY(!hdVoiceInstalled(*hdVoiceById(QStringLiteral("tom"))));
     bad->deleteLater();
-    qunsetenv("LECTURA_TEST_HD_BASE");
+    qputenv("LECTURA_TEST_HD_BASE", QByteArray());  // vide : adresse réelle
 }
 
 void DesktopChecks::atlasPacks() {

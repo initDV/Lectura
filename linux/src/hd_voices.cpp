@@ -125,8 +125,9 @@ void HdVoiceDownload::cancel() {
 }
 
 void HdVoiceDownload::fetch(const QString &name, qint64 maximum, void (HdVoiceDownload::*next)(const QByteArray &)) {
-    reply = network->get(QNetworkRequest(QUrl(hdBaseUrl() + name)));
-    reply->setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    QNetworkRequest request(QUrl(hdBaseUrl() + name));
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    reply = network->get(request);
     connect(reply, &QNetworkReply::finished, this, [this, maximum, next] {
         const auto current = reply;
         reply = nullptr;

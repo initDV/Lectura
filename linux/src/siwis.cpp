@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonDocument>
+#include <QJsonObject>
 #include <QLibrary>
 #include <QRegularExpression>
 #include <QStandardPaths>
@@ -15,6 +16,7 @@
 #include <cstring>
 #include <future>
 #include <thread>
+#include <vector>
 
 namespace lectura {
 namespace {
