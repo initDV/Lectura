@@ -91,7 +91,7 @@ jobs:
             LECTURA_TEST_SIWIS="$PWD/linux/build/test-model/siwis.onnx" LECTURA_TEST_OUTPUT="$PWD/linux/build/verification" \
             LECTURA_CAPTURE_DIR="$PWD/linux/build/captures" \
             bash linux/tests/with-desktop.sh ctest --test-dir linux/build -V
-      - name: Atlas réel : packs publiés installés et lus (à la demande)
+      - name: "Atlas réel : packs publiés installés et lus (à la demande)"
         if: github.event_name == 'workflow_dispatch' && inputs.atlas_reel == true
         run: |
           bash linux/tests/ci-step.sh runuser -u lectura-test -- env LECTURA_TEST_ATLAS_REAL=1 \
