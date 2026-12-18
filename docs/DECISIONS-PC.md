@@ -379,3 +379,9 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Mode Atlas** : la voie hologramme a le fond de projection (`#0d151f`) et le filet de séparation (`#5977bdd7`) d’Android (`AtlasProjection`).
 - **Index** : `packs-index.json` de `initDV/atlas` v0.7.5 (7 domaines) passe les règles de `parseAtlasPacks`. Le test `checks.cpp` reprend la forme exacte de deux entrées publiées, avec les champs ignorés (`file`, `icon`, `catalog`, `miniatures`).
 - **À vérifier à la main** : aspect réel de la barre latérale à 900 px et 1280 px ; fond de la voie hologramme pendant la lecture.
+
+## D55 — Atlas réel : test d’installation des packs publiés (révision 14)
+
+- **Test** : `atlasRealPack` (`linux/tests/checks.cpp`), lancé seulement avec `LECTURA_TEST_ATLAS_REAL=1`. Il ouvre la fenêtre Atlas sur l’index publié par GitHub, installe chaque proposition l’une après l’autre, puis vérifie : un dossier par domaine avec une version installée, des dessins lus et un SVG non vide.
+- **Lancement** : manuel uniquement, `gh workflow run linux.yml --ref <branche> -f atlas_reel=true`. Il n’est jamais exécuté à chaque push, pour ne pas dépendre de GitHub pour la CI courante.
+- **Limite** : le test vérifie l’installation et la lecture des dessins. Il ne voit pas l’affichage à l’écran (hologrammes pendant la lecture) : à vérifier à la main.

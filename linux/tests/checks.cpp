@@ -2,6 +2,8 @@
 #include "atlas_dialog.hpp"
 #include "about_dialog.hpp"
 #include "atlas_packs.hpp"
+#include "holo_catalog.hpp"
+#include <QElapsedTimer>
 #include "draft.hpp"
 #include "journal.hpp"
 #include "tutorial_dialog.hpp"
@@ -152,6 +154,7 @@ private Q_SLOTS:
     void atlasPacks();
     void atlasDialog();
     void atlasDownload();
+    void atlasRealPack();
     void draftRestore();
     void aboutAndJournal();
     void tutorialSteps();
@@ -1414,6 +1417,42 @@ void DesktopChecks::atlasDownload() {
     server.redirectPack = false;
     qputenv("LECTURA_TEST_ATLAS_INDEX", QByteArray());
     qputenv("LECTURA_TEST_ATLAS_PREFIX", QByteArray());
+}
+
+void DesktopChecks::atlasRealPack() {
+    // Test réel contre GitHub, lancé à la main par la CI (entrée atlas_reel) : index publié, sept packs installés et lus.
+    if (qEnvironmentVariable("LECTURA_TEST_ATLAS_REAL") != QStringLiteral("1")) QSKIP("Test réel désactivé (LECTURA_TEST_ATLAS_REAL=1).");
+    qunsetenv("LECTURA_TEST_ATLAS_INDEX");
+    qunsetenv("LECTURA_TEST_ATLAS_PREFIX");
+    QTemporaryDir tmp;
+    const auto root = tmp.filePath("atlas");
+    AtlasDialog dialog(root);
+    dialog.findChild<QPushButton *>("atlasCheck")->click();
+    QTRY_VERIFY_WITH_TIMEOUT(dialog.proposals() > 0, 60000);
+    const int total = dialog.proposals();
+    QVERIFY2(total > 0, "Aucune proposition publiée.");
+    for (int done = 0; done < total; ++done) {
+        // Un seul téléchargement à la fois : on lance la ligne suivante quand la précédente est installée.
+        QPushButton *next = nullptr;
+        for (auto *button : dialog.findChildren<QPushButton *>("atlasInstall")) {
+            if (!button->parentWidget()->isHidden()) { next = button; break; }
+        }
+        QVERIFY2(next, "Plus de ligne à installer alors que des propositions restent.");
+        next->click();
+        QElapsedTimer timer;
+        timer.start();
+        while (dialog.proposals() > total - done - 1 && timer.elapsed() < 240000) QTest::qWait(200);
+        QVERIFY2(dialog.proposals() == total - done - 1,
+                 qPrintable("Installation incomplète : " + dialog.findChild<QLabel *>("atlasStatus")->text()));
+    }
+    const auto domains = QDir(root).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    QCOMPARE(int(domains.size()), total);
+    for (const auto &domain : domains) QVERIFY2(!installedAtlasVersion(root, domain).isEmpty(), qPrintable(domain));
+    // Les dessins se lisent : catalogue non vide et SVG du premier dessin.
+    const auto holograms = installedHolograms(root);
+    QVERIFY2(!holograms.empty(), "Aucun dessin lu dans les packs installés.");
+    QVERIFY(!installedHologramSvg(root, holograms.front().id).isEmpty());
+    qInfo() << "Atlas réel :" << domains.size() << "domaines," << holograms.size() << "dessins lus";
 }
 
 void DesktopChecks::voiceDownload() {

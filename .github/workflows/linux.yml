@@ -8,6 +8,11 @@ on:
         required: false
         default: ''
         type: string
+      atlas_reel:
+        description: 'Atlas réel : installe les packs publiés sur GitHub et lit les dessins (manuel)'
+        required: false
+        default: false
+        type: boolean
   pull_request:
     branches: [main]
     paths:
@@ -86,6 +91,11 @@ jobs:
             LECTURA_TEST_SIWIS="$PWD/linux/build/test-model/siwis.onnx" LECTURA_TEST_OUTPUT="$PWD/linux/build/verification" \
             LECTURA_CAPTURE_DIR="$PWD/linux/build/captures" \
             bash linux/tests/with-desktop.sh ctest --test-dir linux/build -V
+      - name: Atlas réel : packs publiés installés et lus (à la demande)
+        if: github.event_name == 'workflow_dispatch' && inputs.atlas_reel == true
+        run: |
+          bash linux/tests/ci-step.sh runuser -u lectura-test -- env LECTURA_TEST_ATLAS_REAL=1 \
+            bash linux/tests/with-desktop.sh linux/build/lectura-tests atlasRealPack
       - name: Tests des contextes d’émotions et de l’échange .lectura (Vitest)
         run: |
           bash linux/tests/ci-step.sh bash -ec '
