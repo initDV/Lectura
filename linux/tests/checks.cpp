@@ -1250,6 +1250,30 @@ void DesktopChecks::atlasPacks() {
     QCOMPARE(packs.size(), 1);
     QCOMPARE(packs.at(0).version, QString("0.7.2"));
     QCOMPARE(packs.at(0).count, 100);
+    // Index publié (initDV/atlas v0.7.5) : même forme que la release, avec les champs que l’application ignore (file, icon, catalog, miniatures).
+    const QByteArray published = R"JSON({"schema_version": 1, "packs": [
+ {"domain_id": "processor", "slug": "001-processeur", "title_fr": "Processeur", "version": "0.7.2",
+  "file": "001-processeur-v0.7.2.zip", "url": "https://github.com/initDV/atlas/releases/latest/download/001-processeur-latest.zip",
+  "size_bytes": 304970, "sha256": "0e325c5ea63b3c9aa2dc884702db0cd4abddcd6c7890adc44dce114ddc7cf11d", "hologram_count": 100,
+  "icon": {"url": "https://github.com/initDV/atlas/releases/latest/download/icon-001-processeur.svg", "size_bytes": 525, "sha256": "d8e59b332c33a2384aee4ab72e9c480f97506c2a6e9fbc81b573884b40ca660b"},
+  "catalog": {"url": "https://github.com/initDV/atlas/releases/latest/download/001-processeur-catalog.json", "size_bytes": 17391, "sha256": "372b910fb3d07a574ef7a6ac32437de0fa7bf1198065718cf733724ab0834ac9"},
+  "miniatures": {"url": "https://github.com/initDV/atlas/releases/latest/download/miniatures-001-processeur.zip", "size_bytes": 519324, "sha256": "da76ea7ca47bd452310784e28946999dec3e9a034dc77a0edbc7e59092381da4"},
+  "access": "free", "price_label": ""},
+ {"domain_id": "computer-science", "slug": "003-informatique", "title_fr": "Informatique", "version": "0.2.0",
+  "file": "003-informatique-v0.2.0.zip", "url": "https://github.com/initDV/atlas/releases/latest/download/003-informatique-latest.zip",
+  "size_bytes": 255479, "sha256": "2809488474e989934223dee9abd7c98f7769367840d921587cee3810ccaff155", "hologram_count": 100,
+  "icon": {"url": "https://github.com/initDV/atlas/releases/latest/download/icon-003-informatique.svg", "size_bytes": 519, "sha256": "876066a5fca9d4448468925a3fd56a9893e325007176718e849464d444aca2c3"},
+  "catalog": {"url": "https://github.com/initDV/atlas/releases/latest/download/003-informatique-catalog.json", "size_bytes": 15971, "sha256": "77c3f26b62d57f828dde4b32cad453ca8adbaab3783dc1bcfe44059ca0ef219a"},
+  "miniatures": {"url": "https://github.com/initDV/atlas/releases/latest/download/miniatures-003-informatique.zip", "size_bytes": 369997, "sha256": "7c34090a8173c0fec8524ea8aea944e05ea6244c8bff7f5167681373d23bfbbf"},
+  "access": "free", "price_label": ""}
+]})JSON";
+    QVector<AtlasPack> published_packs;
+    QVERIFY(parseAtlasPacks(published, &published_packs, &error));
+    QCOMPARE(published_packs.size(), 2);
+    QCOMPARE(published_packs.at(0).domainId, QStringLiteral("processor"));
+    QCOMPARE(published_packs.at(1).domainId, QStringLiteral("computer-science"));
+    QCOMPARE(published_packs.at(1).size, qint64(255479));
+    QVERIFY(published_packs.at(0).url.startsWith(QStringLiteral("https://github.com/initDV/atlas/releases/")));
     // Une entrée invalide refuse l’index entier : empreinte courte, taille nulle, schéma inconnu, slug répété.
     QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", "ABC", 5)}), &packs, &error));
     QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, 0)}), &packs, &error));

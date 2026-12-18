@@ -123,8 +123,11 @@ void AtlasDialog::showIndex(const QByteArray &bytes) {
         const QString change = have.isEmpty()
             ? QStringLiteral("disponible (non installé)")
             : QStringLiteral("mise à jour : %1 → %2").arg(have, pack.version);
-        line->addWidget(new QLabel(QStringLiteral("%1 · %2 · %3 dessins · %4 Mo")
-            .arg(pack.title, change).arg(pack.count).arg(QString::number(pack.size / 1048576.0, 'f', 1))), 1);
+        // Le titre passe à la ligne au lieu d’être coupé.
+        auto *text = new QLabel(QStringLiteral("%1 · %2 · %3 dessins · %4 Mo")
+            .arg(pack.title, change).arg(pack.count).arg(QString::number(pack.size / 1048576.0, 'f', 1)));
+        text->setWordWrap(true);
+        line->addWidget(text, 1);
         auto *installButton = new QPushButton(QStringLiteral("Installer")); installButton->setObjectName("atlasInstall");
         auto *laterButton = new QPushButton(QStringLiteral("Plus tard")); laterButton->setObjectName("atlasLater");
         line->addWidget(installButton);

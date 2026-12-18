@@ -441,7 +441,11 @@ void Window::ui(const QString &assets) {
         QStringLiteral("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.5"),
         QStringLiteral("M12 3v6 M12 15v6 M3 12h6 M15 12h6"),
     };
-    auto *rail = new QFrame; rail->setObjectName("rail"); rail->setFixedWidth(82);
+    auto *rail = new QFrame; rail->setObjectName("rail");
+    // Largeur d’entrée d’après le plus long nom dans la police réelle : un libellé n’est plus coupé (74 px au minimum).
+    int tabWidth = 74;
+    for (const auto &name : names) tabWidth = std::max(tabWidth, rail->fontMetrics().horizontalAdvance(name) + 22);
+    rail->setFixedWidth(tabWidth + 16);
     chrome << rail;
     auto *railLayout = new QVBoxLayout(rail);
     railLayout->setContentsMargins(8, 10, 8, 10); railLayout->setSpacing(6);
@@ -451,7 +455,7 @@ void Window::ui(const QString &assets) {
         // Icône avec le nom dessous, comme la barre Android.
         auto *tab = new QToolButton;
         tab->setCheckable(true); tab->setCursor(Qt::PointingHandCursor);
-        tab->setProperty("rail", true); tab->setFixedSize(74, 62); tab->setIconSize(QSize(24, 24));
+        tab->setProperty("rail", true); tab->setFixedSize(tabWidth, 62); tab->setIconSize(QSize(24, 24));
         tab->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); tab->setText(names[i]);
         tab->setAccessibleName(names[i]);
         tab->setToolTip(i < 8 ? QStringLiteral("%1 (Ctrl+%2)").arg(names[i]).arg(i + 1) : names[i]);

@@ -371,3 +371,11 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Test** : `atlasDownload`, cas 4 : le serveur local répond 302 vers un autre chemin ; le pack doit être installé et son empreinte vérifiée.
 - **Publication Pages (cause du 404 sur `embarque.js`)** : la dernière publication Pages réussie (`21fd0a3`, 29 nov.) ne contient pas `src/modules/atlas/embarque.js`. Les déploiements suivants sur `main` ont échoué (Node 20 sans `Object.groupBy`, puis liens de la page d’accueil figés en v1.1.6). Ce dépôt corrige ces deux points (`deploy.yml` en Node 22). Il faudra fusionner dans `main` pour republier Pages ; cette fusion reste une décision de l’utilisateur.
 - **À vérifier à la main** : installation d’un pack depuis la fenêtre Atlas (une seule fois, puis reprise après coupure).
+## D54 — Atlas PC : défauts visuels corrigés, index vérifié (révision 13)
+
+- **Barre latérale** : la largeur des entrées dépend désormais du plus long nom dans la police réelle (74 px au minimum). Un libellé comme « Réglages » ne doit plus être coupé.
+- **Fenêtre Atlas** : le titre de chaque pack passe à la ligne au lieu d’être coupé. La liste de propositions reste défilante (D53).
+- **Page HOLO, « Rechercher un sujet »** : la liste des résultats est bornée à 240 px ; la recherche reste compacte sous le bouton au lieu d’un grand cadre vide.
+- **Mode Atlas** : la voie hologramme a le fond de projection (`#0d151f`) et le filet de séparation (`#5977bdd7`) d’Android (`AtlasProjection`).
+- **Index** : `packs-index.json` de `initDV/atlas` v0.7.5 (7 domaines) passe les règles de `parseAtlasPacks`. Le test `checks.cpp` reprend la forme exacte de deux entrées publiées, avec les champs ignorés (`file`, `icon`, `catalog`, `miniatures`).
+- **À vérifier à la main** : aspect réel de la barre latérale à 900 px et 1280 px ; fond de la voie hologramme pendant la lecture.
