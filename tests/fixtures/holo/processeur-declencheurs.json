@@ -1,0 +1,732 @@
+[
+ {
+  "id": "cpu-001-system-overview",
+  "title": "CPU-001 — Processeur dans un ordinateur",
+  "triggers": [
+   "processeur ordinateur RAM GPU SSD"
+  ]
+ },
+ {
+  "id": "cpu-002-package-isometrique",
+  "title": "CPU-002 — Boîtier et couches internes",
+  "triggers": [
+   "package CPU",
+   "puce et dissipateur",
+   "contacts du processeur"
+  ]
+ },
+ {
+  "id": "cpu-003-substrat-interposeur",
+  "title": "CPU-003 — Substrat et interposeur",
+  "triggers": [
+   "substrat interposeur EMIB pont silicium chiplets"
+  ]
+ },
+ {
+  "id": "cpu-004-monolithique-chiplets",
+  "title": "CPU-004 — Die monolithique ou chiplets",
+  "triggers": [
+   "monolithique chiplets die package interconnexion"
+  ]
+ },
+ {
+  "id": "cpu-005-contacts-pga-lga",
+  "title": "CPU-005 — Contacts PGA et LGA",
+  "triggers": [
+   "PGA LGA broches plages contacts processeur"
+  ]
+ },
+ {
+  "id": "cpu-006-socket-detrompeur",
+  "title": "CPU-006 — Socket, détrompeur et rétention",
+  "triggers": [
+   "socket detrompeur orientation plaque charge retention"
+  ]
+ },
+ {
+  "id": "cpu-007-wafer-dies-rendement",
+  "title": "CPU-007 — Du wafer aux dies testés",
+  "triggers": [
+   "wafer dies découpe rendement test défauts"
+  ]
+ },
+ {
+  "id": "cpu-008-noeud-procede",
+  "title": "CPU-008 — Nœud de procédé et nanomètres",
+  "triggers": [
+   "noeud technologie nanometres transistor dimensions"
+  ]
+ },
+ {
+  "id": "cpu-009-binning",
+  "title": "CPU-009 — Tri et binning des puces",
+  "triggers": [
+   "binning tri fréquence tension puissance cores"
+  ]
+ },
+ {
+  "id": "cpu-010-histoire-moore",
+  "title": "CPU-010 — Histoire et loi de Moore",
+  "triggers": [
+   "histoire processeur Moore tendance intégration"
+  ]
+ },
+ {
+  "id": "cpu-011-cmos-porte-logique",
+  "title": "CPU-011 — Transistors CMOS et porte logique",
+  "triggers": [
+   "transistor CMOS inverseur pMOS nMOS logique"
+  ]
+ },
+ {
+  "id": "cpu-012-topologie-package-coeurs",
+  "title": "CPU-012 — Package, cœurs et processeurs logiques",
+  "triggers": [
+   "package coeur physique thread SMT processeur logique"
+  ]
+ },
+ {
+  "id": "cpu-013-alu-addition",
+  "title": "CPU-013 — ALU et addition entière",
+  "triggers": [
+   "ALU addition bits retenue resultat"
+  ]
+ },
+ {
+  "id": "cpu-014-unite-controle",
+  "title": "CPU-014 — Unité de contrôle",
+  "triggers": [
+   "unité contrôle decoder signaux chemin données RISC-V"
+  ]
+ },
+ {
+  "id": "cpu-015-registres-generaux",
+  "title": "CPU-015 — Registres généraux",
+  "triggers": [
+   "RISC-V registres généraux x0 x31 fichier registres"
+  ]
+ },
+ {
+  "id": "cpu-016-registre-etat-drapeaux",
+  "title": "CPU-016 — Drapeaux x86",
+  "triggers": [
+   "drapeaux x86",
+   "indicateurs du processeur",
+   "résultat signé"
+  ]
+ },
+ {
+  "id": "cpu-017-compteur-programme",
+  "title": "CPU-017 — Compteur ordinal et PC",
+  "triggers": [
+   "program counter PC RISC-V fetch branchement saut"
+  ]
+ },
+ {
+  "id": "cpu-018-unite-flottante",
+  "title": "CPU-018 — Unité flottante et registres",
+  "triggers": [
+   "FPU RISC-V extension F flottant IEEE 754 fcsr"
+  ]
+ },
+ {
+  "id": "cpu-019-simd-lanes",
+  "title": "CPU-019 — Unité vectorielle SIMD",
+  "triggers": [
+   "SIMD instruction voies vectorielles"
+  ]
+ },
+ {
+  "id": "cpu-020-unite-load-store",
+  "title": "CPU-020 — Unité load/store et interface mémoire",
+  "triggers": [
+   "LSU load store unité mémoire ports exécution"
+  ]
+ },
+ {
+  "id": "cpu-021-recuperation-instruction",
+  "title": "CPU-021 — Récupération d'instruction",
+  "triggers": [
+   "instruction fetch PC mémoire cache réponse"
+  ]
+ },
+ {
+  "id": "cpu-022-decodage-microcode",
+  "title": "CPU-022 — Décodage et micro-opérations",
+  "triggers": [
+   "microcode décodeur instruction micro opérations uops x86"
+  ]
+ },
+ {
+  "id": "cpu-023-format-instruction-binaire",
+  "title": "CPU-023 — Champs d'instruction",
+  "triggers": [
+   "champs d'instruction",
+   "format RISC-V R-type",
+   "opcode et registres"
+  ]
+ },
+ {
+  "id": "cpu-024-cycle-instruction",
+  "title": "CPU-024 — Cycle d'instruction",
+  "triggers": [
+   "cycle d'instruction",
+   "boucle de traitement d'une instruction",
+   "fetch et exécution"
+  ]
+ },
+ {
+  "id": "cpu-025-pipeline-isometrique",
+  "title": "CPU-025 — Pipeline classique en cinq étapes",
+  "triggers": [
+   "étapes du processeur",
+   "instructions en chaîne",
+   "travail du pipeline"
+  ]
+ },
+ {
+  "id": "cpu-026-conflit-structurel",
+  "title": "CPU-026 — Conflit structurel",
+  "triggers": [
+   "ressource processeur occupée",
+   "deux requêtes simultanées",
+   "attente du pipeline"
+  ]
+ },
+ {
+  "id": "cpu-027-dependances-donnees",
+  "title": "CPU-027 — Dépendances de données RAW, WAR et WAW",
+  "triggers": [
+   "RAW WAR WAW dépendance données registre pipeline"
+  ]
+ },
+ {
+  "id": "cpu-028-forwarding-bulle",
+  "title": "CPU-028 — Transfert direct et attente du pipeline",
+  "triggers": [
+   "forwarding bypass pipeline bulle load-use hazard"
+  ]
+ },
+ {
+  "id": "cpu-029-branch-prediction",
+  "title": "CPU-029 — Prédiction de branchement",
+  "triggers": [
+   "prediction branchement BTB"
+  ]
+ },
+ {
+  "id": "cpu-030-speculation-retour-arriere",
+  "title": "CPU-030 — Exécution spéculative et retour arrière",
+  "triggers": [
+   "spéculation branchement mauvaise prédiction squash rollback retirement"
+  ]
+ },
+ {
+  "id": "cpu-031-cache-l1-instructions",
+  "title": "CPU-031 — Cache L1 d'instructions",
+  "triggers": [
+   "instruction cache L1 I-cache fetch hit miss instructions"
+  ]
+ },
+ {
+  "id": "cpu-032-l1-data-cache",
+  "title": "CPU-032 — Cache L1 de données",
+  "triggers": [
+   "cache L1 donnees hit ligne"
+  ]
+ },
+ {
+  "id": "cpu-033-cache-l2",
+  "title": "CPU-033 — Cache L2",
+  "triggers": [
+   "cache L2 niveau intermédiaire miss hiérarchie mémoire"
+  ]
+ },
+ {
+  "id": "cpu-034-cache-l3-llc-partage",
+  "title": "CPU-034 — Cache L3 ou LLC partagé",
+  "triggers": [
+   "cache L3 LLC partagé cœurs mémoire hiérarchie"
+  ]
+ },
+ {
+  "id": "cpu-035-cache-miss-isometrique",
+  "title": "CPU-035 — Parcours d'un défaut de cache",
+  "triggers": [
+   "donnée absente du cache",
+   "recherche dans la mémoire",
+   "cache introuvable"
+  ]
+ },
+ {
+  "id": "cpu-036-ligne-cache-localite",
+  "title": "CPU-036 — Ligne de cache",
+  "triggers": [
+   "ligne de cache",
+   "mots voisins en mémoire",
+   "localité des données"
+  ]
+ },
+ {
+  "id": "cpu-037-ensembles-voies-tags",
+  "title": "CPU-037 — Ensembles, voies et étiquettes",
+  "triggers": [
+   "cache set associative ensembles voies tags index offset"
+  ]
+ },
+ {
+  "id": "cpu-038-succes-defaut-latence",
+  "title": "CPU-038 — Succès, défaut et latence de cache",
+  "triggers": [
+   "cache hit miss succès défaut latence mémoire"
+  ]
+ },
+ {
+  "id": "cpu-039-mesi-coherence",
+  "title": "CPU-039 — Cohérence MESI entre caches",
+  "triggers": [
+   "MESI Modified Exclusive Shared Invalid"
+  ]
+ },
+ {
+  "id": "cpu-040-tlb-traduction-adresse",
+  "title": "CPU-040 — TLB et traduction d'adresse",
+  "triggers": [
+   "TLB · adresse virtuelle · table de pages · cadre physique"
+  ]
+ },
+ {
+  "id": "cpu-041-travail-parallele-coeurs",
+  "title": "CPU-041 — Travail parallèle sur plusieurs cœurs",
+  "triggers": [
+   "Travail · threads · cœurs · synchronisation"
+  ]
+ },
+ {
+  "id": "cpu-042-smt-threads",
+  "title": "CPU-042 — SMT et partage des ressources",
+  "triggers": [
+   "SMT threads coeur ressources partagees"
+  ]
+ },
+ {
+  "id": "cpu-043-coeurs-performance-efficacite",
+  "title": "CPU-043 — Cœurs de performance et d'efficacité",
+  "triggers": [
+   "cœur rapide",
+   "cœur économe",
+   "charge du processeur"
+  ]
+ },
+ {
+  "id": "cpu-044-topologie-coeurs-clusters",
+  "title": "CPU-044 — Topologie des cœurs et clusters",
+  "triggers": [
+   "Cœurs · clusters · interconnexion · partage"
+  ]
+ },
+ {
+  "id": "cpu-045-ordonnanceur-migration-thread",
+  "title": "CPU-045 — Ordonnanceur et migration d'un thread",
+  "triggers": [
+   "File · choix · migration · CPU autorisé"
+  ]
+ },
+ {
+  "id": "cpu-046-affinite-cpu-cpuset",
+  "title": "CPU-046 — Affinité CPU et cpuset",
+  "triggers": [
+   "thread autorisé",
+   "masque processeur",
+   "cœurs disponibles"
+  ]
+ },
+ {
+  "id": "cpu-047-changement-contexte",
+  "title": "CPU-047 — Changement de contexte",
+  "triggers": [
+   "Sauvegarder · choisir · restaurer · reprendre"
+  ]
+ },
+ {
+  "id": "cpu-048-interruptions-exceptions-traps",
+  "title": "CPU-048 — Interruptions et exceptions",
+  "triggers": [
+   "interruption processeur",
+   "exception synchrone",
+   "gestionnaire de traps"
+  ]
+ },
+ {
+  "id": "cpu-049-atomiques-barrieres-memoire",
+  "title": "CPU-049 — Atomique et barrière",
+  "triggers": [
+   "opération atomique",
+   "barrière mémoire",
+   "ordre des accès mémoire"
+  ]
+ },
+ {
+  "id": "cpu-050-numa-sockets-memoire",
+  "title": "CPU-050 — NUMA et processeurs à plusieurs sockets",
+  "triggers": [
+   "Nœud local · lien distant · mémoire"
+  ]
+ },
+ {
+  "id": "cpu-051-isa-microarchitecture",
+  "title": "CPU-051 — Jeu d'instructions et microarchitecture",
+  "triggers": [
+   "ISA · registres · décodage · unités d'exécution"
+  ]
+ },
+ {
+  "id": "cpu-052-modes-x86",
+  "title": "CPU-052 — Modes x86",
+  "triggers": [
+   "mode x86 64 bits",
+   "compatibilité 32 bits",
+   "mode legacy"
+  ]
+ },
+ {
+  "id": "cpu-053-arm-aarch64",
+  "title": "CPU-053 — États Arm",
+  "triggers": [
+   "état AArch64",
+   "jeu A64",
+   "état AArch32"
+  ]
+ },
+ {
+  "id": "cpu-054-riscv-base-extensions",
+  "title": "CPU-054 — RISC-V : base et extensions",
+  "triggers": [
+   "RISC-V · base entière · M · A · F · D · V"
+  ]
+ },
+ {
+  "id": "cpu-055-risc-cisc",
+  "title": "CPU-055 — RISC et CISC sans raccourci",
+  "triggers": [
+   "RISC · CISC · encodage · décodage · nuance"
+  ]
+ },
+ {
+  "id": "cpu-056-extensions-vectorielles",
+  "title": "CPU-056 — Extensions vectorielles AVX, NEON et SVE",
+  "triggers": [
+   "AVX · NEON · SVE · SIMD · voies"
+  ]
+ },
+ {
+  "id": "cpu-057-intel-core-amd-ryzen",
+  "title": "CPU-057 — Familles Intel et AMD",
+  "triggers": [
+   "processeur Intel Core",
+   "processeur AMD Ryzen",
+   "familles x86"
+  ]
+ },
+ {
+  "id": "cpu-058-apple-silicon-soc",
+  "title": "CPU-058 — Apple Silicon et SoC",
+  "triggers": [
+   "Apple silicon · SoC · performance · efficacité · mémoire"
+  ]
+ },
+ {
+  "id": "cpu-059-snapdragon-soc-mobile",
+  "title": "CPU-059 — Snapdragon et SoC mobile",
+  "triggers": [
+   "Snapdragon · CPU · GPU · DSP · ISP · modem"
+  ]
+ },
+ {
+  "id": "cpu-060-extensions-virtualisation",
+  "title": "CPU-060 — Extensions de virtualisation",
+  "triggers": [
+   "VMX · SVM · EL2 · invité · hyperviseur"
+  ]
+ },
+ {
+  "id": "cpu-061-bus-address-data-control",
+  "title": "CPU-061 — Bus de données, d’adresses et de contrôle",
+  "triggers": [
+   "bus de données adresse contrôle lecture écriture"
+  ]
+ },
+ {
+  "id": "cpu-062-ring-mesh-fabric",
+  "title": "CPU-062 — Anneau, mesh ou fabric",
+  "triggers": [
+   "interconnexion anneau mesh réseau sur puce"
+  ]
+ },
+ {
+  "id": "cpu-063-pcie-cpu-lanes",
+  "title": "CPU-063 — Lignes PCIe venant du CPU",
+  "triggers": [
+   "lignes PCIe processeur GPU SSD NVMe"
+  ]
+ },
+ {
+  "id": "cpu-064-memory-channels",
+  "title": "CPU-064 — Contrôleur mémoire et canaux DDR",
+  "triggers": [
+   "controleur memoire canaux DDR DIMM"
+  ]
+ },
+ {
+  "id": "cpu-065-cpu-chipset-link",
+  "title": "CPU-065 — Liaison CPU-chipset",
+  "triggers": [
+   "liaison CPU chipset DMI PCH"
+  ]
+ },
+ {
+  "id": "cpu-066-integrated-discrete-gpu",
+  "title": "CPU-066 — GPU intégré ou carte graphique séparée",
+  "triggers": [
+   "GPU intégré carte graphique mémoire partagée VRAM"
+  ]
+ },
+ {
+  "id": "cpu-067-nvme-dma",
+  "title": "CPU-067 — CPU, SSD NVMe et DMA",
+  "triggers": [
+   "NVMe SSD DMA transfert direct mémoire commande lecture écriture"
+  ]
+ },
+ {
+  "id": "cpu-068-socket-chipset-bios",
+  "title": "CPU-068 — Socket, chipset et BIOS compatibles",
+  "triggers": [
+   "compatibilité processeur carte mère socket chipset BIOS support CPU"
+  ]
+ },
+ {
+  "id": "cpu-069-vrm-eps-power",
+  "title": "CPU-069 — VRM, connecteur EPS et alimentation du CPU",
+  "triggers": [
+   "alimentation processeur VRM EPS connecteur régulateur tension"
+  ]
+ },
+ {
+  "id": "cpu-070-reset-vector-post",
+  "title": "CPU-070 — Démarrage, reset vector et POST",
+  "triggers": [
+   "démarrage ordinateur reset vector POST firmware BIOS UEFI"
+  ]
+ },
+ {
+  "id": "cpu-071-quartz-clock-pll",
+  "title": "CPU-071 — Quartz, horloge et PLL",
+  "triggers": [
+   "quartz oscillateur horloge PLL référence fréquence CPU"
+  ]
+ },
+ {
+  "id": "cpu-072-frequency-ghz",
+  "title": "CPU-072 — Fréquence de base et GHz",
+  "triggers": [
+   "frequence processeur base GHz cycles par seconde horloge instructions"
+  ]
+ },
+ {
+  "id": "cpu-073-turbo-boost",
+  "title": "CPU-073 — Turbo et boost par cœur",
+  "triggers": [
+   "turbo boost coeur frequence"
+  ]
+ },
+ {
+  "id": "cpu-074-ipc",
+  "title": "CPU-074 — IPC",
+  "triggers": [
+   "IPC instruction par cycle moyenne processeur travail charge"
+  ]
+ },
+ {
+  "id": "cpu-075-latency-throughput",
+  "title": "CPU-075 — Latence et débit",
+  "triggers": [
+   "latence débit temps résultat opérations par seconde"
+  ]
+ },
+ {
+  "id": "cpu-076-benchmark-reproducible",
+  "title": "CPU-076 — Benchmark juste et reproductible",
+  "triggers": [
+   "benchmark test reproductible performance comparaison score mesures"
+  ]
+ },
+ {
+  "id": "cpu-077-amdahl-parallel-speedup",
+  "title": "CPU-077 — Gain multicœur et loi d’Amdahl",
+  "triggers": [
+   "loi Amdahl multicœur gain accélération fraction sérielle parallèle"
+  ]
+ },
+ {
+  "id": "cpu-078-resource-bottleneck",
+  "title": "CPU-078 — Goulot CPU, GPU, RAM ou SSD",
+  "triggers": [
+   "goulot étranglement CPU GPU RAM SSD diagnostic performances utilisation ressource"
+  ]
+ },
+ {
+  "id": "cpu-079-tdp-package-power",
+  "title": "CPU-079 — TDP et puissance réelle du package",
+  "triggers": [
+   "TDP puissance package consommation processeur thermique watts boost"
+  ]
+ },
+ {
+  "id": "cpu-080-dvfs-cstates",
+  "title": "CPU-080 — DVFS, veille et performance par watt",
+  "triggers": [
+   "DVFS états veille fréquence tension performance par watt P states C states"
+  ]
+ },
+ {
+  "id": "cpu-081-die-ihs-heatsink-path",
+  "title": "CPU-081 — Trajet thermique du die au radiateur",
+  "triggers": [
+   "trajet thermique die IHS dissipateur ailettes transfert chaleur CPU"
+  ]
+ },
+ {
+  "id": "cpu-082-thermal-paste-contact",
+  "title": "CPU-082 — Pâte thermique et qualité du contact",
+  "triggers": [
+   "pâte thermique TIM contact IHS refroidisseur microvides interface thermique"
+  ]
+ },
+ {
+  "id": "cpu-083-heatpipes-heatsink",
+  "title": "CPU-083 — Caloducs et dissipateur à ailettes",
+  "triggers": [
+   "dissipateur caloducs ailettes conduction convection heat pipe heatsink refroidissement CPU"
+  ]
+ },
+ {
+  "id": "cpu-084-case-airflow-noise",
+  "title": "CPU-084 — Flux d’air du boîtier et bruit",
+  "triggers": [
+   "ventilation boîtier airflow flux air admission extraction ventilateurs bruit régime fan curve"
+  ]
+ },
+ {
+  "id": "cpu-085-aio-liquid-loop",
+  "title": "CPU-085 — Boucle liquide AIO",
+  "triggers": [
+   "refroidissement liquide AIO water cooling pompe bloc radiateur boucle liquide CPU"
+  ]
+ },
+ {
+  "id": "cpu-086-thermal-sensor-limit",
+  "title": "CPU-086 — Capteur thermique et limite du processeur",
+  "triggers": [
+   "capteur température thermique Tjunction Tjmax throttling processeur limite protection"
+  ]
+ },
+ {
+  "id": "cpu-087-thermal-throttling",
+  "title": "CPU-087 — Throttling thermique",
+  "triggers": [
+   "throttling thermique sonde frequence"
+  ]
+ },
+ {
+  "id": "cpu-088-overclock-stability",
+  "title": "CPU-088 — Overclock et stabilité thermique",
+  "triggers": [
+   "overclocking fréquence tension stabilité température CPU test charge throttling"
+  ]
+ },
+ {
+  "id": "cpu-089-undervolting-stability",
+  "title": "CPU-089 — Undervolting et stabilité",
+  "triggers": [
+   "undervolting sous-tension stabilité offset voltage erreur WHEA test CPU"
+  ]
+ },
+ {
+  "id": "cpu-090-install-remove-socket",
+  "title": "CPU-090 — Poser ou retirer un processeur",
+  "triggers": [
+   "installer retirer processeur CPU socket orientation repère pin 1 ESD verrou montage"
+  ]
+ },
+ {
+  "id": "cpu-091-read-cpu-name-specs",
+  "title": "CPU-091 — Lire le nom et la fiche technique",
+  "triggers": [
+   "lire nom référence SKU processeur CPU suffixe génération fiche technique specs"
+  ]
+ },
+ {
+  "id": "cpu-092-choose-by-workload",
+  "title": "CPU-092 — Choisir un CPU selon l’usage",
+  "triggers": [
+   "choisir CPU processeur usage jeu compilation création bureautique serveur benchmarks"
+  ]
+ },
+ {
+  "id": "cpu-093-identify-linux-cpu",
+  "title": "CPU-093 — Identifier le processeur sous Linux",
+  "triggers": [
+   "identifier CPU Linux lscpu proc cpuinfo topologie cœurs threads machine virtuelle"
+  ]
+ },
+ {
+  "id": "cpu-094-linux-monitoring",
+  "title": "CPU-094 — Surveiller CPU et température sous Linux",
+  "triggers": [
+   "Linux surveiller fréquence température charge CPU turbostat mpstat monitoring système"
+  ]
+ },
+ {
+  "id": "cpu-095-cpu-100-percent",
+  "title": "CPU-095 — Comprendre un CPU à 100 %",
+  "triggers": [
+   "CPU processeur 100% charge saturation processus bloqué occupation utilisation cœur"
+  ]
+ },
+ {
+  "id": "cpu-096-no-post-diagnostic",
+  "title": "CPU-096 — Diagnostiquer un PC sans POST",
+  "triggers": [
+   "ordinateur PC sans POST ne démarre diagnostic alimentation RAM CPU carte mère BIOS codes erreur"
+  ]
+ },
+ {
+  "id": "cpu-097-bent-pins-socket-damage",
+  "title": "CPU-097 — Broches tordues et socket abîmé",
+  "triggers": [
+   "broches tordues CPU contacts socket PGA LGA dommages inspection processeur"
+  ]
+ },
+ {
+  "id": "cpu-098-spectre-speculative-execution",
+  "title": "CPU-098 — Spectre et exécution spéculative",
+  "triggers": [
+   "Spectre exécution spéculative prédiction branche cache canal auxiliaire sécurité CPU"
+  ]
+ },
+ {
+  "id": "cpu-099-meltdown-privilege-check",
+  "title": "CPU-099 — Meltdown et contrôle de privilège",
+  "triggers": [
+   "Meltdown vulnérabilité sécurité processeur CPU privilège exécution transitoire cache correctif"
+  ]
+ },
+ {
+  "id": "cpu-100-classical-quantum-processor",
+  "title": "CPU-100 — Processeur classique et processeur quantique",
+  "triggers": [
+   "processeur quantique CPU classique QPU qubit bit superposition mesure informatique hybride"
+  ]
+ }
+]

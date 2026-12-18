@@ -1,0 +1,12 @@
+Ce cours traite de l’ordinateur, de la manière dont il calcule, communique et apprend. Nous allons suivre le chemin d’une information, depuis le processeur jusqu’aux réseaux, puis jusqu’aux modèles d’intelligence artificielle.
+
+Le processeur exécute les instructions une à une. Son horloge à quartz bat à une fréquence de plusieurs gigahertz, et chaque battement synchronise les étapes du calcul. L’unité arithmétique et logique effectue les additions, les comparaisons et les opérations booléennes sur des registres de 64 bits.
+
+Un paquet traverse le réseau en plusieurs étapes. Le protocole TCP ouvre une connexion, numérote les segments et redemande ceux qui manquent. L’adresse IP indique la destination, tandis que la couche Ethernet transporte la trame sur le câble ou la liaison radio.
+
+La lectrice ne voyait plus la fin de la route. Elle avait peur, puis elle sourit en reconnaissant la lumière de la maison. Son cœur battait vite, et la joie revenait par vagues.
+
+Le cerveau compte environ quatre-vingt-six milliards de neurones. Chaque neurone reçoit des signaux par ses dendrites et transmet l’influx par son axone. Aux synapses, la transmission chimique renforce ou affaiblit la connexion selon l’activité passée.
+
+Un algorithme est une suite finie d’opérations qui résout un problème. Pour trier une liste, on compare les éléments deux à deux et l’on répète la comparaison jusqu’à ce que l’ordre soit atteint. La complexité mesure combien d’opérations croissent avec la taille des données.
+

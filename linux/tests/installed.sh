@@ -26,6 +26,12 @@ lectura "$work/Test.lectura" >"$work/app.log" 2>&1 & pid=$!
 if ! wid=$(timeout 12s xdotool search --sync --onlyvisible --all --limit 1 --pid "$pid" --name 'Lectura .* Candidat Linux'); then
   cat "$work/app.log"; echo 'Fenêtre Lectura introuvable' >&2; exit 1
 fi
+# Premier lancement : le didacticiel s’ouvre une fois (D31) et prend le clavier. Il doit apparaître, puis Échap le ferme.
+if ! tutorial=$(timeout 12s xdotool search --sync --onlyvisible --all --limit 1 --pid "$pid" --name '^Bienvenue dans Lectura$'); then
+  cat "$work/app.log"; echo 'Didacticiel introuvable au premier lancement' >&2; exit 1
+fi
+xdotool windowfocus --sync "$tutorial" key Escape
+sleep .3
 xdotool windowfocus --sync "$wid"
 xdotool key ctrl+Return
 # Verify that the installed app opens a real output stream for locally synthesized speech.
@@ -57,7 +63,7 @@ find_window() {
   timeout 12s xdotool search --sync --onlyvisible --all --limit 1 --pid "$pid" --name "$1"
 }
 xdotool windowfocus --sync "$wid" key ctrl+shift+e
-if ! format=$(find_window '^Exporter en MP4$'); then
+if ! format=$(find_window '^Exporter la vidéo$'); then
   cat "$work/app.log"; echo 'Dialogue du format vidéo introuvable' >&2; exit 1
 fi
 xdotool windowfocus --sync "$format" key Return
@@ -71,7 +77,7 @@ if ! timeout 45s bash -c 'until [[ -s $1 ]]; do kill -0 "$2" || exit 1; sleep .2
 fi
 video=$(ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 "$movie")
 sound=$(ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 "$movie")
-[[ $video == h264,1280,720 && $sound == aac ]]
+[[ $video == h264,720,1280 && $sound == aac ]]  # format par défaut 9:16, comme Android (D40)
 profil=eSpeak
 if [[ -n ${LECTURA_TEST_SIWIS:-} ]]; then profil='Siwis HD'; fi
 printf '::notice title=Lectura installé::Lanceur, projet, lecture %s hors ligne, pause et export H.264/AAC vérifiés avec Xvfb/PulseAudio.\n' "$profil"

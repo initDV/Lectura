@@ -1,0 +1,5 @@
+LECTURA_OK surface-directe A (actuel, sans envoi GL) : enregistrement 21.8 ms + rastérisation 1.3 ms = 23.2 ms par image (médiane de 120)
+LECTURA_OK surface-directe B (matériel direct, encodeur AVC) : 53.8 ms par image (médiane de 120, p90 102.9 ms)
+LECTURA_OK surface-directe : 120 images par chemin, 720p, terminal et hologramme cpu-013 à chaque image.
+LECTURA_OK surface-directe : fin des mesures
+LECTURA_COMPLETE

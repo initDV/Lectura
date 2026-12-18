@@ -78,32 +78,31 @@ Ces fichiers ne sont pas dans le dépôt Git. `tools/fetch_voice.mjs` les place 
 |---|---|---|---|
 | onnxruntime-web 1.20.1 (`ort.wasm.min.mjs`, `ort-wasm-simd-threaded.mjs`, `.wasm`) | Exécute le modèle de voix dans le navigateur | MIT | https://github.com/microsoft/onnxruntime |
 | Voix Piper `fr_FR-siwis-medium` (fichier `.onnx` + `.onnx.json`) | Modèle de la voix française | Voir ci-dessous | https://huggingface.co/rhasspy/piper-voices (révision `6b9cfaac…`) |
+| Sherpa-ONNX, Kokoro v1.0 INT8, Pocket TTS / Estelle (PC à venir) | Voix supplémentaires | Voir la section « Voix Lectura HD » | https://github.com/k2-fsa/sherpa-onnx ; https://github.com/ByBrawe/Okuvia-models |
 
-### Voix `fr_FR-siwis-medium` : licence vérifiée
+### Voix Lectura HD : licences et clauses d’usage (Android et PC)
 
-- Modèle publié dans le dépôt `rhasspy/piper-voices` (dépôt sous licence MIT), entraîné avec Piper (MIT).
-- Sa fiche (`MODEL_CARD`) indique le jeu de données : **SIWIS French Speech Synthesis Database**, Université d'Édimbourg,
-  licence **Creative Commons Attribution 4.0 (CC BY 4.0)** — https://datashare.is.ed.ac.uk/handle/10283/2353
-- CC BY 4.0 autorise la redistribution et l'usage commercial, à condition de citer la source. C'est une licence de
-  données, pas une licence logicielle : elle ne figure pas dans la liste du projet, mais elle en respecte l'esprit
-  (gratuit, redistribuable, utilisable dans des vidéos monétisées). Ce choix est noté dans `docs/DECISIONS.md`.
-- **Mention à conserver** (affichée dans Réglages et dans À propos) :
-  « Voix Piper fr_FR-siwis-medium, entraînée sur le corpus SIWIS French Speech Synthesis Database (Université
-  d'Édimbourg), CC BY 4.0. »
-- Pour une vidéo publiée, citer cette mention dans la description est la manière sûre de respecter l'attribution.
+Les voix se téléchargent à la demande dans Lectura (Android et PC) ; elles ne sont pas livrées dans l’application. Les mentions ci-dessous sont affichées dans À propos et doivent être conservées. Une voix ne se publie pas avant que sa ligne soit validée. Les licences de **données** (voix) ne sont pas des licences logicielles ; leurs clauses s’appliquent en plus de la licence MIT de Lectura.
 
-### Voix examinées et écartées
+| Voix (identifiant) | Modèle et jeu de données | Licence | Clause à respecter |
+|---|---|---|---|
+| **Estelle** (`estelle`, PC à venir) | Kyutai Pocket TTS, poids officiels ; conversion ONNX par Okuvia ; source de l’export : Apache-2.0 | **CC BY 4.0** | Citer Kyutai (Pocket TTS) et Okuvia (conversion ONNX). Le fichier `VOICE_ATTRIBUTION.md` du ZIP reste inclus. Pas de clonage de voix. Mention : « Kyutai Pocket TTS et voix Estelle · CC BY 4.0 · ONNX par Okuvia ». |
+| **Kokoro · Siwis** (`kokoro-siwis`, PC à venir) | Kokoro v1.0 INT8 via Sherpa-ONNX (k2-fsa) ; voix issue du corpus SIWIS | **Apache-2.0** (moteur et modèle) ; corpus SIWIS **CC BY 4.0** | Conserver la licence Apache-2.0 et l’avis de Sherpa-ONNX. La phonétisation utilise **eSpeak NG (GPLv3)** : garder son avis et proposer son code source. Citer le corpus SIWIS (Université d’Édimbourg). Mention : « Kokoro / Sherpa-ONNX · Apache-2.0 · SIWIS French Speech Synthesis Database, University of Edinburgh · CC BY 4.0 ». |
+| **Piper** (moteur) | rhasspy/piper, exécuté par ONNX Runtime | **MIT** | Conserver l’avis MIT. Les voix Piper gardent chacune leur propre licence (lignes ci-dessous). |
+| **Siwis** (`siwis`) | Piper `fr_FR-siwis-medium`, corpus SIWIS | **CC BY 4.0** | Citer le corpus SIWIS, Université d’Édimbourg. Mention : « SIWIS French Speech Synthesis Database · University of Edinburgh · CC BY 4.0 ». |
+| **MLS 1 à 6** (`mls_f1` à `mls_f3`, `mls_m1` à `mls_m3`) | Piper `fr_FR-mls-medium`, 125 locuteurs ; corpus Multilingual LibriSpeech (OpenSLR 94) | **CC BY 4.0** | Citer le corpus MLS (OpenSLR 94). Les six voix partagent un seul modèle. |
+| **UPMC** (`upmc`) | Piper `fr_FR-upmc-medium` ; corpus UPMC (Jessica, Pierre) | **CC BY-SA 4.0** | Citer les auteurs du corpus. **Partage à l’identique** : une adaptation redistribuée doit rester en CC BY-SA 4.0. |
+| **Tom** (`tom`) | Piper `fr_FR-tom-medium` (44 100 Hz) ; corpus de `Tjiho/French-tts-model-piper` | **AGPLv3** (selon la fiche du modèle) | Décision du mainteneur (demande 8) : la voix reste disponible sur PC et Android, avec ces mentions. **Note AGPLv3** : une redistribution du modèle, ou un service qui le fait tourner pour d’autres personnes, doit fournir le code source correspondant et garder cette licence. Mention : « Tom · Piper fr_FR-tom-medium · corpus Tjiho/French-tts-model-piper · AGPLv3 ». |
 
-| Voix | Licence du jeu de données | Décision |
-|---|---|---|
-| `fr_FR-upmc-medium` | CC BY-SA 4.0 | Écartée par défaut : la clause « partage à l'identique » crée un doute pour les vidéos. |
-| `fr_FR-tom-medium` | AGPLv3 | Écartée : licence hors de la liste autorisée. |
+**Gilles** (`gilles`) : **retiré du PC** et de l’index (demande 9, D43). La fiche annonce CC0, mais la voix de base Ryan est CC BY-NC-SA 4.0 (usage non commercial, partage à l’identique). Elle ne sera pas diffusée tant que la licence n’est pas vérifiée.
+
+Vérifications faites sur les fiches `MODEL_CARD` de `rhasspy/piper-voices` (révision lue le 2026-11-18) et sur le dépôt `ByBrawe/Okuvia-models`. Les fichiers eux-mêmes (`.onnx`, `.onnx.json`) ne sont pas recontrôlés ici.
 
 ### Composants volontairement non utilisés
 
 | Composant | Raison |
 |---|---|
-| espeak-ng (phonétisation habituelle de Piper) | GPLv3. Remplacé par un convertisseur français écrit pour Lectura (`src/modules/voice/g2p_fr.js`, MIT). |
+| espeak-ng (phonétisation habituelle de Piper, version web seulement) | GPLv3. Dans la version web, remplacé par un convertisseur français écrit pour Lectura (`src/modules/voice/g2p_fr.js`, MIT). |
 | meSpeak.js | Dérivé d'espeak (GPL). |
 | ffmpeg.wasm | Cœur compilé sous GPL/LGPL et ≈ 30 Mo. Le MP4 est produit par le navigateur quand il le sait, sinon WebM. |
 | Lucide (icônes) | Licence ISC acceptable, mais les icônes ont été redessinées pour n'avoir aucune dépendance. |

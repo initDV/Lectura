@@ -18,6 +18,8 @@ final class AtlasPlan {
     private static final Pattern WORD=Pattern.compile("[\\p{L}\\p{N}_][\\p{L}\\p{N}\\p{M}_]*");
     private static final Pattern MARKS=Pattern.compile("\\p{M}+");
     final List<Window> windows;
+    /** Hologrammes de l’Atlas téléchargeable ; quand il est présent, les planches embarquées ne s’affichent pas. */
+    HoloPlan holo;
     AtlasPlan(List<Window> windows){this.windows=windows;}
     Window at(double ms){
         int a=-1,b=windows.size()-1;

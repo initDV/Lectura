@@ -16,6 +16,7 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.ReplacementSpan;
 import android.text.style.TypefaceSpan;
 import android.util.LruCache;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -147,19 +148,142 @@ final class Stage extends FrameLayout {
     }
     void present(boolean yes){presenting=yes;face.removeCallbacks(singleClick);clickAt=0;updateChrome();refresh();}
     private void onSingle(){if(presenting)a.launch(false);}
-    @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();face.removeCallbacks(singleClick);cancelAtlasPlan();}
+    @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();face.removeCallbacks(singleClick);cancelAtlasPlan();releaseHolo();}
     private void cancelAtlasPlan(){
         if(atlasTask!=null)atlasTask.cancel(true);
         atlasTask=null;atlasRequested=null;
     }
+    // Hologramme de l’Atlas téléchargeable : WebView posée sur la zone de l’Atlas.
+    private HoloView holo;
+    private HoloPlan.Window holoShown;
+    /** Cadence d’export pendant l’enregistrement (30 ou 60), fixée par ExportUi. */
+    int recordingFps=60;
+    /** Instants des dessins à l’écran, pour le diagnostic de fluidité. */
+    final FrameCadence.Stats drawStats=new FrameCadence.Stats(900);
+    // Export seulement : vue de service à la taille de sortie (netteté 1080p), dessinée dans le Picture, jamais affichée.
+    private HoloView holoExport;private byte[] holoSvg;private int holoExportW=-1,holoExportH=-1;private float exportScale=1;
+    // Hologramme de l’export : rafraîchi toutes les N images selon son coût (voir HoloExportCache).
+    private HoloExportCache holoCache;
+    // Régime de la dernière mesure de dessin et depuis quand ; dernière mesure de lecture (pour le diagnostic).
+    private String drawRegime="repos";private long regimeSince=-1;
+    private FrameCadence.Stats.Summary lastPlayback;private long lastPlaybackAt=-1;private int lastPlaybackTarget;
+    // Vrai pendant le rendu de l’export : la WebView de l’écran ne doit pas être repositionnée à ce moment.
+    private boolean exporting;
+    // Taille et décalages de l’hologramme (réglages persistés) ; zone de la dernière image pour le geste.
+    private double holoTaille=-1,holoX,holoY;
+    private float holoZw,holoZh;
+    private final HoloView.Placement holoPlacement=new HoloView.Placement(){
+        @Override public void drag(float dx,float dy){
+            if(holoZw<=0||holoZh<=0||frameScale<=0)return;
+            holoSet(holoTaille,holoX+dx/(holoZw*frameScale)*100,holoY+dy/(holoZh*frameScale)*100,false);
+        }
+        @Override public void scale(float factor){holoSet(holoTaille*factor,holoX,holoY,false);}
+        @Override public void release(){holoSet(holoTaille,holoX,holoY,true);}
+    };
+    private void holoLoad(){
+        if(holoTaille>=0)return;
+        JSONObject s=a.db.settings;
+        holoTaille=HoloPlacement.clampSize(s.optDouble("holoTaille",HoloPlacement.SIZE_DEFAULT));
+        holoX=HoloPlacement.clampOffset(s.optDouble("holoX",0));
+        holoY=HoloPlacement.clampOffset(s.optDouble("holoY",0));
+    }
+    double holoTaille(){holoLoad();return holoTaille;}
+    double holoX(){holoLoad();return holoX;}
+    double holoY(){holoLoad();return holoY;}
+    /** Applique le placement en direct ; {@code save} le conserve entre les sessions. */
+    void holoSet(double taille,double x,double y,boolean save){
+        holoLoad();
+        holoTaille=HoloPlacement.clampSize(taille);holoX=HoloPlacement.clampOffset(x);holoY=HoloPlacement.clampOffset(y);
+        if(save){a.db.set("holoTaille",holoTaille);a.db.set("holoX",holoX);a.db.set("holoY",holoY);}
+        invalidate();
+    }
+    void holoReset(){holoSet(HoloPlacement.SIZE_DEFAULT,0,0,true);}
+    private int holoL=-1,holoT=-1,holoW=-1,holoH=-1;
+    private void holoUpdate(HoloPlan plan,double ms){
+        HoloPlan.Window w=atlasMode&&plan!=null?plan.at(ms):null;
+        if(w==holoShown)return;
+        holoShown=w;
+        if(holoCache!=null)holoCache.invalidate();
+        if(w==null){if(holo!=null)holo.clear();holoSvg=null;if(holoExport!=null)holoExport.clear();return;}
+        byte[] svg=plan.catalog.svg(w.id);
+        if(svg==null){holoShown=null;holoSvg=null;return;}
+        if(holo==null){holo=new HoloView(a,holoPlacement);addView(holo,new FrameLayout.LayoutParams(0,0));}
+        holo.show(svg,atlasReduced);
+        holoSvg=svg;if(holoExport!=null)holoExport.show(svg,atlasReduced);
+    }
+    private void exportHolo(Canvas c,float[] p){
+        if(holoSvg==null||holoShown==null)return;
+        int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);
+        if(W<=0||H<=0)return;
+        if(holoExport==null){holoExport=new HoloView(a);holoExport.show(holoSvg,atlasReduced);holoExportW=-1;holoExportH=-1;addView(holoExport,new FrameLayout.LayoutParams(0,0));}
+        if(W!=holoExportW||H!=holoExportH){
+            holoExportW=W;holoExportH=H;
+            // Taille de sortie, hors de l’écran : la vue n’est jamais affichée, seulement dessinée dans le Picture.
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(W,H,Gravity.LEFT|Gravity.TOP);
+            lp.leftMargin=-W-16;lp.topMargin=-H-16;holoExport.setLayoutParams(lp);
+            holoExport.measure(View.MeasureSpec.makeMeasureSpec(W,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(H,View.MeasureSpec.EXACTLY));
+            holoExport.layout(-W-16,-H-16,-16,-16);
+        }
+        if(holoCache==null||holoCache.view()!=holoExport||holoCache.width()!=W||holoCache.height()!=H)holoCache=new HoloExportCache(holoExport,W,H);
+        holoCache.draw(c,p[0],p[1],1/exportScale,1000.0/Math.max(1,recordingFps));
+    }
+    // Accès du diagnostic : régime de la mesure en cours, son âge, et la dernière mesure de lecture.
+    String drawRegime(){return drawRegime;}
+    long regimeAgeMs(long now){return regimeSince<0?0:Math.max(0,now-regimeSince);}
+    FrameCadence.Stats.Summary lastPlayback(){return lastPlayback;}
+    long lastPlaybackAt(){return lastPlaybackAt;}
+    int lastPlaybackTarget(){return lastPlaybackTarget;}
+    /** Résumé du rafraîchissement de l’hologramme à l’export (vide avant le premier export). */
+    String holoExportSummary(){return holoCache==null?"":holoCache.summary();}
+    /** Fréquence de l’écran actif (60 Hz si l’écran ne répond pas). */
+    double refreshHz(){Display d=getDisplay();return d==null||d.getRefreshRate()<=0?60:d.getRefreshRate();}
+    /** Cible d’affichage effective : le réglage de l’utilisateur, ou la cadence du décideur automatique (60, 45 ou 30). */
+    int displayTarget(){
+        int setting=FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));
+        if(setting!=FrameCadence.AUTO)return setting;
+        return a.compatibilityMode()?FrameCadence.LEVELS[0]:screenAutoTarget();
+    }
+    // Décideur automatique de l’écran : une évaluation par seconde pendant la lecture.
+    private FrameCadence.Governor screenGovernor;
+    private long screenEvalMs=-1000000;
+    String screenReason(){return screenGovernor==null?"":screenGovernor.reason();}
+    int screenAutoTarget(){
+        if(screenGovernor==null)screenGovernor=new FrameCadence.Governor(60,60);
+        return screenGovernor.target();
+    }
+    /** Décideur d’écran et mesure de lecture : appelé pendant la lecture seulement (jamais au repos). */
+    private void evaluateScreen(long now){
+        if(a.compatibilityMode()||now-screenEvalMs<1000)return;
+        screenEvalMs=now;
+        int target=screenAutoTarget();
+        // Mesure de lecture : appelée seulement quand la scène joue (voir onDraw), gardée pour le diagnostic.
+        FrameCadence.Stats.Summary s=drawStats.summary(now,2000,FrameCadence.intervalMs(target,refreshHz()));
+        lastPlayback=s;lastPlaybackAt=now;lastPlaybackTarget=target;
+        if(FrameCadence.displayTarget(a.db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT))!=FrameCadence.AUTO)return;
+        double achieved=s.frames>=4?s.fps:s.frames/2.0;
+        screenGovernor.update(now,achieved,a.thermal());
+    }
+    private void placeHolo(float x,float y,float w,float h){
+        if(holo==null)return;
+        // x, y, w, h sont en unités de repère (960 × 540) : conversion en pixels écran.
+        int L=Math.round(viewX(x)),T=Math.round(viewY(y)),W=Math.max(0,Math.round(w*frameScale)),H=Math.max(0,Math.round(h*frameScale));
+        if(L!=holoL||T!=holoT||W!=holoW||H!=holoH){
+            holoL=L;holoT=T;holoW=W;holoH=H;
+            FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(W,H,Gravity.LEFT|Gravity.TOP);
+            lp.leftMargin=L;lp.topMargin=T;holo.setLayoutParams(lp);
+        }
+        int visibility=holoShown!=null&&W>0&&H>0?VISIBLE:GONE;
+        if(holo.getVisibility()!=visibility)holo.setVisibility(visibility);
+    }
+    private void releaseHolo(){if(holo!=null){holo.clear();holo.setVisibility(GONE);}if(holoExport!=null)holoExport.clear();}
     private void atlasPose(Reading r,double ms){
-        if(!atlasMode)return;
+        if(!atlasMode){holoUpdate(null,0);return;}
         if(atlasRequested!=null&&atlasRequested!=r)cancelAtlasPlan();
         if(r!=null&&!r.rendering()&&r.atlas==null&&atlasRequested==null){
             atlasRequested=r;
             // Enabled in the middle of a reading: keep the text visible while the worker compiles its plan.
             atlasTask=a.queue.submit(()->{
-                AtlasPlan plan=a.prepareAtlas(r.timeline.parts);
+                AtlasPlan plan=a.prepareAtlas(r.timeline.text,r.timeline.parts,a.project.holoContext,a.project.holoDecisions);
                 a.handler.post(()->{
                     if(a.stage!=this||a.reading!=r||!atlasMode)return;
                     if(r.atlas==null)r.atlas=plan;
@@ -168,6 +292,7 @@ final class Stage extends FrameLayout {
             });
         }
         projection.update(r==null?null:r.atlas,ms,atlasReduced);
+        holoUpdate(r==null||r.atlas==null?null:r.atlas.holo,ms);
     }
     AtlasPlan.Card atlasCard(){return atlasMode?projection.card():null;}
     private boolean forceTerminal,terminalWasShown;
@@ -212,6 +337,15 @@ final class Stage extends FrameLayout {
     }
     private final class Face extends View {
         private final Runnable redraw=this::invalidate;
+        // Lecture et enregistrement : boucle calée sur les battements, qui se reprogramme seule (ne dépend pas de onDraw).
+        private final FrameCadence.Pacer pacer=new FrameCadence.Pacer(FrameCadence.intervalMs(60,60));
+        private boolean pacedOn;
+        private final Runnable paced=new Runnable(){@Override public void run(){
+            if(!pacedOn)return;
+            if(getWindowVisibility()!=VISIBLE||!a.isForeground){pacedOn=false;return;}
+            if(pacer.due(SystemClock.uptimeMillis()))invalidate();
+            postOnAnimation(this);
+        }};
         private float startY,origin;private boolean dragged,terminalTouch;
         Face(){super(a);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription(a.t("scene.terminal"));}
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(info);
@@ -220,9 +354,9 @@ final class Stage extends FrameLayout {
             Reading r=a.reading;if(r!=null&&(atlasMode||!masked))info.setText(r.text.substring(Math.max(0,r.terminal.shown-700),r.terminal.shown));}
         @Override protected void onWindowVisibilityChanged(int visibility){
             super.onWindowVisibilityChanged(visibility);
-            if(visibility==VISIBLE)invalidate();else removeCallbacks(redraw);
+            if(visibility==VISIBLE)invalidate();else{removeCallbacks(redraw);pacedOn=false;}
         }
-        @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);super.onDetachedFromWindow();}
+        @Override protected void onDetachedFromWindow(){removeCallbacks(redraw);pacedOn=false;super.onDetachedFromWindow();}
         @Override protected void onDraw(Canvas c){
             removeCallbacks(redraw);
             long start=SystemClock.uptimeMillis(),now=start-initial;Stage.this.updatePose(now);
@@ -237,15 +371,28 @@ final class Stage extends FrameLayout {
             if(getWindowVisibility()!=VISIBLE||!a.isForeground)return;
             a.recordFrame(now);
             Reading r=a.reading;boolean playing=r!=null&&r.playing;
+            // Cadence mesurée seulement pendant la lecture ou l’enregistrement, jamais au repos.
+            if(playing||recording)drawStats.mark(start);
             boolean animated=aicha!=null?!aicha.reduced:!sprite.reduced;
             boolean idle=animated&&!a.preparing&&(r==null||aicha!=null&&(a.stopped||r.ended));
             boolean settling=sprite!=null&&sprite.gliding(now);
-            // Leave room for vsync rounding on 60–120 Hz screens. The pose
-            // always comes from the playback clock, never from a frame counter.
-            long delay=recording||playing?26:idle||settling?60:0;
-            if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,125);
+            // Trois régimes : export (cadence d’export), lecture (cadence d’affichage), repos.
+            // La pose vient toujours de l’horloge, jamais d’un compteur d’images.
+            if(playing&&!recording)evaluateScreen(start);
+            String regime=FrameCadence.regime(recording,playing);
+            if(regimeSince<0||!regime.equals(drawRegime)){drawRegime=regime;regimeSince=start;}
+            long delay=recording?FrameCadence.delayFor(FrameCadence.intervalMs(recordingFps,refreshHz()))
+                :playing?FrameCadence.delayFor(FrameCadence.intervalMs(displayTarget(),refreshHz()))
+                :idle||settling?FrameCadence.IDLE_MS:0;
+            if(delay>0&&a.dimmedScene&&!recording)delay=Math.max(delay,FrameCadence.DIMMED_MS);
             if(delay==0&&r!=null&&(atlasMode?!atlasReduced&&atlasCard()==null:!masked&&!reduced))delay=500-now%500;
-            if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
+            if(delay>0&&(recording||playing)&&!a.compatibilityMode()&&!(a.dimmedScene&&!recording)){
+                pacer.setIntervalMs(recording?FrameCadence.intervalMs(recordingFps,refreshHz()):FrameCadence.intervalMs(displayTarget(),refreshHz()));
+                if(!pacedOn){pacedOn=true;postOnAnimation(paced);}
+            }else{
+                pacedOn=false;
+                if(delay>0)postOnAnimationDelayed(redraw,Math.max(0,start+delay-SystemClock.uptimeMillis()));
+            }
         }
         @Override public boolean performClick(){super.performClick();if(presenting){long now=SystemClock.uptimeMillis();boolean twice=clickAt>0&&now-clickAt<280;removeCallbacks(singleClick);
             if(twice){clickAt=0;a.presentation(false);}else{clickAt=now;postDelayed(singleClick,280);}}return true;}
@@ -296,6 +443,12 @@ final class Stage extends FrameLayout {
         c.save();c.clipRect(l,t,r,b);
         if(frame.actorOnRight){rect(c,r-1,t,r,b,AtlasProjection.RULE);r-=1;}
         else{rect(c,l,t,l+1,b,AtlasProjection.RULE);l+=1;}
+        // Zone libre : à l’intérieur de la règle, avec 2 px de retrait ; l’hologramme n’y touche jamais.
+        float[] p=HoloPlacement.rect(l+2,t+2,r-2,b-2,holoTaille(),holoX(),holoY());
+        if(!exporting){holoZw=r-l-4;holoZh=b-t-4;placeHolo(p[0],p[1],p[2],p[3]);}
+        else exportHolo(c,p);
+        // Un hologramme occupe la zone entière : le texte n’est pas dessiné dessous.
+        if(holoShown!=null){c.restore();return;}
         // Exactly one content rectangle: no texture or overlay remains on top of the text.
         if(!projection.draw(c,l,t,r-l,b-t)&&a.reading!=null){
             float pad=clamp((r-l)*.035f,10,22);
@@ -321,10 +474,17 @@ final class Stage extends FrameLayout {
         c.restore();
     }
     void recordVideoFrame(Picture picture,int w,int h,double now){
+        long t0=System.nanoTime();
         Canvas commands=picture.beginRecording(w,h);
         try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
+        // La part de la scène (sans l’hologramme) sert au choix de N : voir HoloExportCache.frameDone.
+        if(holoCache!=null)holoCache.frameDone((System.nanoTime()-t0)/1e6);
     }
     void drawVideoFrame(Canvas c,int w,int h,double now){
+        exporting=true;
+        try{drawComposition(c,w,h,now);}finally{exporting=false;}
+    }
+    private void drawComposition(Canvas c,int w,int h,double now){
         // Each output size has its own composition. The frame has exactly the output ratio,
         // so one uniform scale fills it without bands.
         c.drawColor(atlasMode&&!a.db.settings.optBoolean("fondUni")?AtlasProjection.BACKGROUND:color(project.background));
@@ -332,6 +492,7 @@ final class Stage extends FrameLayout {
             a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode,closePortrait);
         if(frame.width<=0||frame.height<=0)return;
         float scale=Math.min(w/frame.width,h/frame.height);
+        exportScale=scale;
         c.save();c.translate((w-frame.width*scale)/2,(h-frame.height*scale)/2);c.scale(scale,scale);
         drawScreen(c,frame,now);c.restore();
     }

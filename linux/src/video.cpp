@@ -30,13 +30,18 @@ void checkCancel(const std::atomic_bool *cancel) {
 class Frames {
 public:
     Frames(const QString &assets, const Art &art, const Track &track, const QJsonObject &project, const VideoOptions &option)
-        : image(option.format == VideoFormat::Portrait ? QSize(720,1280) : QSize(1280,720), QImage::Format_RGB32),
+        : image(option.format == VideoFormat::Portrait ? QSize(720,1280) : option.format == VideoFormat::Square ? QSize(720,720) : QSize(1280,720), QImage::Format_RGB32),
           canvas(assets), track(track), reduced(option.reduced), name(art.name) {
         if (image.isNull()) fail("Mémoire insuffisante pour exporter la vidéo.");
         canvas.configure(art, track.animation(project));
+        look = terminalLookFor(project.value("terminal").toObject().value("theme").toString("sombre"));
         if (option.format == VideoFormat::Portrait) {
             stageRect = QRectF(22,84,676,736);
             console = QRectF(22,836,676,390);
+        } else if (option.format == VideoFormat::Square) {
+            // Comme Android (1:1) : personnage à gauche, terminal à droite, même hauteur que le paysage.
+            stageRect = QRectF(22,84,360,582);
+            console = QRectF(398,84,300,582);
         } else {
             stageRect = QRectF(22,84,690,582);
             console = QRectF(730,84,528,582);
@@ -60,7 +65,7 @@ public:
         if (next < chars) { document.clear(); chars = 0; }
         if (next != chars) {
             QTextCursor cursor(&document); cursor.movePosition(QTextCursor::End);
-            appendTranscript(cursor, track.text, chars, next);
+            appendTranscript(cursor, track.text, chars, next, look);
             chars = next;
         }
         image.fill(QColor("#101219"));
@@ -73,9 +78,9 @@ public:
         p.translate(stageRect.topLeft());
         canvas.paint(p, stageRect.size());
         p.restore();
-        p.setBrush(QColor("#10151f")); p.setPen(QPen(QColor("#30364d"), 1));
+        p.setBrush(look.bar); p.setPen(QPen(look.border, 1));
         p.drawRoundedRect(console, 12, 12);
-        p.setPen(QPen(QColor("#30364d"), 1));
+        p.setPen(QPen(look.border, 1));
         p.drawLine(console.topLeft()+QPointF(22,48), console.topRight()+QPointF(-22,48));
         p.setBrush(QColor("#83ddc3")); p.setPen(Qt::NoPen);
         p.drawEllipse(console.topLeft()+QPointF(26,27), 4, 4);
@@ -111,6 +116,7 @@ private:
     bool reduced;
     QString name;
     QRectF stageRect, console, body;
+    TerminalLook look;
     QTextDocument document;
     QFont nameFont;
     int chars = 0;
@@ -147,17 +153,25 @@ void exportMp4(const QString &assets, const Art &art, const Track &track, const 
     // Same filesystem as the selected output: commit at the end without exposing a partial MP4.
     QTemporaryDir work(target.absolutePath() + "/.lectura-video-XXXXXX");
     if (!work.isValid()) fail("Impossible d’écrire dans le dossier de destination.");
-    const auto tmp = work.filePath("film.mp4");
+    const auto tmp = work.filePath(options.webm ? "film.webm" : "film.mp4");
     Frames frames(assets, art, track, project, options);
     QStringList args{"-hide_banner", "-nostdin", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr0",
         "-video_size", QString("%1x%2").arg(frames.size().width()).arg(frames.size().height()), "-framerate", QString::number(fps), "-i", "pipe:0"};
     if (!track.pcm.isEmpty()) {
         const auto wav = work.filePath("son.wav");
         saveFile(wav, track.wav());
-        args << "-i" << wav << "-map" << "0:v:0" << "-map" << "1:a:0" << "-c:a" << "aac" << "-b:a" << "160k";
+        args << "-i" << wav << "-map" << "0:v:0" << "-map" << "1:a:0";
+        // Comme MediaExport.java : 96 kb/s pour une source mono, 160 kb/s pour une source stéréo (Opus et AAC).
+        const bool mono = track.monoContent();
+        args << "-c:a" << (options.webm ? "libopus" : "aac") << "-b:a" << (mono ? "96k" : "160k") << "-ac" << (mono ? "1" : "2");
     } else args << "-map" << "0:v:0" << "-an";
-    args << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "20" << "-threads" << "2" << "-filter_threads" << "2"
-        << "-pix_fmt" << "yuv420p" << "-movflags" << "+faststart";
+    if (options.webm) {
+        args << "-c:v" << "libvpx-vp9" << "-b:v" << "1200k" << "-deadline" << "realtime" << "-cpu-used" << "6"
+            << "-row-mt" << "1" << "-threads" << "2" << "-pix_fmt" << "yuv420p";
+    } else {
+        args << "-c:v" << "libx264" << "-preset" << "veryfast" << "-crf" << "20" << "-threads" << "2" << "-filter_threads" << "2"
+            << "-pix_fmt" << "yuv420p" << "-movflags" << "+faststart";
+    }
     if (track.siwis) args << "-metadata" << QString("comment=%1").arg(QString::fromUtf8(credit));
     args << tmp;
 
@@ -183,7 +197,7 @@ void exportMp4(const QString &assets, const Art &art, const Track &track, const 
         checkCancel(cancel);
         if (encoder.exitStatus() != QProcess::NormalExit || encoder.exitCode() != 0 || QFileInfo(tmp).size() == 0) encodeError(encoder);
         if (::rename(QFile::encodeName(tmp).constData(), QFile::encodeName(target.absoluteFilePath()).constData()) != 0)
-            fail("Impossible d’enregistrer le MP4 : " + QString::fromLocal8Bit(std::strerror(errno)));
+            fail((options.webm ? QString("Impossible d’enregistrer le WebM : ") : QString("Impossible d’enregistrer le MP4 : ")) + QString::fromLocal8Bit(std::strerror(errno)));
         if (progress) progress(100);
     } catch (...) {
         if (encoder.state() != QProcess::NotRunning) { encoder.kill(); encoder.waitForFinished(3500); }

@@ -36,7 +36,7 @@ instrument() {
         printf '::error title=Préparation de l’instrumentation · %s::%s\n' "$phase" "${detail//%/%25}"
         return 1
     fi
-    timeout 330 adb shell am instrument -w -r "$@" "$package.tests/$package.$class" 2>&1 | tee -a "$check_log" || rc=$?
+    timeout "${LECTURA_TIMEOUT:-330}" adb shell am instrument -w -r "$@" "$package.tests/$package.$class" 2>&1 | tee -a "$check_log" || rc=$?
     cat "$check_log" >> "$LECTURA_REPORT/android-checks.txt"
     local result summary=''
     while IFS= read -r result; do
@@ -49,7 +49,12 @@ instrument() {
     done < <(grep -E '^LECTURA_(OK|ERROR|SKIP)' "$check_log" || true)
     # Relever les mesures de cadrage, les preuves Atlas et les mises à jour.
     # Les autres succès sont déjà écrits par tee dans le journal et le rapport.
-    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage ) ]]; then
+    # Une notice par appel : code de retour, nombre de résultats LECTURA_OK, fin atteinte ou non. Sans elle, une phase
+    # qui n’écrit rien reste invisible dans le rapport.
+    local complete=non
+    grep -q '^LECTURA_COMPLETE' "$check_log" && complete=oui
+    printf '::notice file=docs/ANDROID_PARITE.md,title=Instrumentation · %s::code %s, résultats %s, fin %s\n' "$phase" "$rc" "$(grep -c '^LECTURA_OK' "$check_log" || true)" "$complete"
+    if [[ -n $summary && ( $phase == atlas-en-avion || $phase == apres-mise-a-jour* || $phase == portrait-* || $phase == studio-paysage || $phase == svg-rendu || $phase == holo-capture || $phase == cadence-mesure || $phase == holo-cout || $phase == holo-export || $phase == holo-securite || $phase == surface-directe || $phase == atlas-panneau ) ]]; then
         printf '::notice file=docs/ANDROID_PARITE.md,title=API 31 · %s::%s\n' "$phase" "$summary"
     fi
     if ((rc)) || grep -q 'LECTURA_ERROR' "$check_log" || ! grep -q '^LECTURA_COMPLETE' "$check_log"; then
@@ -151,6 +156,24 @@ for ((i=0;i<150;i++)); do
         adb logcat -c
         no_radios
         : > "$LECTURA_REPORT/android-checks.txt"
+        if [[ ${LECTURA_MESURES_SEULES:-} == 1 ]]; then
+            # Mesures d’hologramme seules (rapport court) : la suite complète est sautée. Les deux APK sont installés ici.
+            adb install -r "$1" | tee -a "$log"
+            adb install -r "$2" | tee -a "$log"
+            phase=holo-cout
+            adb shell cmd connectivity airplane-mode disable
+            adb shell svc wifi enable
+            adb shell svc data enable
+            sleep 30
+            LECTURA_TIMEOUT=900 instrument holo-cout HoloCostChecks || true
+            phase=holo-export
+            LECTURA_TIMEOUT=1200 instrument holo-export HoloExportChecks || true
+            phase=holo-securite
+            LECTURA_TIMEOUT=600 instrument holo-securite HoloCacheSafetyChecks || true
+            phase=surface-directe
+            LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
+            exit 0
+        fi
         failures=0
         phase=mise-a-jour
         if [[ -n ${LECTURA_PREDECESSOR_APK:-} ]]; then
@@ -194,6 +217,28 @@ for ((i=0;i<150;i++)); do
         adb shell am force-stop "$package"
         adb shell wm size 390x780
         adb shell wm density 160
+        phase=holo-webview
+        if ! instrument holo-webview HoloWebViewChecks; then failures=1; fi
+        phase=svg-rendu
+        if ! instrument svg-rendu SvgRenderChecks; then failures=1; fi
+        phase=holo-capture
+        instrument holo-capture HoloCaptureChecks || true
+        phase=cadence-mesure
+        instrument cadence-mesure CadenceChecks || true
+        # Ces trois mesures lisent le pack Atlas (index, ZIP) : le réseau est rétabli le temps de ces phases, puis coupé.
+        phase=holo-cout
+        adb shell cmd connectivity airplane-mode disable
+        adb shell svc wifi enable
+        adb shell svc data enable
+        sleep 30
+        LECTURA_TIMEOUT=900 instrument holo-cout HoloCostChecks || true
+        phase=holo-export
+        LECTURA_TIMEOUT=1200 instrument holo-export HoloExportChecks || true
+        phase=holo-securite
+        LECTURA_TIMEOUT=600 instrument holo-securite HoloCacheSafetyChecks || true
+        phase=surface-directe
+        LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
+        no_radios
         phase=atlas-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         if instrument atlas-en-avion DeviceChecks -e mode atlas; then
@@ -248,6 +293,9 @@ for ((i=0;i<150;i++)); do
         adb shell cmd connectivity airplane-mode disable
         adb shell svc wifi enable
         adb shell svc data enable
+        # Fenêtre Atlas HOLO de bout en bout : réseau requis (index, catalogue, miniatures), puis réseau coupé.
+        phase=atlas-panneau
+        if ! instrument atlas-panneau AtlasPanelChecks; then failures=1; fi
         phase=telechargement
         if instrument telechargement DeviceChecks -e mode download; then
             phase=voix-en-avion

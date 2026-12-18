@@ -3,6 +3,10 @@ name: Lectura Android
 on:
   workflow_dispatch:
     inputs:
+      mesures_seules:
+        description: 'Mesures d’hologramme seulement (cohérence et export holo, dessin direct) : rapport court'
+        type: boolean
+        default: false
       predecessor_run:
         description: 'Run candidat à tester en plus de la v1.1.6 publique (facultatif)'
         type: string
@@ -384,13 +388,16 @@ jobs:
           echo "LECTURA_TEST_TTS_APK=$RUNNER_TEMP/espeak.apk" >> "$GITHUB_ENV"
       - name: Test Android 12
         id: android_checks
-        timeout-minutes: 24
+        timeout-minutes: 90
         env:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
+          LECTURA_MESURES_SEULES: ${{ inputs.mesures_seules && '1' || '' }}
         run: |
           echo "::notice file=docs/ANDROID_PARITE.md,title=SDK CI::$(command -v sdkmanager) ; $(command -v adb) ; $(pwd)"
           ls -l android/tests
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
+          # Mesures seules : la recette Atlas et la mise à jour ne sont pas lancées, leurs preuves ne sont pas attendues.
+          if [[ -n "${LECTURA_MESURES_SEULES:-}" ]]; then exit 0; fi
           total_android=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; import { chargerHologrammesAndroid } from './android/atlas-assets.mjs'; console.log(totalAttendu + (await chargerHologrammesAndroid()).length)")
           if ! grep -E "^LECTURA_OK atlas-natif : ${total_android} planches .*MP4 avec son décodé" "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
             echo "::error title=Recette Atlas manquante::Le rapport ne confirme pas les ${total_android} fiches et le MP4 décodé."
@@ -404,8 +411,20 @@ jobs:
             echo '::error title=Preuve MP4 manquante::Le MP4 Atlas décodé sur l’émulateur n’est pas dans le rapport.'
             exit 1
           fi
-      - name: Comparer les surfaces de l’application
+      - name: Journaux bruts des mesures à publier
         if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-mesures-brutes
+          path: |
+            ${{ runner.temp }}/lectura-report/android-holo-cout.txt
+            ${{ runner.temp }}/lectura-report/android-holo-export.txt
+            ${{ runner.temp }}/lectura-report/android-holo-securite.txt
+            ${{ runner.temp }}/lectura-report/android-surface-directe.txt
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Comparer les surfaces de l’application
+        if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != '' && !inputs.mesures_seules
         # Pages is an external read-only reference. A missing reference capture cannot
         # invalidate a signed APK that passed every native assertion.
         continue-on-error: true
@@ -488,6 +507,44 @@ jobs:
           path: ${{ runner.temp }}/Lectura.apk
           if-no-files-found: error
 
+  mesures:
+    # Les mesures d’émulateur sont versionnées sur la branche courante : docs/mesures/<sha7>/ (CSV et résumé).
+    name: Publier les mesures d’hologramme
+    if: always() && github.event_name == 'workflow_dispatch' && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    needs: android
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-mesures-brutes
+          path: mesures-brut
+      - name: Mettre en forme les mesures
+        run: |
+          set -euo pipefail
+          sha=${GITHUB_SHA::7}
+          python3 android/tests/mesures.py mesures-brut "docs/mesures/$sha" "$GITHUB_SHA"
+          ls -l "docs/mesures/$sha"
+      - name: Versionner les mesures sur cette branche
+        run: |
+          set -euo pipefail
+          sha=${GITHUB_SHA::7}
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "docs/mesures/$sha"
+          if git diff --cached --quiet; then
+            echo "Aucune mesure nouvelle à versionner."
+            exit 0
+          fi
+          git commit -m "Mesures d’hologramme du commit $sha (run $GITHUB_RUN_ID)"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+
   release:
     name: Publier la release Android
     if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
@@ -505,6 +562,12 @@ jobs:
           TAG: ${{ inputs.release_tag }}
         run: |
           version=$(sed -n 's/.*android:versionName="\([0-9][0-9.]*\)".*/\1/p' android/AndroidManifest.xml | head -1)
+          if [[ "$TAG" == atlas-test-* ]]; then
+            # APK de test : prerelease, jamais « latest » (la mise à jour lit releases/latest).
+            echo "VERSION=test-atlas" >> "$GITHUB_ENV"
+            echo "PRERELEASE=--prerelease" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [[ "$TAG" != "v$version" ]]; then
             echo "::error title=Tag de release::Le tag $TAG ne correspond pas à versionName $version."
             exit 1
@@ -528,4 +591,5 @@ jobs:
           gh release create "$TAG" release-apk/Lectura.apk \
             --target "$GITHUB_SHA" \
             --title "Lectura $VERSION" \
+            ${PRERELEASE:-} \
             --notes "Lectura $VERSION · Android 12 ou plus. Téléchargez Lectura.apk et installez-le."

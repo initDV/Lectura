@@ -59,6 +59,7 @@ final class ScenePage {
     TextView panelLeftButton,panelRightButton;
     TextView presentationButton;
     TextView soundSettingsButton,holoPageButton,zoomValue,characterButton,landscapeProgressiveStatus;
+    HoloAtlasPanel holoAtlas;
     android.widget.Switch startPresentationSwitch;
     TextView[] studioTabs=new TextView[9];
     View[] studioPages=new View[9];
@@ -529,9 +530,66 @@ final class ScenePage {
 
     private View buildHoloPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.holo"));
+        TextView holoAtlasButton=u.button(a.t("holo.atlas.open"),"sparkle",true,false,this::openHoloAtlas);holoAtlasButton.setMinimumHeight(u.d(48));u.add(body,holoAtlasButton,4);
         holoPageButton=u.button("","sparkle",false,true,this::toggleAtlas);holoPageButton.setMinimumHeight(u.d(48));u.add(body,holoPageButton,4);
         u.add(body,u.small(a.t("android.studio.holoHelp")),8);
+        // Contexte des hologrammes : automatique par défaut, jamais obligatoire.
+        String[] contexts={HoloPreplanner.CONTEXT_AUTO,HoloPreplanner.CONTEXT_TECHNIQUE,HoloPreplanner.CONTEXT_RECIT};
+        TextView context=u.button(contextName(a.project.holoContext),"sparkle",false,true,()->{});context.setMinimumHeight(u.d(48));
+        u.click(context,()->{
+            List<String> names=new ArrayList<>();int selected=0;
+            for(int i=0;i<contexts.length;i++){names.add(contextName(contexts[i]));if(contexts[i].equals(a.project.holoContext))selected=i;}
+            a.choose(a.t("holo.contexte"),names,selected,i->{a.project.holoContext=contexts[i];context.setText(names.get(i));});
+        });
+        u.add(body,context,10);u.add(body,u.small(a.t("holo.contexte.aide")),6);
+        TextView diagnosis=u.button(a.t("holo.diagnostic"),"captions",false,true,this::holoDiagnosis);diagnosis.setMinimumHeight(u.d(48));u.add(body,diagnosis,10);
         return pageScroll(body);
+    }
+    private String contextName(String id){
+        return a.t(HoloPreplanner.CONTEXT_TECHNIQUE.equals(id)?"holo.contexte.technique":HoloPreplanner.CONTEXT_RECIT.equals(id)?"holo.contexte.recit":"holo.contexte.auto");
+    }
+    /** Diagnostic par passage : type, phrases émotionnelles, hologrammes retenus et meilleurs rejets avec leur motif. */
+    private void holoDiagnosis(){
+        String text=a.project.text;
+        // Calcul hors du fil principal : un long texte ne fige plus l’éditeur.
+        a.holoDiagnosticAsync(text,a.project.holoContext,a.project.holoDecisions,r->showHoloDiagnosis(text,r));
+    }
+    private void holoAction(LinearLayout sheet,String key,Runnable action){
+        TextView b=u.button(a.t(key),"sparkle",false,true,action);b.setMinimumHeight(u.d(40));u.add(sheet,b,2);
+    }
+    /** Décision manuelle : enregistre le projet (brouillon) puis rouvre le diagnostic, recalculé avec la décision. */
+    private void holoDecide(String action,String window,String id){
+        a.project.holoDecide(action,window,id);
+        a.draft();
+        a.dismiss();
+        holoDiagnosis();
+    }
+    private void showHoloDiagnosis(String text,HoloPreplanner.Result r){
+        LinearLayout sheet=a.sheet(a.t("holo.diagnostic"));
+        if(r==null){u.add(sheet,u.small(a.t("holo.diagnostic.sansAtlas")),4);return;}
+        u.add(sheet,u.small(a.t("holo.diagnostic.resume","n",r.placements.size(),"blocs",r.blocks)),4);
+        for(HoloPreplanner.Block b:r.detail){
+            u.add(sheet,u.text(a.t("holo.diag.passage","type",a.t("holo.diag."+b.kind),"emo",b.emotional,"cands",b.candidates),13,u.text,600),12);
+            String excerpt=text.substring(b.from,Math.min(b.to,b.from+100)).replaceAll("\\s+"," ");
+            u.add(sheet,u.small("« "+excerpt+" »"),2);
+            if(b.picks.isEmpty())u.add(sheet,u.small(a.t("holo.diagnostic.aucun")),2);
+            List<HoloPreplanner.Pick> picks=new ArrayList<>(b.picks);
+            picks.sort(java.util.Comparator.comparingInt((HoloPreplanner.Pick k)->k.from));
+            for(HoloPreplanner.Pick k:picks){
+                u.add(sheet,u.small(a.t("holo.diag.pick","statut",a.t("holo.diag."+k.status),"titre",k.title,"score",String.format(Locale.FRANCE,"%.1f",k.score))),2);
+                if(k.to>text.length()||k.from<0)continue;
+                String window=text.substring(k.from,k.to);
+                // Contrôle manuel : une décision par fenêtre, rejouée par le planificateur (lecture, export, diagnostic).
+                switch(k.status){
+                    case "retenu": holoAction(sheet,"holo.diag.action.desactiver",()->holoDecide(HoloPreplanner.ACTION_BLOCK,window,null)); break;
+                    case "bloque": holoAction(sheet,"holo.diag.action.reactiver",()->holoDecide(null,window,null)); break;
+                    case "manuel": holoAction(sheet,"holo.diag.action.retirer",()->holoDecide(null,window,null)); break;
+                    case "chevauchement": case "repetition": case "faible": case "conflit":
+                        String id=k.id;holoAction(sheet,"holo.diag.action.forcer",()->holoDecide(HoloPreplanner.ACTION_FORCE,window,id)); break;
+                    default: break;
+                }
+            }
+        }
     }
 
     /** Export : le format se choisit dans Projet ; le bouton lance le même enregistrement que la barre de lecture. */
@@ -732,6 +790,10 @@ final class ScenePage {
     }
 
     private void toggleAtlas(){a.setAtlas(!stage.atlasMode);update();}
+
+    /** Atlas HOLO téléchargeable : activation, liste des domaines, mises à jour. */
+    /** Ouvre le panneau Atlas HOLO (bouton de la page Holo du studio). Accès de test : même code. */
+    void openHoloAtlas(){if(holoAtlas==null)holoAtlas=new HoloAtlasPanel(a,u);holoAtlas.open();}
 
     private void zoomBy(int delta){
         String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);

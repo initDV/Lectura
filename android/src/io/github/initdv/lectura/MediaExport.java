@@ -37,6 +37,7 @@ import java.util.concurrent.CancellationException;
 
 /** Native MP4 (AVC/HEVC + AAC) and WebM (VPx + Opus) recording. */
 final class MediaExport {
+    /** Cadence par défaut ; l’export peut aussi être à 60 i/s (voir {@link Recording#fps}). */
     static final int FPS=30;
     private static final String AVC=MediaFormat.MIMETYPE_VIDEO_AVC,HEVC=MediaFormat.MIMETYPE_VIDEO_HEVC,
         VP8=MediaFormat.MIMETYPE_VIDEO_VP8,VP9=MediaFormat.MIMETYPE_VIDEO_VP9,AAC=MediaFormat.MIMETYPE_AUDIO_AAC,OPUS=MediaFormat.MIMETYPE_AUDIO_OPUS;
@@ -81,7 +82,7 @@ final class MediaExport {
     }
     private static boolean uhd(int w,int h){return Math.max(w,h)>=3840||(long)w*h>1920L*1080;}
     static final class Unavailable extends IOException {
-        Unavailable(int w,int h,Exception cause){super("Aucun encodeur vidéo utilisable en "+dimensions(w,h)+" à "+FPS+" i/s.",cause);}
+        Unavailable(int w,int h,int fps,Exception cause){super("Aucun encodeur vidéo utilisable en "+dimensions(w,h)+" à "+fps+" i/s.",cause);}
     }
     static final class Format {
         final String video,audio,ext,mime;
@@ -91,7 +92,8 @@ final class MediaExport {
         Format(String video,boolean webm){this.video=video;audio=webm?OPUS:AAC;ext=webm?"webm":"mp4";mime="video/"+ext;
             container=webm?MediaMuxer.OutputFormat.MUXER_OUTPUT_WEBM:MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4;}
     }
-    static List<Format> available(int w,int h,boolean withAudio,int channels,int rate){
+    static List<Format> available(int w,int h,boolean withAudio,int channels,int rate){return available(w,h,withAudio,channels,rate,FPS);}
+    static List<Format> available(int w,int h,boolean withAudio,int channels,int rate,int fps){
         List<Format> out=new ArrayList<>(),software=new ArrayList<>();MediaCodecList codecs=new MediaCodecList(MediaCodecList.REGULAR_CODECS);
         boolean uhd=uhd(w,h);MediaCodecInfo[] infos=codecs.getCodecInfos();
         for(String id:uhd?new String[]{AVC,HEVC,VP9,VP8}:new String[]{AVC,VP9,VP8}){
@@ -103,18 +105,18 @@ final class MediaExport {
                 try{
                     MediaCodecInfo.CodecCapabilities caps=info.getCapabilitiesForType(id);
                     MediaCodecInfo.VideoCapabilities video=caps.getVideoCapabilities();
-                    if(video==null||!video.areSizeAndRateSupported(w,h,FPS))continue;
+                    if(video==null||!video.areSizeAndRateSupported(w,h,fps))continue;
                     Format f=new Format(id,webm);f.videoCodec=info.getName();f.audioCodec=sound;
                     f.bitRate=video.getBitrateRange().clamp(uhd?id.equals(AVC)?24_000_000:16_000_000:1_200_000);
-                    if(caps.isFormatSupported(video(f,w,h))) (uhd&&!info.isHardwareAccelerated()?software:out).add(f);
+                    if(caps.isFormatSupported(video(f,w,h,fps))) (uhd&&!info.isHardwareAccelerated()?software:out).add(f);
                 }catch(IllegalArgumentException ignored){/* The codec may not implement this MIME type. */}
             }
         }
         out.addAll(software);return out;
     }
-    private static MediaFormat video(Format f,int w,int h){
+    private static MediaFormat video(Format f,int w,int h,int fps){
         MediaFormat m=MediaFormat.createVideoFormat(f.video,w,h);m.setInteger(MediaFormat.KEY_COLOR_FORMAT,MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface);
-        m.setInteger(MediaFormat.KEY_FRAME_RATE,FPS);m.setInteger(MediaFormat.KEY_BIT_RATE,f.bitRate);m.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL,2);
+        m.setInteger(MediaFormat.KEY_FRAME_RATE,fps);m.setInteger(MediaFormat.KEY_BIT_RATE,f.bitRate);m.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL,2);
         m.setInteger(MediaFormat.KEY_COLOR_RANGE,MediaFormat.COLOR_RANGE_LIMITED);m.setInteger(MediaFormat.KEY_COLOR_STANDARD,MediaFormat.COLOR_STANDARD_BT709);
         m.setInteger(MediaFormat.KEY_COLOR_TRANSFER,MediaFormat.COLOR_TRANSFER_SDR_VIDEO);
         // UHD AVC encoders may only expose higher profiles. Still prevent B-frames in MP4.
@@ -139,18 +141,69 @@ final class MediaExport {
         Mark(long us,double sourceMs,double rate,boolean playing){this.us=us;this.sourceMs=sourceMs;this.rate=rate;this.playing=playing;}
     }
     static final class Recording {
-        final int w,h;final File dir;final Pcm sound;
+        /** Test de sûreté seulement : pause de l’encodeur après chaque image, en ms. Toujours 0 dans l’application. */
+        static volatile long testEncodeDelayMs;
+        final int w,h;volatile int fps;final File dir;final Pcm sound;
         private Frame next;
+        // Grille de cadence (une par segment : une bascule commence sur la case suivante), décideur en mode automatique,
+        // et cadence réellement obtenue sur 2 s.
+        private final FrameCadence.Grid grid;private FrameCadence.Governor governor;private long evaluatedMs=-1000000;
+        private final FrameCadence.Stats delivered=new FrameCadence.Stats(400);
         private Picture spare;
         private boolean stopped,cancelled,begun;
         private long stopAt;
         private volatile String timings="";
+        /** Résumé du rafraîchissement de l’hologramme pendant cet export (diagnostic). */
+        volatile String holoNote="";
+        // Pour le message de fluidité : images réellement encodées, durée, et images sautées (lues et écrites sur le fil de l’interface).
+        private volatile int encodedFrames;private volatile double seconds;private int skipped;
         private VideoInfo info;
         private final ArrayList<Mark> marks=new ArrayList<>();
         String timings(){return timings;}
+        /** Images par seconde réellement encodées, et nombre d’images sautées pendant l’enregistrement. */
+        String fluency(){
+            double rate=seconds>0?encodedFrames/seconds:0;
+            return String.format(Locale.ROOT,"%.1f i/s · %d images sautées · %d bascules de cadence",rate,skipped,grid.changes());
+        }
         VideoInfo info(){return info;}
-        Recording(int w,int h,File dir,Pcm sound)throws IOException{
-            this.w=w;this.h=h;this.dir=dir;this.sound=sound==null?null:new Pcm(sound.file,sound.channels,sound.rate,sound.frames,false);
+        Recording(int w,int h,File dir,Pcm sound)throws IOException{this(w,h,dir,sound,FPS);}
+        Recording(int w,int h,File dir,Pcm sound,int fps)throws IOException{
+            this.w=w;this.h=h;this.fps=fps;this.grid=new FrameCadence.Grid(fps);this.dir=dir;this.sound=sound==null?null:new Pcm(sound.file,sound.channels,sound.rate,sound.frames,false);
+        }
+        /** Images encodées et images sautées, pour le diagnostic et le message de fin. */
+        int encodedFrames(){return encodedFrames;}
+        int skippedFrames(){return skipped;}
+        /**
+         * Prend l’image due à {@code nowUs} sur la grille de cadence. Les tours sans image (rendu en retard,
+         * image abandonnée) sont comptés comme sautés. Retourne false si rien n’a été pris.
+         */
+        // Pas de verrou ici : le dessin de la scène ne doit pas bloquer l’encodeur. Seul le fil d’interface appelle cette méthode.
+        boolean submit(long nowUs,java.util.function.Consumer<Picture> record){
+            long us=grid.due(nowUs);if(us<0)return false;
+            Picture picture=buffer();if(picture==null)return false;
+            int gap=grid.missed(us);
+            record.accept(picture);skipped+=gap;
+            offer(picture,us);grid.commit(us);delivered.mark(nowUs/1000.0);
+            return true;
+        }
+        /** Cadence automatique : la cible suit ce que l’appareil tient, plafonnée à 60 i/s. */
+        void enableAutomatic(){governor=FrameCadence.Governor.forExport(fps);}
+        boolean automatic(){return governor!=null;}
+        /** Bascules de cadence pendant l’export. */
+        int switches(){return grid.changes();}
+        String governorReason(){return governor==null?"":governor.reason();}
+        /**
+         * Mode automatique : une évaluation par seconde. La cadence obtenue sur 2 s et le niveau thermique décident ;
+         * une bascule commence sur la case suivante, de sorte que la vidéo reste régulière dans chaque segment.
+         * Appelée depuis le fil d’interface, comme {@link #submit}.
+         */
+        void evaluate(long nowUs,java.util.function.IntSupplier thermal){
+            if(governor==null||nowUs/1000-evaluatedMs<1000)return;
+            long nowMs=nowUs/1000;evaluatedMs=nowMs;
+            FrameCadence.Stats.Summary s=delivered.summary(nowMs,2000,FrameCadence.intervalMs(fps,60));
+            double achieved=s.frames>=4?s.fps:s.frames/2.0;
+            int target=governor.update(nowMs,achieved,thermal.getAsInt());
+            if(target!=fps){grid.switchTo(target,nowUs);fps=target;}
         }
         boolean uhd(){return MediaExport.uhd(w,h);}
         // The scene thread submits only vector commands. Keep one pending picture
@@ -160,7 +213,9 @@ final class MediaExport {
             if(!room())return null;
             Picture p=spare;spare=null;return p==null?new Picture():p;
         }
-        synchronized void offer(Picture p,long us){if(room()){next=new Frame(p,us);notifyAll();}}
+        // Une image offerte pendant que l’encodeur travaille encore est abandonnée : elle compte comme sautée.
+        synchronized void offer(Picture p,long us){if(room()){next=new Frame(p,us);notifyAll();}else skipped++;}
+        synchronized void skip(long count){skipped+=(int)Math.max(0,count);}
         synchronized void mark(Mark mark){if(!stopped&&!cancelled&&sound!=null)marks.add(mark);}
         synchronized void end(long us){stopped=true;stopAt=us;spare=null;notifyAll();}
         synchronized void cancel(){
@@ -176,13 +231,13 @@ final class MediaExport {
             synchronized(this){check();begun=true;}
             File video=null,audio=null,merged=null,finalFile=null;
             try{
-                List<Format> choices=available(w,h,sound!=null,sound==null?1:sound.channels,sound==null?48000:sound.rate);
+                List<Format> choices=available(w,h,sound!=null,sound==null?1:sound.channels,sound==null?48000:sound.rate,fps);
                 Format f=null;VideoEncoder encoder=null;Exception error=null;
                 for(Format candidate:choices){if(forcedExt!=null&&!candidate.ext.equals(forcedExt))continue;
                     check();video=File.createTempFile("lecture-video-","."+candidate.ext,dir);
-                    try{encoder=new VideoEncoder(candidate,w,h,video);f=candidate;break;}
+                    try{encoder=new VideoEncoder(candidate,w,h,fps,video);f=candidate;break;}
                     catch(Exception e){if(error!=null)e.addSuppressed(error);error=e;video.delete();video=null;}}
-                if(encoder==null)throw new Unavailable(w,h,error);
+                if(encoder==null)throw new Unavailable(w,h,fps,error);
                 long last=0,rasterNs=0,uploadNs=0,feedNs=0;int n=0;
                 try(VideoEncoder destination=encoder){
                     check();
@@ -196,18 +251,20 @@ final class MediaExport {
                             long feed=System.nanoTime();rasterNs+=feed-draw;
                             uploadNs+=destination.write(bitmap,frame.us);feedNs+=System.nanoTime()-feed;
                             n++;last=frame.us;
+                            long pause=testEncodeDelayMs;if(pause>0)Thread.sleep(pause);
                         }
                     }finally{bitmap.recycle();}
                     if(n==0)throw new IOException("Enregistrement vide.");
                     destination.end();
                 }
-                check();long length=Math.max(last+1_000_000/FPS,stopAt);
+                check();long length=Math.max(last+1_000_000/fps,stopAt);
                 if(sound!=null){audio=File.createTempFile("lecture-audio-","."+(f.ext.equals("webm")?"webm":"m4a"),dir);encodeAudio(f,sound,length,new ArrayList<>(marks),audio);
                     merged=File.createTempFile("lectura-","."+f.ext,dir);join(f,video,audio,merged);
                 }else{merged=video;video=null;}
                 if(f.ext.equals("mp4"))fastStart(merged);
                 info=verify(merged,f,w,h,sound!=null);check();
                 // Diagnostic wall time per submitted frame, not the codec's asynchronous CPU time.
+                encodedFrames=n;seconds=length/1_000_000.;
                 timings=String.format(Locale.ROOT,"%d images (%.1f i/s), raster %.2f ms, transfert GL %.2f ms, soumission GL/codec %.2f ms par image",
                     n,n*1_000_000./length,rasterNs/(n*1_000_000.),uploadNs/(n*1_000_000.),(feedNs-uploadNs)/(n*1_000_000.));
                 finalFile=merged;return finalFile;
@@ -221,9 +278,9 @@ final class MediaExport {
         Surface window;
         Egl egl;
         Track output;
-        VideoEncoder(Format f,int w,int h,File file)throws Exception {
+        VideoEncoder(Format f,int w,int h,int fps,File file)throws Exception {
             try {
-                codec=MediaCodec.createByCodecName(f.videoCodec);codec.configure(video(f,w,h),null,null,MediaCodec.CONFIGURE_FLAG_ENCODE);
+                codec=MediaCodec.createByCodecName(f.videoCodec);codec.configure(video(f,w,h,fps),null,null,MediaCodec.CONFIGURE_FLAG_ENCODE);
                 window=codec.createInputSurface();egl=new Egl(window,w,h);codec.start();output=new Track(file,f.container);
             }catch(Exception|OutOfMemoryError e){try{close();}catch(Exception cleanup){e.addSuppressed(cleanup);}throw e;}
         }

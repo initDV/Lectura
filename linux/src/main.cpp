@@ -6,7 +6,7 @@
 #include <QFileInfo>
 #include <QIcon>
 #include <QMessageBox>
-#include <QPalette>
+#include <QSettings>
 #include <cstdio>
 #include <cstring>
 
@@ -31,23 +31,12 @@ int main(int argc, char **argv) {
     const QString packaged = bin.filePath("../" LECTURA_SHARE);
     const QString assets = QFileInfo::exists(QDir(packaged).filePath("motion.js")) ? packaged : bin.filePath("assets");
     try {
-        QPalette palette;
-        palette.setColor(QPalette::Window, QColor("#181c27"));
-        palette.setColor(QPalette::WindowText, QColor("#eeeaf7"));
-        palette.setColor(QPalette::Base, QColor("#10141e"));
-        palette.setColor(QPalette::AlternateBase, QColor("#202635"));
-        palette.setColor(QPalette::Text, QColor("#eeeaf7"));
-        palette.setColor(QPalette::Button, QColor("#242938"));
-        palette.setColor(QPalette::ButtonText, QColor("#eeeaf7"));
-        palette.setColor(QPalette::PlaceholderText, QColor("#8f97af"));
-        palette.setColor(QPalette::Highlight, QColor("#75569e"));
-        palette.setColor(QPalette::HighlightedText, Qt::white);
-        app.setPalette(palette);
-        app.setWindowIcon(QIcon(QDir(assets).filePath("lectura.png")));
-        app.setStyleSheet(QString::fromUtf8(lectura::readFile(QDir(assets).filePath("theme.qss"), 32768)));
+        lectura::registerFonts(assets);
+        lectura::applyTheme(assets, QSettings().value("appearance/theme", "noir-rouge").toString());
         lectura::Window window(assets);
         if (!cli.positionalArguments().isEmpty()) window.openPath(cli.positionalArguments().constFirst());
         window.show();
+        window.playIntro();
         return app.exec();
     } catch (const std::exception &error) {
         const auto text = QString::fromUtf8(error.what());

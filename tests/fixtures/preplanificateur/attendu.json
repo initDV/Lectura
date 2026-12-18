@@ -1,0 +1,167 @@
+{
+ "informatique-generale": {
+  "genre": "technique",
+  "placements": 7,
+  "ids": [
+   "cpu-100-classical-quantum-processor",
+   "info-058-systeme-fichiers",
+   "info-090-chaine-mise-a-jour",
+   "net-031-dns-et-resolution-de-noms",
+   "info-087-moindre-privilege",
+   "info-089-injection-requetes",
+   "elec-097-commande-pwm-charge"
+  ]
+ },
+ "pratique-kali": {
+  "genre": "technique",
+  "placements": 3,
+  "ids": [
+   "cpu-052-modes-x86",
+   "cpu-093-identify-linux-cpu",
+   "cpu-025-pipeline-isometrique"
+  ]
+ },
+ "lecture-mers": {
+  "genre": "litteraire",
+  "placements": 0,
+  "ids": []
+ },
+ "lecture-abeilles": {
+  "genre": "litteraire",
+  "placements": 0,
+  "ids": []
+ },
+ "lecture-voyage": {
+  "genre": "litteraire",
+  "placements": 0,
+  "ids": []
+ },
+ "lecture-http": {
+  "genre": "technique",
+  "placements": 3,
+  "ids": [
+   "net-035-http-et-echange-requete-reponse",
+   "net-035-http-et-echange-requete-reponse",
+   "net-027-connexion-tcp-et-poignee-de-main"
+  ]
+ },
+ "lecture-javascript": {
+  "genre": "technique",
+  "placements": 0,
+  "ids": []
+ },
+ "lecture-json": {
+  "genre": "technique",
+  "placements": 1,
+  "ids": [
+   "net-017-sous-reseau-ipv4"
+  ]
+ },
+ "train-minuit": {
+  "genre": "narratif",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-00": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-01": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-02": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-03": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-04": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-05": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-06": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-08": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-09": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-10": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-13": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-14": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "recit-15": {
+  "genre": "emotionnel",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-00": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-01": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-02": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-03": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-04": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "exclusion-05": {
+  "genre": "exclusion",
+  "placements": 0,
+  "ids": []
+ },
+ "securite-plan": {
+  "genre": "technique",
+  "placements": 1,
+  "ids": [
+   "cyb-001-confidentialite-integrite-et-disponibilite"
+  ]
+ }
+}

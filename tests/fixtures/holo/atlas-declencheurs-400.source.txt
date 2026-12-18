@@ -1,0 +1,1 @@
+Source : initDV/atlas, branche main, commit 6b98039 (domains/*/holograms/*.json). Champs gardés : id, domaine (domain_id), titre (title_fr), declencheurs (triggers). Généré par un script ponctuel ; ne pas modifier à la main.

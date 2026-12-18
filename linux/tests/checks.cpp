@@ -1,11 +1,32 @@
+#include "atlas.hpp"
+#include "atlas_dialog.hpp"
+#include "about_dialog.hpp"
+#include "atlas_packs.hpp"
+#include "draft.hpp"
+#include "journal.hpp"
+#include "tutorial_dialog.hpp"
+#include "library_dialog.hpp"
+#include "media_dialog.hpp"
+#include "model_download.hpp"
+#include "mp3.hpp"
 #include "model.hpp"
+#include "subtitles.hpp"
 #include "siwis.hpp"
+#include "hd_voices.hpp"
+#include "release.hpp"
+#include "reading.hpp"
+#include "updater.hpp"
 #include "stage.hpp"
 #include "transport.hpp"
 #include "video.hpp"
 #include "window.hpp"
 
 #include <QAction>
+#include <QCryptographicHash>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QMap>
+#include <QSysInfo>
 #include <QApplication>
 #include <QAudioDevice>
 #include <QComboBox>
@@ -14,13 +35,31 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFrame>
 #include <QJsonDocument>
 #include <QInputDialog>
 #include <QLabel>
+#include <QSpinBox>
+#include <QStackedWidget>
+#include <QAbstractButton>
+#include <QFontDatabase>
 #include <QLineEdit>
+#include <QListWidget>
+#include <QPainter>
+#include <QTextDocument>
+#include <QToolButton>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QHostAddress>
+#include <QProcessEnvironment>
+#include <QPlainTextEdit>
+#include <QSettings>
 #include <QMediaDevices>
 #include <QProcess>
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QPushButton>
+#include <QSignalSpy>
 #include <QSlider>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -62,6 +101,11 @@ QString pathAttr(const QByteArray &svg, const QString &id, const QString &attr) 
     }
     return {};
 }
+QString sha256Hex(const QString &path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    return QString::fromLatin1(QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256).toHex());
+}
 QByteArray mediaTool(const QString &executable, const QStringList &args) {
     QProcess p;
     p.start(executable, args);
@@ -95,9 +139,41 @@ private Q_SLOTS:
     void audioControls();
     void windowControls();
     void windowExport();
+    void libraryAndSubtitles();
+    void audioAndWebm();
+    void atlasDirectory();
+    void presentationMode();
+    void decorLayer();
+    void framing();
+    void lecturaExchange();
+    void appearances();
+    void terminalThemes();
+    void mediaLibrary();
+    void atlasPacks();
+    void atlasDialog();
+    void atlasDownload();
+    void draftRestore();
+    void aboutAndJournal();
+    void tutorialSteps();
+    void solidBackground();
+    void interfaceText();
+    void noClippedText();
+    void voiceDownload();
+    void hdVoiceCatalogue();
+    void hdVoiceDownload();
+    void releaseParsing();
+    void updateDownload();
+    void readingLook();
 };
 
-void DesktopChecks::initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+void DesktopChecks::initTestCase() {
+    QStandardPaths::setTestModeEnabled(true);
+    // Les fenêtres de test n’ouvrent pas le didacticiel ; tutorialSteps le teste à part.
+    QSettings().setValue(kTutorialSeenKey, true);
+    // Le brouillon des fenêtres de test ne doit pas rejoindre le vrai dossier de données.
+    static QTemporaryDir draftDir;
+    qputenv("LECTURA_TEST_DRAFT", QFile::encodeName(draftDir.filePath("brouillon.json")));
+}
 
 void DesktopChecks::projectsAndSilent() {
     QTemporaryDir tmp;
@@ -279,6 +355,19 @@ void DesktopChecks::videoExports() {
     QCOMPARE(v.value("nb_frames").toString().toInt(), 90);
     QCOMPARE(a.value("codec_name").toString(), QString("aac"));
     QCOMPARE(a.value("sample_rate").toString().toInt(), 48000);
+    // Source mono (voix de test) : une seule voie en sortie.
+    QCOMPARE(a.value("channels").toInt(), 1);
+    // Débit réel du flux AAC : somme des paquets audio sur la durée (ffprobe ne donne pas de bit_rate fiable pour l’AAC d’un MP4).
+    // Cible 96 kb/s comme MediaExport.java. Sur le ton de test, le codeur reste sous la cible (72 kb/s mesurés, DECISIONS) :
+    // la borne basse prouve que le réglage agit ; la borne haute écarte un débit par défaut plus élevé.
+    const auto packets = QString::fromUtf8(mediaTool("ffprobe", {"-v", "error", "-select_streams", "a:0",
+        "-show_entries", "packet=size", "-of", "csv=p=0", landscape})).split('\n', Qt::SkipEmptyParts);
+    qint64 audioBytes = 0;
+    for (const auto &size : packets) audioBytes += size.trimmed().toLongLong();
+    const double audioSeconds = a.value("duration").toString().toDouble();
+    QVERIFY(audioSeconds > 1);
+    const double kbps = audioBytes * 8. / audioSeconds / 1000.;
+    QVERIFY2(kbps > 96 * .6 && kbps < 96 * 1.1, qPrintable(QString("débit AAC mesuré : %1 kb/s").arg(kbps)));
     QVERIFY(std::abs(a.value("duration").toString().toDouble() - v.value("duration").toString().toDouble()) <= .034);
     const auto imageAt = [&](const QString &ms) {
         return QImage::fromData(mediaTool("ffmpeg", {"-nostdin","-v","error","-ss",ms,"-i",landscape,
@@ -302,6 +391,17 @@ void DesktopChecks::videoExports() {
     QCOMPARE(p.size(), 1);
     QCOMPARE(p.at(0).toObject().value("width").toInt(), 720);
     QCOMPARE(p.at(0).toObject().value("height").toInt(), 1280);
+    // 1:1 comme Android : carré 720 × 720, personnage à gauche, terminal à droite.
+    const auto square = tmp.filePath("carre.mp4");
+    const auto squareError = exportFromWorker(art, silent, silentProject, square, {VideoFormat::Square, true});
+    QVERIFY2(squareError.isEmpty(), qPrintable(squareError));
+    const auto squareStreams = checkVideo(square).value("streams").toArray();
+    QCOMPARE(squareStreams.size(), 1);
+    QCOMPARE(squareStreams.at(0).toObject().value("width").toInt(), 720);
+    QCOMPARE(squareStreams.at(0).toObject().value("height").toInt(), 720);
+    QCOMPARE(static_cast<int>(videoFormatFromRatio("1:1")), static_cast<int>(VideoFormat::Square));
+    QCOMPARE(static_cast<int>(videoFormatFromRatio("inconnu")), static_cast<int>(VideoFormat::Portrait));
+    QCOMPARE(videoRatio(VideoFormat::Landscape), QString("16:9"));
 
     const auto saved = readFile(landscape, 8000000);
     std::atomic_bool cancel(false);
@@ -338,6 +438,18 @@ void DesktopChecks::audioControls() {
     QCOMPARE(transport.state(), Transport::State::Playing);
     QTRY_VERIFY_WITH_TIMEOUT((transport.poll(), transport.state() == Transport::State::Finished), 4000);
     QCOMPARE(transport.position(), 3000.);
+    // Sortie suivie : changer de sortie (ici une sortie absente, donc la sortie par défaut) garde la lecture et la position.
+    transport.seek(400);
+    transport.play();
+    QTRY_VERIFY_WITH_TIMEOUT(transport.position() >= 500, 3000);
+    const double before = transport.position();
+    transport.setOutput(QByteArray("absente"));
+    QCOMPARE(transport.output(), QByteArray("absente"));
+    QCOMPARE(transport.state(), Transport::State::Playing);
+    QVERIFY(transport.position() >= before);
+    transport.setOutput({});
+    transport.refreshOutput();
+    QCOMPARE(transport.state(), Transport::State::Playing);
     transport.stop();
     QCOMPARE(transport.position(), 0.);
     QVERIFY(!errored);
@@ -373,11 +485,12 @@ void DesktopChecks::windowControls() {
     const auto *content = window.findChild<QWidget *>("sceneContent");
     QVERIFY(content && content->width() > 340);
     QCOMPARE(window.findChild<QWidget *>("characterStage")->accessibleName(), QString("Scène : Prisca"));
-    window.resize(824, 640);
+    // Panneau de 360 px : à 872 px de large, le centre garde au moins 389 px.
+    window.resize(872, 640);
     QTest::qWait(100);
     QVERIFY(content->width() >= 389);
     if (qEnvironmentVariableIsSet("LECTURA_SCREENSHOT")) {
-        window.resize(1180, 790);
+        window.resize(1280, 800);
         seek->setValue(2000);
         QTest::qWait(200);
         QVERIFY(window.grab().save(qEnvironmentVariable("LECTURA_SCREENSHOT"), "PNG"));
@@ -429,6 +542,1207 @@ void DesktopChecks::windowExport() {
     QCOMPARE(streams.at(0).toObject().value("codec_name").toString(), QString("h264"));
     QCOMPARE(streams.at(1).toObject().value("codec_name").toString(), QString("aac"));
     QCOMPARE(seeker->maximum(), 0); // Export did not start the player.
+}
+
+void DesktopChecks::atlasDirectory() {
+    // Normalisation identique à plierRecherche (format.js).
+    QCOMPARE(atlasNormalize(QStringLiteral("Œuf, Élève — 2 fois !")), QStringLiteral("oeuf eleve 2 fois"));
+    // Un lot, un manifeste : formats, empreintes et nom lié au contenu.
+    const QJsonObject fiche{{QStringLiteral("id"), QStringLiteral("a-test")}, {QStringLiteral("nom"), QStringLiteral("Éolienne")},
+        {QStringLiteral("description"), QStringLiteral("Moulin à vent")}, {QStringLiteral("classement"), QJsonArray{QStringLiteral("Énergie")}},
+        {QStringLiteral("recherche"), atlasNormalize(QStringLiteral("a-test Éolienne Moulin à vent Énergie"))}};
+    const QByteArray lot = QJsonDocument(QJsonObject{{QStringLiteral("fiches"), QJsonArray{fiche}}}).toJson(QJsonDocument::Compact);
+    const QByteArray lotHash = QCryptographicHash::hash(lot, QCryptographicHash::Sha256).toHex();
+    const QJsonObject repertoire{{QStringLiteral("fichier"), QStringLiteral("repertoire-") + QString::fromLatin1(lotHash.left(16)) + QStringLiteral(".json")},
+        {QStringLiteral("octets"), qint64(lot.size())}, {QStringLiteral("sha256"), QString::fromLatin1(lotHash)}};
+    const QJsonObject lotEntry{{QStringLiteral("n"), 1}, {QStringLiteral("repertoire"), repertoire}};
+    const QByteArray index = QJsonDocument(QJsonObject{{QStringLiteral("format"), 1}, {QStringLiteral("total"), 1},
+        {QStringLiteral("lots"), QJsonArray{lotEntry}}}).toJson(QJsonDocument::Compact);
+    const QString name = QStringLiteral("index-") + QString::fromLatin1(QCryptographicHash::hash(index, QCryptographicHash::Sha256).toHex().left(16)) + QStringLiteral(".json");
+
+    QVector<AtlasLot> lots;
+    int total = 0;
+    QString error;
+    QVERIFY(atlasParseIndex(index, name, &lots, &total, &error));
+    QCOMPARE(total, 1);
+    QCOMPARE(lots.size(), qsizetype(1));
+    QVERIFY(atlasVerify(lot, lots[0].sha256));
+    QVERIFY(!atlasVerify(lot + " ", lots[0].sha256));
+    QVERIFY(!atlasParseIndex(index, QStringLiteral("index-0000000000000000.json"), &lots, &total, &error));
+
+    QVector<AtlasEntry> entries;
+    QVERIFY(atlasParseDirectory(lot, 1, &entries, &error));
+    QCOMPARE(entries[0].name, QStringLiteral("Éolienne"));
+    QCOMPARE(entries[0].classification, QStringList{QStringLiteral("Énergie")});
+    QVERIFY(!atlasParseDirectory(lot, 2, &entries, &error));
+    QCOMPARE(atlasSearch(entries, QStringLiteral("eolienne ENERGIE")).size(), qsizetype(1));
+    QCOMPARE(atlasSearch(entries, QStringLiteral("éolienne moulin")).size(), qsizetype(1));
+    QCOMPARE(atlasSearch(entries, QStringLiteral("solaire")).size(), qsizetype(0));
+
+    QCOMPARE(atlasIndexName(QByteArrayLiteral("export const INDEX_ATLAS = 'index-0123456789abcdef.json';")), QStringLiteral("index-0123456789abcdef.json"));
+    QCOMPARE(atlasIndexName(QByteArrayLiteral("export const INDEX_ATLAS = '';")), QString());
+}
+
+void DesktopChecks::libraryAndSubtitles() {
+    QTemporaryDir tmp;
+    const auto folder = tmp.filePath("Projets");
+    QDir().mkpath(folder);
+    QSettings settings;
+    const auto previous = settings.value("library/folder");
+    settings.setValue("library/folder", folder);
+
+    // Audio importé, copié à côté du projet : une seule copie tant que la taille ne change pas.
+    const auto source = tmp.filePath("voix.wav");
+    saveFile(source, tone().wav());
+    const auto path = folder + "/Cours 1.lectura";
+    auto p = newProject("Premier texte. Deuxième phrase.");
+    p["titre"] = "Cours 1";
+    const auto kept = storeAudioSidecar(path, source, {});
+    QCOMPARE(kept, QString("Cours 1.audio.wav"));
+    QCOMPARE(storeAudioSidecar(path, source, kept), kept);
+    p["audio"] = QJsonObject{{"source", "fichier"}, {"nomFichier", "voix.wav"}, {"fichierLocal", kept}};
+    saveProject(path, p);
+
+    // Duplication : nouveau titre, nouvel identifiant, audio copié, projet d’origine intact.
+    const auto copy = duplicateProject(path);
+    QCOMPARE(QFileInfo(copy).fileName(), QString("Cours 1 (copie).lectura"));
+    const auto copied = openProject(copy);
+    QCOMPARE(copied.value("titre").toString(), QString("Cours 1 (copie)"));
+    QVERIFY(copied.value("id").toString() != p.value("id").toString());
+    QCOMPARE(copied.value("texte").toString(), p.value("texte").toString());
+    const auto copiedAudio = copied.value("audio").toObject().value("fichierLocal").toString();
+    QCOMPARE(copiedAudio, QString("Cours 1 (copie).audio.wav"));
+    QCOMPARE(QFileInfo(folder + "/" + copiedAudio).size(), QFileInfo(source).size());
+    QCOMPARE(openProject(path).value("titre").toString(), QString("Cours 1"));
+
+    // Audio absent : la duplication est refusée et ne laisse rien derrière.
+    QFile::remove(folder + "/" + kept);
+    QVERIFY_EXCEPTION_THROWN(duplicateProject(path), std::runtime_error);
+    QCOMPARE(int(QDir(folder).entryList({"*.lectura"}, QDir::Files).size()), 2);
+
+    // Renommage : titre nettoyé, titre vide refusé.
+    renameProject(copy, "  Leçon 1  ");
+    QCOMPARE(openProject(copy).value("titre").toString(), QString("Leçon 1"));
+    QVERIFY_EXCEPTION_THROWN(renameProject(copy, "   "), std::runtime_error);
+
+    // Bibliothèque : liste, recherche sans accents, tri par titre.
+    LibraryDialog dialog(nullptr, path);
+    auto *rows = dialog.findChild<QListWidget *>("libraryRows");
+    auto *search = dialog.findChild<QLineEdit *>("librarySearch");
+    auto *order = dialog.findChild<QComboBox *>("libraryOrder");
+    QVERIFY(rows && search && order);
+    QCOMPARE(rows->count(), 2);
+    search->setText("lecon");
+    QCOMPARE(rows->count(), 1);
+    QVERIFY(rows->item(0)->text().startsWith("Leçon 1"));
+    search->setText("introuvable");
+    QCOMPARE(rows->count(), 1);
+    QVERIFY(rows->item(0)->text().contains("Aucun projet ne correspond"));
+    search->clear();
+    order->setCurrentIndex(2);
+    QCOMPARE(rows->count(), 2);
+    QVERIFY(rows->item(0)->text().startsWith("Cours 1\n"));
+    dialog.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&dialog));
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) QVERIFY(dialog.grab().save(shots + "/bibliotheque.png", "PNG"));
+    dialog.close();
+
+    // Sous-titres : import SRT (balises, commande « $ », tri) puis export depuis la piste préparée.
+    const auto srt = tmp.filePath("Sous.srt");
+    saveFile(srt, QByteArray("1\r\n00:00:01,000 --> 00:00:02,500\r\n<i>Bonjour</i> le monde\r\n\r\n"
+                             "2\n00:00:03,000 --> 00:00:04,000\n$ ls\n\n3\n00:00:04,500 --> 00:00:06,000\nFin.\n"));
+    {
+        Window window(assets);
+        window.openPath(srt);
+        auto *script = window.findChild<QPlainTextEdit *>("script");
+        QVERIFY(script);
+        QCOMPARE(script->toPlainText(), QString("Bonjour le monde\n$ ls\nFin."));
+    }
+    // Une commande « $ » reste dans le texte lu, mais n’est pas écrite dans les sous-titres.
+    const auto track = prepare({newProject("Premier texte.\n$ ls -la\nDeuxième phrase."), Source::Silent, {}});
+    std::size_t spoken = 0;
+    for (const auto &cue : track.cues) spoken += cue.spoken ? 1 : 0;
+    QCOMPARE(spoken, std::size_t(2));
+    const auto srtBytes = subtitleFile(track, false);
+    const auto vttBytes = subtitleFile(track, true);
+    QVERIFY(srtBytes.startsWith("1\n00:00:00,"));
+    QVERIFY(vttBytes.startsWith("WEBVTT\n\n00:00:00."));
+    QVERIFY(!srtBytes.contains("ls -la"));
+    QCOMPARE(subtitles::parse(srtBytes.toStdString()).size(), spoken);
+    QCOMPARE(subtitles::parse(vttBytes.toStdString()).size(), spoken);
+
+    if (previous.isValid()) settings.setValue("library/folder", previous);
+    else settings.remove("library/folder");
+}
+
+void DesktopChecks::audioAndWebm() {
+    QTemporaryDir tmp;
+
+    // MP3 : LAME 192 kb/s stéréo, 48 kHz, durée de la piste, sans étiquette ni dossier restant.
+    const auto mp3 = tmp.filePath("Piste test.mp3");
+    exportMp3(tone(), mp3);
+    const auto probe = checkVideo(mp3);
+    const auto streams = probe.value("streams").toArray();
+    QCOMPARE(streams.size(), 1);
+    const auto audio = streams.at(0).toObject();
+    QCOMPARE(audio.value("codec_name").toString(), QString("mp3"));
+    // La voix de test est mono (deux canaux identiques) : 128 kb/s mono, comme Mp3.java.
+    QVERIFY(tone().monoContent());
+    QCOMPARE(audio.value("channels").toInt(), 1);
+    QCOMPARE(audio.value("sample_rate").toString().toInt(), 48000);
+    const auto format = probe.value("format").toObject();
+    QVERIFY(qAbs(format.value("duration").toString().toDouble() - 3.0) < 0.2);
+    QVERIFY(qAbs(format.value("bit_rate").toString().toInt() - 128000) < 16000);
+    QCOMPARE(QDir(tmp.path()).entryList(QDir::Files | QDir::Dirs | QDir::Hidden | QDir::NoDotAndDotDot), QStringList{"Piste test.mp3"});
+
+    // Source stéréo (canaux différents) : 192 kb/s stéréo.
+    Track stereo = tone();
+    for (int i = 0; i < stereo.pcm.size(); i += Track::frameBytes) {
+        const auto left = qFromLittleEndian<qint16>(reinterpret_cast<const uchar *>(stereo.pcm.constData() + i));
+        qToLittleEndian(qint16(left / 2), stereo.pcm.data() + i + 2);
+    }
+    QVERIFY(!stereo.monoContent());
+    const auto stereoMp3 = tmp.filePath("Stéréo.mp3");
+    exportMp3(stereo, stereoMp3);
+    const auto stereoProbe = checkVideo(stereoMp3);
+    const auto stereoAudio = stereoProbe.value("streams").toArray().at(0).toObject();
+    QCOMPARE(stereoAudio.value("channels").toInt(), 2);
+    QVERIFY(qAbs(stereoProbe.value("format").toObject().value("bit_rate").toString().toInt() - 192000) < 16000);
+
+    // Piste muette : refus clair, aucun fichier créé.
+    Track silent;
+    silent.duration = 3000;
+    QVERIFY_EXCEPTION_THROWN(exportMp3(silent, tmp.filePath("Muet.mp3")), std::runtime_error);
+    QVERIFY(!QFileInfo::exists(tmp.filePath("Muet.mp3")));
+
+    // WebM : même scène et même son que le MP4, conteneur VP9 + Opus.
+    const auto original = tmp.filePath("Audio original.wav");
+    saveFile(original, tone().wav());
+    const auto project = newProject("Bonjour ! Marche vers moi.\n# Exemple de terminal");
+    const auto t = prepare({project, Source::File, original});
+    const auto art = catalogue(QDir(assets).filePath("characters")).at(0);
+    const auto webm = tmp.filePath("Scène.webm");
+    VideoOptions options;
+    options.webm = true;
+    const auto error = exportFromWorker(art, t, project, webm, options);
+    QVERIFY2(error.isEmpty(), qPrintable(error));
+    const auto video = checkVideo(webm).value("streams").toArray();
+    QCOMPARE(video.size(), 2);
+    const auto v = video.at(0).toObject(), a = video.at(1).toObject();
+    QCOMPARE(v.value("codec_name").toString(), QString("vp9"));
+    QCOMPARE(v.value("width").toInt(), 1280);
+    QCOMPARE(v.value("height").toInt(), 720);
+    QCOMPARE(a.value("codec_name").toString(), QString("opus"));
+    QCOMPARE(a.value("sample_rate").toString().toInt(), 48000);
+    QCOMPARE(a.value("channels").toInt(), t.monoContent() ? 1 : 2);
+}
+
+void DesktopChecks::presentationMode() {
+    QTemporaryDir tmp;
+    auto p = newProject(text); p["titre"] = "Présentation";
+    p["audio"] = QJsonObject{{"source", "voix"}, {"modeLinux", "muet"}};
+    const auto path = tmp.filePath("Presentation.lectura"); saveProject(path, p);
+    Window window(assets); window.openPath(path); window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *present = window.findChild<QPushButton *>("presentation");
+    auto *rail = window.findChild<QFrame *>("rail");
+    auto *panel = window.findChild<QFrame *>("sidePanel");
+    auto *stage = window.findChild<Stage *>();
+    QVERIFY(present && rail && panel && stage);
+    QVERIFY(rail->isVisible() && panel->isVisible());
+    // Bouton : la scène reste seule, plein écran ; le bouton revient à « Présenter ».
+    present->click();
+    QVERIFY(window.presenting());
+    QVERIFY(window.windowState().testFlag(Qt::WindowFullScreen));
+    QVERIFY(!rail->isVisible() && !panel->isVisible());
+    QVERIFY(stage->isVisible());
+    QCOMPARE(present->text(), QString("Quitter la présentation"));
+    present->click();
+    QVERIFY(!window.presenting());
+    QVERIFY(rail->isVisible() && panel->isVisible());
+    QVERIFY(!window.windowState().testFlag(Qt::WindowFullScreen));
+    // F5 entre et sort de la présentation. Les raccourcis de fenêtre exigent une fenêtre active.
+    QApplication::setActiveWindow(&window);
+    QTest::keyClick(&window, Qt::Key_F5);
+    QVERIFY(window.presenting());
+    QTest::keyClick(&window, Qt::Key_Escape);
+    QVERIFY(!window.presenting());
+}
+
+void DesktopChecks::lecturaExchange() {
+    // Mêmes exemples que tests/lectura-echange.test.js (Web) : le PC lit les trois, garde ses clés et celles des autres.
+    QTemporaryDir tmp;
+    const QString dir = LECTURA_TEST_FIXTURES;
+    const auto pc = openProject(QDir(dir).filePath("exemple-pc.lectura"));
+    QCOMPARE(pc.value("titre").toString(), QString("Exemple PC"));
+    QCOMPARE(pc.value("segments").toArray().size(), 2);
+    QCOMPARE(pc.value("timing").toString(), QString("sous-titres"));
+    QCOMPARE(pc.value("personnageId").toString(), QString("robot_rouge"));
+    QCOMPARE(pc.value("terminal").toObject().value("theme").toString(), QString("matrix"));
+    QVERIFY(pc.value("texte").toString().contains("# Exemple de terminal"));
+
+    const auto android = openProject(QDir(dir).filePath("exemple-android.lectura"));
+    QCOMPARE(android.value("reglages").toObject().value("fond").toString(), QString("#101820"));
+    QVERIFY(android.value("reglages").toObject().contains("decisionsHolo"));
+    QCOMPARE(android.value("personnageId").toString(), QString("robot_lectura"));
+    // Enregistrer puis rouvrir ne change rien, clés inconnues comprises.
+    const auto copy = tmp.filePath("copie-android.lectura");
+    saveProject(copy, android);
+    QVERIFY(openProject(copy) == android);
+    // Un projet écrit par le PC garde decor et camera après enregistrement.
+    const auto again = tmp.filePath("copie-pc.lectura");
+    saveProject(again, pc);
+    const auto reopened = openProject(again);
+    QVERIFY(reopened.value("decor") == pc.value("decor"));
+    QVERIFY(reopened.value("camera") == pc.value("camera"));
+    QVERIFY(reopened == pc);
+    // Version plus récente que 1 : refus clair, aucun projet ouvert.
+    saveFile(tmp.filePath("futur.lectura"), "{\"version\": 2, \"texte\": \"x\"}");
+    QVERIFY_EXCEPTION_THROWN(openProject(tmp.filePath("futur.lectura")), std::runtime_error);
+}
+
+void DesktopChecks::framing() {
+    // Cadrage du projet : taille, zoom et décalages changent la scène ; sans réglage, le personnage reste centré.
+    const auto art = catalogue(QDir(assets).filePath("characters")).at(0);
+    const auto place = [&](const QJsonObject &camera) {
+        auto project = newProject(text);
+        project["camera"] = camera;
+        const auto track = prepare({project, Source::Silent, {}});
+        SceneCanvas canvas(assets);
+        canvas.configure(art, track.animation(project));
+        return canvas.viewport(QSizeF(640, 360));
+    };
+    const auto base = place({});
+    QVERIFY(!base.isEmpty());
+    QVERIFY(std::abs(base.center().x() - 320) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"taille", 100}}).width() - base.width()) < 1e-9);
+    // Zoom 50 % : moitié de la taille. Zoom 0 % : ramené à la borne basse, 5 %.
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 50}}).width() - base.width() / 2) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 0}}).width() - base.width() * .05) < 1e-6);
+    // Décalages extrêmes : collé au bord ; zéro reste centré.
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 50}, {"horizontal", 100}}).right() - 640) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 50}, {"horizontal", -100}}).left()) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"zoom", 50}, {"vertical", 100}}).bottom() - 360) < 1e-6);
+    QVERIFY(std::abs(place(QJsonObject{{"horizontal", 0}, {"vertical", 0}}).center().y() - 180) < 1e-6);
+}
+
+void DesktopChecks::decorLayer() {
+    // La couche de perspective est dessinée depuis le projet : le sol change le bas, le mur change le haut.
+    const auto art = catalogue(QDir(assets).filePath("characters")).at(0);
+    const auto render = [&](const QJsonObject &decor) {
+        auto project = newProject(text);
+        project["decor"] = decor;
+        const auto track = prepare({project, Source::Silent, {}});
+        SceneCanvas canvas(assets);
+        canvas.configure(art, track.animation(project));
+        canvas.frame(1500, .5, false, 0);
+        QImage image(320, 480, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::black);
+        QPainter painter(&image);
+        canvas.paint(painter, QSizeF(320, 480));
+        painter.end();
+        return image;
+    };
+    const auto base = render({});
+    const auto floor = render(QJsonObject{{"sol", "#00ff00"}});
+    const auto wall = render(QJsonObject{{"mur", "#ff0000"}});
+    QVERIFY(base.pixelColor(4, 470) != floor.pixelColor(4, 470));
+    QCOMPARE(base.pixelColor(4, 3), floor.pixelColor(4, 3));
+    QVERIFY(base.pixelColor(4, 3) != wall.pixelColor(4, 3));
+    QVERIFY(!base.isNull() && base.pixelColor(160, 240) != QColor(Qt::black));
+}
+
+void DesktopChecks::terminalThemes() {
+    // Rendu : « $ » en couleur d’invite, la commande en couleur de commande, le commentaire, la parole.
+    QTextDocument document;
+    QTextCursor cursor(&document);
+    const auto look = terminalLookFor("matrix");
+    const QString text = QStringLiteral("$ ls\n# note\nBonjour");
+    appendTranscript(cursor, text, 0, text.size(), look);
+    const auto colorAt = [&](int position) {
+        QTextCursor probe(&document);
+        probe.setPosition(position);
+        probe.movePosition(QTextCursor::Right, QTextCursor::KeepAnchor);
+        return probe.charFormat().foreground().color();
+    };
+    QCOMPARE(colorAt(0), QColor("#39ff14"));
+    QCOMPARE(colorAt(2), QColor("#d4ffd8"));
+    QCOMPARE(colorAt(5), QColor("#4f9a58"));
+    QCOMPARE(colorAt(12), QColor("#8dff98"));
+    QCOMPARE(terminalThemeIds().size(), 4);
+    QCOMPARE(terminalLookFor("inconnu").bg, QColor("#13131a"));
+
+    // Fenêtre : le choix Matrix colore le terminal et la barre sans changer les données du projet.
+    QTemporaryDir tmp;
+    auto p = newProject(text); p["titre"] = "Terminal";
+    p["audio"] = QJsonObject{{"source", "voix"}, {"modeLinux", "muet"}};
+    const auto path = tmp.filePath("Terminal.lectura"); saveProject(path, p);
+    Window window(assets); window.openPath(path); window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *box = window.findChild<QComboBox *>("terminalTheme");
+    auto *terminalView = window.findChild<QTextEdit *>("terminal");
+    QVERIFY(box && terminalView);
+    box->setCurrentIndex(box->findData("matrix"));
+    QVERIFY(terminalView->styleSheet().contains("#020a03"));
+    QVERIFY(window.findChild<QFrame *>("console")->styleSheet().contains("#06150a"));
+    QCOMPARE(openProject(path).value("terminal").toObject().value("theme").toString(), QString("sombre"));
+
+    // Police, taille et titre du terminal, comme Android : police JetBrains Mono (fournie) ou système, taille 12–40 px.
+    QCOMPARE(clampTerminalSize(5), 12);
+    QCOMPARE(clampTerminalSize(99), 40);
+    QCOMPARE(terminalFontIds().size(), 2);
+    auto *font = window.findChild<QComboBox *>("terminalFont");
+    auto *size = window.findChild<QSpinBox *>("terminalSize");
+    auto *title = window.findChild<QLineEdit *>("terminalTitle");
+    auto *preview = window.findChild<QLabel *>("terminalPreview");
+    auto *consoleTitle = window.findChild<QLabel *>("consoleTitle");
+    QVERIFY(font && size && title && preview && consoleTitle);
+    QVERIFY2(QFontDatabase::hasFamily("JetBrains Mono"), "La police JetBrains Mono doit être chargée depuis les ressources.");
+    QCOMPARE(terminalView->font().family(), QString("JetBrains Mono"));
+    QCOMPARE(terminalView->font().pixelSize(), 18);
+    size->setValue(30);
+    QCOMPARE(terminalView->font().pixelSize(), 30);
+    font->setCurrentIndex(font->findText("Système"));
+    QVERIFY(terminalView->font().family() != QString("JetBrains Mono"));
+    QVERIFY(preview->font().pixelSize() == 30 && preview->text().contains("Bonjour, Lectura."));
+    // Titre du terminal : global (QSettings), affiché dans la barre du terminal ; saisie utilisateur seulement.
+    QSettings().remove("terminal/titre");
+    QVERIFY(consoleTitle->isHidden());
+    title->setText("Scène du soir");
+    QVERIFY(consoleTitle->isHidden());
+    title->textEdited("Scène du soir");
+    QVERIFY(!consoleTitle->isHidden());
+    QCOMPARE(consoleTitle->text(), QString("Scène du soir"));
+    QCOMPARE(QSettings().value("terminal/titre").toString(), QString("Scène du soir"));
+    QSettings().remove("terminal/titre");
+}
+
+void DesktopChecks::mediaLibrary() {
+    QTemporaryDir tmp;
+    QSettings().remove("exports/recent");
+    const auto video = tmp.filePath("Scène.mp4"), sound = tmp.filePath("Voix.mp3");
+    saveFile(video, QByteArray("vidéo"));
+    saveFile(sound, QByteArray("son"));
+    rememberExport(video);
+    rememberExport(sound);
+    // Un export disparu n’apparaît pas.
+    saveFile(tmp.filePath("Fantôme.webm"), QByteArray("x"));
+    rememberExport(tmp.filePath("Fantôme.webm"));
+    QFile::remove(tmp.filePath("Fantôme.webm"));
+    QCOMPARE(rememberedExports().size(), 2);
+
+    MediaDialog dialog;
+    QCOMPARE(dialog.rowCount(), 2);
+    dialog.setFilter(1);
+    QCOMPARE(dialog.rowCount(), 1);
+    QCOMPARE(QFileInfo(dialog.pathAt(0)).fileName(), QString("Scène.mp4"));
+    dialog.setFilter(2);
+    QCOMPARE(dialog.rowCount(), 1);
+    QCOMPARE(QFileInfo(dialog.pathAt(0)).fileName(), QString("Voix.mp3"));
+    dialog.setFilter(0);
+    QCOMPARE(dialog.rowCount(), 2);
+
+    const auto rowOf = [&](const QString &name) {
+        for (int row = 0; row < dialog.rowCount(); ++row) {
+            if (QFileInfo(dialog.pathAt(row)).fileName() == name) return row;
+        }
+        return -1;
+    };
+    // Renommer : le fichier change de nom ; un nom déjà pris donne « (2) », jamais d’écrasement.
+    saveFile(tmp.filePath("Autre.mp4"), QByteArray("autre"));
+    QVERIFY(dialog.renameRow(rowOf("Scène.mp4"), "Leçon 1"));
+    QVERIFY(QFile::exists(tmp.filePath("Leçon 1.mp4")));
+    QVERIFY(!QFile::exists(video));
+    QVERIFY(dialog.renameRow(rowOf("Leçon 1.mp4"), "Autre"));
+    QVERIFY(QFile::exists(tmp.filePath("Autre (2).mp4")));
+    QFile kept(tmp.filePath("Autre.mp4"));
+    QVERIFY(kept.open(QIODevice::ReadOnly));
+    QCOMPARE(kept.readAll(), QByteArray("autre"));
+    // Retirer : la ligne disparaît, le fichier reste.
+    const int before = dialog.rowCount();
+    dialog.forgetRow(rowOf("Autre (2).mp4"));
+    QCOMPARE(dialog.rowCount(), before - 1);
+    QVERIFY(QFile::exists(tmp.filePath("Autre (2).mp4")));
+    QSettings().remove("exports/recent");
+
+    // Fenêtre : le bouton est dans la section Export.
+    auto p = newProject(text); p["titre"] = "Médiathèque";
+    p["audio"] = QJsonObject{{"source", "voix"}, {"modeLinux", "muet"}};
+    const auto path = tmp.filePath("Mediatheque.lectura"); saveProject(path, p);
+    Window window(assets); window.openPath(path); window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    QVERIFY(window.findChild<QPushButton *>("mediaButton") != nullptr);
+}
+
+// Serveur HTTP minimal de la recette : index, ZIP avec reprise (206), coupure après N octets, ou refus de la reprise (200).
+struct AtlasServer {
+    QByteArray index, pack, config;  // config : configuration Piper servie pour « *.onnx.json » (sinon index)
+    QMap<QString, QByteArray> files;  // fichiers nommés par chemin (prioritaires sur index et pack)
+    qint64 cutAfter = -1;     // première réponse du ZIP seulement : coupée après N octets du corps
+    bool honourRange = true;  // false : la réponse ignore « Range » et renvoie 200 complet
+    bool redirectPack = false;  // true : le ZIP est d’abord redirigé (302) vers un autre chemin, comme GitHub Releases
+    QStringList ranges;       // valeurs « Range » reçues, par exemple « 20000- »
+    int packResponses = 0;
+    QTcpServer server;
+    AtlasServer() {
+        QObject::connect(&server, &QTcpServer::newConnection, &server, [this] {
+            auto *socket = server.nextPendingConnection();
+            socket->setParent(&server);
+            QObject::connect(socket, &QTcpSocket::readyRead, socket, [this, socket] { serve(socket); });
+        });
+        server.listen(QHostAddress::LocalHost);
+    }
+    QString url(const QString &path) const { return QStringLiteral("http://127.0.0.1:%1%2").arg(server.serverPort()).arg(path); }
+    void serve(QTcpSocket *socket) {
+        const auto request = QString::fromLatin1(socket->readAll());
+        if (!request.contains(QStringLiteral("\r\n\r\n"))) return;
+        const auto lines = request.split(QStringLiteral("\r\n"));
+        const auto path = lines.value(0).section(' ', 1, 1);
+        qint64 start = 0;
+        for (const auto &line : lines) {
+            if (line.startsWith(QStringLiteral("Range: bytes="), Qt::CaseInsensitive)) {
+                const auto spec = line.mid(QStringLiteral("Range: bytes=").size());
+                ranges << spec;
+                if (honourRange) start = spec.section('-', 0, 0).toLongLong();
+            }
+        }
+        QByteArray body, head;
+        if (files.contains(path)) {
+            body = files.value(path);
+            head = "HTTP/1.1 200 OK\r\n";
+        } else if (path.endsWith(QStringLiteral(".onnx.json")) && !config.isEmpty()) {
+            body = config;
+            head = "HTTP/1.1 200 OK\r\n";
+        } else if (path.endsWith(QStringLiteral(".json"))) {
+            body = index;
+            head = "HTTP/1.1 200 OK\r\n";
+        } else if (redirectPack && path.startsWith(QStringLiteral("/releases/"))) {
+            socket->write(QByteArrayLiteral("HTTP/1.1 302 Found\r\nLocation: ") + url(QStringLiteral("/objects/pack.zip")).toLatin1()
+                + QByteArrayLiteral("\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+            socket->disconnectFromHost();
+            return;
+        } else {
+            const auto first = packResponses++ == 0;
+            qint64 send = pack.size() - start;
+            if (start > 0) head = QStringLiteral("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes %1-%2/%3\r\n")
+                .arg(start).arg(pack.size() - 1).arg(pack.size()).toLatin1();
+            else head = "HTTP/1.1 200 OK\r\n";
+            body = pack.mid(start);
+            head += QStringLiteral("Content-Length: %1\r\n").arg(send).toLatin1();
+            if (first && cutAfter >= 0) {
+                socket->write(head + "Connection: close\r\n\r\n" + body.left(cutAfter));
+                socket->disconnectFromHost();
+                return;
+            }
+        }
+        socket->write(head + QByteArray("Connection: close\r\n\r\n") + body);
+        socket->disconnectFromHost();
+    }
+};
+
+void DesktopChecks::hdVoiceCatalogue() {
+    // Liste et catalogue des voix Lectura HD : mêmes voix et mêmes noms que sur Android, entrée vérifiée avant tout téléchargement.
+    // Gilles retiré du PC : licence de la base Ryan (CC BY-NC-SA 4.0) à vérifier avant toute réintégration.
+    QCOMPARE(hdVoices().size(), 9);
+    QCOMPARE(hdVoices().at(0).id, QStringLiteral("siwis"));
+    QCOMPARE(hdVoices().at(1).id, QStringLiteral("tom"));
+    QCOMPARE(hdVoiceById(QStringLiteral("mls_m3"))->speaker, 5);
+    QVERIFY(!hdVoiceById(QStringLiteral("gilles")));
+    const auto hash = QString(64, QLatin1Char('a'));
+    const auto entry = [](const QString &id, const QString &model, const QString &digest, qint64 bytes) {
+        return QJsonObject{{"id", id}, {"nom", id}, {"config", model + ".onnx.json"},
+            {"parts", QJsonArray{QJsonObject{{"fichier", model + ".onnx"}, {"taille", double(bytes)}, {"sha256", digest}}}}};
+    };
+    const auto big = qint64(63000000);
+    const auto index = [](const QJsonArray &voices) { return QJsonDocument(QJsonObject{{"voix", voices}}).toJson(); };
+    const auto parsed = parseHdIndex(index({entry("tom", "tom", hash, big), entry("mls_f1", "mls", hash, big), entry("inconnue", "x", hash, big)}));
+    QCOMPARE(parsed.size(), 2);  // une voix inconnue est ignorée
+    QCOMPARE(parsed.at(0).model.bytes, qint64(63000000));
+    QCOMPARE(parsed.at(0).model.sha256.size(), 32);
+    QCOMPARE(parsed.at(1).model.name, QStringLiteral("mls.onnx"));
+    // Refus : sans empreinte, empreinte courte, fichier qui ne correspond pas, taille hors limites, catalogue vide.
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", QString(), big)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", QString(10, QLatin1Char('a')), big)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "autre", hash, big)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({entry("tom", "tom", hash, 4096)})), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseHdIndex(index({})), std::runtime_error);
+    // Configuration : table des phonèmes, taux et réglages d’inférence obligatoires.
+    QVERIFY_EXCEPTION_THROWN(readHdConfig("{}"), std::runtime_error);
+    QCOMPARE(readHdConfig(R"({"audio":{"sample_rate":22050},"phoneme_id_map":{"_":[0]},"inference":{"noise_scale":0.667}})")
+        .value("audio").toObject().value("sample_rate").toInt(), 22050);
+}
+
+void DesktopChecks::hdVoiceDownload() {
+    // Voix Piper : catalogue, configuration, modèle avec coupure et reprise 206, SHA-256 ; empreinte fausse refusée.
+    QTemporaryDir tmp;
+    QByteArray model(1536 * 1024, '\0');
+    for (int i = 0; i < model.size(); ++i) model[i] = char((i * 17 + i / 13) % 251);
+    const auto sha = QCryptographicHash::hash(model, QCryptographicHash::Sha256);
+    const auto hex = QString::fromLatin1(sha.toHex());
+    const auto entry = [&](const QString &id, const QString &name, const QString &digest) {
+        return QJsonObject{{"id", id}, {"nom", id}, {"config", name + ".onnx.json"},
+            {"parts", QJsonArray{QJsonObject{{"fichier", name + ".onnx"}, {"taille", double(model.size())}, {"sha256", digest}}}}};
+    };
+    AtlasServer server;
+    server.pack = model;
+    server.config = QByteArray(R"({"audio":{"sample_rate":22050},"phoneme_id_map":{"_":[0]},"inference":{"noise_scale":0.667,"length_scale":1,"noise_w":0.8},"num_speakers":6})");
+    server.index = QJsonDocument(QJsonObject{{"voix", QJsonArray{entry("mls_f1", "mls", hex), entry("tom", "tom", QString(64, QLatin1Char('0')))}}}).toJson();
+    qputenv("no_proxy", "127.0.0.1,localhost");
+    qputenv("LECTURA_TEST_HD_BASE", server.url(QStringLiteral("/")).toUtf8());
+    const auto mls = hdModelFile(QStringLiteral("mls"));
+    QVERIFY(!hdVoiceInstalled(*hdVoiceById(QStringLiteral("mls_f1"))));
+    // Première tentative coupée : le partiel reste, rien n’est rangé.
+    server.cutAfter = 20000;
+    auto *first = new HdVoiceDownload(*hdVoiceById(QStringLiteral("mls_f1")));
+    QSignalSpy interrupted(first, &HdVoiceDownload::finished);
+    first->start();
+    QTRY_COMPARE_WITH_TIMEOUT(interrupted.count(), 1, 15000);
+    QVERIFY(!interrupted.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(mls));
+    QVERIFY(QFileInfo::exists(mls + QStringLiteral(".part")));
+    first->deleteLater();
+    // Reprise : Range depuis 20000, SHA-256 vérifié, configuration et modèle rangés.
+    server.cutAfter = -1;
+    auto *second = new HdVoiceDownload(*hdVoiceById(QStringLiteral("mls_f1")));
+    QSignalSpy done(second, &HdVoiceDownload::finished);
+    second->start();
+    QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 15000);
+    QVERIFY2(done.at(0).at(0).toBool(), qPrintable(done.at(0).at(1).toString()));
+    QCOMPARE(server.ranges.last(), QStringLiteral("20000-"));
+    QCOMPARE(sha256Hex(mls), hex);
+    QVERIFY(!QFile::exists(mls + QStringLiteral(".part")));
+    QVERIFY(hdVoiceInstalled(*hdVoiceById(QStringLiteral("mls_f1"))));
+    QCOMPARE(hdSampleRate(*hdVoiceById(QStringLiteral("mls_f1"))), 22050);
+    second->deleteLater();
+    // Empreinte fausse (catalogue) : rien n’est rangé pour « tom ».
+    auto *bad = new HdVoiceDownload(*hdVoiceById(QStringLiteral("tom")));
+    QSignalSpy refused(bad, &HdVoiceDownload::finished);
+    bad->start();
+    QTRY_COMPARE_WITH_TIMEOUT(refused.count(), 1, 15000);
+    QVERIFY(!refused.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(hdModelFile(QStringLiteral("tom"))));
+    QVERIFY(!hdVoiceInstalled(*hdVoiceById(QStringLiteral("tom"))));
+    bad->deleteLater();
+    qputenv("LECTURA_TEST_HD_BASE", QByteArray());  // vide : adresse réelle
+}
+
+// Lot 1 : préréglages de lisibilité, bornes et nom du préréglage correspondant.
+void DesktopChecks::readingLook() {
+    QCOMPARE(lectura::readingPresets(), (QStringList{"Confort", "Standard", "Compact"}));
+    QCOMPARE(lectura::readingNameFor(lectura::readingPreset("Compact")), QString("Compact"));
+    QCOMPARE(lectura::readingNameFor(lectura::readingPreset("Inconnu")), QString("Standard"));
+    const auto clamped = lectura::readingClamp({9.0, 99.0, 500, 10});
+    QCOMPARE(clamped.letter, 2.0);
+    QCOMPARE(clamped.word, 8.0);
+    QCOMPARE(clamped.line, 200);
+    QCOMPARE(clamped.margin, 60);
+    QCOMPARE(lectura::readingNameFor(clamped), QString("Personnalisé"));
+}
+
+void DesktopChecks::releaseParsing() {
+    // Versions du PC : seules les publications « linux-v… » complètes (brouillon exclu, .deb et .sha256 requis) sont proposées.
+    const auto asset = [](const QString &name, qint64 size, const QString &url) {
+        return QJsonObject{{"name", name}, {"size", double(size)}, {"browser_download_url", url}};
+    };
+    const QString base = QStringLiteral("https://example.test/");
+    const auto releases = QJsonArray{
+        QJsonObject{{"tag_name", "v1.2.3"}, {"draft", false}, {"prerelease", false}, {"assets", QJsonArray{}}},
+        QJsonObject{{"tag_name", "linux-v1.2.1-2"}, {"draft", false}, {"prerelease", true}, {"assets", QJsonArray{
+            asset("lectura_1.2.1-2_amd64.deb", 1000, base + "a.deb"), asset("lectura_1.2.1-2_amd64.deb.sha256", 90, base + "a.sha")}}},
+        QJsonObject{{"tag_name", "linux-v1.2.1-3"}, {"draft", true}, {"prerelease", true}, {"assets", QJsonArray{
+            asset("lectura_1.2.1-3_amd64.deb", 1000, base + "b.deb"), asset("lectura_1.2.1-3_amd64.deb.sha256", 90, base + "b.sha")}}},
+        QJsonObject{{"tag_name", "linux-v1.2.1-4"}, {"draft", false}, {"prerelease", true}, {"assets", QJsonArray{
+            asset("lectura_1.2.1-4_amd64.deb", 1000, base + "c.deb")}}},
+    };
+    const auto parsed = parseLinuxReleases(QJsonDocument(releases).toJson(), QStringLiteral("amd64"));
+    QCOMPARE(parsed.size(), 1);
+    QCOMPARE(parsed.at(0).version, QStringLiteral("1.2.1-2"));
+    QCOMPARE(parsed.at(0).debName, QStringLiteral("lectura_1.2.1-2_amd64.deb"));
+    QCOMPARE(parsed.at(0).debBytes, qint64(1000));
+    QVERIFY(parsed.at(0).prerelease);
+    QVERIFY(parseLinuxReleases(QJsonDocument(releases).toJson(), QStringLiteral("arm64")).isEmpty());
+    QVERIFY_EXCEPTION_THROWN(parseLinuxReleases("{}", QStringLiteral("amd64")), std::runtime_error);
+    // Comparaison : la révision compte, 10 est après 9, une version mal formée est la plus ancienne.
+    QVERIFY(packageVersion().startsWith(QStringLiteral("1.2.1-")));
+    QCOMPARE(compareVersions(QStringLiteral("1.2.1-3"), QStringLiteral("1.2.1-2")), 1);
+    QCOMPARE(compareVersions(QStringLiteral("1.2.1-10"), QStringLiteral("1.2.1-9")), 1);
+    QCOMPARE(compareVersions(QStringLiteral("1.2.2-1"), QStringLiteral("1.2.1-9")), 1);
+    QCOMPARE(compareVersions(QStringLiteral("1.2.1-2"), QStringLiteral("1.2.1-2")), 0);
+    QCOMPARE(compareVersions(QStringLiteral("bon"), QStringLiteral("1.2.1-2")), -1);
+    // Empreinte : format « sha  nom », astérisque du mode binaire accepté, nom absent refusé.
+    const auto hash = QString(64, QLatin1Char('c'));
+    QCOMPARE(parseChecksum((hash + "  lectura_1.2.1-2_amd64.deb\n").toLatin1(), QStringLiteral("lectura_1.2.1-2_amd64.deb")).toHex(), hash.toLatin1());
+    QCOMPARE(parseChecksum((hash + " *lectura_1.2.1-2_amd64.deb\n").toLatin1(), QStringLiteral("lectura_1.2.1-2_amd64.deb")).size(), 32);
+    QVERIFY_EXCEPTION_THROWN(parseChecksum((hash + "  autre.deb\n").toLatin1(), QStringLiteral("lectura_1.2.1-2_amd64.deb")), std::runtime_error);
+}
+
+void DesktopChecks::updateDownload() {
+    // Mise à jour : recherche sur demande, téléchargement avec SHA-256, installation par pkexec (programme factice ici).
+    if (QSysInfo::currentCpuArchitecture() != QStringLiteral("x86_64")) QSKIP("Paquet amd64 seulement.");
+    QTemporaryDir tmp;
+    QByteArray deb(300 * 1024, '\0');
+    for (int i = 0; i < deb.size(); ++i) deb[i] = char((i * 31 + i / 7) % 253);
+    // Version plus récente que toute révision réelle du paquet, pour ne pas dépendre de PACKAGE_REVISION.
+    const auto name = QStringLiteral("lectura_99.0.0-1_amd64.deb");
+    const auto hex = QString::fromLatin1(QCryptographicHash::hash(deb, QCryptographicHash::Sha256).toHex());
+    AtlasServer server;
+    server.files.insert(QStringLiteral("/download/") + name, deb);
+    server.files.insert(QStringLiteral("/download/") + name + QStringLiteral(".sha256"), (hex + QStringLiteral("  ") + name + QStringLiteral("\n")).toUtf8());
+    const auto releases = QJsonArray{QJsonObject{{"tag_name", "linux-v99.0.0-1"}, {"draft", false}, {"prerelease", true}, {"assets", QJsonArray{
+        QJsonObject{{"name", name}, {"size", double(deb.size())}, {"browser_download_url", server.url(QStringLiteral("/download/") + name)}},
+        QJsonObject{{"name", name + QStringLiteral(".sha256")}, {"size", 90}, {"browser_download_url", server.url(QStringLiteral("/download/") + name + QStringLiteral(".sha256"))}}}}}};
+    server.files.insert(QStringLiteral("/releases.json"), QJsonDocument(releases).toJson());
+    // Programme factice : enregistre ses arguments et réussit.
+    const auto args = tmp.filePath("args.txt"), script = tmp.filePath("pkexec.sh");
+    { QFile file(script); QVERIFY(file.open(QIODevice::WriteOnly)); file.write("#!/bin/sh\nprintf '%s\\n' \"$@\" > \"" + QFile::encodeName(args) + "\"\nexit 0\n"); }
+    QVERIFY(QFile::setPermissions(script, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    qputenv("no_proxy", "127.0.0.1,localhost");
+    qputenv("LECTURA_TEST_UPDATE_API", server.url(QStringLiteral("/releases.json")).toUtf8());
+    qputenv("LECTURA_TEST_PKEXEC", QFile::encodeName(script));
+    Updater updater;
+    QSignalSpy checked(&updater, &Updater::checked);
+    updater.check();
+    QTRY_COMPARE_WITH_TIMEOUT(checked.count(), 1, 15000);
+    QVERIFY(checked.at(0).at(0).toBool());
+    QVERIFY(checked.at(0).at(1).toString().contains(QStringLiteral("99.0.0-1")));
+    // Installation : téléchargement, vérification, pkexec apt-get install -y <paquet>, paquet supprimé.
+    QSignalSpy done(&updater, &Updater::finished);
+    updater.install();
+    QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 20000);
+    QVERIFY2(done.at(0).at(0).toBool(), qPrintable(done.at(0).at(1).toString()));
+    const auto recorded = QString::fromUtf8(readFile(args, 4096)).split(QLatin1Char('\n'));
+    QCOMPARE(recorded.value(0), QStringLiteral("apt-get"));
+    QCOMPARE(recorded.value(1), QStringLiteral("install"));
+    QCOMPARE(recorded.value(2), QStringLiteral("-y"));
+    QVERIFY(recorded.value(3).endsWith(QStringLiteral("/updates/") + name));
+    QVERIFY(!QFile::exists(recorded.value(3)));
+    // Empreinte fausse : rien n’est installé.
+    QFile::remove(args);
+    server.files.insert(QStringLiteral("/download/") + name + QStringLiteral(".sha256"), (QString(64, QLatin1Char('0')) + QStringLiteral("  ") + name).toUtf8());
+    QSignalSpy refused(&updater, &Updater::finished);
+    updater.check();
+    QTRY_COMPARE_WITH_TIMEOUT(checked.count(), 2, 15000);
+    updater.install();
+    QTRY_COMPARE_WITH_TIMEOUT(refused.count(), 1, 20000);
+    QVERIFY(!refused.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(args));
+    QVERIFY(!updater.busy());
+    qputenv("LECTURA_TEST_UPDATE_API", QByteArray());
+    qputenv("LECTURA_TEST_PKEXEC", QByteArray());
+}
+
+void DesktopChecks::atlasPacks() {
+    QTemporaryDir tmp;
+    const QByteArray zip("contenu du pack");
+    const auto sha = QString::fromLatin1(QCryptographicHash::hash(zip, QCryptographicHash::Sha256).toHex());
+    const QString url = QStringLiteral("https://github.com/initDV/atlas/releases/download/v0.7.2/001-processeur-0.7.2.zip");
+    const auto entry = [&](const QString &slug, const QString &version, const QString &hash, qint64 size) {
+        return QJsonObject{{"domain_id", "processeur"}, {"slug", slug}, {"title_fr", "Processeur"}, {"version", version},
+            {"url", url}, {"sha256", hash}, {"size_bytes", size}, {"hologram_count", 100}};
+    };
+    const auto index = [](const QJsonArray &packs, int schema = 1) {
+        return QJsonDocument(QJsonObject{{"schema_version", schema}, {"packs", packs}}).toJson();
+    };
+    QVector<AtlasPack> packs;
+    QString error;
+    QVERIFY(parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, zip.size())}), &packs, &error));
+    QCOMPARE(packs.size(), 1);
+    QCOMPARE(packs.at(0).version, QString("0.7.2"));
+    QCOMPARE(packs.at(0).count, 100);
+    // Une entrée invalide refuse l’index entier : empreinte courte, taille nulle, schéma inconnu, slug répété.
+    QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", "ABC", 5)}), &packs, &error));
+    QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, 0)}), &packs, &error));
+    QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, zip.size())}, 2), &packs, &error));
+    QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, zip.size()), entry("001-processeur", "0.7.3", sha, zip.size())}), &packs, &error));
+    QVERIFY(!error.isEmpty());
+
+    // Versions : comparaison nombre par nombre (0.7.10 est plus récent que 0.7.2).
+    QCOMPARE(compareAtlasVersions("0.7.2", "0.7.10"), -1);
+    QCOMPARE(compareAtlasVersions("0.10.0", "0.9.9"), 1);
+    QCOMPARE(compareAtlasVersions("1.2", "1.2.0"), 0);
+
+    // Installation : vérifiée, puis une seule version par domaine.
+    const auto root = tmp.filePath("atlas");
+    const auto part = tmp.filePath("telechargement.zip.part");
+    saveFile(part, zip);
+    QVERIFY(installAtlasPack(root, packs.at(0), part, &error));
+    QVERIFY(!QFile::exists(part));
+    QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.2"));
+    AtlasPack next = packs.at(0);
+    next.version = "0.7.3";
+    saveFile(part, zip);
+    QVERIFY(installAtlasPack(root, next, part, &error));
+    QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.3"));
+    QVERIFY(!QFile::exists(QDir(root).filePath("processeur/0.7.2.zip")));
+    // Empreinte fausse : fichier refusé et supprimé, version installée inchangée.
+    AtlasPack bad = next;
+    bad.version = "0.7.4";
+    bad.sha256 = QString(64, '0');
+    saveFile(part, zip);
+    QVERIFY(!installAtlasPack(root, bad, part, &error));
+    QVERIFY(!QFile::exists(part));
+    QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.3"));
+
+    // Reprise : 206 seulement si la plage commence là où le fichier s’arrête ; 200 repart de zéro.
+    QVERIFY(resumeAction(206, 5, 100, "bytes 5-99/100") == ResumeAction::Append);
+    QVERIFY(resumeAction(206, 5, 100, "bytes 0-99/100") == ResumeAction::Fail);
+    QVERIFY(resumeAction(200, 5, 100, "") == ResumeAction::Replace);
+    QVERIFY(resumeAction(416, 100, 100, "") == ResumeAction::Complete);
+    QVERIFY(resumeAction(416, 50, 100, "") == ResumeAction::Fail);
+    QVERIFY(resumeAction(500, 0, 100, "") == ResumeAction::Fail);
+}
+
+void DesktopChecks::atlasDownload() {
+    // Téléchargement réel par HTTP local : coupure, reprise en 206, empreinte fausse, serveur qui ignore la reprise.
+    qputenv("no_proxy", "127.0.0.1,localhost");
+    QByteArray pack(64 * 1024, '\0');
+    for (int i = 0; i < pack.size(); ++i) pack[i] = char((i * 31 + i / 7) % 251);
+    const auto sha = QString::fromLatin1(QCryptographicHash::hash(pack, QCryptographicHash::Sha256).toHex());
+    AtlasServer server;
+    server.pack = pack;
+    qputenv("LECTURA_TEST_ATLAS_INDEX", server.url("/packs-index.json").toUtf8());
+    qputenv("LECTURA_TEST_ATLAS_PREFIX", server.url("/releases/").toUtf8());
+    const auto publish = [&](const QString &hash) {
+        server.index = QJsonDocument(QJsonObject{{"schema_version", 1}, {"packs", QJsonArray{
+            QJsonObject{{"domain_id", "processeur"}, {"slug", "001-processeur"}, {"title_fr", "Processeur"}, {"version", "0.7.2"},
+                {"url", server.url("/releases/001-processeur-0.7.2.zip")}, {"sha256", hash},
+                {"size_bytes", pack.size()}, {"hologram_count", 100}}}}}).toJson();
+    };
+    const auto button = [](AtlasDialog &dialog, const char *name) { return dialog.findChild<QPushButton *>(name); };
+    const auto status = [](AtlasDialog &dialog) { return dialog.findChild<QLabel *>("atlasStatus")->text(); };
+
+    // Cas 1 : coupure après 20 000 octets, puis reprise depuis 20 000.
+    publish(sha);
+    server.cutAfter = 20000;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(status(dialog).contains("interrompu"), 15000);
+        const auto part = QDir(root).filePath("processeur/0.7.2.zip.part");
+        QCOMPARE(QFileInfo(part).size(), qint64(20000));
+        QVERIFY(installedAtlasVersion(root, "processeur").isEmpty());
+        server.cutAfter = -1;
+        button(dialog, "atlasInstall")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 0, 15000);
+        QCOMPARE(server.ranges.last(), QStringLiteral("20000-"));
+        QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.2"));
+        const auto installed = QDir(root).filePath("processeur/0.7.2.zip");
+        QCOMPARE(sha256Hex(installed), sha);
+        QVERIFY(!QFile::exists(part));
+    }
+
+    // Cas 2 : le serveur ignore la reprise (200 complet) : le fichier est remplacé, puis installé.
+    server.ranges.clear();
+    server.packResponses = 0;
+    server.honourRange = false;
+    server.cutAfter = 20000;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(status(dialog).contains("interrompu"), 15000);
+        server.cutAfter = -1;
+        button(dialog, "atlasInstall")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 0, 15000);
+        QCOMPARE(sha256Hex(QDir(root).filePath("processeur/0.7.2.zip")), sha);
+    }
+    server.honourRange = true;
+
+    // Cas 3 : empreinte publiée fausse : le pack est refusé, supprimé, rien n’est installé.
+    publish(QString(64, 'c'));
+    server.packResponses = 0;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(status(dialog).contains("Empreinte incorrecte"), 15000);
+        QVERIFY(installedAtlasVersion(root, "processeur").isEmpty());
+        QVERIFY(!QFile::exists(QDir(root).filePath("processeur/0.7.2.zip.part")));
+        QCOMPARE(dialog.proposals(), 1);
+    }
+
+    // Cas 4 : GitHub Releases répond 302 vers le stockage du ZIP : Qt suit la redirection, le pack est installé.
+    publish(sha);
+    server.packResponses = 0;
+    server.redirectPack = true;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 0, 15000);
+        QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.2"));
+        QCOMPARE(sha256Hex(QDir(root).filePath("processeur/0.7.2.zip")), sha);
+    }
+    server.redirectPack = false;
+    qputenv("LECTURA_TEST_ATLAS_INDEX", QByteArray());
+    qputenv("LECTURA_TEST_ATLAS_PREFIX", QByteArray());
+}
+
+void DesktopChecks::voiceDownload() {
+    // Téléchargement d’une voix : coupure, reprise en 206, vérification SHA-256, rangement ; empreinte fausse refusée.
+    QTemporaryDir tmp;
+    QByteArray model(64 * 1024, '\0');
+    for (int i = 0; i < model.size(); ++i) model[i] = char((i * 17 + i / 13) % 251);
+    const auto sha = QCryptographicHash::hash(model, QCryptographicHash::Sha256);
+    AtlasServer server;
+    server.pack = model;
+    const auto url = server.url(QStringLiteral("/siwis.onnx"));
+    const auto part = tmp.filePath("voix/siwis.onnx.part"), dest = tmp.filePath("voix/siwis.onnx");
+    server.cutAfter = 20000;
+    ModelDownload first(url, part, dest, model.size(), sha);
+    QSignalSpy interrupted(&first, &ModelDownload::finished);
+    first.start();
+    QTRY_COMPARE_WITH_TIMEOUT(interrupted.count(), 1, 15000);
+    QVERIFY(!interrupted.at(0).at(0).toBool());
+    QCOMPARE(QFileInfo(part).size(), qint64(20000));
+    QVERIFY(!QFile::exists(dest));
+    server.cutAfter = -1;
+    ModelDownload second(url, part, dest, model.size(), sha);
+    QSignalSpy done(&second, &ModelDownload::finished);
+    second.start();
+    QTRY_COMPARE_WITH_TIMEOUT(done.count(), 1, 15000);
+    QVERIFY2(done.at(0).at(0).toBool(), qPrintable(done.at(0).at(1).toString()));
+    QCOMPARE(server.ranges.last(), QStringLiteral("20000-"));
+    QCOMPARE(sha256Hex(dest), QString::fromLatin1(sha.toHex()));
+    QVERIFY(!QFile::exists(part));
+    // Empreinte fausse : rien n’est rangé, le partiel est supprimé.
+    const auto badPart = tmp.filePath("bad.part"), badDest = tmp.filePath("bad.onnx");
+    ModelDownload bad(url, badPart, badDest, model.size(), QByteArray(32, '\x01'));
+    QSignalSpy refused(&bad, &ModelDownload::finished);
+    bad.start();
+    QTRY_COMPARE_WITH_TIMEOUT(refused.count(), 1, 15000);
+    QVERIFY(!refused.at(0).at(0).toBool());
+    QVERIFY(!QFile::exists(badDest));
+    QVERIFY(!QFile::exists(badPart));
+}
+
+void DesktopChecks::atlasDialog() {
+    QTemporaryDir tmp;
+    const auto root = tmp.filePath("atlas");
+    QDir().mkpath(root + "/processeur");
+    saveFile(root + "/processeur/0.7.2.zip", QByteArray("x"));
+    AtlasDialog dialog(root);
+    QVERIFY(dialog.findChild<QLabel *>("atlasInstalled")->text().contains("processeur 0.7.2"));
+    // Hors réseau tant que l’utilisateur ne clique pas : aucune proposition sans index.
+    QCOMPARE(dialog.proposals(), 0);
+    // Index publié (lu ici sans réseau) : une mise à jour et un domaine absent.
+    const QByteArray index = QJsonDocument(QJsonObject{{"schema_version", 1}, {"packs", QJsonArray{
+        QJsonObject{{"domain_id", "processeur"}, {"slug", "001-processeur"}, {"title_fr", "Processeur"}, {"version", "0.7.3"},
+            {"url", "https://github.com/initDV/atlas/releases/download/v0.7.3/001.zip"}, {"sha256", QString(64, 'a')},
+            {"size_bytes", 1000}, {"hologram_count", 100}},
+        QJsonObject{{"domain_id", "informatique"}, {"slug", "003-informatique"}, {"title_fr", "Informatique"}, {"version", "0.2.0"},
+            {"url", "https://github.com/initDV/atlas/releases/download/v0.2.0/003.zip"}, {"sha256", QString(64, 'b')},
+            {"size_bytes", 2000}, {"hologram_count", 50}}}}}).toJson();
+    dialog.showIndex(index);
+    QCOMPARE(dialog.proposals(), 2);
+    QCOMPARE(dialog.findChildren<QPushButton *>("atlasInstall").size(), 2);
+    // « Plus tard » retire la proposition sans rien installer.
+    dialog.findChildren<QPushButton *>("atlasLater").first()->click();
+    QCOMPARE(dialog.proposals(), 1);
+    QCOMPARE(installedAtlasVersion(root, "processeur"), QString("0.7.2"));
+    QVERIFY(!QFile::exists(root + "/informatique/0.2.0.zip"));
+    // Un index invalide ne propose rien et le dit.
+    dialog.showIndex(QByteArray("{}"));
+    QCOMPARE(dialog.proposals(), 0);
+    QVERIFY(dialog.findChild<QLabel *>("atlasStatus")->text().contains("schéma"));
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) {
+        dialog.showIndex(index);
+        QVERIFY(dialog.grab().save(shots + "/atlas.png", "PNG"));
+    }
+}
+
+void DesktopChecks::appearances() {
+    // Mêmes onze apparences, dans le même ordre que l'écran Application d'Android (Screens.THEME_IDS).
+    const QStringList android{"noir-rouge", "actuel", "eminence-clair", "eminence-sombre", "pastel", "papier",
+        "minimaliste", "ocean", "foret", "retro", "safran"};
+    QCOMPARE(themeIds(), android);
+    QCOMPARE(themeLabels().size(), android.size());
+}
+
+void DesktopChecks::draftRestore() {
+    // Règles du module : écriture seulement si l’état change, texte vide = pas de brouillon, fichier abîmé ignoré.
+    QTemporaryDir tmp;
+    const auto file = tmp.filePath("brouillon.json");
+    QString key;
+    draft::State state{newProject(""), {}, {}, false};
+    QVERIFY(draft::store(file, state, key));  // premier état : rien à écrire, le texte est vide
+    QVERIFY(!QFile::exists(file));
+    QVERIFY(!draft::store(file, state, key));  // même état : rien de réécrit
+    const auto audio = tmp.filePath("voix.wav");
+    saveFile(audio, tone().wav());
+    auto text = newProject("Bonjour, Lectura.");
+    text["titre"] = "Brouillon";
+    state = draft::State{text, tmp.filePath("projet.lectura"), audio, true};
+    QVERIFY(draft::store(file, state, key));
+    QVERIFY(QFile::exists(file));
+    QVERIFY(!draft::store(file, state, key));
+    const auto loaded = draft::load(file);
+    QVERIFY(loaded.has_value());
+    QCOMPARE(loaded->project.value("texte").toString(), QString("Bonjour, Lectura."));
+    QCOMPARE(loaded->project.value("titre").toString(), QString("Brouillon"));
+    QCOMPARE(loaded->projectPath, state.projectPath);
+    QCOMPARE(loaded->audioPath, audio);
+    QVERIFY(loaded->dirty);
+    // Enregistré : l’état « modifié » suit, même si le contenu n’a pas bougé.
+    state.dirty = false;
+    QVERIFY(draft::store(file, state, key));
+    QVERIFY(!draft::load(file)->dirty);
+    // Texte effacé : le brouillon disparaît, comme sur Android.
+    state.project["texte"] = "   ";
+    QVERIFY(draft::store(file, state, key));
+    QVERIFY(!QFile::exists(file));
+    QVERIFY(!draft::load(file).has_value());
+    // Fichier abîmé : ignoré sans plantage.
+    saveFile(file, "{pas du json");
+    QVERIFY(!draft::load(file).has_value());
+    draft::discard(file);
+    QVERIFY(!QFile::exists(file));
+
+    // Fenêtre : le brouillon est repris au lancement, et une saisie est écrite toute seule après 5 s.
+    auto kept = newProject("Brouillon a reprendre.");
+    QString unused;
+    draft::store(draft::defaultPath(), draft::State{kept, {}, {}, true}, unused);
+    Window window(assets);
+    const auto editorWith = [](QWidget *root, const QString &value) -> QPlainTextEdit * {
+        for (auto *editor : root->findChildren<QPlainTextEdit *>()) if (editor->toPlainText() == value) return editor;
+        return nullptr;
+    };
+    auto *editor = editorWith(&window, "Brouillon a reprendre.");
+    QVERIFY2(editor, "le texte du brouillon n’est pas repris au lancement");
+    QVERIFY(window.windowTitle().contains("*"));
+    editor->setPlainText("Saisie suivie par le brouillon.");
+    QTest::qWait(5300);
+    const auto written = draft::load(draft::defaultPath());
+    QVERIFY(written.has_value());
+    QCOMPARE(written->project.value("texte").toString(), QString("Saisie suivie par le brouillon."));
+}
+
+void DesktopChecks::aboutAndJournal() {
+    journal::Journal errors;
+    AboutDialog dialog(&errors, nullptr, nullptr);
+    dialog.resize(640, 820);
+    dialog.show();
+    QCOMPARE(dialog.journalView()->toPlainText(), QString::fromUtf8("Aucune erreur enregistrée."));
+    errors.add("2026-12-16T10:00:00Z", "Premier problème");
+    errors.add("2026-12-16T10:01:00Z", "Second problème");
+    dialog.refresh();
+    const auto shown = dialog.journalView()->toPlainText();
+    QVERIFY(shown.contains("Premier problème") && shown.contains("Second problème"));
+    QVERIFY(shown.indexOf("Second problème") < shown.indexOf("Premier problème"));  // la plus récente d’abord
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) dialog.grab().save(QDir(shots).filePath("apropos.png"), "PNG");
+    const auto button = [&](const QString &label) -> QPushButton * {
+        for (auto *candidate : dialog.findChildren<QPushButton *>()) if (candidate->text() == label) return candidate;
+        return nullptr;
+    };
+    auto *copy = button(QString::fromUtf8("Copier le rapport d’erreur"));
+    QVERIFY(copy);
+    copy->click();
+    const auto report = QGuiApplication::clipboard()->text();
+    QVERIFY(report.startsWith("Lectura "));
+    QVERIFY(report.contains("Second problème"));
+    auto *clear = button(QString::fromUtf8("Vider le journal"));
+    QVERIFY(clear);
+    clear->click();
+    QCOMPARE(errors.size(), std::size_t(0));
+    QCOMPARE(dialog.journalView()->toPlainText(), QString::fromUtf8("Aucune erreur enregistrée."));
+    QSignalSpy tutorialAsked(&dialog, &AboutDialog::tutorialRequested);
+    auto *again = button(QString::fromUtf8("Revoir le tutoriel"));
+    QVERIFY(again);
+    again->click();
+    QCOMPARE(tutorialAsked.count(), 1);
+    // Une erreur affichée dans la fenêtre entre dans le journal.
+    Window window(assets);
+    const auto before = window.errorJournal().size();
+    window.openPath(QDir::temp().filePath("lectura-absent-pour-le-test.lectura"));
+    QVERIFY(window.errorJournal().size() > before);
+}
+
+void DesktopChecks::tutorialSteps() {
+    const auto button = [](QWidget *root, const QString &label) -> QPushButton * {
+        for (auto *candidate : root->findChildren<QPushButton *>()) if (candidate->text() == label) return candidate;
+        return nullptr;
+    };
+    // Module : trois étapes ; « Suivant » avance, « Commencer » à la troisième ferme le didacticiel.
+    TutorialDialog tutorial;
+    tutorial.show();
+    QCOMPARE(tutorial.step(), 1);
+    QVERIFY(TutorialDialog::title(1).contains(QString::fromUtf8("Écris")));
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) tutorial.grab().save(QDir(shots).filePath("tutoriel.png"), "PNG");
+    auto *next = button(&tutorial, QString::fromUtf8("Suivant"));
+    QVERIFY(next);
+    next->click();
+    QCOMPARE(tutorial.step(), 2);
+    QVERIFY(TutorialDialog::body(2).contains("eSpeak"));
+    next->click();
+    QCOMPARE(tutorial.step(), 3);
+    QCOMPARE(next->text(), QString::fromUtf8("Commencer"));
+    QSignalSpy closed(&tutorial, &QDialog::finished);
+    next->click();
+    QCOMPARE(closed.count(), 1);
+    QCOMPARE(tutorial.result(), int(QDialog::Accepted));
+    // Fenêtre : ouvert une seule fois à la première ouverture ; « Passer » marque le didacticiel comme vu.
+    QSettings().setValue(kTutorialSeenKey, false);
+    Window window(assets);
+    window.show();
+    QTest::qWait(50);
+    auto *opened = window.findChild<TutorialDialog *>();
+    QVERIFY(opened);
+    auto *skip = button(opened, QString::fromUtf8("Passer"));
+    QVERIFY(skip);
+    skip->click();
+    QVERIFY(QSettings().value(kTutorialSeenKey).toBool());
+    QSettings().setValue(kTutorialSeenKey, true);
+}
+
+void DesktopChecks::noClippedText() {
+    // Diagnostic du texte coupé : sur chaque page du studio (fenêtres 900 et 1280 px), aucun libellé ni bouton visible
+    // n’est plus étroit que son texte. Les libellés à retour de ligne sont exclus (ils se rangent en hauteur).
+    QTemporaryDir tmp;
+    auto p = newProject("Bonjour.");
+    p["personnageId"] = "aicha";
+    const auto path = tmp.filePath("Coupe.lectura");
+    saveProject(path, p);
+    // Deux largeurs : la plus étroite utilisable (panneau de 360 px) et une fenêtre courante.
+    QStringList clipped;
+    // Quatre largeurs du studio : 900 (minimum), 1280, 1920 et 2560 px.
+    for (const QSize size : {QSize(900, 700), QSize(1280, 800), QSize(1920, 1080), QSize(2560, 1440)}) {
+        Window window(assets);
+        window.openPath(path);
+        window.resize(size);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto *rail = window.findChild<QFrame *>("rail");
+        auto *pages = window.findChild<QStackedWidget *>("panel");
+        QVERIFY(rail && pages);
+        const auto tabs = rail->findChildren<QToolButton *>();
+        QVERIFY(tabs.size() >= 8);
+        for (auto *tab : tabs) {
+            tab->click();
+            QTest::qWait(20);
+            const QWidget *page = pages->currentWidget();
+            QVERIFY(page);
+            for (auto *widget : page->findChildren<QWidget *>()) {
+                if (!widget->isVisible() || widget->width() <= 0) continue;
+                auto *label = qobject_cast<QLabel *>(widget);
+                auto *button = qobject_cast<QAbstractButton *>(widget);
+                if (label && (label->wordWrap() || label->text().isEmpty())) continue;
+                if (!label && !button) continue;
+                const QString text = label ? label->text() : button->text();
+                if (text.isEmpty()) continue;
+                if (widget->sizeHint().width() > widget->width() + 1)
+                    clipped << QStringLiteral("%1 px [%2] %3 : %4 px utiles pour %5 px").arg(QString::number(size.width()), tab->text(), widget->objectName(), QString::number(widget->width()), QString::number(widget->sizeHint().width())) + QStringLiteral(" « ") + text.left(40) + QStringLiteral(" »");
+            }
+        }
+        // Capture de la page Projet à cette largeur, pour la CI (artefact) ; sans variable, rien n’est écrit.
+        if (qEnvironmentVariableIsSet("LECTURA_CAPTURE_DIR")) {
+            tabs.first()->click();
+            QTest::qWait(50);
+            window.grab().save(qEnvironmentVariable("LECTURA_CAPTURE_DIR") + QStringLiteral("/lectura-%1x%2.png").arg(size.width()).arg(size.height()));
+        }
+    }
+    QCOMPARE(clipped, QStringList());
+}
+
+void DesktopChecks::interfaceText() {
+    // Interface PC : nom sous chaque icône, raccourcis lisibles, « Aïcha », terminal à droite sur toutes les pages.
+    QTemporaryDir tmp;
+    auto p = newProject("Bonjour.");
+    p["personnageId"] = "aicha";
+    const auto path = tmp.filePath("Interface.lectura");
+    saveProject(path, p);
+    Window window(assets);
+    window.openPath(path);
+    window.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&window));
+    auto *rail = window.findChild<QFrame *>("rail");
+    QVERIFY(rail);
+    QStringList names;
+    const auto tabs = rail->findChildren<QToolButton *>();
+    for (auto *tab : tabs) names << tab->text();
+    QCOMPARE(names, (QStringList{"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"}));
+    bool keysShown = false, doubled = false;
+    for (auto *label : window.findChildren<QLabel *>()) {
+        if (!label->text().contains("Alt+")) continue;
+        keysShown |= label->text().contains("Alt+← / Alt+→") || label->text().contains("Alt+Gauche / Alt+Droite");
+        doubled |= label->text().contains("Alt++");
+    }
+    QVERIFY(keysShown);
+    // Un seul chemin pour la voix Siwis : pas de doublon « Gérer … » dans les boutons ni le menu.
+    for (auto *button : window.findChildren<QPushButton *>()) QVERIFY(!button->text().contains(QStringLiteral("Gérer")));
+    for (auto *action : window.findChildren<QAction *>()) QVERIFY(!action->text().contains(QStringLiteral("Gérer")));
+    QVERIFY(window.findChild<QPushButton *>("siwisDownload"));
+    // Barre du bas comme Android : Lire, Arrêter, −5 s, temps, +5 s, volume, Exporter (de gauche à droite).
+    QVERIFY(!window.findChild<QPushButton *>("mute"));
+    auto *volumeSlider = window.findChild<QSlider *>("volume");
+    QVERIFY(volumeSlider && volumeSlider->maximum() == 100);
+    const auto left = [&window](const QWidget *w) { return w->mapTo(&window, QPoint(0, 0)).x(); };
+    auto *play = window.findChild<QPushButton *>("playPause"), *halt = window.findChild<QPushButton *>("stop");
+    auto *back = window.findChild<QPushButton *>("seekBack"), *forward = window.findChild<QPushButton *>("seekForward");
+    QWidget *exportButton = window.findChild<QPushButton *>("deckExport");
+    QWidget *time = window.findChild<QLabel *>("timecode");
+    QVERIFY(play && halt && back && forward && exportButton && time);
+    QVERIFY(left(play) < left(halt) && left(halt) < left(back) && left(back) < left(time) && left(time) < left(forward)
+        && left(forward) < left(volumeSlider) && left(volumeSlider) < left(exportButton));
+    auto *outputs = window.findChild<QComboBox *>("audioOutput");
+    QVERIFY(outputs && outputs->count() >= 1 && outputs->itemText(0).startsWith(QStringLiteral("Suivre le système")));  // suffixe « (actuellement : … ) » ajouté au lot 1
+    QVERIFY(!doubled);
+    bool aicha = false;
+    for (auto *label : window.findChildren<QLabel *>()) aicha |= label->text() == QStringLiteral("Aïcha");
+    QVERIFY2(aicha, "Le personnage par défaut doit s’afficher « Aïcha » en haut de l’aperçu.");
+    auto *console = window.findChild<QFrame *>("console");
+    QVERIFY(console);
+    for (int i = 0; i < tabs.size(); ++i) {
+        tabs.at(i)->click();
+        QTest::qWait(20);
+        QVERIFY2(console->isVisible(), qPrintable(QString("terminal masqué sur la page %1").arg(names.at(i))));
+    }
+    const auto shots = qEnvironmentVariable("LECTURA_TEST_OUTPUT");
+    if (!shots.isEmpty()) QVERIFY(window.grab().save(QDir(shots).filePath("interface.png"), "PNG"));
+}
+
+void DesktopChecks::solidBackground() {
+    // Le fond du projet se dessine ; le fond uni retire le décor et garde cette couleur partout.
+    const auto art = catalogue(QDir(assets).filePath("characters")).at(0);
+    const auto render = [&](const QString &fond, bool solid) {
+        auto project = newProject(text);
+        auto reglages = project.value("reglages").toObject();
+        reglages["fond"] = fond; reglages["fondUni"] = solid; project["reglages"] = reglages;
+        const auto track = prepare({project, Source::Silent, {}});
+        SceneCanvas canvas(assets);
+        canvas.configure(art, track.animation(project));
+        canvas.frame(1500, .5, false, 0);
+        QImage image(320, 480, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::black);
+        QPainter painter(&image);
+        canvas.paint(painter, QSizeF(320, 480));
+        painter.end();
+        return image;
+    };
+    const QColor green("#00ff00");
+    const auto solid = render("#00ff00", true);
+    const auto kept = render("#00ff00", false);
+    QCOMPARE(solid.pixelColor(4, 3), green);
+    QCOMPARE(solid.pixelColor(4, 470), green);
+    QCOMPARE(solid.pixelColor(4, 240), green);
+    QVERIFY(kept.pixelColor(4, 3) != green);  // avec décor, le fond du projet n’apparaît pas dans les coins
+    QVERIFY(solid.pixelColor(160, 240) != green);  // le personnage reste dessiné
 }
 
 QTEST_MAIN(DesktopChecks)

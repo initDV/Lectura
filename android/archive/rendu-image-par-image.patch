@@ -1,0 +1,245 @@
+diff --git a/android/src/io/github/initdv/lectura/Stage.java b/android/src/io/github/initdv/lectura/Stage.java
+index ed7fc27..37f9438 100644
+--- a/android/src/io/github/initdv/lectura/Stage.java
++++ b/android/src/io/github/initdv/lectura/Stage.java
+@@ -21,6 +21,8 @@ import android.view.MotionEvent;
+ import android.view.View;
+ import android.view.accessibility.AccessibilityNodeInfo;
+ import android.widget.FrameLayout;
++import java.io.ByteArrayInputStream;
++import java.nio.charset.StandardCharsets;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.concurrent.Future;
+@@ -155,13 +157,19 @@ final class Stage extends FrameLayout {
+     // Hologramme de l’Atlas téléchargeable : WebView posée sur la zone de l’Atlas.
+     private HoloView holo;
+     private HoloPlan.Window holoShown;
++    // Export en cours (rendu sur canevas) : la WebView de l’écran n’est pas repositionnée par l’export.
++    private boolean exporting;
++    // Horloge de l’écran au moment de l’affichage ; l’export calcule l’animation depuis cet instant.
++    private double holoNow,holoSince;
++    private HoloCatalog holoCatalog;
++    private HoloPlan.Window holoDrawn;private Svg holoSvg;private HoloMotion holoMotion;
+     // Taille et décalages de l’hologramme (réglages persistés) ; zone de la dernière image pour le geste.
+     private double holoTaille=-1,holoX,holoY;
+     private float holoZw,holoZh;
+     private final HoloView.Placement holoPlacement=new HoloView.Placement(){
+         @Override public void drag(float dx,float dy){
+-            if(holoZw<=0||holoZh<=0)return;
+-            holoSet(holoTaille,holoX+dx/holoZw*100,holoY+dy/holoZh*100,false);
++            if(holoZw<=0||holoZh<=0||frameScale<=0)return;
++            holoSet(holoTaille,holoX+dx/(holoZw*frameScale)*100,holoY+dy/(holoZh*frameScale)*100,false);
+         }
+         @Override public void scale(float factor){holoSet(holoTaille*factor,holoX,holoY,false);}
+         @Override public void release(){holoSet(holoTaille,holoX,holoY,true);}
+@@ -190,6 +198,7 @@ final class Stage extends FrameLayout {
+         if(w==holoShown)return;
+         holoShown=w;
+         if(w==null){if(holo!=null)holo.clear();return;}
++        holoCatalog=plan.catalog;holoSince=holoNow;
+         byte[] svg=plan.catalog.svg(w.id);
+         if(svg==null){holoShown=null;return;}
+         if(holo==null){holo=new HoloView(a,holoPlacement);addView(holo,new FrameLayout.LayoutParams(0,0));}
+@@ -197,7 +206,7 @@ final class Stage extends FrameLayout {
+     }
+     private void placeHolo(float x,float y,float w,float h){
+         if(holo==null)return;
+-        int L=Math.round(x),T=Math.round(y),W=Math.max(0,Math.round(w)),H=Math.max(0,Math.round(h));
++        int L=Math.round(viewX(x)),T=Math.round(viewY(y)),W=Math.max(0,Math.round(w*frameScale)),H=Math.max(0,Math.round(h*frameScale));
+         if(L!=holoL||T!=holoT||W!=holoW||H!=holoH){
+             holoL=L;holoT=T;holoW=W;holoH=H;
+             FrameLayout.LayoutParams lp=new FrameLayout.LayoutParams(W,H,Gravity.LEFT|Gravity.TOP);
+@@ -240,6 +249,7 @@ final class Stage extends FrameLayout {
+         updateFraming();
+     }
+     void updatePose(double now){
++        holoNow=now;
+         syncTerminal();
+         Reading r=a.reading;
+         if(r!=lastReading){lastReading=r;screenText.reset();}
+@@ -347,15 +357,33 @@ final class Stage extends FrameLayout {
+         if(frame.atlas)drawAtlasWindow(c,frame,now);
+         c.restore();
+     }
++    /** Export : hologramme dessiné dans le rectangle de placement, animé à l’instant de l’image. */
++    private void drawHoloFrame(Canvas c,float[] p,double now){
++        if(holoShown==null||p[2]<=0||p[3]<=0)return;
++        if(holoDrawn!=holoShown){
++            holoDrawn=holoShown;holoSvg=null;holoMotion=null;
++            byte[] bytes=holoCatalog==null?null:holoCatalog.svg(holoShown.id);
++            if(bytes!=null){
++                try{
++                    holoSvg=new Svg(new ByteArrayInputStream(bytes),true);
++                    holoMotion=HoloMotion.fromSvg(new String(bytes,StandardCharsets.UTF_8));
++                }catch(RuntimeException e){holoSvg=null;holoMotion=null;}
++            }
++        }
++        if(holoSvg==null)return;
++        // Réduire les animations : même rendu que l’écran avec atlas-motion-off (valeurs de l’attribut).
++        if(atlasReduced||holoMotion==null)holoSvg.fit(c,p[0],p[1],p[2],p[3],false);
++        else holoSvg.fitPosed(c,p[0],p[1],p[2],p[3],holoMotion,now-holoSince);
++    }
+     private void drawAtlasWindow(Canvas c,SceneLayout frame,double now){
+         float l=frame.bodyLeft(),t=frame.bodyTop(),r=frame.bodyRight(),b=frame.bodyBottom();
+         c.save();c.clipRect(l,t,r,b);
+         if(frame.actorOnRight){rect(c,r-1,t,r,b,AtlasProjection.RULE);r-=1;}
+         else{rect(c,l,t,l+1,b,AtlasProjection.RULE);l+=1;}
+         // Zone libre : à l’intérieur de la règle, avec 2 px de retrait ; l’hologramme n’y touche jamais.
+-        holoZw=r-l-4;holoZh=b-t-4;
+         float[] p=HoloPlacement.rect(l+2,t+2,r-2,b-2,holoTaille(),holoX(),holoY());
+-        placeHolo(p[0],p[1],p[2],p[3]);
++        if(exporting){drawHoloFrame(c,p,now);}
++        else{holoZw=r-l-4;holoZh=b-t-4;placeHolo(p[0],p[1],p[2],p[3]);}
+         // Un hologramme occupe la zone entière : le texte n’est pas dessiné dessous.
+         if(holoShown!=null){c.restore();return;}
+         // Exactly one content rectangle: no texture or overlay remains on top of the text.
+@@ -387,6 +415,10 @@ final class Stage extends FrameLayout {
+         try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
+     }
+     void drawVideoFrame(Canvas c,int w,int h,double now){
++        exporting=true;
++        try{drawComposition(c,w,h,now);}finally{exporting=false;}
++    }
++    private void drawComposition(Canvas c,int w,int h,double now){
+         // Each output size has its own composition. The frame has exactly the output ratio,
+         // so one uniform scale fills it without bands.
+         c.drawColor(atlasMode&&!a.db.settings.optBoolean("fondUni")?AtlasProjection.BACKGROUND:color(project.background));
+diff --git a/android/src/io/github/initdv/lectura/Svg.java b/android/src/io/github/initdv/lectura/Svg.java
+index ae963f8..77b9cb5 100644
+--- a/android/src/io/github/initdv/lectura/Svg.java
++++ b/android/src/io/github/initdv/lectura/Svg.java
+@@ -163,6 +163,7 @@ final class Svg {
+     private void drawNode(Canvas c, Node n, Style parent, boolean reference) {
+         if(n.kind.equals("defs")||n.kind.equals("clipPath")||n.hidden||n.inlineHidden||n.attr("display").equals("none"))return;
+         float alpha=n.alpha<0?n.opacity:n.alpha;
++        if(n.pose!=null&&!Double.isNaN(n.pose.opacity))alpha=(float)n.pose.opacity;
+         if(alpha<=0)return;
+         Style style = n.style;
+         if (style==null || n.inherited!=parent) { n.inherited=parent; n.style=style=new Style(parent,n); }
+@@ -175,6 +176,10 @@ final class Svg {
+         boolean layer=alpha<.999f&&(fill&&stroke||n.reference!=null||!n.children.isEmpty());
+         int opacity=layer||alpha>=.999f?255:Math.round(255*alpha);
+         Matrix m=n.transform==null?n.staticTransform:n.transform;
++        // Une transformation animée remplace celle de l’attribut, comme dans un navigateur.
++        if(n.pose!=null&&(!Double.isNaN(n.pose.tx)||!Double.isNaN(n.pose.ty))){
++            m=new Matrix();m.setTranslate(nz(n.pose.tx),nz(n.pose.ty));
++        }
+         boolean scoped=m!=null||n.mask!=null;
+         if(scoped)c.save();
+         if(m!=null)c.concat(m);
+@@ -187,7 +192,7 @@ final class Svg {
+         if(stroke){
+             paint.setStyle(Paint.Style.STROKE);paint.setColor(style.stroke);paint.setAlpha(Math.round(style.strokeOpacity*opacity));
+             paint.setStrokeWidth(width);paint.setStrokeMiter(4);paint.setStrokeCap(style.cap);paint.setStrokeJoin(style.join);
+-            if(diagram)paint.setPathEffect(style.dash);
++            if(diagram)paint.setPathEffect(dashOf(n,style));
+             c.drawPath(p,paint);
+             if(diagram)paint.setPathEffect(null);
+         }
+@@ -197,6 +202,25 @@ final class Svg {
+         if(layer)c.restore();
+         if(scoped)c.restore();
+     }
++    private static float nz(double v) { return Double.isNaN(v) ? 0 : (float) v; }
++    private static DashPathEffect dashOf(Node n, Style style) {
++        if (n.pose == null || Double.isNaN(n.pose.dashoffset) || style.dashes == null) return style.dash;
++        return new DashPathEffect(style.dashes, (float) n.pose.dashoffset);
++    }
++    /**
++     * Dessin d’une image animée à {@code ms} millisecondes du début de l’animation (export image par image).
++     * Même mise à l’échelle et même centrage que {@link #fit} avec bottom=false.
++     */
++    void fitPosed(Canvas c,float left,float top,float width,float height,HoloMotion motion,double ms) {
++        float scale=Math.min(width/box[2],height/box[3]);
++        pose(root,motion,ms);
++        try { draw(c,left+(width-box[2]*scale)/2,top+(height-box[3]*scale)/2,scale); }
++        finally { pose(root,null,0); }
++    }
++    private static void pose(Node n,HoloMotion motion,double ms) {
++        n.pose=motion==null?null:motion.at(n.attr("class"),ms);
++        for(Node child:n.children)pose(child,motion,ms);
++    }
+     // Atlas artwork uses unit-box gradients with numeric or percentage stops.
+     private Shader gradient(String ref,Node node,Path path){
+         if(ref==null)return null;
+@@ -255,7 +279,7 @@ final class Svg {
+     private static final class Style {
+         static final Style DEFAULT = new Style();
+         int fill=0xff000000,stroke=0;
+-        String fillRef;DashPathEffect dash;
++        String fillRef;DashPathEffect dash;float[] dashes;
+         float fillOpacity=1,strokeOpacity=1,width=1;
+         Paint.Cap cap=Paint.Cap.BUTT;
+         Paint.Join join=Paint.Join.MITER;
+@@ -264,10 +288,10 @@ final class Svg {
+             String ink=n.attr("fill");fill=ink(ink,p.fill);stroke=ink(n.attr("stroke"),p.stroke);
+             Matcher url=LOCAL_CLIP.matcher(ink);fillRef=ink.isEmpty()?p.fillRef:url.matches()?url.group(1):null;
+             String pattern=n.attr("stroke-dasharray");
+-            dash=p.dash;
++            dash=p.dash;dashes=p.dashes;
+             if(!pattern.isEmpty()){
+-                dash=null;float[] a=numbers(pattern);
+-                if(a.length>=2&&a.length%2==0){boolean valid=true;for(float f:a)valid&=f>0;if(valid)dash=new DashPathEffect(a,0);}
++                dash=null;dashes=null;float[] a=numbers(pattern);
++                if(a.length>=2&&a.length%2==0){boolean valid=true;for(float f:a)valid&=f>0;if(valid){dash=new DashPathEffect(a,0);dashes=a;}}
+             }
+             fillOpacity=n.f("fill-opacity",p.fillOpacity); strokeOpacity=n.f("stroke-opacity",p.strokeOpacity); width=n.f("stroke-width",p.width);
+             String s=n.attr("stroke-linecap"); cap=s.isEmpty()?p.cap:s.equals("round")?Paint.Cap.ROUND:s.equals("square")?Paint.Cap.SQUARE:Paint.Cap.BUTT;
+@@ -287,6 +311,8 @@ final class Svg {
+         Style style,inherited;
+         boolean hidden,inlineHidden;
+         float alpha=-1,opacity=1,strokeWidth=-1;
++        // État animé de cette image (export) ; null = rendu habituel.
++        HoloMotion.Values pose;
+         Node(String kind) { this.kind=kind; }
+         void add(Node child) { if (child.parent!=null) child.parent.children.remove(child); child.parent=this; children.add(child); }
+         void before(Node child,Node sibling) {
+diff --git a/android/tests/java/io/github/initdv/lectura/SvgRenderChecks.java b/android/tests/java/io/github/initdv/lectura/SvgRenderChecks.java
+index 86a5468..366a4bd 100644
+--- a/android/tests/java/io/github/initdv/lectura/SvgRenderChecks.java
++++ b/android/tests/java/io/github/initdv/lectura/SvgRenderChecks.java
+@@ -46,6 +46,7 @@ public final class SvgRenderChecks extends Instrumentation {
+                 }
+             }
+             require(count > 0, "Aucune planche trouvée dans les ressources de test");
++            checkAnimatedFrames(log);
+             if (reference.isEmpty()) {
+                 log.append("\nLECTURA_OK svg-rendu : référence absente, empreintes seulement (").append(count).append(" images)");
+             } else {
+@@ -60,14 +61,34 @@ public final class SvgRenderChecks extends Instrumentation {
+         finish(code, out);
+     }
+ 
++    /** Export animé : l’image change avec le temps, reste identique d’une exécution à l’autre, et diffère du rendu statique. */
++    private void checkAnimatedFrames(StringBuilder log) throws Exception {
++        byte[] bytes = readAll(getContext().getAssets().open("holo-cpu-013.svg"));
++        HoloMotion motion = HoloMotion.fromSvg(new String(bytes, "UTF-8"));
++        Svg svg = new Svg(new java.io.ByteArrayInputStream(bytes), true);
++        String still = digest(svg, null, 0);
++        String t0 = digest(svg, motion, 0);
++        String t1 = digest(svg, motion, 1000);
++        require(!t0.equals(t1), "Export animé : CPU-013 identique à 0 s et à 1 s");
++        require(t1.equals(digest(svg, motion, 1000)), "Export animé : rendu à 1 s non reproductible");
++        require(!still.equals(t0), "Export animé : rendu identique au rendu statique");
++        log.append("\nLECTURA_OK export-animé : CPU-013 change entre 0 s et 1 s ; rendu reproductible ; différent du statique");
++    }
++
+     private String render(String dir, String name) throws Exception {
+         Svg svg;
+         try (InputStream in = getContext().getAssets().open(dir + "/" + name)) {
+             // Même chemin que l’application : planches de l’Atlas en mode diagramme, personnages sans.
+             svg = dir.equals("planches") ? new Svg(in, true) : new Svg(in);
+         }
++        return digest(svg, null, 0);
++    }
++
++    private String digest(Svg svg, HoloMotion motion, double ms) throws Exception {
+         Bitmap bitmap = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
+-        svg.fit(new Canvas(bitmap), 0, 0, W, H, false);
++        Canvas canvas = new Canvas(bitmap);
++        if (motion == null) svg.fit(canvas, 0, 0, W, H, false);
++        else svg.fitPosed(canvas, 0, 0, W, H, motion, ms);
+         int[] pixels = new int[W * H];
+         bitmap.getPixels(pixels, 0, W, 0, 0, W, H);
+         ByteBuffer buffer = ByteBuffer.allocate(pixels.length * 4);

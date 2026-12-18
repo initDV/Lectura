@@ -1,0 +1,3232 @@
+[
+ {
+  "id": "cpu-001-system-overview",
+  "domaine": "processor",
+  "titre": "CPU-001 — Processeur dans un ordinateur",
+  "declencheurs": [
+   "processeur ordinateur RAM GPU SSD"
+  ]
+ },
+ {
+  "id": "cpu-002-package-isometrique",
+  "domaine": "processor",
+  "titre": "CPU-002 — Boîtier et couches internes",
+  "declencheurs": [
+   "package CPU",
+   "puce et dissipateur",
+   "contacts du processeur"
+  ]
+ },
+ {
+  "id": "cpu-003-substrat-interposeur",
+  "domaine": "processor",
+  "titre": "CPU-003 — Substrat et interposeur",
+  "declencheurs": [
+   "substrat interposeur EMIB pont silicium chiplets"
+  ]
+ },
+ {
+  "id": "cpu-004-monolithique-chiplets",
+  "domaine": "processor",
+  "titre": "CPU-004 — Die monolithique ou chiplets",
+  "declencheurs": [
+   "monolithique chiplets die package interconnexion"
+  ]
+ },
+ {
+  "id": "cpu-005-contacts-pga-lga",
+  "domaine": "processor",
+  "titre": "CPU-005 — Contacts PGA et LGA",
+  "declencheurs": [
+   "PGA LGA broches plages contacts processeur"
+  ]
+ },
+ {
+  "id": "cpu-006-socket-detrompeur",
+  "domaine": "processor",
+  "titre": "CPU-006 — Socket, détrompeur et rétention",
+  "declencheurs": [
+   "socket detrompeur orientation plaque charge retention"
+  ]
+ },
+ {
+  "id": "cpu-007-wafer-dies-rendement",
+  "domaine": "processor",
+  "titre": "CPU-007 — Du wafer aux dies testés",
+  "declencheurs": [
+   "wafer dies découpe rendement test défauts"
+  ]
+ },
+ {
+  "id": "cpu-008-noeud-procede",
+  "domaine": "processor",
+  "titre": "CPU-008 — Nœud de procédé et nanomètres",
+  "declencheurs": [
+   "noeud technologie nanometres transistor dimensions"
+  ]
+ },
+ {
+  "id": "cpu-009-binning",
+  "domaine": "processor",
+  "titre": "CPU-009 — Tri et binning des puces",
+  "declencheurs": [
+   "binning tri fréquence tension puissance cores"
+  ]
+ },
+ {
+  "id": "cpu-010-histoire-moore",
+  "domaine": "processor",
+  "titre": "CPU-010 — Histoire et loi de Moore",
+  "declencheurs": [
+   "histoire processeur Moore tendance intégration"
+  ]
+ },
+ {
+  "id": "cpu-011-cmos-porte-logique",
+  "domaine": "processor",
+  "titre": "CPU-011 — Transistors CMOS et porte logique",
+  "declencheurs": [
+   "transistor CMOS inverseur pMOS nMOS logique"
+  ]
+ },
+ {
+  "id": "cpu-012-topologie-package-coeurs",
+  "domaine": "processor",
+  "titre": "CPU-012 — Package, cœurs et processeurs logiques",
+  "declencheurs": [
+   "package coeur physique thread SMT processeur logique"
+  ]
+ },
+ {
+  "id": "cpu-013-alu-addition",
+  "domaine": "processor",
+  "titre": "CPU-013 — ALU et addition entière",
+  "declencheurs": [
+   "ALU addition bits retenue resultat"
+  ]
+ },
+ {
+  "id": "cpu-014-unite-controle",
+  "domaine": "processor",
+  "titre": "CPU-014 — Unité de contrôle",
+  "declencheurs": [
+   "unité contrôle decoder signaux chemin données RISC-V"
+  ]
+ },
+ {
+  "id": "cpu-015-registres-generaux",
+  "domaine": "processor",
+  "titre": "CPU-015 — Registres généraux",
+  "declencheurs": [
+   "RISC-V registres généraux x0 x31 fichier registres"
+  ]
+ },
+ {
+  "id": "cpu-016-registre-etat-drapeaux",
+  "domaine": "processor",
+  "titre": "CPU-016 — Drapeaux x86",
+  "declencheurs": [
+   "drapeaux x86",
+   "indicateurs du processeur",
+   "résultat signé"
+  ]
+ },
+ {
+  "id": "cpu-017-compteur-programme",
+  "domaine": "processor",
+  "titre": "CPU-017 — Compteur ordinal et PC",
+  "declencheurs": [
+   "program counter PC RISC-V fetch branchement saut"
+  ]
+ },
+ {
+  "id": "cpu-018-unite-flottante",
+  "domaine": "processor",
+  "titre": "CPU-018 — Unité flottante et registres",
+  "declencheurs": [
+   "FPU RISC-V extension F flottant IEEE 754 fcsr"
+  ]
+ },
+ {
+  "id": "cpu-019-simd-lanes",
+  "domaine": "processor",
+  "titre": "CPU-019 — Unité vectorielle SIMD",
+  "declencheurs": [
+   "SIMD instruction voies vectorielles"
+  ]
+ },
+ {
+  "id": "cpu-020-unite-load-store",
+  "domaine": "processor",
+  "titre": "CPU-020 — Unité load/store et interface mémoire",
+  "declencheurs": [
+   "LSU load store unité mémoire ports exécution"
+  ]
+ },
+ {
+  "id": "cpu-021-recuperation-instruction",
+  "domaine": "processor",
+  "titre": "CPU-021 — Récupération d'instruction",
+  "declencheurs": [
+   "instruction fetch PC mémoire cache réponse"
+  ]
+ },
+ {
+  "id": "cpu-022-decodage-microcode",
+  "domaine": "processor",
+  "titre": "CPU-022 — Décodage et micro-opérations",
+  "declencheurs": [
+   "microcode décodeur instruction micro opérations uops x86"
+  ]
+ },
+ {
+  "id": "cpu-023-format-instruction-binaire",
+  "domaine": "processor",
+  "titre": "CPU-023 — Champs d'instruction",
+  "declencheurs": [
+   "champs d'instruction",
+   "format RISC-V R-type",
+   "opcode et registres"
+  ]
+ },
+ {
+  "id": "cpu-024-cycle-instruction",
+  "domaine": "processor",
+  "titre": "CPU-024 — Cycle d'instruction",
+  "declencheurs": [
+   "cycle d'instruction",
+   "boucle de traitement d'une instruction",
+   "fetch et exécution"
+  ]
+ },
+ {
+  "id": "cpu-025-pipeline-isometrique",
+  "domaine": "processor",
+  "titre": "CPU-025 — Pipeline classique en cinq étapes",
+  "declencheurs": [
+   "étapes du processeur",
+   "instructions en chaîne",
+   "travail du pipeline"
+  ]
+ },
+ {
+  "id": "cpu-026-conflit-structurel",
+  "domaine": "processor",
+  "titre": "CPU-026 — Conflit structurel",
+  "declencheurs": [
+   "ressource processeur occupée",
+   "deux requêtes simultanées",
+   "attente du pipeline"
+  ]
+ },
+ {
+  "id": "cpu-027-dependances-donnees",
+  "domaine": "processor",
+  "titre": "CPU-027 — Dépendances de données RAW, WAR et WAW",
+  "declencheurs": [
+   "RAW WAR WAW dépendance données registre pipeline"
+  ]
+ },
+ {
+  "id": "cpu-028-forwarding-bulle",
+  "domaine": "processor",
+  "titre": "CPU-028 — Transfert direct et attente du pipeline",
+  "declencheurs": [
+   "forwarding bypass pipeline bulle load-use hazard"
+  ]
+ },
+ {
+  "id": "cpu-029-branch-prediction",
+  "domaine": "processor",
+  "titre": "CPU-029 — Prédiction de branchement",
+  "declencheurs": [
+   "prediction branchement BTB"
+  ]
+ },
+ {
+  "id": "cpu-030-speculation-retour-arriere",
+  "domaine": "processor",
+  "titre": "CPU-030 — Exécution spéculative et retour arrière",
+  "declencheurs": [
+   "spéculation branchement mauvaise prédiction squash rollback retirement"
+  ]
+ },
+ {
+  "id": "cpu-031-cache-l1-instructions",
+  "domaine": "processor",
+  "titre": "CPU-031 — Cache L1 d'instructions",
+  "declencheurs": [
+   "instruction cache L1 I-cache fetch hit miss instructions"
+  ]
+ },
+ {
+  "id": "cpu-032-l1-data-cache",
+  "domaine": "processor",
+  "titre": "CPU-032 — Cache L1 de données",
+  "declencheurs": [
+   "cache L1 donnees hit ligne"
+  ]
+ },
+ {
+  "id": "cpu-033-cache-l2",
+  "domaine": "processor",
+  "titre": "CPU-033 — Cache L2",
+  "declencheurs": [
+   "cache L2 niveau intermédiaire miss hiérarchie mémoire"
+  ]
+ },
+ {
+  "id": "cpu-034-cache-l3-llc-partage",
+  "domaine": "processor",
+  "titre": "CPU-034 — Cache L3 ou LLC partagé",
+  "declencheurs": [
+   "cache L3 LLC partagé cœurs mémoire hiérarchie"
+  ]
+ },
+ {
+  "id": "cpu-035-cache-miss-isometrique",
+  "domaine": "processor",
+  "titre": "CPU-035 — Parcours d'un défaut de cache",
+  "declencheurs": [
+   "donnée absente du cache",
+   "recherche dans la mémoire",
+   "cache introuvable"
+  ]
+ },
+ {
+  "id": "cpu-036-ligne-cache-localite",
+  "domaine": "processor",
+  "titre": "CPU-036 — Ligne de cache",
+  "declencheurs": [
+   "ligne de cache",
+   "mots voisins en mémoire",
+   "localité des données"
+  ]
+ },
+ {
+  "id": "cpu-037-ensembles-voies-tags",
+  "domaine": "processor",
+  "titre": "CPU-037 — Ensembles, voies et étiquettes",
+  "declencheurs": [
+   "cache set associative ensembles voies tags index offset"
+  ]
+ },
+ {
+  "id": "cpu-038-succes-defaut-latence",
+  "domaine": "processor",
+  "titre": "CPU-038 — Succès, défaut et latence de cache",
+  "declencheurs": [
+   "cache hit miss succès défaut latence mémoire"
+  ]
+ },
+ {
+  "id": "cpu-039-mesi-coherence",
+  "domaine": "processor",
+  "titre": "CPU-039 — Cohérence MESI entre caches",
+  "declencheurs": [
+   "MESI Modified Exclusive Shared Invalid"
+  ]
+ },
+ {
+  "id": "cpu-040-tlb-traduction-adresse",
+  "domaine": "processor",
+  "titre": "CPU-040 — TLB et traduction d'adresse",
+  "declencheurs": [
+   "TLB · adresse virtuelle · table de pages · cadre physique"
+  ]
+ },
+ {
+  "id": "cpu-041-travail-parallele-coeurs",
+  "domaine": "processor",
+  "titre": "CPU-041 — Travail parallèle sur plusieurs cœurs",
+  "declencheurs": [
+   "Travail · threads · cœurs · synchronisation"
+  ]
+ },
+ {
+  "id": "cpu-042-smt-threads",
+  "domaine": "processor",
+  "titre": "CPU-042 — SMT et partage des ressources",
+  "declencheurs": [
+   "SMT threads coeur ressources partagees"
+  ]
+ },
+ {
+  "id": "cpu-043-coeurs-performance-efficacite",
+  "domaine": "processor",
+  "titre": "CPU-043 — Cœurs de performance et d'efficacité",
+  "declencheurs": [
+   "cœur rapide",
+   "cœur économe",
+   "charge du processeur"
+  ]
+ },
+ {
+  "id": "cpu-044-topologie-coeurs-clusters",
+  "domaine": "processor",
+  "titre": "CPU-044 — Topologie des cœurs et clusters",
+  "declencheurs": [
+   "Cœurs · clusters · interconnexion · partage"
+  ]
+ },
+ {
+  "id": "cpu-045-ordonnanceur-migration-thread",
+  "domaine": "processor",
+  "titre": "CPU-045 — Ordonnanceur et migration d'un thread",
+  "declencheurs": [
+   "File · choix · migration · CPU autorisé"
+  ]
+ },
+ {
+  "id": "cpu-046-affinite-cpu-cpuset",
+  "domaine": "processor",
+  "titre": "CPU-046 — Affinité CPU et cpuset",
+  "declencheurs": [
+   "thread autorisé",
+   "masque processeur",
+   "cœurs disponibles"
+  ]
+ },
+ {
+  "id": "cpu-047-changement-contexte",
+  "domaine": "processor",
+  "titre": "CPU-047 — Changement de contexte",
+  "declencheurs": [
+   "Sauvegarder · choisir · restaurer · reprendre"
+  ]
+ },
+ {
+  "id": "cpu-048-interruptions-exceptions-traps",
+  "domaine": "processor",
+  "titre": "CPU-048 — Interruptions et exceptions",
+  "declencheurs": [
+   "interruption processeur",
+   "exception synchrone",
+   "gestionnaire de traps"
+  ]
+ },
+ {
+  "id": "cpu-049-atomiques-barrieres-memoire",
+  "domaine": "processor",
+  "titre": "CPU-049 — Atomique et barrière",
+  "declencheurs": [
+   "opération atomique",
+   "barrière mémoire",
+   "ordre des accès mémoire"
+  ]
+ },
+ {
+  "id": "cpu-050-numa-sockets-memoire",
+  "domaine": "processor",
+  "titre": "CPU-050 — NUMA et processeurs à plusieurs sockets",
+  "declencheurs": [
+   "Nœud local · lien distant · mémoire"
+  ]
+ },
+ {
+  "id": "cpu-051-isa-microarchitecture",
+  "domaine": "processor",
+  "titre": "CPU-051 — Jeu d'instructions et microarchitecture",
+  "declencheurs": [
+   "ISA · registres · décodage · unités d'exécution"
+  ]
+ },
+ {
+  "id": "cpu-052-modes-x86",
+  "domaine": "processor",
+  "titre": "CPU-052 — Modes x86",
+  "declencheurs": [
+   "mode x86 64 bits",
+   "compatibilité 32 bits",
+   "mode legacy"
+  ]
+ },
+ {
+  "id": "cpu-053-arm-aarch64",
+  "domaine": "processor",
+  "titre": "CPU-053 — États Arm",
+  "declencheurs": [
+   "état AArch64",
+   "jeu A64",
+   "état AArch32"
+  ]
+ },
+ {
+  "id": "cpu-054-riscv-base-extensions",
+  "domaine": "processor",
+  "titre": "CPU-054 — RISC-V : base et extensions",
+  "declencheurs": [
+   "RISC-V · base entière · M · A · F · D · V"
+  ]
+ },
+ {
+  "id": "cpu-055-risc-cisc",
+  "domaine": "processor",
+  "titre": "CPU-055 — RISC et CISC sans raccourci",
+  "declencheurs": [
+   "RISC · CISC · encodage · décodage · nuance"
+  ]
+ },
+ {
+  "id": "cpu-056-extensions-vectorielles",
+  "domaine": "processor",
+  "titre": "CPU-056 — Extensions vectorielles AVX, NEON et SVE",
+  "declencheurs": [
+   "AVX · NEON · SVE · SIMD · voies"
+  ]
+ },
+ {
+  "id": "cpu-057-intel-core-amd-ryzen",
+  "domaine": "processor",
+  "titre": "CPU-057 — Familles Intel et AMD",
+  "declencheurs": [
+   "processeur Intel Core",
+   "processeur AMD Ryzen",
+   "familles x86"
+  ]
+ },
+ {
+  "id": "cpu-058-apple-silicon-soc",
+  "domaine": "processor",
+  "titre": "CPU-058 — Apple Silicon et SoC",
+  "declencheurs": [
+   "Apple silicon · SoC · performance · efficacité · mémoire"
+  ]
+ },
+ {
+  "id": "cpu-059-snapdragon-soc-mobile",
+  "domaine": "processor",
+  "titre": "CPU-059 — Snapdragon et SoC mobile",
+  "declencheurs": [
+   "Snapdragon · CPU · GPU · DSP · ISP · modem"
+  ]
+ },
+ {
+  "id": "cpu-060-extensions-virtualisation",
+  "domaine": "processor",
+  "titre": "CPU-060 — Extensions de virtualisation",
+  "declencheurs": [
+   "VMX · SVM · EL2 · invité · hyperviseur"
+  ]
+ },
+ {
+  "id": "cpu-061-bus-address-data-control",
+  "domaine": "processor",
+  "titre": "CPU-061 — Bus de données, d’adresses et de contrôle",
+  "declencheurs": [
+   "bus de données adresse contrôle lecture écriture"
+  ]
+ },
+ {
+  "id": "cpu-062-ring-mesh-fabric",
+  "domaine": "processor",
+  "titre": "CPU-062 — Anneau, mesh ou fabric",
+  "declencheurs": [
+   "interconnexion anneau mesh réseau sur puce"
+  ]
+ },
+ {
+  "id": "cpu-063-pcie-cpu-lanes",
+  "domaine": "processor",
+  "titre": "CPU-063 — Lignes PCIe venant du CPU",
+  "declencheurs": [
+   "lignes PCIe processeur GPU SSD NVMe"
+  ]
+ },
+ {
+  "id": "cpu-064-memory-channels",
+  "domaine": "processor",
+  "titre": "CPU-064 — Contrôleur mémoire et canaux DDR",
+  "declencheurs": [
+   "controleur memoire canaux DDR DIMM"
+  ]
+ },
+ {
+  "id": "cpu-065-cpu-chipset-link",
+  "domaine": "processor",
+  "titre": "CPU-065 — Liaison CPU-chipset",
+  "declencheurs": [
+   "liaison CPU chipset DMI PCH"
+  ]
+ },
+ {
+  "id": "cpu-066-integrated-discrete-gpu",
+  "domaine": "processor",
+  "titre": "CPU-066 — GPU intégré ou carte graphique séparée",
+  "declencheurs": [
+   "GPU intégré carte graphique mémoire partagée VRAM"
+  ]
+ },
+ {
+  "id": "cpu-067-nvme-dma",
+  "domaine": "processor",
+  "titre": "CPU-067 — CPU, SSD NVMe et DMA",
+  "declencheurs": [
+   "NVMe SSD DMA transfert direct mémoire commande lecture écriture"
+  ]
+ },
+ {
+  "id": "cpu-068-socket-chipset-bios",
+  "domaine": "processor",
+  "titre": "CPU-068 — Socket, chipset et BIOS compatibles",
+  "declencheurs": [
+   "compatibilité processeur carte mère socket chipset BIOS support CPU"
+  ]
+ },
+ {
+  "id": "cpu-069-vrm-eps-power",
+  "domaine": "processor",
+  "titre": "CPU-069 — VRM, connecteur EPS et alimentation du CPU",
+  "declencheurs": [
+   "alimentation processeur VRM EPS connecteur régulateur tension"
+  ]
+ },
+ {
+  "id": "cpu-070-reset-vector-post",
+  "domaine": "processor",
+  "titre": "CPU-070 — Démarrage, reset vector et POST",
+  "declencheurs": [
+   "démarrage ordinateur reset vector POST firmware BIOS UEFI"
+  ]
+ },
+ {
+  "id": "cpu-071-quartz-clock-pll",
+  "domaine": "processor",
+  "titre": "CPU-071 — Quartz, horloge et PLL",
+  "declencheurs": [
+   "quartz oscillateur horloge PLL référence fréquence CPU"
+  ]
+ },
+ {
+  "id": "cpu-072-frequency-ghz",
+  "domaine": "processor",
+  "titre": "CPU-072 — Fréquence de base et GHz",
+  "declencheurs": [
+   "frequence processeur base GHz cycles par seconde horloge instructions"
+  ]
+ },
+ {
+  "id": "cpu-073-turbo-boost",
+  "domaine": "processor",
+  "titre": "CPU-073 — Turbo et boost par cœur",
+  "declencheurs": [
+   "turbo boost coeur frequence"
+  ]
+ },
+ {
+  "id": "cpu-074-ipc",
+  "domaine": "processor",
+  "titre": "CPU-074 — IPC",
+  "declencheurs": [
+   "IPC instruction par cycle moyenne processeur travail charge"
+  ]
+ },
+ {
+  "id": "cpu-075-latency-throughput",
+  "domaine": "processor",
+  "titre": "CPU-075 — Latence et débit",
+  "declencheurs": [
+   "latence débit temps résultat opérations par seconde"
+  ]
+ },
+ {
+  "id": "cpu-076-benchmark-reproducible",
+  "domaine": "processor",
+  "titre": "CPU-076 — Benchmark juste et reproductible",
+  "declencheurs": [
+   "benchmark test reproductible performance comparaison score mesures"
+  ]
+ },
+ {
+  "id": "cpu-077-amdahl-parallel-speedup",
+  "domaine": "processor",
+  "titre": "CPU-077 — Gain multicœur et loi d’Amdahl",
+  "declencheurs": [
+   "loi Amdahl multicœur gain accélération fraction sérielle parallèle"
+  ]
+ },
+ {
+  "id": "cpu-078-resource-bottleneck",
+  "domaine": "processor",
+  "titre": "CPU-078 — Goulot CPU, GPU, RAM ou SSD",
+  "declencheurs": [
+   "goulot étranglement CPU GPU RAM SSD diagnostic performances utilisation ressource"
+  ]
+ },
+ {
+  "id": "cpu-079-tdp-package-power",
+  "domaine": "processor",
+  "titre": "CPU-079 — TDP et puissance réelle du package",
+  "declencheurs": [
+   "TDP puissance package consommation processeur thermique watts boost"
+  ]
+ },
+ {
+  "id": "cpu-080-dvfs-cstates",
+  "domaine": "processor",
+  "titre": "CPU-080 — DVFS, veille et performance par watt",
+  "declencheurs": [
+   "DVFS états veille fréquence tension performance par watt P states C states"
+  ]
+ },
+ {
+  "id": "cpu-081-die-ihs-heatsink-path",
+  "domaine": "processor",
+  "titre": "CPU-081 — Trajet thermique du die au radiateur",
+  "declencheurs": [
+   "trajet thermique die IHS dissipateur ailettes transfert chaleur CPU"
+  ]
+ },
+ {
+  "id": "cpu-082-thermal-paste-contact",
+  "domaine": "processor",
+  "titre": "CPU-082 — Pâte thermique et qualité du contact",
+  "declencheurs": [
+   "pâte thermique TIM contact IHS refroidisseur microvides interface thermique"
+  ]
+ },
+ {
+  "id": "cpu-083-heatpipes-heatsink",
+  "domaine": "processor",
+  "titre": "CPU-083 — Caloducs et dissipateur à ailettes",
+  "declencheurs": [
+   "dissipateur caloducs ailettes conduction convection heat pipe heatsink refroidissement CPU"
+  ]
+ },
+ {
+  "id": "cpu-084-case-airflow-noise",
+  "domaine": "processor",
+  "titre": "CPU-084 — Flux d’air du boîtier et bruit",
+  "declencheurs": [
+   "ventilation boîtier airflow flux air admission extraction ventilateurs bruit régime fan curve"
+  ]
+ },
+ {
+  "id": "cpu-085-aio-liquid-loop",
+  "domaine": "processor",
+  "titre": "CPU-085 — Boucle liquide AIO",
+  "declencheurs": [
+   "refroidissement liquide AIO water cooling pompe bloc radiateur boucle liquide CPU"
+  ]
+ },
+ {
+  "id": "cpu-086-thermal-sensor-limit",
+  "domaine": "processor",
+  "titre": "CPU-086 — Capteur thermique et limite du processeur",
+  "declencheurs": [
+   "capteur température thermique Tjunction Tjmax throttling processeur limite protection"
+  ]
+ },
+ {
+  "id": "cpu-087-thermal-throttling",
+  "domaine": "processor",
+  "titre": "CPU-087 — Throttling thermique",
+  "declencheurs": [
+   "throttling thermique sonde frequence"
+  ]
+ },
+ {
+  "id": "cpu-088-overclock-stability",
+  "domaine": "processor",
+  "titre": "CPU-088 — Overclock et stabilité thermique",
+  "declencheurs": [
+   "overclocking fréquence tension stabilité température CPU test charge throttling"
+  ]
+ },
+ {
+  "id": "cpu-089-undervolting-stability",
+  "domaine": "processor",
+  "titre": "CPU-089 — Undervolting et stabilité",
+  "declencheurs": [
+   "undervolting sous-tension stabilité offset voltage erreur WHEA test CPU"
+  ]
+ },
+ {
+  "id": "cpu-090-install-remove-socket",
+  "domaine": "processor",
+  "titre": "CPU-090 — Poser ou retirer un processeur",
+  "declencheurs": [
+   "installer retirer processeur CPU socket orientation repère pin 1 ESD verrou montage"
+  ]
+ },
+ {
+  "id": "cpu-091-read-cpu-name-specs",
+  "domaine": "processor",
+  "titre": "CPU-091 — Lire le nom et la fiche technique",
+  "declencheurs": [
+   "lire nom référence SKU processeur CPU suffixe génération fiche technique specs"
+  ]
+ },
+ {
+  "id": "cpu-092-choose-by-workload",
+  "domaine": "processor",
+  "titre": "CPU-092 — Choisir un CPU selon l’usage",
+  "declencheurs": [
+   "choisir CPU processeur usage jeu compilation création bureautique serveur benchmarks"
+  ]
+ },
+ {
+  "id": "cpu-093-identify-linux-cpu",
+  "domaine": "processor",
+  "titre": "CPU-093 — Identifier le processeur sous Linux",
+  "declencheurs": [
+   "identifier CPU Linux lscpu proc cpuinfo topologie cœurs threads machine virtuelle"
+  ]
+ },
+ {
+  "id": "cpu-094-linux-monitoring",
+  "domaine": "processor",
+  "titre": "CPU-094 — Surveiller CPU et température sous Linux",
+  "declencheurs": [
+   "Linux surveiller fréquence température charge CPU turbostat mpstat monitoring système"
+  ]
+ },
+ {
+  "id": "cpu-095-cpu-100-percent",
+  "domaine": "processor",
+  "titre": "CPU-095 — Comprendre un CPU à 100 %",
+  "declencheurs": [
+   "CPU processeur 100% charge saturation processus bloqué occupation utilisation cœur"
+  ]
+ },
+ {
+  "id": "cpu-096-no-post-diagnostic",
+  "domaine": "processor",
+  "titre": "CPU-096 — Diagnostiquer un PC sans POST",
+  "declencheurs": [
+   "ordinateur PC sans POST ne démarre diagnostic alimentation RAM CPU carte mère BIOS codes erreur"
+  ]
+ },
+ {
+  "id": "cpu-097-bent-pins-socket-damage",
+  "domaine": "processor",
+  "titre": "CPU-097 — Broches tordues et socket abîmé",
+  "declencheurs": [
+   "broches tordues CPU contacts socket PGA LGA dommages inspection processeur"
+  ]
+ },
+ {
+  "id": "cpu-098-spectre-speculative-execution",
+  "domaine": "processor",
+  "titre": "CPU-098 — Spectre et exécution spéculative",
+  "declencheurs": [
+   "Spectre exécution spéculative prédiction branche cache canal auxiliaire sécurité CPU"
+  ]
+ },
+ {
+  "id": "cpu-099-meltdown-privilege-check",
+  "domaine": "processor",
+  "titre": "CPU-099 — Meltdown et contrôle de privilège",
+  "declencheurs": [
+   "Meltdown vulnérabilité sécurité processeur CPU privilège exécution transitoire cache correctif"
+  ]
+ },
+ {
+  "id": "cpu-100-classical-quantum-processor",
+  "domaine": "processor",
+  "titre": "CPU-100 — Processeur classique et processeur quantique",
+  "declencheurs": [
+   "processeur quantique CPU classique QPU qubit bit superposition mesure informatique hybride"
+  ]
+ },
+ {
+  "id": "elec-001-resistance-dissipation",
+  "domaine": "electronics",
+  "titre": "ELEC-001 — Résistance — valeur et dissipation",
+  "declencheurs": [
+   "résistance ohm résistance électrique resistor dissipation ohms"
+  ]
+ },
+ {
+  "id": "elec-002-condensateur-champ",
+  "domaine": "electronics",
+  "titre": "ELEC-002 — Condensateur — charge et champ",
+  "declencheurs": [
+   "condensateur charge champ electrique capacitor dielectric"
+  ]
+ },
+ {
+  "id": "elec-003-mlcc-multicouche",
+  "domaine": "electronics",
+  "titre": "ELEC-003 — MLCC — condensateur céramique multicouche",
+  "declencheurs": [
+   "MLCC condensateur céramique multicouche céramique CMS"
+  ]
+ },
+ {
+  "id": "elec-004-electrolytique-polarite",
+  "domaine": "electronics",
+  "titre": "ELEC-004 — Électrolytique — polarité et ondulation",
+  "declencheurs": [
+   "condensateur électrolytique polarité aluminium ondulation"
+  ]
+ },
+ {
+  "id": "elec-005-inductance-noyau",
+  "domaine": "electronics",
+  "titre": "ELEC-005 — Inductance — bobinage et saturation",
+  "declencheurs": [
+   "inductance bobine noyau saturation magnétique"
+  ]
+ },
+ {
+  "id": "elec-006-potentiometre-curseur",
+  "domaine": "electronics",
+  "titre": "ELEC-006 — Potentiomètre — piste et curseur",
+  "declencheurs": [
+   "potentiomètre curseur résistance variable diviseur rhéostat"
+  ]
+ },
+ {
+  "id": "elec-007-transformateur-couplage",
+  "domaine": "electronics",
+  "titre": "ELEC-007 — Transformateur — couplage magnétique",
+  "declencheurs": [
+   "transformateur primaire secondaire spires flux isolation"
+  ]
+ },
+ {
+  "id": "elec-008-fusible-coupure",
+  "domaine": "electronics",
+  "titre": "ELEC-008 — Fusible — surintensité et coupure",
+  "declencheurs": [
+   "fusible surintensité coupure élément fusible ampérage"
+  ]
+ },
+ {
+  "id": "elec-009-relais-electromecanique",
+  "domaine": "electronics",
+  "titre": "ELEC-009 — Relais électromécanique — bobine et contacts",
+  "declencheurs": [
+   "relais bobine armature contacts normalement ouvert fermé"
+  ]
+ },
+ {
+  "id": "elec-010-interrupteur-rebond",
+  "domaine": "electronics",
+  "titre": "ELEC-010 — Interrupteur — contact et rebond",
+  "declencheurs": [
+   "interrupteur contact rebond commutation bouton"
+  ]
+ },
+ {
+  "id": "elec-011-dopage-pn-porteurs",
+  "domaine": "electronics",
+  "titre": "ELEC-011 — Dopage P/N et porteurs",
+  "declencheurs": [
+   "semi-conducteur dopage donneur accepteur région P N trous électrons porteurs"
+  ]
+ },
+ {
+  "id": "elec-012-jonction-pn-equilibre",
+  "domaine": "electronics",
+  "titre": "ELEC-012 — Jonction PN à l’équilibre",
+  "declencheurs": [
+   "jonction PN équilibre déplétion zone charge espace champ interne diffusion recombinaison"
+  ]
+ },
+ {
+  "id": "elec-013-diode-redressement",
+  "domaine": "electronics",
+  "titre": "ELEC-013 — Diode de redressement",
+  "declencheurs": [
+   "diode redressement anode cathode polarisation directe inverse courant tension"
+  ]
+ },
+ {
+  "id": "elec-014-diode-schottky",
+  "domaine": "electronics",
+  "titre": "ELEC-014 — Diode Schottky",
+  "declencheurs": [
+   "diode Schottky contact métal semi-conducteur barrière porteurs majoritaires"
+  ]
+ },
+ {
+  "id": "elec-015-diode-zener-regulation",
+  "domaine": "electronics",
+  "titre": "ELEC-015 — Diode Zener en régulation",
+  "declencheurs": [
+   "diode Zener régulateur shunt résistance série claquage inverse courant limité"
+  ]
+ },
+ {
+  "id": "elec-016-tvs-protection-transitoire",
+  "domaine": "electronics",
+  "titre": "ELEC-016 — Diode TVS de protection transitoire",
+  "declencheurs": [
+   "TVS transitoire surtension dérivation ligne retour protection clamp"
+  ]
+ },
+ {
+  "id": "elec-017-led-emission-lumiere",
+  "domaine": "electronics",
+  "titre": "ELEC-017 — DEL — émission de lumière",
+  "declencheurs": [
+   "LED DEL diode électroluminescente recombinaison radiative photons résistance série"
+  ]
+ },
+ {
+  "id": "elec-018-photodiode-courant-photo",
+  "domaine": "electronics",
+  "titre": "ELEC-018 — Photodiode et photocourant",
+  "declencheurs": [
+   "photodiode photocourant photodétecteur mode photovoltaïque photoconductif photons"
+  ]
+ },
+ {
+  "id": "elec-019-transistor-bipolaire-npn-pnp",
+  "domaine": "electronics",
+  "titre": "ELEC-019 — Transistor bipolaire NPN et PNP",
+  "declencheurs": [
+   "transistor BJT bipolaire NPN PNP base collecteur émetteur gain courant"
+  ]
+ },
+ {
+  "id": "elec-020-mosfet-enrichissement-vgs",
+  "domaine": "electronics",
+  "titre": "ELEC-020 — MOSFET d’enrichissement — commande VGS",
+  "declencheurs": [
+   "MOSFET enrichissement VGS grille isolée source drain canal diode corps seuil"
+  ]
+ },
+ {
+  "id": "elec-021-bjt-interrupteur-sature",
+  "domaine": "electronics",
+  "titre": "ELEC-021 — BJT en interrupteur saturé",
+  "declencheurs": [
+   "BJT transistor NPN interrupteur blocage saturation résistance base charge collecteur"
+  ]
+ },
+ {
+  "id": "elec-022-bjt-emetteur-commun",
+  "domaine": "electronics",
+  "titre": "ELEC-022 — BJT amplificateur à émetteur commun",
+  "declencheurs": [
+   "amplificateur BJT émetteur commun polarisation sortie inversée condensateur couplage"
+  ]
+ },
+ {
+  "id": "elec-023-mosfet-n-cote-bas",
+  "domaine": "electronics",
+  "titre": "ELEC-023 — MOSFET canal N côté bas",
+  "declencheurs": [
+   "MOSFET N low side côté bas commande VGS charge drain source diode corps"
+  ]
+ },
+ {
+  "id": "elec-024-mosfet-p-cote-haut",
+  "domaine": "electronics",
+  "titre": "ELEC-024 — MOSFET canal P côté haut",
+  "declencheurs": [
+   "MOSFET P PMOS high side côté haut VGS source rail positif charge"
+  ]
+ },
+ {
+  "id": "elec-025-mosfet-puissance-pertes-thermiques",
+  "domaine": "electronics",
+  "titre": "ELEC-025 — MOSFET de puissance — pertes et chaleur",
+  "declencheurs": [
+   "MOSFET puissance RDSon pertes conduction échauffement thermique jonction radiateur"
+  ]
+ },
+ {
+  "id": "elec-026-driver-charge-grille-mosfet",
+  "domaine": "electronics",
+  "titre": "ELEC-026 — Charge de grille et driver MOSFET",
+  "declencheurs": [
+   "driver MOSFET charge grille gate charge courant source sink résistance commutation"
+  ]
+ },
+ {
+  "id": "elec-027-igbt-grille-mos-conduction-bipolaire",
+  "domaine": "electronics",
+  "titre": "ELEC-027 — IGBT — grille MOS et conduction bipolaire",
+  "declencheurs": [
+   "IGBT insulated gate bipolar transistor grille MOS conduction bipolaire couche drift"
+  ]
+ },
+ {
+  "id": "elec-028-thyristor-scr-verrouillage",
+  "domaine": "electronics",
+  "titre": "ELEC-028 — Thyristor SCR et verrouillage",
+  "declencheurs": [
+   "thyristor SCR PNPN gâchette amorçage verrouillage courant maintien anode cathode"
+  ]
+ },
+ {
+  "id": "elec-029-triac-commutation-alternatif",
+  "domaine": "electronics",
+  "titre": "ELEC-029 — TRIAC pour charge alternative",
+  "declencheurs": [
+   "TRIAC courant bidirectionnel alternance charge AC gâchette commutation inductive"
+  ]
+ },
+ {
+  "id": "elec-030-optocoupleur-barriere-optique",
+  "domaine": "electronics",
+  "titre": "ELEC-030 — Optocoupleur et barrière d’isolation",
+  "declencheurs": [
+   "optocoupleur optoisolateur LED phototransistor barrière optique isolation galvanique CTR"
+  ]
+ },
+ {
+  "id": "elec-031-aop-entrees-retroaction",
+  "domaine": "electronics",
+  "titre": "ELEC-031 — Amplificateur opérationnel et rétroaction",
+  "declencheurs": [
+   "AOP amplificateur opérationnel entrées inverseuse non-inverseuse rétroaction feedback"
+  ]
+ },
+ {
+  "id": "elec-032-comparateur-hysteresis-schmitt",
+  "domaine": "electronics",
+  "titre": "ELEC-032 — Comparateur et hystérésis de Schmitt",
+  "declencheurs": [
+   "comparateur Schmitt trigger hystérésis seuil haut bas rétroaction positive"
+  ]
+ },
+ {
+  "id": "elec-033-amplificateur-differentiel",
+  "domaine": "electronics",
+  "titre": "ELEC-033 — Amplificateur différentiel",
+  "declencheurs": [
+   "amplificateur différentiel mode commun rejet résistances entrée différence AOP"
+  ]
+ },
+ {
+  "id": "elec-034-amplificateur-instrumentation",
+  "domaine": "electronics",
+  "titre": "ELEC-034 — Amplificateur d’instrumentation",
+  "declencheurs": [
+   "amplificateur instrumentation trois AOP forte impédance résistance gain CMRR"
+  ]
+ },
+ {
+  "id": "elec-035-filtre-rc-passe-bas",
+  "domaine": "electronics",
+  "titre": "ELEC-035 — Filtre RC passe-bas",
+  "declencheurs": [
+   "filtre RC passe-bas résistance série condensateur shunt fréquence coupure"
+  ]
+ },
+ {
+  "id": "elec-036-filtre-rc-passe-haut",
+  "domaine": "electronics",
+  "titre": "ELEC-036 — Filtre RC passe-haut",
+  "declencheurs": [
+   "filtre RC passe-haut condensateur série résistance shunt fréquence"
+  ]
+ },
+ {
+  "id": "elec-037-filtre-actif-aop",
+  "domaine": "electronics",
+  "titre": "ELEC-037 — Filtre actif à amplificateur opérationnel",
+  "declencheurs": [
+   "filtre actif RC AOP réponse fréquence gain rétroaction"
+  ]
+ },
+ {
+  "id": "elec-038-oscillateur-quartz",
+  "domaine": "electronics",
+  "titre": "ELEC-038 — Oscillateur à quartz",
+  "declencheurs": [
+   "quartz résonateur passif oscillateur amplificateur charge fréquence circuit"
+  ]
+ },
+ {
+  "id": "elec-039-oscillateur-rc-boucle",
+  "domaine": "electronics",
+  "titre": "ELEC-039 — Générateur RC et oscillation",
+  "declencheurs": [
+   "oscillateur RC boucle amplificateur retour positif réseau phase fréquence"
+  ]
+ },
+ {
+  "id": "elec-040-reference-tension",
+  "domaine": "electronics",
+  "titre": "ELEC-040 — Référence de tension",
+  "declencheurs": [
+   "référence tension VREF zener shunt précision dérive bruit rail alimentation"
+  ]
+ },
+ {
+  "id": "elec-041-inverseur-cmos",
+  "domaine": "electronics",
+  "titre": "ELEC-041 — Inverseur CMOS",
+  "declencheurs": [
+   "Inverseur CMOS électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-042-porte-nand-cmos",
+  "domaine": "electronics",
+  "titre": "ELEC-042 — Porte NAND CMOS",
+  "declencheurs": [
+   "Porte NAND CMOS électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-043-porte-nor-cmos",
+  "domaine": "electronics",
+  "titre": "ELEC-043 — Porte NOR CMOS",
+  "declencheurs": [
+   "Porte NOR CMOS électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-044-trigger-schmitt",
+  "domaine": "electronics",
+  "titre": "ELEC-044 — Trigger de Schmitt logique",
+  "declencheurs": [
+   "Trigger de Schmitt logique électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-045-latch-sr",
+  "domaine": "electronics",
+  "titre": "ELEC-045 — Latch SR",
+  "declencheurs": [
+   "Latch SR électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-046-bascule-d-front",
+  "domaine": "electronics",
+  "titre": "ELEC-046 — Bascule D sur front",
+  "declencheurs": [
+   "Bascule D sur front électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-047-compteur-binaire",
+  "domaine": "electronics",
+  "titre": "ELEC-047 — Compteur binaire",
+  "declencheurs": [
+   "Compteur binaire électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-048-multiplexeur-numerique",
+  "domaine": "electronics",
+  "titre": "ELEC-048 — Multiplexeur numérique",
+  "declencheurs": [
+   "Multiplexeur numérique électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-049-ne555-astable",
+  "domaine": "electronics",
+  "titre": "ELEC-049 — NE555 en astable",
+  "declencheurs": [
+   "NE555 en astable électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-050-niveaux-logiques-marges-bruit",
+  "domaine": "electronics",
+  "titre": "ELEC-050 — Niveaux logiques et marges de bruit",
+  "declencheurs": [
+   "Niveaux logiques et marges de bruit électronique logique numérique composant matériel"
+  ]
+ },
+ {
+  "id": "elec-051-pont-redresseur",
+  "domaine": "electronics",
+  "titre": "ELEC-051 — Pont redresseur",
+  "declencheurs": [
+   "Pont redresseur électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-052-condensateur-filtrage",
+  "domaine": "electronics",
+  "titre": "ELEC-052 — Filtrage par condensateur",
+  "declencheurs": [
+   "Filtrage par condensateur électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-053-regulateur-lineaire",
+  "domaine": "electronics",
+  "titre": "ELEC-053 — Régulateur linéaire",
+  "declencheurs": [
+   "Régulateur linéaire électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-054-regulateur-ldo",
+  "domaine": "electronics",
+  "titre": "ELEC-054 — Régulateur LDO",
+  "declencheurs": [
+   "Régulateur LDO électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-055-convertisseur-buck",
+  "domaine": "electronics",
+  "titre": "ELEC-055 — Convertisseur abaisseur buck",
+  "declencheurs": [
+   "Convertisseur abaisseur buck électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-056-convertisseur-boost",
+  "domaine": "electronics",
+  "titre": "ELEC-056 — Convertisseur élévateur boost",
+  "declencheurs": [
+   "Convertisseur élévateur boost électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-057-convertisseur-buck-boost",
+  "domaine": "electronics",
+  "titre": "ELEC-057 — Buck-boost inverseur",
+  "declencheurs": [
+   "Buck-boost inverseur électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-058-convertisseur-flyback",
+  "domaine": "electronics",
+  "titre": "ELEC-058 — Convertisseur flyback isolé",
+  "declencheurs": [
+   "Convertisseur flyback isolé électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-059-charge-pump",
+  "domaine": "electronics",
+  "titre": "ELEC-059 — Charge pump capacitive",
+  "declencheurs": [
+   "Charge pump capacitive électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-060-batterie-gestion-charge",
+  "domaine": "electronics",
+  "titre": "ELEC-060 — Batterie et gestion de charge",
+  "declencheurs": [
+   "Batterie et gestion de charge électronique alimentation conversion énergie"
+  ]
+ },
+ {
+  "id": "elec-061-ntc-diviseur",
+  "domaine": "electronics",
+  "titre": "ELEC-061 — Thermistance NTC",
+  "declencheurs": [
+   "Thermistance NTC capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-062-rtd-mesure",
+  "domaine": "electronics",
+  "titre": "ELEC-062 — Mesure RTD",
+  "declencheurs": [
+   "Mesure RTD capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-063-pont-wheatstone-jauge",
+  "domaine": "electronics",
+  "titre": "ELEC-063 — Pont de Wheatstone et jauge",
+  "declencheurs": [
+   "Pont de Wheatstone et jauge capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-064-capteur-hall",
+  "domaine": "electronics",
+  "titre": "ELEC-064 — Capteur à effet Hall",
+  "declencheurs": [
+   "Capteur à effet Hall capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-065-phototransistor",
+  "domaine": "electronics",
+  "titre": "ELEC-065 — Phototransistor",
+  "declencheurs": [
+   "Phototransistor capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-066-conditionnement-capteur",
+  "domaine": "electronics",
+  "titre": "ELEC-066 — Conditionnement capteur faible niveau",
+  "declencheurs": [
+   "Conditionnement capteur faible niveau capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-067-echantillonneur-bloqueur",
+  "domaine": "electronics",
+  "titre": "ELEC-067 — Échantillonneur-bloqueur",
+  "declencheurs": [
+   "Échantillonneur-bloqueur capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-068-adc-sar",
+  "domaine": "electronics",
+  "titre": "ELEC-068 — ADC à approximation successive",
+  "declencheurs": [
+   "ADC à approximation successive capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-069-dac-r2r",
+  "domaine": "electronics",
+  "titre": "ELEC-069 — DAC en échelle R-2R",
+  "declencheurs": [
+   "DAC en échelle R-2R capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-070-quantification-bruit-adc",
+  "domaine": "electronics",
+  "titre": "ELEC-070 — Quantification et bruit ADC",
+  "declencheurs": [
+   "Quantification et bruit ADC capteur signal analogique ADC électronique"
+  ]
+ },
+ {
+  "id": "elec-071-pcb-multicouche",
+  "domaine": "electronics",
+  "titre": "ELEC-071 — Carte PCB multicouche",
+  "declencheurs": [
+   "Carte PCB multicouche PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-072-piste-cuivre-thermique",
+  "domaine": "electronics",
+  "titre": "ELEC-072 — Piste cuivre et échauffement",
+  "declencheurs": [
+   "Piste cuivre et échauffement PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-073-vias-pcb",
+  "domaine": "electronics",
+  "titre": "ELEC-073 — Vias traversant, borgne, enterré",
+  "declencheurs": [
+   "Vias traversant, borgne, enterré PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-074-plan-masse-retour",
+  "domaine": "electronics",
+  "titre": "ELEC-074 — Plan de masse et retour",
+  "declencheurs": [
+   "Plan de masse et retour PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-075-condensateur-decouplage-pcb",
+  "domaine": "electronics",
+  "titre": "ELEC-075 — Découplage au plus près",
+  "declencheurs": [
+   "Découplage au plus près PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-076-paire-differentielle-pcb",
+  "domaine": "electronics",
+  "titre": "ELEC-076 — Paire différentielle PCB",
+  "declencheurs": [
+   "Paire différentielle PCB PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-077-boitiers-tht-smd",
+  "domaine": "electronics",
+  "titre": "ELEC-077 — Traversant et montage SMD",
+  "declencheurs": [
+   "Traversant et montage SMD PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-078-joint-soudure",
+  "domaine": "electronics",
+  "titre": "ELEC-078 — Joint de soudure",
+  "declencheurs": [
+   "Joint de soudure PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-079-empreinte-pinout",
+  "domaine": "electronics",
+  "titre": "ELEC-079 — Empreinte PCB et pin 1",
+  "declencheurs": [
+   "Empreinte PCB et pin 1 PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-080-dissipateur-chemin-thermique",
+  "domaine": "electronics",
+  "titre": "ELEC-080 — Dissipateur et chemin thermique",
+  "declencheurs": [
+   "Dissipateur et chemin thermique PCB circuit imprimé fabrication cuivre"
+  ]
+ },
+ {
+  "id": "elec-081-multimetre-mesure-tension",
+  "domaine": "electronics",
+  "titre": "ELEC-081 — Mesure de tension au multimètre",
+  "declencheurs": [
+   "Mesure de tension au multimètre électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-082-multimetre-mesure-courant",
+  "domaine": "electronics",
+  "titre": "ELEC-082 — Mesure de courant au multimètre",
+  "declencheurs": [
+   "Mesure de courant au multimètre électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-083-test-resistance-diode-hors-tension",
+  "domaine": "electronics",
+  "titre": "ELEC-083 — Résistance et diode hors tension",
+  "declencheurs": [
+   "Résistance et diode hors tension électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-084-oscilloscope-sonde-x1-x10",
+  "domaine": "electronics",
+  "titre": "ELEC-084 — Sonde oscilloscope ×1 et ×10",
+  "declencheurs": [
+   "Sonde oscilloscope ×1 et ×10 électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-085-sonde-differentielle-masse",
+  "domaine": "electronics",
+  "titre": "ELEC-085 — Sonde différentielle et référence de masse",
+  "declencheurs": [
+   "Sonde différentielle et référence de masse électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-086-analyseur-logique-echantillonnage",
+  "domaine": "electronics",
+  "titre": "ELEC-086 — Analyseur logique et seuils",
+  "declencheurs": [
+   "Analyseur logique et seuils électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-087-alimentation-laboratoire-cc-cv",
+  "domaine": "electronics",
+  "titre": "ELEC-087 — Alimentation de laboratoire CC/CV",
+  "declencheurs": [
+   "Alimentation de laboratoire CC/CV électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-088-decharge-condensateur-verification",
+  "domaine": "electronics",
+  "titre": "ELEC-088 — Décharge d’un condensateur",
+  "declencheurs": [
+   "Décharge d’un condensateur électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-089-protection-esd-plan-bracelet",
+  "domaine": "electronics",
+  "titre": "ELEC-089 — Protection ESD au poste de travail",
+  "declencheurs": [
+   "Protection ESD au poste de travail électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-090-isolation-galvanique-barriere",
+  "domaine": "electronics",
+  "titre": "ELEC-090 — Isolation galvanique et barrière",
+  "declencheurs": [
+   "Isolation galvanique et barrière électronique mesure sécurité multimètre"
+  ]
+ },
+ {
+  "id": "elec-091-tirage-pullup-pulldown",
+  "domaine": "electronics",
+  "titre": "ELEC-091 — Résistances pull-up et pull-down",
+  "declencheurs": [
+   "Résistances pull-up et pull-down électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-092-open-drain-push-pull",
+  "domaine": "electronics",
+  "titre": "ELEC-092 — Sorties open-drain et push-pull",
+  "declencheurs": [
+   "Sorties open-drain et push-pull électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-093-adaptation-niveau-logique",
+  "domaine": "electronics",
+  "titre": "ELEC-093 — Adaptation de niveau logique",
+  "declencheurs": [
+   "Adaptation de niveau logique électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-094-protection-tvs-entree-carte",
+  "domaine": "electronics",
+  "titre": "ELEC-094 — Protection TVS à l’entrée d’une carte",
+  "declencheurs": [
+   "Protection TVS à l’entrée d’une carte électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-095-pont-en-h-pilote-moteur",
+  "domaine": "electronics",
+  "titre": "ELEC-095 — Pont en H pour moteur DC",
+  "declencheurs": [
+   "Pont en H pour moteur DC électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-096-driver-moteur-pas-a-pas",
+  "domaine": "electronics",
+  "titre": "ELEC-096 — Driver de moteur pas à pas",
+  "declencheurs": [
+   "Driver de moteur pas à pas électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-097-commande-pwm-charge",
+  "domaine": "electronics",
+  "titre": "ELEC-097 — Commande PWM d’une charge",
+  "declencheurs": [
+   "Commande PWM d’une charge électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-098-snubber-rc-commutation",
+  "domaine": "electronics",
+  "titre": "ELEC-098 — Snubber RC et surtension de commutation",
+  "declencheurs": [
+   "Snubber RC et surtension de commutation électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-099-compatibilite-electromagnetique-carte",
+  "domaine": "electronics",
+  "titre": "ELEC-099 — Compatibilité électromagnétique PCB",
+  "declencheurs": [
+   "Compatibilité électromagnétique PCB électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "elec-100-diagnostic-carte-hors-service",
+  "domaine": "electronics",
+  "titre": "ELEC-100 — Diagnostic d’une carte électronique",
+  "declencheurs": [
+   "Diagnostic d’une carte électronique électronique interface protection actionneur"
+  ]
+ },
+ {
+  "id": "info-001-bits-octets",
+  "domaine": "computer-science",
+  "titre": "INFO-001 — Bits et octets",
+  "declencheurs": [
+   "bit et octet en mémoire"
+  ]
+ },
+ {
+  "id": "info-002-representation-binaire-hex",
+  "domaine": "computer-science",
+  "titre": "INFO-002 — Binaire et hexadécimal",
+  "declencheurs": [
+   "conversion binaire hexadécimal"
+  ]
+ },
+ {
+  "id": "info-003-entiers-signes",
+  "domaine": "computer-science",
+  "titre": "INFO-003 — Entiers signés",
+  "declencheurs": [
+   "complément à deux entier signé"
+  ]
+ },
+ {
+  "id": "info-004-nombres-flottants",
+  "domaine": "computer-science",
+  "titre": "INFO-004 — Nombres flottants",
+  "declencheurs": [
+   "représentation IEEE 754 flottante"
+  ]
+ },
+ {
+  "id": "info-005-unicode-scalaires",
+  "domaine": "computer-science",
+  "titre": "INFO-005 — Unicode et caractères",
+  "declencheurs": [
+   "Unicode point de code UTF-8"
+  ]
+ },
+ {
+  "id": "info-006-booleens",
+  "domaine": "computer-science",
+  "titre": "INFO-006 — Valeurs booléennes",
+  "declencheurs": [
+   "valeur booléenne vrai faux"
+  ]
+ },
+ {
+  "id": "info-007-logique-propositions",
+  "domaine": "computer-science",
+  "titre": "INFO-007 — Opérateurs logiques",
+  "declencheurs": [
+   "opérateurs booléens table de vérité"
+  ]
+ },
+ {
+  "id": "info-008-compression-sans-perte",
+  "domaine": "computer-science",
+  "titre": "INFO-008 — Compression sans perte",
+  "declencheurs": [
+   "compression sans perte décodage"
+  ]
+ },
+ {
+  "id": "info-009-empreinte-controle",
+  "domaine": "computer-science",
+  "titre": "INFO-009 — Somme de contrôle",
+  "declencheurs": [
+   "somme de contrôle intégrité données"
+  ]
+ },
+ {
+  "id": "info-010-serialisation",
+  "domaine": "computer-science",
+  "titre": "INFO-010 — Sérialisation",
+  "declencheurs": [
+   "sérialisation désérialisation objet"
+  ]
+ },
+ {
+  "id": "info-011-algorithme-sequence",
+  "domaine": "computer-science",
+  "titre": "INFO-011 — Séquence d’instructions",
+  "declencheurs": [
+   "séquence instructions algorithme"
+  ]
+ },
+ {
+  "id": "info-012-condition-branchement",
+  "domaine": "computer-science",
+  "titre": "INFO-012 — Branchement conditionnel",
+  "declencheurs": [
+   "branchement conditionnel prédicat"
+  ]
+ },
+ {
+  "id": "info-013-boucle-iteration",
+  "domaine": "computer-science",
+  "titre": "INFO-013 — Boucle",
+  "declencheurs": [
+   "boucle itération condition arrêt"
+  ]
+ },
+ {
+  "id": "info-014-recursion-algorithme",
+  "domaine": "computer-science",
+  "titre": "INFO-014 — Récursion",
+  "declencheurs": [
+   "récursion cas de base appels"
+  ]
+ },
+ {
+  "id": "info-015-recherche-lineaire",
+  "domaine": "computer-science",
+  "titre": "INFO-015 — Recherche linéaire",
+  "declencheurs": [
+   "recherche linéaire séquentielle"
+  ]
+ },
+ {
+  "id": "info-016-recherche-binaire",
+  "domaine": "computer-science",
+  "titre": "INFO-016 — Recherche binaire",
+  "declencheurs": [
+   "recherche binaire collection triée"
+  ]
+ },
+ {
+  "id": "info-017-tri-comparaison",
+  "domaine": "computer-science",
+  "titre": "INFO-017 — Tri par comparaison",
+  "declencheurs": [
+   "algorithme tri comparaison stabilité"
+  ]
+ },
+ {
+  "id": "info-018-diviser-regner",
+  "domaine": "computer-science",
+  "titre": "INFO-018 — Diviser pour régner",
+  "declencheurs": [
+   "diviser pour régner sous-problèmes"
+  ]
+ },
+ {
+  "id": "info-019-programmation-dynamique",
+  "domaine": "computer-science",
+  "titre": "INFO-019 — Programmation dynamique",
+  "declencheurs": [
+   "programmation dynamique mémoïsation table"
+  ]
+ },
+ {
+  "id": "info-020-complexite-asymptotique",
+  "domaine": "computer-science",
+  "titre": "INFO-020 — Complexité asymptotique",
+  "declencheurs": [
+   "notation grand O complexité algorithmique"
+  ]
+ },
+ {
+  "id": "info-021-array-tableau",
+  "domaine": "computer-science",
+  "titre": "INFO-021 — Tableau contigu",
+  "declencheurs": [
+   "tableau index accès indexé"
+  ]
+ },
+ {
+  "id": "info-022-liste-chainee",
+  "domaine": "computer-science",
+  "titre": "INFO-022 — Liste chaînée",
+  "declencheurs": [
+   "liste chaînée noeuds pointeurs"
+  ]
+ },
+ {
+  "id": "info-023-pile-lifo",
+  "domaine": "computer-science",
+  "titre": "INFO-023 — Pile LIFO",
+  "declencheurs": [
+   "pile LIFO push pop"
+  ]
+ },
+ {
+  "id": "info-024-file-fifo",
+  "domaine": "computer-science",
+  "titre": "INFO-024 — File FIFO",
+  "declencheurs": [
+   "file FIFO enfiler défiler"
+  ]
+ },
+ {
+  "id": "info-025-deque",
+  "domaine": "computer-science",
+  "titre": "INFO-025 — Double file",
+  "declencheurs": [
+   "deque double file opérations"
+  ]
+ },
+ {
+  "id": "info-026-hachage-dictionnaire",
+  "domaine": "computer-science",
+  "titre": "INFO-026 — Table de hachage",
+  "declencheurs": [
+   "table de hachage collision clé valeur"
+  ]
+ },
+ {
+  "id": "info-027-arbre-binaire",
+  "domaine": "computer-science",
+  "titre": "INFO-027 — Arbre binaire",
+  "declencheurs": [
+   "arbre binaire noeuds feuilles"
+  ]
+ },
+ {
+  "id": "info-028-arbre-recherche-binaire",
+  "domaine": "computer-science",
+  "titre": "INFO-028 — Arbre de recherche",
+  "declencheurs": [
+   "arbre recherche binaire ordre"
+  ]
+ },
+ {
+  "id": "info-029-tas-priorite",
+  "domaine": "computer-science",
+  "titre": "INFO-029 — Tas binaire",
+  "declencheurs": [
+   "tas binaire file priorité"
+  ]
+ },
+ {
+  "id": "info-030-trie-prefixe",
+  "domaine": "computer-science",
+  "titre": "INFO-030 — Trie de préfixes",
+  "declencheurs": [
+   "trie préfixe recherche chaîne"
+  ]
+ },
+ {
+  "id": "info-031-graphe-sommets-aretes",
+  "domaine": "computer-science",
+  "titre": "INFO-031 — Graphe",
+  "declencheurs": [
+   "graphe sommets arêtes orientées"
+  ]
+ },
+ {
+  "id": "info-032-parcours-largeur",
+  "domaine": "computer-science",
+  "titre": "INFO-032 — Parcours en largeur",
+  "declencheurs": [
+   "parcours largeur graphe BFS"
+  ]
+ },
+ {
+  "id": "info-033-parcours-profondeur",
+  "domaine": "computer-science",
+  "titre": "INFO-033 — Parcours en profondeur",
+  "declencheurs": [
+   "parcours profondeur graphe DFS"
+  ]
+ },
+ {
+  "id": "info-034-chemin-pondere",
+  "domaine": "computer-science",
+  "titre": "INFO-034 — Chemin pondéré",
+  "declencheurs": [
+   "graphe pondéré coût des arêtes"
+  ]
+ },
+ {
+  "id": "info-035-dijkstra",
+  "domaine": "computer-science",
+  "titre": "INFO-035 — Plus court chemin",
+  "declencheurs": [
+   "Dijkstra plus court chemin poids positifs"
+  ]
+ },
+ {
+  "id": "info-036-tri-topologique",
+  "domaine": "computer-science",
+  "titre": "INFO-036 — Tri topologique",
+  "declencheurs": [
+   "tri topologique graphe acyclique"
+  ]
+ },
+ {
+  "id": "info-037-arbre-couvrant",
+  "domaine": "computer-science",
+  "titre": "INFO-037 — Arbre couvrant",
+  "declencheurs": [
+   "arbre couvrant graphe connexe"
+  ]
+ },
+ {
+  "id": "info-038-etat-fini",
+  "domaine": "computer-science",
+  "titre": "INFO-038 — Machine à états",
+  "declencheurs": [
+   "machine à états transitions événement"
+  ]
+ },
+ {
+  "id": "info-039-automate-regulier",
+  "domaine": "computer-science",
+  "titre": "INFO-039 — Automate régulier",
+  "declencheurs": [
+   "automate fini expression régulière"
+  ]
+ },
+ {
+  "id": "info-040-arbre-syntaxique",
+  "domaine": "computer-science",
+  "titre": "INFO-040 — Arbre syntaxique",
+  "declencheurs": [
+   "AST arbre syntaxique abstrait"
+  ]
+ },
+ {
+  "id": "info-041-valeurs-types",
+  "domaine": "computer-science",
+  "titre": "INFO-041 — Types de données",
+  "declencheurs": [
+   "type de données valeur opération"
+  ]
+ },
+ {
+  "id": "info-042-portee-lexicale",
+  "domaine": "computer-science",
+  "titre": "INFO-042 — Portée lexicale",
+  "declencheurs": [
+   "portée lexicale variable bloc"
+  ]
+ },
+ {
+  "id": "info-043-appel-fonction",
+  "domaine": "computer-science",
+  "titre": "INFO-043 — Appel de fonction",
+  "declencheurs": [
+   "fonction paramètres cadre appel"
+  ]
+ },
+ {
+  "id": "info-044-recursion-empilee",
+  "domaine": "computer-science",
+  "titre": "INFO-044 — Pile de récursion",
+  "declencheurs": [
+   "pile d’appels récursifs"
+  ]
+ },
+ {
+  "id": "info-045-fermeture-lexicale",
+  "domaine": "computer-science",
+  "titre": "INFO-045 — Fermeture lexicale",
+  "declencheurs": [
+   "fermeture lexicale environnement variable"
+  ]
+ },
+ {
+  "id": "info-046-module-interface",
+  "domaine": "computer-science",
+  "titre": "INFO-046 — Module logiciel",
+  "declencheurs": [
+   "module logiciel interface dépendances"
+  ]
+ },
+ {
+  "id": "info-047-exceptions",
+  "domaine": "computer-science",
+  "titre": "INFO-047 — Exceptions",
+  "declencheurs": [
+   "exception propagation gestionnaire"
+  ]
+ },
+ {
+  "id": "info-048-iterateurs",
+  "domaine": "computer-science",
+  "titre": "INFO-048 — Itérateur",
+  "declencheurs": [
+   "itérateur next parcours paresseux"
+  ]
+ },
+ {
+  "id": "info-049-compilateur-interprete",
+  "domaine": "computer-science",
+  "titre": "INFO-049 — Compilateur et interpréteur",
+  "declencheurs": [
+   "compilateur interpréteur programme"
+  ]
+ },
+ {
+  "id": "info-050-bytecode-machine-virtuelle",
+  "domaine": "computer-science",
+  "titre": "INFO-050 — Machine virtuelle",
+  "declencheurs": [
+   "bytecode machine virtuelle pile"
+  ]
+ },
+ {
+  "id": "info-051-processus-etats",
+  "domaine": "computer-science",
+  "titre": "INFO-051 — Cycle de vie d’un processus",
+  "declencheurs": [
+   "processus états ordonnanceur"
+  ]
+ },
+ {
+  "id": "info-052-threads-concurrence",
+  "domaine": "computer-science",
+  "titre": "INFO-052 — Threads",
+  "declencheurs": [
+   "threads concurrence ressources partagées"
+  ]
+ },
+ {
+  "id": "info-053-ordonnanceur",
+  "domaine": "computer-science",
+  "titre": "INFO-053 — Ordonnanceur",
+  "declencheurs": [
+   "ordonnanceur tâches prêtes quantum"
+  ]
+ },
+ {
+  "id": "info-054-commutation-contexte",
+  "domaine": "computer-science",
+  "titre": "INFO-054 — Commutation de contexte",
+  "declencheurs": [
+   "commutation contexte registres tâche"
+  ]
+ },
+ {
+  "id": "info-055-memoire-virtuelle",
+  "domaine": "computer-science",
+  "titre": "INFO-055 — Mémoire virtuelle",
+  "declencheurs": [
+   "mémoire virtuelle traduction adresse"
+  ]
+ },
+ {
+  "id": "info-056-pagination",
+  "domaine": "computer-science",
+  "titre": "INFO-056 — Pagination mémoire",
+  "declencheurs": [
+   "pagination mémoire pages cadres"
+  ]
+ },
+ {
+  "id": "info-057-permissions-fichiers",
+  "domaine": "computer-science",
+  "titre": "INFO-057 — Permissions de fichiers",
+  "declencheurs": [
+   "permissions fichier POSIX lecture écriture exécution"
+  ]
+ },
+ {
+  "id": "info-058-systeme-fichiers",
+  "domaine": "computer-science",
+  "titre": "INFO-058 — Arborescence de fichiers",
+  "declencheurs": [
+   "arborescence répertoires chemins fichier"
+  ]
+ },
+ {
+  "id": "info-059-inode-blocs",
+  "domaine": "computer-science",
+  "titre": "INFO-059 — Métadonnées de fichier",
+  "declencheurs": [
+   "inode blocs données métadonnées"
+  ]
+ },
+ {
+  "id": "info-060-appel-systeme",
+  "domaine": "computer-science",
+  "titre": "INFO-060 — Appel système",
+  "declencheurs": [
+   "appel système espace utilisateur noyau"
+  ]
+ },
+ {
+  "id": "info-061-modele-relationnel",
+  "domaine": "computer-science",
+  "titre": "INFO-061 — Modèle relationnel",
+  "declencheurs": [
+   "modèle relationnel tables tuples"
+  ]
+ },
+ {
+  "id": "info-062-cles-primaires",
+  "domaine": "computer-science",
+  "titre": "INFO-062 — Clés et références",
+  "declencheurs": [
+   "clé primaire clé étrangère relation"
+  ]
+ },
+ {
+  "id": "info-063-requete-selection",
+  "domaine": "computer-science",
+  "titre": "INFO-063 — Sélection et projection",
+  "declencheurs": [
+   "requête sélection projection SQL"
+  ]
+ },
+ {
+  "id": "info-064-joindre-relations",
+  "domaine": "computer-science",
+  "titre": "INFO-064 — Jointure",
+  "declencheurs": [
+   "jointure SQL relations condition"
+  ]
+ },
+ {
+  "id": "info-065-index-btree",
+  "domaine": "computer-science",
+  "titre": "INFO-065 — Index de base de données",
+  "declencheurs": [
+   "index base données B-tree localisation"
+  ]
+ },
+ {
+  "id": "info-066-btree",
+  "domaine": "computer-science",
+  "titre": "INFO-066 — Arbre B",
+  "declencheurs": [
+   "arbre B pages équilibrées stockage"
+  ]
+ },
+ {
+  "id": "info-067-transaction-acid",
+  "domaine": "computer-science",
+  "titre": "INFO-067 — Transaction",
+  "declencheurs": [
+   "transaction ACID base données"
+  ]
+ },
+ {
+  "id": "info-068-normalisation",
+  "domaine": "computer-science",
+  "titre": "INFO-068 — Normalisation relationnelle",
+  "declencheurs": [
+   "normalisation relationnelle dépendances fonctionnelles"
+  ]
+ },
+ {
+  "id": "info-069-document-store",
+  "domaine": "computer-science",
+  "titre": "INFO-069 — Base orientée documents",
+  "declencheurs": [
+   "base document JSON collection"
+  ]
+ },
+ {
+  "id": "info-070-cle-valeur",
+  "domaine": "computer-science",
+  "titre": "INFO-070 — Magasin clé-valeur",
+  "declencheurs": [
+   "magasin clé valeur cache"
+  ]
+ },
+ {
+  "id": "info-071-git-commits",
+  "domaine": "computer-science",
+  "titre": "INFO-071 — Historique Git",
+  "declencheurs": [
+   "Git commit historique versionné"
+  ]
+ },
+ {
+  "id": "info-072-git-branches",
+  "domaine": "computer-science",
+  "titre": "INFO-072 — Branches et fusion",
+  "declencheurs": [
+   "Git branche fusion conflit"
+  ]
+ },
+ {
+  "id": "info-073-tests-unitaires",
+  "domaine": "computer-science",
+  "titre": "INFO-073 — Test unitaire",
+  "declencheurs": [
+   "test unitaire assertion fonction"
+  ]
+ },
+ {
+  "id": "info-074-tests-integration",
+  "domaine": "computer-science",
+  "titre": "INFO-074 — Niveaux de tests",
+  "declencheurs": [
+   "test intégration composant logiciel"
+  ]
+ },
+ {
+  "id": "info-075-debugger-breakpoints",
+  "domaine": "computer-science",
+  "titre": "INFO-075 — Débogueur",
+  "declencheurs": [
+   "débogueur point arrêt variables"
+  ]
+ },
+ {
+  "id": "info-076-ci-pipeline",
+  "domaine": "computer-science",
+  "titre": "INFO-076 — Intégration continue",
+  "declencheurs": [
+   "intégration continue pipeline tests"
+  ]
+ },
+ {
+  "id": "info-077-semver",
+  "domaine": "computer-science",
+  "titre": "INFO-077 — Version sémantique",
+  "declencheurs": [
+   "version sémantique semver compatibilité"
+  ]
+ },
+ {
+  "id": "info-078-verrou-dependances",
+  "domaine": "computer-science",
+  "titre": "INFO-078 — Verrouillage des dépendances",
+  "declencheurs": [
+   "gestion dépendances fichier lock"
+  ]
+ },
+ {
+  "id": "info-079-architecture-couches",
+  "domaine": "computer-science",
+  "titre": "INFO-079 — Architecture en couches",
+  "declencheurs": [
+   "architecture logicielle couches dépendances"
+  ]
+ },
+ {
+  "id": "info-080-contrat-api",
+  "domaine": "computer-science",
+  "titre": "INFO-080 — Contrat d’API",
+  "declencheurs": [
+   "contrat API entrée sortie version"
+  ]
+ },
+ {
+  "id": "info-081-authentification",
+  "domaine": "computer-science",
+  "titre": "INFO-081 — Authentification",
+  "declencheurs": [
+   "authentification identité session"
+  ]
+ },
+ {
+  "id": "info-082-autorisation",
+  "domaine": "computer-science",
+  "titre": "INFO-082 — Autorisation",
+  "declencheurs": [
+   "autorisation contrôle accès rôle permission"
+  ]
+ },
+ {
+  "id": "info-083-hachage-mot-de-passe",
+  "domaine": "computer-science",
+  "titre": "INFO-083 — Stockage de mots de passe",
+  "declencheurs": [
+   "stockage mot de passe hachage sel"
+  ]
+ },
+ {
+  "id": "info-084-chiffrement-symetrique",
+  "domaine": "computer-science",
+  "titre": "INFO-084 — Chiffrement symétrique",
+  "declencheurs": [
+   "chiffrement symétrique clé secrète"
+  ]
+ },
+ {
+  "id": "info-085-cryptographie-asymetrique",
+  "domaine": "computer-science",
+  "titre": "INFO-085 — Clé publique et privée",
+  "declencheurs": [
+   "cryptographie clé publique privée"
+  ]
+ },
+ {
+  "id": "info-086-signature-numerique",
+  "domaine": "computer-science",
+  "titre": "INFO-086 — Signature numérique",
+  "declencheurs": [
+   "signature numérique clé publique intégrité"
+  ]
+ },
+ {
+  "id": "info-087-moindre-privilege",
+  "domaine": "computer-science",
+  "titre": "INFO-087 — Moindre privilège",
+  "declencheurs": [
+   "moindre privilège permission"
+  ]
+ },
+ {
+  "id": "info-088-sandbox",
+  "domaine": "computer-science",
+  "titre": "INFO-088 — Bac à sable logiciel",
+  "declencheurs": [
+   "sandbox isolation processus"
+  ]
+ },
+ {
+  "id": "info-089-injection-requetes",
+  "domaine": "computer-science",
+  "titre": "INFO-089 — Paramètres de requête",
+  "declencheurs": [
+   "requête paramétrée injection SQL prévention"
+  ]
+ },
+ {
+  "id": "info-090-chaine-mise-a-jour",
+  "domaine": "computer-science",
+  "titre": "INFO-090 — Mise à jour logicielle",
+  "declencheurs": [
+   "mise à jour signée vérification intégrité"
+  ]
+ },
+ {
+  "id": "info-091-separation-donnees-ml",
+  "domaine": "computer-science",
+  "titre": "INFO-091 — Entraînement et test",
+  "declencheurs": [
+   "jeu entrainement test apprentissage machine"
+  ]
+ },
+ {
+  "id": "info-092-variables-entrees-ml",
+  "domaine": "computer-science",
+  "titre": "INFO-092 — Variables et cible",
+  "declencheurs": [
+   "caractéristiques cible apprentissage supervisé"
+  ]
+ },
+ {
+  "id": "info-093-regression-lineaire",
+  "domaine": "computer-science",
+  "titre": "INFO-093 — Régression",
+  "declencheurs": [
+   "régression valeur numérique modèle"
+  ]
+ },
+ {
+  "id": "info-094-classification",
+  "domaine": "computer-science",
+  "titre": "INFO-094 — Classification",
+  "declencheurs": [
+   "classification catégories modèle"
+  ]
+ },
+ {
+  "id": "info-095-arbre-decision",
+  "domaine": "computer-science",
+  "titre": "INFO-095 — Arbre de décision",
+  "declencheurs": [
+   "arbre décision règles caractéristiques"
+  ]
+ },
+ {
+  "id": "info-096-reseau-neurones",
+  "domaine": "computer-science",
+  "titre": "INFO-096 — Réseau de neurones",
+  "declencheurs": [
+   "réseau neurones couches calcul"
+  ]
+ },
+ {
+  "id": "info-097-descente-gradient",
+  "domaine": "computer-science",
+  "titre": "INFO-097 — Descente de gradient",
+  "declencheurs": [
+   "descente gradient fonction perte"
+  ]
+ },
+ {
+  "id": "info-098-surapprentissage",
+  "domaine": "computer-science",
+  "titre": "INFO-098 — Surapprentissage",
+  "declencheurs": [
+   "surapprentissage généralisation modèle"
+  ]
+ },
+ {
+  "id": "info-099-matrice-confusion",
+  "domaine": "computer-science",
+  "titre": "INFO-099 — Matrice de confusion",
+  "declencheurs": [
+   "matrice confusion précision rappel"
+  ]
+ },
+ {
+  "id": "info-100-equite-derive",
+  "domaine": "computer-science",
+  "titre": "INFO-100 — Dérive et équité",
+  "declencheurs": [
+   "dérive données équité sous-groupes"
+  ]
+ },
+ {
+  "id": "net-001-reseau-de-paquets",
+  "domaine": "networking",
+  "titre": "NET-001 — Réseau de paquets",
+  "declencheurs": [
+   "reseau de paquets"
+  ]
+ },
+ {
+  "id": "net-002-suite-tcp-ip",
+  "domaine": "networking",
+  "titre": "NET-002 — Suite TCP/IP",
+  "declencheurs": [
+   "suite tcp ip"
+  ]
+ },
+ {
+  "id": "net-003-encapsulation-et-desencapsulation",
+  "domaine": "networking",
+  "titre": "NET-003 — Encapsulation et désencapsulation",
+  "declencheurs": [
+   "encapsulation et desencapsulation"
+  ]
+ },
+ {
+  "id": "net-004-topologie-maillee",
+  "domaine": "networking",
+  "titre": "NET-004 — Topologie maillée",
+  "declencheurs": [
+   "topologie maillee"
+  ]
+ },
+ {
+  "id": "net-005-debit-bande-passante-latence-et-gigue",
+  "domaine": "networking",
+  "titre": "NET-005 — Débit, bande passante, latence et gigue",
+  "declencheurs": [
+   "debit bande passante latence et gigue"
+  ]
+ },
+ {
+  "id": "net-006-debit-binaire-et-debit-symbole",
+  "domaine": "networking",
+  "titre": "NET-006 — Débit binaire et débit symbole",
+  "declencheurs": [
+   "debit binaire et debit symbole"
+  ]
+ },
+ {
+  "id": "net-007-attenuation-et-budget-de-liaison",
+  "domaine": "networking",
+  "titre": "NET-007 — Atténuation et budget de liaison",
+  "declencheurs": [
+   "attenuation et budget de liaison"
+  ]
+ },
+ {
+  "id": "net-008-paire-torsadee-ethernet",
+  "domaine": "networking",
+  "titre": "NET-008 — Paire torsadée Ethernet",
+  "declencheurs": [
+   "paire torsadee ethernet"
+  ]
+ },
+ {
+  "id": "net-009-fibre-optique-monomode-et-multimode",
+  "domaine": "networking",
+  "titre": "NET-009 — Fibre optique monomode et multimode",
+  "declencheurs": [
+   "fibre optique monomode et multimode"
+  ]
+ },
+ {
+  "id": "net-010-emetteur-recepteur-optique",
+  "domaine": "networking",
+  "titre": "NET-010 — Émetteur-récepteur optique",
+  "declencheurs": [
+   "emetteur recepteur optique"
+  ]
+ },
+ {
+  "id": "net-011-trame-ethernet",
+  "domaine": "networking",
+  "titre": "NET-011 — Trame Ethernet",
+  "declencheurs": [
+   "trame ethernet"
+  ]
+ },
+ {
+  "id": "net-012-commutateur-et-apprentissage-mac",
+  "domaine": "networking",
+  "titre": "NET-012 — Commutateur et apprentissage MAC",
+  "declencheurs": [
+   "commutateur et apprentissage mac"
+  ]
+ },
+ {
+  "id": "net-013-vlan-802-1q",
+  "domaine": "networking",
+  "titre": "NET-013 — VLAN 802.1Q",
+  "declencheurs": [
+   "vlan 802 1q"
+  ]
+ },
+ {
+  "id": "net-014-spanning-tree",
+  "domaine": "networking",
+  "titre": "NET-014 — Spanning Tree",
+  "declencheurs": [
+   "spanning tree"
+  ]
+ },
+ {
+  "id": "net-015-agregation-de-liens",
+  "domaine": "networking",
+  "titre": "NET-015 — Agrégation de liens",
+  "declencheurs": [
+   "agregation de liens"
+  ]
+ },
+ {
+  "id": "net-016-prefixe-cidr",
+  "domaine": "networking",
+  "titre": "NET-016 — Préfixe CIDR",
+  "declencheurs": [
+   "prefixe cidr"
+  ]
+ },
+ {
+  "id": "net-017-sous-reseau-ipv4",
+  "domaine": "networking",
+  "titre": "NET-017 — Sous-réseau IPv4",
+  "declencheurs": [
+   "sous reseau ipv4"
+  ]
+ },
+ {
+  "id": "net-018-passerelle-par-defaut",
+  "domaine": "networking",
+  "titre": "NET-018 — Passerelle par défaut",
+  "declencheurs": [
+   "passerelle par defaut"
+  ]
+ },
+ {
+  "id": "net-019-paquet-ipv6",
+  "domaine": "networking",
+  "titre": "NET-019 — Paquet IPv6",
+  "declencheurs": [
+   "paquet ipv6"
+  ]
+ },
+ {
+  "id": "net-020-neighbor-discovery",
+  "domaine": "networking",
+  "titre": "NET-020 — Neighbor Discovery",
+  "declencheurs": [
+   "neighbor discovery"
+  ]
+ },
+ {
+  "id": "net-021-table-de-routage",
+  "domaine": "networking",
+  "titre": "NET-021 — Table de routage",
+  "declencheurs": [
+   "table de routage"
+  ]
+ },
+ {
+  "id": "net-022-plus-long-prefixe-correspondant",
+  "domaine": "networking",
+  "titre": "NET-022 — Plus long préfixe correspondant",
+  "declencheurs": [
+   "plus long prefixe correspondant"
+  ]
+ },
+ {
+  "id": "net-023-route-statique-et-route-dynamique",
+  "domaine": "networking",
+  "titre": "NET-023 — Route statique et route dynamique",
+  "declencheurs": [
+   "route statique et route dynamique"
+  ]
+ },
+ {
+  "id": "net-024-ospf-et-etat-de-liens",
+  "domaine": "networking",
+  "titre": "NET-024 — OSPF et état de liens",
+  "declencheurs": [
+   "ospf et etat de liens"
+  ]
+ },
+ {
+  "id": "net-025-bgp-et-systemes-autonomes",
+  "domaine": "networking",
+  "titre": "NET-025 — BGP et systèmes autonomes",
+  "declencheurs": [
+   "bgp et systemes autonomes"
+  ]
+ },
+ {
+  "id": "net-026-ports-tcp-et-udp",
+  "domaine": "networking",
+  "titre": "NET-026 — Ports TCP et UDP",
+  "declencheurs": [
+   "ports tcp et udp"
+  ]
+ },
+ {
+  "id": "net-027-connexion-tcp-et-poignee-de-main",
+  "domaine": "networking",
+  "titre": "NET-027 — Connexion TCP et poignée de main",
+  "declencheurs": [
+   "connexion tcp et poignee de main"
+  ]
+ },
+ {
+  "id": "net-028-controle-de-congestion-tcp",
+  "domaine": "networking",
+  "titre": "NET-028 — Contrôle de congestion TCP",
+  "declencheurs": [
+   "controle de congestion tcp"
+  ]
+ },
+ {
+  "id": "net-029-udp-et-datagrammes",
+  "domaine": "networking",
+  "titre": "NET-029 — UDP et datagrammes",
+  "declencheurs": [
+   "udp et datagrammes"
+  ]
+ },
+ {
+  "id": "net-030-quic-et-transport-sur-udp",
+  "domaine": "networking",
+  "titre": "NET-030 — QUIC et transport sur UDP",
+  "declencheurs": [
+   "quic et transport sur udp"
+  ]
+ },
+ {
+  "id": "net-031-dns-et-resolution-de-noms",
+  "domaine": "networking",
+  "titre": "NET-031 — DNS et résolution de noms",
+  "declencheurs": [
+   "dns et resolution de noms"
+  ]
+ },
+ {
+  "id": "net-032-resolveur-recursif-et-serveur-faisant-autorite",
+  "domaine": "networking",
+  "titre": "NET-032 — Résolveur récursif et serveur faisant autorité",
+  "declencheurs": [
+   "resolveur recursif et serveur faisant autorite"
+  ]
+ },
+ {
+  "id": "net-033-dhcp-et-attribution-ipv4",
+  "domaine": "networking",
+  "titre": "NET-033 — DHCP et attribution IPv4",
+  "declencheurs": [
+   "dhcp et attribution ipv4"
+  ]
+ },
+ {
+  "id": "net-034-nat-et-traduction-dadresses",
+  "domaine": "networking",
+  "titre": "NET-034 — NAT et traduction d’adresses",
+  "declencheurs": [
+   "nat et traduction dadresses"
+  ]
+ },
+ {
+  "id": "net-035-http-et-echange-requete-reponse",
+  "domaine": "networking",
+  "titre": "NET-035 — HTTP et échange requête-réponse",
+  "declencheurs": [
+   "http et echange requete reponse"
+  ]
+ },
+ {
+  "id": "net-036-cellule-wi-fi-et-point-dacces",
+  "domaine": "networking",
+  "titre": "NET-036 — Cellule Wi-Fi et point d’accès",
+  "declencheurs": [
+   "cellule wi fi et point dacces"
+  ]
+ },
+ {
+  "id": "net-037-canaux-et-largeur-de-canal-wi-fi",
+  "domaine": "networking",
+  "titre": "NET-037 — Canaux et largeur de canal Wi-Fi",
+  "declencheurs": [
+   "canaux et largeur de canal wi fi"
+  ]
+ },
+ {
+  "id": "net-038-csma-ca-et-acces-radio",
+  "domaine": "networking",
+  "titre": "NET-038 — CSMA/CA et accès radio",
+  "declencheurs": [
+   "csma ca et acces radio"
+  ]
+ },
+ {
+  "id": "net-039-itinerance-entre-points-dacces",
+  "domaine": "networking",
+  "titre": "NET-039 — Itinérance entre points d’accès",
+  "declencheurs": [
+   "itinerance entre points dacces"
+  ]
+ },
+ {
+  "id": "net-040-reseau-cellulaire-et-cellules",
+  "domaine": "networking",
+  "titre": "NET-040 — Réseau cellulaire et cellules",
+  "declencheurs": [
+   "reseau cellulaire et cellules"
+  ]
+ },
+ {
+  "id": "net-041-tls-et-canal-chiffre",
+  "domaine": "networking",
+  "titre": "NET-041 — TLS et canal chiffré",
+  "declencheurs": [
+   "tls et canal chiffre"
+  ]
+ },
+ {
+  "id": "net-042-certificat-et-chaine-de-confiance",
+  "domaine": "networking",
+  "titre": "NET-042 — Certificat et chaîne de confiance",
+  "declencheurs": [
+   "certificat et chaine de confiance"
+  ]
+ },
+ {
+  "id": "net-043-pare-feu-a-etats",
+  "domaine": "networking",
+  "titre": "NET-043 — Pare-feu à états",
+  "declencheurs": [
+   "pare feu a etats"
+  ]
+ },
+ {
+  "id": "net-044-segmentation-reseau",
+  "domaine": "networking",
+  "titre": "NET-044 — Segmentation réseau",
+  "declencheurs": [
+   "segmentation reseau"
+  ]
+ },
+ {
+  "id": "net-045-ddos-et-saturation-de-capacite",
+  "domaine": "networking",
+  "titre": "NET-045 — DDoS et saturation de capacité",
+  "declencheurs": [
+   "ddos et saturation"
+  ]
+ },
+ {
+  "id": "net-046-ping-et-icmp-echo",
+  "domaine": "networking",
+  "titre": "NET-046 — Ping et ICMP Echo",
+  "declencheurs": [
+   "ping et icmp echo"
+  ]
+ },
+ {
+  "id": "net-047-traceroute-et-ttl",
+  "domaine": "networking",
+  "titre": "NET-047 — Traceroute et TTL",
+  "declencheurs": [
+   "traceroute et ttl"
+  ]
+ },
+ {
+  "id": "net-048-capture-de-paquets",
+  "domaine": "networking",
+  "titre": "NET-048 — Capture de paquets",
+  "declencheurs": [
+   "capture de paquets"
+  ]
+ },
+ {
+  "id": "net-049-debit-utile-et-overhead",
+  "domaine": "networking",
+  "titre": "NET-049 — Débit utile et overhead",
+  "declencheurs": [
+   "debit utile et overhead"
+  ]
+ },
+ {
+  "id": "net-050-temps-de-convergence-reseau",
+  "domaine": "networking",
+  "titre": "NET-050 — Temps de convergence réseau",
+  "declencheurs": [
+   "temps de convergence reseau"
+  ]
+ },
+ {
+  "id": "cyb-001-confidentialite-integrite-et-disponibilite",
+  "domaine": "cybersecurity",
+  "titre": "CYB-001 — Confidentialité, intégrité et disponibilité",
+  "declencheurs": [
+   "confidentialite integrite et disponibilite"
+  ]
+ },
+ {
+  "id": "cyb-002-inventaire-des-actifs",
+  "domaine": "cybersecurity",
+  "titre": "CYB-002 — Inventaire des actifs",
+  "declencheurs": [
+   "inventaire des actifs"
+  ]
+ },
+ {
+  "id": "cyb-003-classification-de-linformation",
+  "domaine": "cybersecurity",
+  "titre": "CYB-003 — Classification de l’information",
+  "declencheurs": [
+   "classification de linformation"
+  ]
+ },
+ {
+  "id": "cyb-004-menace-vulnerabilite-et-risque",
+  "domaine": "cybersecurity",
+  "titre": "CYB-004 — Menace, vulnérabilité et risque",
+  "declencheurs": [
+   "menace vulnerabilite et risque"
+  ]
+ },
+ {
+  "id": "cyb-005-evaluation-et-traitement-du-risque",
+  "domaine": "cybersecurity",
+  "titre": "CYB-005 — Évaluation et traitement du risque",
+  "declencheurs": [
+   "evaluation et traitement du risque"
+  ]
+ },
+ {
+  "id": "cyb-006-modelisation-des-menaces",
+  "domaine": "cybersecurity",
+  "titre": "CYB-006 — Modélisation des menaces",
+  "declencheurs": [
+   "modelisation des menaces"
+  ]
+ },
+ {
+  "id": "cyb-007-surface-dattaque",
+  "domaine": "cybersecurity",
+  "titre": "CYB-007 — Surface d’attaque",
+  "declencheurs": [
+   "surface dattaque"
+  ]
+ },
+ {
+  "id": "cyb-008-defense-en-profondeur",
+  "domaine": "cybersecurity",
+  "titre": "CYB-008 — Défense en profondeur",
+  "declencheurs": [
+   "defense en profondeur"
+  ]
+ },
+ {
+  "id": "cyb-009-securite-des-la-conception",
+  "domaine": "cybersecurity",
+  "titre": "CYB-009 — Sécurité dès la conception",
+  "declencheurs": [
+   "securite des la conception"
+  ]
+ },
+ {
+  "id": "cyb-010-risque-lie-aux-fournisseurs",
+  "domaine": "cybersecurity",
+  "titre": "CYB-010 — Risque lié aux fournisseurs",
+  "declencheurs": [
+   "risque lie aux fournisseurs"
+  ]
+ },
+ {
+  "id": "cyb-011-cycle-de-vie-des-identites",
+  "domaine": "cybersecurity",
+  "titre": "CYB-011 — Cycle de vie des identités",
+  "declencheurs": [
+   "cycle de vie des identites"
+  ]
+ },
+ {
+  "id": "cyb-012-authentification-multifacteur",
+  "domaine": "cybersecurity",
+  "titre": "CYB-012 — Authentification multifacteur",
+  "declencheurs": [
+   "authentification multifacteur"
+  ]
+ },
+ {
+  "id": "cyb-013-authentificateur-resistant-a-lhameconnage",
+  "domaine": "cybersecurity",
+  "titre": "CYB-013 — Authentificateur résistant à l’hameçonnage",
+  "declencheurs": [
+   "authentificateur resistant a lhameconnage"
+  ]
+ },
+ {
+  "id": "cyb-014-federation-didentites-et-sso",
+  "domaine": "cybersecurity",
+  "titre": "CYB-014 — Fédération d’identités et SSO",
+  "declencheurs": [
+   "federation didentites et sso"
+  ]
+ },
+ {
+  "id": "cyb-015-modeles-de-controle-dacces",
+  "domaine": "cybersecurity",
+  "titre": "CYB-015 — Modèles de contrôle d’accès",
+  "declencheurs": [
+   "modeles de controle dacces"
+  ]
+ },
+ {
+  "id": "cyb-016-gestion-des-acces-privilegies-pam",
+  "domaine": "cybersecurity",
+  "titre": "CYB-016 — Gestion des accès privilégiés (PAM)",
+  "declencheurs": [
+   "gestion des acces privilegies pam"
+  ]
+ },
+ {
+  "id": "cyb-017-acces-juste-a-temps",
+  "domaine": "cybersecurity",
+  "titre": "CYB-017 — Accès juste-à-temps",
+  "declencheurs": [
+   "acces juste a temps"
+  ]
+ },
+ {
+  "id": "cyb-018-identites-de-service-et-de-charge-de-travail",
+  "domaine": "cybersecurity",
+  "titre": "CYB-018 — Identités de service et de charge de travail",
+  "declencheurs": [
+   "identites de service et de charge de travail"
+  ]
+ },
+ {
+  "id": "cyb-019-gestion-centralisee-des-secrets",
+  "domaine": "cybersecurity",
+  "titre": "CYB-019 — Gestion centralisée des secrets",
+  "declencheurs": [
+   "gestion centralisee des secrets"
+  ]
+ },
+ {
+  "id": "cyb-020-revue-periodique-des-acces",
+  "domaine": "cybersecurity",
+  "titre": "CYB-020 — Revue périodique des accès",
+  "declencheurs": [
+   "revue periodique des acces"
+  ]
+ },
+ {
+  "id": "cyb-021-cycle-de-developpement-logiciel-securise",
+  "domaine": "cybersecurity",
+  "titre": "CYB-021 — Cycle de développement logiciel sécurisé",
+  "declencheurs": [
+   "cycle de developpement logiciel securise"
+  ]
+ },
+ {
+  "id": "cyb-022-exigences-de-securite-et-cas-dabus",
+  "domaine": "cybersecurity",
+  "titre": "CYB-022 — Exigences de sécurité et cas d’abus",
+  "declencheurs": [
+   "exigences de securite et cas dabus"
+  ]
+ },
+ {
+  "id": "cyb-023-revue-de-code-orientee-securite",
+  "domaine": "cybersecurity",
+  "titre": "CYB-023 — Revue de code orientée sécurité",
+  "declencheurs": [
+   "revue de code orientee securite"
+  ]
+ },
+ {
+  "id": "cyb-024-analyse-statique-de-securite-sast",
+  "domaine": "cybersecurity",
+  "titre": "CYB-024 — Analyse statique de sécurité (SAST)",
+  "declencheurs": [
+   "analyse statique de securite sast"
+  ]
+ },
+ {
+  "id": "cyb-025-analyse-dynamique-de-securite-dast",
+  "domaine": "cybersecurity",
+  "titre": "CYB-025 — Analyse dynamique de sécurité (DAST)",
+  "declencheurs": [
+   "analyse dynamique de securite dast"
+  ]
+ },
+ {
+  "id": "cyb-026-analyse-des-dependances-logicielles",
+  "domaine": "cybersecurity",
+  "titre": "CYB-026 — Analyse des dépendances logicielles",
+  "declencheurs": [
+   "analyse des dependances logicielles"
+  ]
+ },
+ {
+  "id": "cyb-027-nomenclature-des-composants-sbom",
+  "domaine": "cybersecurity",
+  "titre": "CYB-027 — Nomenclature des composants (SBOM)",
+  "declencheurs": [
+   "nomenclature des composants sbom"
+  ]
+ },
+ {
+  "id": "cyb-028-protection-de-la-chaine-ci-cd",
+  "domaine": "cybersecurity",
+  "titre": "CYB-028 — Protection de la chaîne CI/CD",
+  "declencheurs": [
+   "protection de la chaine ci cd"
+  ]
+ },
+ {
+  "id": "cyb-029-signature-et-provenance-des-artefacts",
+  "domaine": "cybersecurity",
+  "titre": "CYB-029 — Signature et provenance des artefacts",
+  "declencheurs": [
+   "signature et provenance des artefacts"
+  ]
+ },
+ {
+  "id": "cyb-030-divulgation-coordonnee-de-vulnerabilites",
+  "domaine": "cybersecurity",
+  "titre": "CYB-030 — Divulgation coordonnée de vulnérabilités",
+  "declencheurs": [
+   "divulgation coordonnee de vulnerabilites"
+  ]
+ },
+ {
+  "id": "cyb-031-gestion-des-vulnerabilites-et-correctifs",
+  "domaine": "cybersecurity",
+  "titre": "CYB-031 — Gestion des vulnérabilités et correctifs",
+  "declencheurs": [
+   "gestion des vulnerabilites et correctifs"
+  ]
+ },
+ {
+  "id": "cyb-032-durcissement-dun-systeme-dexploitation",
+  "domaine": "cybersecurity",
+  "titre": "CYB-032 — Durcissement d’un système d’exploitation",
+  "declencheurs": [
+   "durcissement dun systeme dexploitation"
+  ]
+ },
+ {
+  "id": "cyb-033-detection-et-reponse-sur-les-terminaux-edr",
+  "domaine": "cybersecurity",
+  "titre": "CYB-033 — Détection et réponse sur les terminaux (EDR)",
+  "declencheurs": [
+   "detection et reponse sur les terminaux edr"
+  ]
+ },
+ {
+  "id": "cyb-034-demarrage-securise-et-integrite-du-micrologiciel",
+  "domaine": "cybersecurity",
+  "titre": "CYB-034 — Démarrage sécurisé et intégrité du micrologiciel",
+  "declencheurs": [
+   "demarrage securise et integrite du micrologiciel"
+  ]
+ },
+ {
+  "id": "cyb-035-gestion-de-configuration-et-derive",
+  "domaine": "cybersecurity",
+  "titre": "CYB-035 — Gestion de configuration et dérive",
+  "declencheurs": [
+   "gestion de configuration et derive"
+  ]
+ },
+ {
+  "id": "cyb-036-securite-des-conteneurs-et-de-lorchestration",
+  "domaine": "cybersecurity",
+  "titre": "CYB-036 — Sécurité des conteneurs et de l’orchestration",
+  "declencheurs": [
+   "securite des conteneurs et de lorchestration"
+  ]
+ },
+ {
+  "id": "cyb-037-modele-de-responsabilite-partagee-du-cloud",
+  "domaine": "cybersecurity",
+  "titre": "CYB-037 — Modèle de responsabilité partagée du cloud",
+  "declencheurs": [
+   "modele de responsabilite partagee du cloud"
+  ]
+ },
+ {
+  "id": "cyb-038-prevention-des-fuites-de-donnees",
+  "domaine": "cybersecurity",
+  "titre": "CYB-038 — Prévention des fuites de données",
+  "declencheurs": [
+   "prevention des fuites de donnees"
+  ]
+ },
+ {
+  "id": "cyb-039-gestion-du-cycle-de-vie-des-cles",
+  "domaine": "cybersecurity",
+  "titre": "CYB-039 — Gestion du cycle de vie des clés",
+  "declencheurs": [
+   "gestion du cycle de vie des cles"
+  ]
+ },
+ {
+  "id": "cyb-040-sauvegardes-isolees-et-immuables",
+  "domaine": "cybersecurity",
+  "titre": "CYB-040 — Sauvegardes isolées et immuables",
+  "declencheurs": [
+   "sauvegardes isolees et immuables"
+  ]
+ },
+ {
+  "id": "cyb-041-journalisation-de-securite",
+  "domaine": "cybersecurity",
+  "titre": "CYB-041 — Journalisation de sécurité",
+  "declencheurs": [
+   "journalisation de securite"
+  ]
+ },
+ {
+  "id": "cyb-042-siem-et-correlation-devenements",
+  "domaine": "cybersecurity",
+  "titre": "CYB-042 — SIEM et corrélation d’événements",
+  "declencheurs": [
+   "siem et correlation devenements"
+  ]
+ },
+ {
+  "id": "cyb-043-ingenierie-des-regles-de-detection",
+  "domaine": "cybersecurity",
+  "titre": "CYB-043 — Ingénierie des règles de détection",
+  "declencheurs": [
+   "ingenierie des regles de detection"
+  ]
+ },
+ {
+  "id": "cyb-044-renseignement-sur-les-menaces",
+  "domaine": "cybersecurity",
+  "titre": "CYB-044 — Renseignement sur les menaces",
+  "declencheurs": [
+   "renseignement sur les menaces"
+  ]
+ },
+ {
+  "id": "cyb-045-recherche-proactive-de-menaces",
+  "domaine": "cybersecurity",
+  "titre": "CYB-045 — Recherche proactive de menaces",
+  "declencheurs": [
+   "recherche proactive de menaces"
+  ]
+ },
+ {
+  "id": "cyb-046-hameconnage-et-ingenierie-sociale",
+  "domaine": "cybersecurity",
+  "titre": "CYB-046 — Hameçonnage et ingénierie sociale",
+  "declencheurs": [
+   "hameconnage et ingenierie sociale"
+  ]
+ },
+ {
+  "id": "cyb-047-defense-contre-les-rancongiciels",
+  "domaine": "cybersecurity",
+  "titre": "CYB-047 — Défense contre les rançongiciels",
+  "declencheurs": [
+   "defense contre les rancongiciels"
+  ]
+ },
+ {
+  "id": "cyb-048-cycle-de-reponse-aux-incidents",
+  "domaine": "cybersecurity",
+  "titre": "CYB-048 — Cycle de réponse aux incidents",
+  "declencheurs": [
+   "cycle de reponse aux incidents"
+  ]
+ },
+ {
+  "id": "cyb-049-investigation-numerique-et-chaine-de-conservation",
+  "domaine": "cybersecurity",
+  "titre": "CYB-049 — Investigation numérique et chaîne de conservation",
+  "declencheurs": [
+   "investigation numerique et chaine de conservation"
+  ]
+ },
+ {
+  "id": "cyb-050-continuite-reprise-et-exercices",
+  "domaine": "cybersecurity",
+  "titre": "CYB-050 — Continuité, reprise et exercices",
+  "declencheurs": [
+   "continuite reprise et exercices"
+  ]
+ }
+]

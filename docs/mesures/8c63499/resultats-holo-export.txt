@@ -1,0 +1,9 @@
+LECTURA_OK holo-export : 20 s, 720p, terminal à gauche, hologramme 640 × 720 à droite, hologrammes [cpu-013, cpu-020, cpu-062]
+LECTURA_OK holo-export 60 i/s, ancien chemin (dans le Picture) : images encodées 367 (18.4 i/s réels) · images sautées 829 · images prises 367
+LECTURA_OK holo-export 60 i/s, N = 1 (chaque image) : images encodées 460 (23.0 i/s réels) · images sautées 739 · images prises 460
+LECTURA_OK holo-export 60 i/s, N = 2 : images encodées 525 (26.3 i/s réels) · images sautées 674 · images prises 525
+LECTURA_OK holo-export 60 i/s, N = 3 : images encodées 523 (26.2 i/s réels) · images sautées 677 · images prises 523
+LECTURA_OK holo-export 60 i/s, valeur validée (N = 2 par défaut) : images encodées 525 (26.3 i/s réels) · images sautées 675 · images prises 525
+LECTURA_OK holo-export 30 i/s, N = 1 : images encodées 450 (22.5 i/s réels) · images sautées 150 · images prises 450
+LECTURA_OK holo-export : fin des mesures
+LECTURA_COMPLETE

@@ -7,8 +7,8 @@ Application de bureau **native** : interface C++/Qt Widgets, dessin SVG avec lib
 Télécharger l’artefact **Lectura-Linux-amd64-deb** d’une [exécution Linux réussie](https://github.com/initDV/Lectura/actions/workflows/linux.yml). GitHub Actions fournit un ZIP (connexion GitHub requise). Décompresser le ZIP, puis, dans le dossier extrait :
 
 ```bash
-sha256sum -c lectura_1.2.0-1_amd64.deb.sha256
-sudo apt install ./lectura_1.2.0-1_amd64.deb
+sha256sum -c lectura_1.2.1-1_amd64.deb.sha256
+sudo apt install ./lectura_1.2.1-1_amd64.deb
 ```
 
 Ouvrir **Lectura** dans le menu des applications, ou lancer `lectura`. Un projet s’ouvre depuis le menu de l’application, par double-clic sur un `.lectura` ou avec `lectura mon-projet.lectura`. Pour retirer le logiciel : `sudo apt remove lectura` (ne supprime pas les projets).
@@ -29,6 +29,10 @@ Ouvrir **Lectura** dans le menu des applications, ou lancer `lectura`. Un projet
 Dans **Son**, choisis **Siwis HD · hors ligne**, puis **Installer Siwis…**. Télécharge une fois le [modèle Siwis (60 Mio)](https://initdv.github.io/Lectura/models/siwis.onnx), puis choisis **Importer le fichier…**. Le même fichier peut être transféré par clé USB et importé sans réseau. Le modèle exact est vérifié par SHA-256 à l’installation et avant la synthèse. Le paquet comprend le moteur CPU ONNX Runtime, pas le modèle. Aucun compte, service vocal ni interpréteur Python n’est requis.
 
 Les mêmes règles de prononciation et d’intonation des questions que sur le Web sont appliquées localement. **Plus → Gérer la voix Siwis HD…** permet de supprimer la copie locale ; eSpeak NG reste disponible. [Attribution du modèle et du corpus CC BY 4.0](voice/Siwis-LICENCE.md).
+
+## Répertoire HOLO (à la demande)
+
+**HOLO** affiche le répertoire de l’Atlas : 95 005 sujets. Le bouton **Télécharger le répertoire** récupère environ 7 Mo sur le site Lectura (`initdv.github.io/Lectura`), vérifie chaque lot par SHA‑256 et le garde dans le cache de l’application. Ensuite la recherche fonctionne hors ligne. Aucune donnée n’est envoyée. Les dessins et la lecture HOLO restent à porter.
 
 ## Exporter une vidéo MP4
 

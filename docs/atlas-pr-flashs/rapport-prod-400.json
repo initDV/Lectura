@@ -1,0 +1,3843 @@
+{
+ "fichiers": 400,
+ "echecs": 0,
+ "pire_flashs_par_seconde": 1,
+ "limite": 3,
+ "resultats": [
+  {
+   "fichier": "cpu-001-system-overview.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-002-package-isometrique.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-003-substrat-interposeur.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-004-monolithique-chiplets.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-005-contacts-pga-lga.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-006-socket-detrompeur.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-007-wafer-dies-rendement.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-008-noeud-procede.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-009-binning.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-010-histoire-moore.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-011-cmos-porte-logique.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-012-topologie-package-coeurs.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-013-alu-addition.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-014-unite-controle.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-015-registres-generaux.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-016-registre-etat-drapeaux.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-017-compteur-programme.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-018-unite-flottante.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-019-simd-lanes.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-020-unite-load-store.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-021-recuperation-instruction.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-022-decodage-microcode.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-023-format-instruction-binaire.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-024-cycle-instruction.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    },
+    {
+     "source": "instructionCycle 3s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    },
+    {
+     "source": "instructionCycle 5s steps(1,end) infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-025-pipeline-isometrique.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-026-conflit-structurel.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-027-dependances-donnees.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-028-forwarding-bulle.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-029-branch-prediction.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-030-speculation-retour-arriere.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-031-cache-l1-instructions.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-032-l1-data-cache.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-033-cache-l2.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-034-cache-l3-llc-partage.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-035-cache-miss-isometrique.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-036-ligne-cache-localite.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    },
+    {
+     "source": "wordLoad 3s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "wordLoad 3.2s steps(1,end) infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-037-ensembles-voies-tags.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-038-succes-defaut-latence.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-039-mesi-coherence.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-040-tlb-traduction-adresse.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-041-travail-parallele-coeurs.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-042-smt-threads.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-043-coeurs-performance-efficacite.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-044-topologie-coeurs-clusters.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-045-ordonnanceur-migration-thread.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-046-affinite-cpu-cpuset.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-047-changement-contexte.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-048-interruptions-exceptions-traps.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-049-atomiques-barrieres-memoire.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    },
+    {
+     "source": "atomicCommit 3s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "atomicCommit 3s steps(1,end) infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "orderAccess 4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-050-numa-sockets-memoire.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-051-isa-microarchitecture.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-052-modes-x86.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-053-arm-aarch64.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-054-riscv-base-extensions.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-055-risc-cisc.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-056-extensions-vectorielles.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-057-intel-core-amd-ryzen.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-058-apple-silicon-soc.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-059-snapdragon-soc-mobile.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-060-extensions-virtualisation.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 2.4s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "glow 8s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-061-bus-address-data-control.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-062-ring-mesh-fabric.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-063-pcie-cpu-lanes.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-064-memory-channels.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-065-cpu-chipset-link.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-066-integrated-discrete-gpu.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-067-nvme-dma.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-068-socket-chipset-bios.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-069-vrm-eps-power.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-070-reset-vector-post.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-071-quartz-clock-pll.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-072-frequency-ghz.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-073-turbo-boost.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-074-ipc.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-075-latency-throughput.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-076-benchmark-reproducible.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-077-amdahl-parallel-speedup.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-078-resource-bottleneck.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-079-tdp-package-power.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-080-dvfs-cstates.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-081-die-ihs-heatsink-path.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-082-thermal-paste-contact.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-083-heatpipes-heatsink.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-084-case-airflow-noise.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-085-aio-liquid-loop.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-086-thermal-sensor-limit.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-087-thermal-throttling.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "flow 2s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "bit 2.1s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "result 2.5s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 0
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-088-overclock-stability.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-089-undervolting-stability.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-090-install-remove-socket.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-091-read-cpu-name-specs.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-092-choose-by-workload.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-093-identify-linux-cpu.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-094-linux-monitoring.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-095-cpu-100-percent.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-096-no-post-diagnostic.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-097-bent-pins-socket-damage.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-098-spectre-speculative-execution.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-099-meltdown-privilege-check.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "cpu-100-classical-quantum-processor.svg",
+   "pire_flashs_par_seconde": 1,
+   "animations": [
+    {
+     "source": "signal 2.3s linear infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    },
+    {
+     "source": "alert 1.35s ease-in-out infinite",
+     "propriete": "opacity",
+     "flashs_max_par_s": 1
+    }
+   ],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-001-resistance-dissipation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-002-condensateur-champ.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-003-mlcc-multicouche.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-004-electrolytique-polarite.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-005-inductance-noyau.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-006-potentiometre-curseur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-007-transformateur-couplage.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-008-fusible-coupure.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-009-relais-electromecanique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-010-interrupteur-rebond.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-011-dopage-pn-porteurs.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-012-jonction-pn-equilibre.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-013-diode-redressement.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-014-diode-schottky.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-015-diode-zener-regulation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-016-tvs-protection-transitoire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-017-led-emission-lumiere.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-018-photodiode-courant-photo.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-019-transistor-bipolaire-npn-pnp.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-020-mosfet-enrichissement-vgs.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-021-bjt-interrupteur-sature.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-022-bjt-emetteur-commun.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-023-mosfet-n-cote-bas.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-024-mosfet-p-cote-haut.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-025-mosfet-puissance-pertes-thermiques.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-026-driver-charge-grille-mosfet.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-027-igbt-grille-mos-conduction-bipolaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-028-thyristor-scr-verrouillage.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-029-triac-commutation-alternatif.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-030-optocoupleur-barriere-optique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-031-aop-entrees-retroaction.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-032-comparateur-hysteresis-schmitt.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-033-amplificateur-differentiel.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-034-amplificateur-instrumentation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-035-filtre-rc-passe-bas.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-036-filtre-rc-passe-haut.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-037-filtre-actif-aop.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-038-oscillateur-quartz.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-039-oscillateur-rc-boucle.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-040-reference-tension.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-041-inverseur-cmos.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-042-porte-nand-cmos.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-043-porte-nor-cmos.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-044-trigger-schmitt.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-045-latch-sr.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-046-bascule-d-front.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-047-compteur-binaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-048-multiplexeur-numerique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-049-ne555-astable.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-050-niveaux-logiques-marges-bruit.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-051-pont-redresseur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-052-condensateur-filtrage.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-053-regulateur-lineaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-054-regulateur-ldo.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-055-convertisseur-buck.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-056-convertisseur-boost.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-057-convertisseur-buck-boost.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-058-convertisseur-flyback.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-059-charge-pump.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-060-batterie-gestion-charge.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-061-ntc-diviseur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-062-rtd-mesure.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-063-pont-wheatstone-jauge.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-064-capteur-hall.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-065-phototransistor.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-066-conditionnement-capteur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-067-echantillonneur-bloqueur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-068-adc-sar.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-069-dac-r2r.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-070-quantification-bruit-adc.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-071-pcb-multicouche.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-072-piste-cuivre-thermique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-073-vias-pcb.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-074-plan-masse-retour.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-075-condensateur-decouplage-pcb.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-076-paire-differentielle-pcb.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-077-boitiers-tht-smd.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-078-joint-soudure.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-079-empreinte-pinout.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-080-dissipateur-chemin-thermique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-081-multimetre-mesure-tension.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-082-multimetre-mesure-courant.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-083-test-resistance-diode-hors-tension.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-084-oscilloscope-sonde-x1-x10.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-085-sonde-differentielle-masse.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-086-analyseur-logique-echantillonnage.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-087-alimentation-laboratoire-cc-cv.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-088-decharge-condensateur-verification.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-089-protection-esd-plan-bracelet.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-090-isolation-galvanique-barriere.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-091-tirage-pullup-pulldown.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-092-open-drain-push-pull.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-093-adaptation-niveau-logique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-094-protection-tvs-entree-carte.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-095-pont-en-h-pilote-moteur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-096-driver-moteur-pas-a-pas.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-097-commande-pwm-charge.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-098-snubber-rc-commutation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-099-compatibilite-electromagnetique-carte.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "elec-100-diagnostic-carte-hors-service.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-001-bits-octets.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-002-representation-binaire-hex.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-003-entiers-signes.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-004-nombres-flottants.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-005-unicode-scalaires.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-006-booleens.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-007-logique-propositions.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-008-compression-sans-perte.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-009-empreinte-controle.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-010-serialisation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-011-algorithme-sequence.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-012-condition-branchement.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-013-boucle-iteration.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-014-recursion-algorithme.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-015-recherche-lineaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-016-recherche-binaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-017-tri-comparaison.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-018-diviser-regner.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-019-programmation-dynamique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-020-complexite-asymptotique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-021-array-tableau.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-022-liste-chainee.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-023-pile-lifo.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-024-file-fifo.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-025-deque.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-026-hachage-dictionnaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-027-arbre-binaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-028-arbre-recherche-binaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-029-tas-priorite.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-030-trie-prefixe.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-031-graphe-sommets-aretes.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-032-parcours-largeur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-033-parcours-profondeur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-034-chemin-pondere.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-035-dijkstra.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-036-tri-topologique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-037-arbre-couvrant.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-038-etat-fini.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-039-automate-regulier.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-040-arbre-syntaxique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-041-valeurs-types.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-042-portee-lexicale.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-043-appel-fonction.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-044-recursion-empilee.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-045-fermeture-lexicale.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-046-module-interface.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-047-exceptions.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-048-iterateurs.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-049-compilateur-interprete.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-050-bytecode-machine-virtuelle.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-051-processus-etats.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-052-threads-concurrence.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-053-ordonnanceur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-054-commutation-contexte.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-055-memoire-virtuelle.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-056-pagination.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-057-permissions-fichiers.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-058-systeme-fichiers.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-059-inode-blocs.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-060-appel-systeme.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-061-modele-relationnel.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-062-cles-primaires.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-063-requete-selection.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-064-joindre-relations.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-065-index-btree.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-066-btree.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-067-transaction-acid.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-068-normalisation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-069-document-store.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-070-cle-valeur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-071-git-commits.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-072-git-branches.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-073-tests-unitaires.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-074-tests-integration.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-075-debugger-breakpoints.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-076-ci-pipeline.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-077-semver.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-078-verrou-dependances.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-079-architecture-couches.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-080-contrat-api.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-081-authentification.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-082-autorisation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-083-hachage-mot-de-passe.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-084-chiffrement-symetrique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-085-cryptographie-asymetrique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-086-signature-numerique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-087-moindre-privilege.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-088-sandbox.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-089-injection-requetes.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-090-chaine-mise-a-jour.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-091-separation-donnees-ml.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-092-variables-entrees-ml.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-093-regression-lineaire.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-094-classification.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-095-arbre-decision.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-096-reseau-neurones.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-097-descente-gradient.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-098-surapprentissage.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-099-matrice-confusion.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "info-100-equite-derive.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-001-reseau-de-paquets.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-002-suite-tcp-ip.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-003-encapsulation-et-desencapsulation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-004-topologie-maillee.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-005-debit-bande-passante-latence-et-gigue.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-006-debit-binaire-et-debit-symbole.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-007-attenuation-et-budget-de-liaison.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-008-paire-torsadee-ethernet.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-009-fibre-optique-monomode-et-multimode.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-010-emetteur-recepteur-optique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-011-trame-ethernet.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-012-commutateur-et-apprentissage-mac.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-013-vlan-802-1q.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-014-spanning-tree.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-015-agregation-de-liens.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-016-prefixe-cidr.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-017-sous-reseau-ipv4.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-018-passerelle-par-defaut.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-019-paquet-ipv6.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-020-neighbor-discovery.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-021-table-de-routage.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-022-plus-long-prefixe-correspondant.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-023-route-statique-et-route-dynamique.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-024-ospf-et-etat-de-liens.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-025-bgp-et-systemes-autonomes.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-026-ports-tcp-et-udp.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-027-connexion-tcp-et-poignee-de-main.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-028-controle-de-congestion-tcp.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-029-udp-et-datagrammes.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-030-quic-et-transport-sur-udp.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-031-dns-et-resolution-de-noms.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-032-resolveur-recursif-et-serveur-faisant-autorite.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-033-dhcp-et-attribution-ipv4.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-034-nat-et-traduction-dadresses.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-035-http-et-echange-requete-reponse.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-036-cellule-wi-fi-et-point-dacces.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-037-canaux-et-largeur-de-canal-wi-fi.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-038-csma-ca-et-acces-radio.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-039-itinerance-entre-points-dacces.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-040-reseau-cellulaire-et-cellules.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-041-tls-et-canal-chiffre.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-042-certificat-et-chaine-de-confiance.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-043-pare-feu-a-etats.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-044-segmentation-reseau.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-045-ddos-et-saturation-de-capacite.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-046-ping-et-icmp-echo.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-047-traceroute-et-ttl.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-048-capture-de-paquets.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-049-debit-utile-et-overhead.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "net-050-temps-de-convergence-reseau.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-001-confidentialite-integrite-et-disponibilite.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-002-inventaire-des-actifs.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-003-classification-de-linformation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-004-menace-vulnerabilite-et-risque.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-005-evaluation-et-traitement-du-risque.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-006-modelisation-des-menaces.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-007-surface-dattaque.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-008-defense-en-profondeur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-009-securite-des-la-conception.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-010-risque-lie-aux-fournisseurs.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-011-cycle-de-vie-des-identites.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-012-authentification-multifacteur.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-013-authentificateur-resistant-a-lhameconnage.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-014-federation-didentites-et-sso.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-015-modeles-de-controle-dacces.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-016-gestion-des-acces-privilegies-pam.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-017-acces-juste-a-temps.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-018-identites-de-service-et-de-charge-de-travail.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-019-gestion-centralisee-des-secrets.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-020-revue-periodique-des-acces.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-021-cycle-de-developpement-logiciel-securise.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-022-exigences-de-securite-et-cas-dabus.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-023-revue-de-code-orientee-securite.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-024-analyse-statique-de-securite-sast.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-025-analyse-dynamique-de-securite-dast.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-026-analyse-des-dependances-logicielles.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-027-nomenclature-des-composants-sbom.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-028-protection-de-la-chaine-ci-cd.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-029-signature-et-provenance-des-artefacts.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-030-divulgation-coordonnee-de-vulnerabilites.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-031-gestion-des-vulnerabilites-et-correctifs.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-032-durcissement-dun-systeme-dexploitation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-033-detection-et-reponse-sur-les-terminaux-edr.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-034-demarrage-securise-et-integrite-du-micrologiciel.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-035-gestion-de-configuration-et-derive.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-036-securite-des-conteneurs-et-de-lorchestration.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-037-modele-de-responsabilite-partagee-du-cloud.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-038-prevention-des-fuites-de-donnees.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-039-gestion-du-cycle-de-vie-des-cles.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-040-sauvegardes-isolees-et-immuables.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-041-journalisation-de-securite.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-042-siem-et-correlation-devenements.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-043-ingenierie-des-regles-de-detection.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-044-renseignement-sur-les-menaces.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-045-recherche-proactive-de-menaces.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-046-hameconnage-et-ingenierie-sociale.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-047-defense-contre-les-rancongiciels.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-048-cycle-de-reponse-aux-incidents.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-049-investigation-numerique-et-chaine-de-conservation.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  },
+  {
+   "fichier": "cyb-050-continuite-reprise-et-exercices.svg",
+   "pire_flashs_par_seconde": 0,
+   "animations": [],
+   "erreurs": []
+  }
+ ]
+}

@@ -1,0 +1,468 @@
+diff --git a/.github/workflows/release-processor-pack.yml b/.github/workflows/release-processor-pack.yml
+index fe40988..33d629b 100644
+--- a/.github/workflows/release-processor-pack.yml
++++ b/.github/workflows/release-processor-pack.yml
+@@ -43,6 +43,8 @@ jobs:
+           python3 -m pip install Pillow==13.0.0
+           npm install --prefix "$RUNNER_TEMP/atlas-thumbnail-deps" --no-save --no-audit --no-fund \
+             @sparticuz/chromium@158.0.1 puppeteer-core@26.0.0 @fontsource/open-sans@5.3.1
++      - name: Contrôler les flashs avant toute publication (3 par seconde au plus)
++        run: python3 tooling/check_flashes.py --report dist/flashes.json
+       - name: Validate source and build all Lectura assets
+         env:
+           NODE_PATH: ${{ runner.temp }}/atlas-thumbnail-deps/node_modules
+diff --git a/.github/workflows/validate.yml b/.github/workflows/validate.yml
+index 3948747..a94ce89 100644
+--- a/.github/workflows/validate.yml
++++ b/.github/workflows/validate.yml
+@@ -31,6 +31,8 @@ jobs:
+             @sparticuz/chromium@158.0.1 puppeteer-core@26.0.0 @fontsource/open-sans@5.3.1
+       - name: Valider les hologrammes sources
+         run: python3 tooling/validate_atlas.py --allow-pending-isometric
++      - name: Contrôler les flashs des animations (3 par seconde au plus, WCAG 2.3.1)
++        run: python3 tooling/check_flashes.py --report dist/flashes.json
+       - name: Vérifier les catalogues français
+         run: python3 tooling/build_domain_catalogs.py --check
+       - name: Construire le pack versionné
+diff --git a/tests/test_flashes.py b/tests/test_flashes.py
+new file mode 100644
+index 0000000..6d15203
+--- /dev/null
++++ b/tests/test_flashes.py
+@@ -0,0 +1,105 @@
++from __future__ import annotations
++
++import sys
++import tempfile
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++sys.path.insert(0, str(ROOT / "tooling"))
++
++from check_flashes import MAX_FLASHES_PER_SECOND, analyse_svg, main  # noqa: E402
++
++
++def css_svg(css: str) -> str:
++    return (
++        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">'
++        f"<style>{css}</style>"
++        '<rect class="s" width="480" height="300" fill="#fff"/></svg>\n'
++    )
++
++
++def smil_svg(values: str, dur: str) -> str:
++    return (
++        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300">'
++        f'<rect width="480" height="300" fill="#fff"><animate attributeName="opacity" '
++        f'values="{values}" dur="{dur}" repeatCount="indefinite"/></rect></svg>\n'
++    )
++
++
++class FlashCheckTests(unittest.TestCase):
++    def setUp(self) -> None:
++        self.tmp = tempfile.TemporaryDirectory()
++        self.dir = Path(self.tmp.name)
++
++    def tearDown(self) -> None:
++        self.tmp.cleanup()
++
++    def analyse(self, content: str):
++        path = self.dir / "fixture.svg"
++        path.write_text(content, encoding="utf-8")
++        return analyse_svg(path)
++
++    def test_limit_is_three_flashes_per_second(self) -> None:
++        self.assertEqual(MAX_FLASHES_PER_SECOND, 3)
++
++    def test_four_flashes_per_second_is_rejected(self) -> None:
++        result = self.analyse(css_svg(
++            "@keyframes k{0%{opacity:0}25%{opacity:1}50%{opacity:0}75%{opacity:1}100%{opacity:0}}"
++            ".s{animation:k .5s linear infinite}"))
++        self.assertEqual(result["pire_flashs_par_seconde"], 4)
++        self.assertTrue(result["erreurs"])
++
++    def test_two_and_a_half_flashes_per_second_passes(self) -> None:
++        result = self.analyse(css_svg(
++            "@keyframes k{0%{opacity:0}50%{opacity:1}100%{opacity:0}}.s{animation:k 400ms linear infinite}"))
++        self.assertEqual(result["pire_flashs_par_seconde"], 3)
++        self.assertEqual(result["erreurs"], [])
++
++    def test_slow_glow_used_by_the_atlas_passes(self) -> None:
++        result = self.analyse(css_svg(
++            "@keyframes glow{0%,100%{opacity:.4}50%{opacity:1}}.s{animation:glow 2.4s ease-in-out infinite}"))
++        self.assertEqual(result["pire_flashs_par_seconde"], 1)
++        self.assertEqual(result["erreurs"], [])
++
++    def test_gradual_small_steps_cannot_hide_a_fast_flash(self) -> None:
++        steps = "".join(f"{i * 10}%{{opacity:{i / 10:.1f}}}" for i in range(11))
++        result = self.analyse(css_svg(f"@keyframes k{{{steps}}}.s{{animation:k .2s linear infinite}}"))
++        self.assertGreater(result["pire_flashs_par_seconde"], MAX_FLASHES_PER_SECOND)
++
++    def test_instant_drop_counts_as_a_flash(self) -> None:
++        result = self.analyse(css_svg(
++            "@keyframes k{0%{opacity:0}100%{opacity:1}}.s{animation:k .25s linear infinite}"))
++        self.assertGreater(result["pire_flashs_par_seconde"], MAX_FLASHES_PER_SECOND)
++
++    def test_fast_colour_flash_is_rejected(self) -> None:
++        result = self.analyse(css_svg(
++            "@keyframes k{0%{fill:#000}50%{fill:#fff}100%{fill:#000}}.s{animation:k 250ms infinite}"))
++        self.assertGreater(result["pire_flashs_par_seconde"], MAX_FLASHES_PER_SECOND)
++
++    def test_smil_fast_opacity_is_rejected_and_slow_passes(self) -> None:
++        self.assertGreater(self.analyse(smil_svg("0;1;0", "200ms"))["pire_flashs_par_seconde"], 3)
++        self.assertEqual(self.analyse(smil_svg("0;1;0", "2s"))["erreurs"], [])
++
++    def test_unreadable_animations_fail_closed(self) -> None:
++        self.assertTrue(self.analyse(css_svg(".s{animation:absente 2s infinite}"))["erreurs"])
++        self.assertTrue(self.analyse(css_svg(
++            "@keyframes k{0%{opacity:0}100%{opacity:1}}.s{animation:k 2s alternate infinite}"))["erreurs"])
++        self.assertTrue(self.analyse(css_svg(
++            "@keyframes k{0%{fill:red}100%{fill:blue}}.s{animation:k 2s infinite}"))["erreurs"])
++
++    def test_motion_off_rule_is_not_an_animation(self) -> None:
++        result = self.analyse(css_svg(
++            ".atlas-motion-off .atlas-motion { animation: none !important; }"))
++        self.assertEqual(result["animations"], [])
++        self.assertEqual(result["erreurs"], [])
++
++    def test_every_published_hologram_passes(self) -> None:
++        self.assertEqual(main([]), 0)
++
++    def test_missing_input_fails_closed(self) -> None:
++        self.assertEqual(main(["--domains", str(self.dir / "absent")]), 1)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tooling/README.md b/tooling/README.md
+index 7b803b4..5846374 100644
+--- a/tooling/README.md
++++ b/tooling/README.md
+@@ -13,3 +13,5 @@ Exécution : `python3 tooling/validate_atlas.py`, `python3 tooling/build_packs.p
+ Pendant la reprise visuelle approuvée du domaine 1, le validateur strict rejette les CPU restant listés dans `AUDIT_PENDING_ISOMETRIC_IDS` tant qu’ils n’ont pas une scène explicitement marquée et des faces connectées contrôlées. Pour les seuls contrôles de transition (CI et galerie Pages), `--allow-pending-isometric` ignore uniquement l’absence de marqueur de ces identifiants précis; toute géométrie isométrique explicitement marquée mais invalide reste bloquante. Supprimer cette tolérance transitoire une fois les 39 dessins repris.
+ 
+ Les tests automatisés se trouvent dans `tests/`; leurs SVG sont créés temporairement et ne font pas partie de la collection de production.
++
++Contrôle des flashs (WCAG 2.3.1) : `python3 tooling/check_flashes.py` vérifie que chaque animation SVG reste sous 3 flashs par seconde, sans exemption. Bloquant dans `validate.yml` et avant la publication dans `release-processor-pack.yml`. Une animation qu'il ne sait pas lire fait échouer le contrôle.
+diff --git a/tooling/check_flashes.py b/tooling/check_flashes.py
+new file mode 100644
+index 0000000..9435e91
+--- /dev/null
++++ b/tooling/check_flashes.py
+@@ -0,0 +1,315 @@
++#!/usr/bin/env python3
++"""Contrôle des flashs des animations SVG des hologrammes (WCAG 2.3.1).
++
++Règle appliquée, sans exemption : au plus 3 flashs dans une seconde.
++- Un flash est une paire de variations significatives de sens opposé, consécutives.
++- Une variation est significative si elle atteint 10 % : opacité (0 à 1), ou luminance relative
++  pour fill, stroke et color (sRGB, WCAG 2.x).
++- Les variations de même sens consécutives sont fusionnées, pour qu'un changement progressif
++  en petites étapes ne contourne pas le seuil.
++
++Limites connues, assumées pour un contrôle bloquant :
++- Une animation est mesurée seule. Deux animations superposées sur le même élément ne sont pas additionnées.
++- Les surfaces et le rouge saturé ne sont pas exemptés : le contrôle est plus strict que WCAG.
++- Tout ce qui ne peut pas être lu (animation sans @keyframes, direction inverse, couleur nommée,
++  durée absente) fait échouer le contrôle au lieu d'être ignoré.
++
++Usage : python3 tooling/check_flashes.py [--domains DIR] [--report FICHIER.json] [fichiers.svg ...]
++Code de sortie : 0 si tout passe, 1 sinon.
++"""
++from __future__ import annotations
++
++import argparse
++import json
++import math
++import re
++import sys
++import xml.etree.ElementTree as ET
++from pathlib import Path
++from typing import Any
++
++MAX_FLASHES_PER_SECOND = 3
++SIGNIFICANT_CHANGE = 0.10
++WINDOW_SECONDS = 1.0
++MIN_TIMELINE_SECONDS = 3.0
++OPACITY_PROPERTIES = {"opacity", "fill-opacity", "stroke-opacity"}
++COLOR_PROPERTIES = {"fill", "stroke", "color"}
++LUMINANCE_PROPERTIES = OPACITY_PROPERTIES | COLOR_PROPERTIES
++ANIMATION_KEYWORDS = {
++    "linear", "ease", "ease-in", "ease-out", "ease-in-out", "step-start", "step-end",
++    "infinite", "normal", "reverse", "alternate", "alternate-reverse", "both", "forwards",
++    "backwards", "running", "paused", "none",
++}
++TIME_RE = re.compile(r"^(\d*\.?\d+)(ms|s)$")
++HEX_RE = re.compile(r"^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
++RGB_RE = re.compile(r"^rgba?\(\s*([\d.]+)\s*[, ]\s*([\d.]+)\s*[, ]\s*([\d.]+)")
++
++
++class CheckError(Exception):
++    """Animation impossible à lire : le contrôle échoue."""
++
++
++def parse_time(text: str) -> float:
++    match = TIME_RE.match(text.strip())
++    if not match:
++        raise CheckError(f"durée illisible : {text!r}")
++    value, unit = match.groups()
++    return float(value) / (1000.0 if unit == "ms" else 1.0)
++
++
++def relative_luminance(color: str) -> float:
++    color = color.strip()
++    hex_match = HEX_RE.match(color)
++    if hex_match:
++        digits = hex_match.group(1)
++        if len(digits) == 3:
++            digits = "".join(c * 2 for c in digits)
++        rgb = [int(digits[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
++    else:
++        rgb_match = RGB_RE.match(color)
++        if not rgb_match:
++            raise CheckError(f"couleur non lue dans une animation : {color!r}")
++        rgb = [min(float(v), 255.0) / 255.0 for v in rgb_match.groups()]
++    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
++    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
++
++
++def to_signal_value(prop: str, raw: str) -> float:
++    if prop in OPACITY_PROPERTIES:
++        try:
++            return float(raw.strip())
++        except ValueError as exc:
++            raise CheckError(f"opacité illisible : {raw!r}") from exc
++    return relative_luminance(raw)
++
++
++def split_top_level(text: str) -> list[str]:
++    parts, depth, current = [], 0, ""
++    for char in text:
++        if char == "(":
++            depth += 1
++        elif char == ")":
++            depth -= 1
++        if char == "," and depth == 0:
++            parts.append(current)
++            current = ""
++        else:
++            current += char
++    parts.append(current)
++    return [p.strip() for p in parts if p.strip()]
++
++
++def strip_comments(css: str) -> str:
++    return re.sub(r"/\*.*?\*/", "", css, flags=re.S)
++
++
++def keyframes_by_name(css: str) -> dict[str, dict[str, list[tuple[float, str]]]]:
++    """Retourne {nom: {propriété: [(fraction de cycle, valeur brute), ...]}}."""
++    frames: dict[str, dict[str, list[tuple[float, str]]]] = {}
++    for match in re.finditer(r"@keyframes\s+([A-Za-z0-9_-]+)\s*\{", css):
++        name, start, depth, pos = match.group(1), match.end(), 1, match.end()
++        while pos < len(css) and depth:
++            depth += {"{": 1, "}": -1}.get(css[pos], 0)
++            pos += 1
++        body = css[start:pos - 1]
++        per_prop: dict[str, list[tuple[float, str]]] = {}
++        for step in re.finditer(r"([^{}]+)\{([^{}]*)\}", body):
++            selectors, declarations = step.group(1), step.group(2)
++            fractions = []
++            for selector in selectors.split(","):
++                selector = selector.strip()
++                if selector == "from":
++                    fractions.append(0.0)
++                elif selector == "to":
++                    fractions.append(1.0)
++                elif selector.endswith("%"):
++                    fractions.append(float(selector[:-1]) / 100.0)
++                else:
++                    raise CheckError(f"sélecteur de @keyframes illisible : {selector!r}")
++            for decl in declarations.split(";"):
++                if ":" not in decl:
++                    continue
++                prop, value = (x.strip() for x in decl.split(":", 1))
++                if prop in LUMINANCE_PROPERTIES:
++                    for fraction in fractions:
++                        per_prop.setdefault(prop, []).append((fraction, value))
++        frames[name] = {prop: sorted(points, key=lambda p: p[0]) for prop, points in per_prop.items()}
++    return frames
++
++
++def css_animations(css: str) -> list[dict[str, Any]]:
++    specs: list[dict[str, Any]] = []
++    for match in re.finditer(r"(?<![-\w])animation\s*:\s*([^;{}]+)", css):
++        value = match.group(1).replace("!important", "").strip()
++        for item in split_top_level(value):
++            tokens = item.split()
++            if tokens == ["none"]:
++                continue
++            names = [t for t in tokens if t not in ANIMATION_KEYWORDS and not TIME_RE.match(t)
++                     and not t.startswith(("cubic-bezier", "steps"))]
++            durations = [t for t in tokens if TIME_RE.match(t)]
++            if any(t in ("reverse", "alternate", "alternate-reverse") for t in tokens):
++                raise CheckError(f"direction d'animation non prise en charge : {item!r}")
++            if not names:
++                raise CheckError(f"animation sans nom de @keyframes : {item!r}")
++            if not durations:
++                raise CheckError(f"animation sans durée : {item!r}")
++            specs.append({"name": names[0], "duration": parse_time(durations[0]), "source": item})
++    for match in re.finditer(r"(?<![-\w])animation-(name|duration|direction|iteration-count)\s*:", css):
++        raise CheckError("propriétés animation-* séparées : forme non prise en charge")
++    return specs
++
++
++def smil_signals(root: ET.Element) -> list[dict[str, Any]]:
++    signals = []
++    for element in root.iter():
++        tag = element.tag.rsplit("}", 1)[-1]
++        if tag not in ("animate", "animateColor", "set"):
++            continue
++        attribute = element.get("attributeName", "")
++        if attribute not in LUMINANCE_PROPERTIES:
++            continue
++        if tag == "set":
++            raise CheckError("<set> sur une propriété de luminance : forme non prise en charge")
++        dur_text = element.get("dur")
++        if not dur_text:
++            raise CheckError(f"<animate> sans durée sur {attribute}")
++        duration = parse_time(dur_text)
++        values_text = element.get("values")
++        if values_text:
++            raw_values = [v.strip() for v in values_text.split(";") if v.strip()]
++        elif element.get("from") is not None and element.get("to") is not None:
++            raw_values = [element.get("from"), element.get("to")]
++        else:
++            raise CheckError(f"<animate> sans valeurs sur {attribute}")
++        key_times = element.get("keyTimes")
++        if key_times:
++            fractions = [float(t) for t in key_times.split(";") if t.strip()]
++        else:
++            count = len(raw_values)
++            fractions = [i / (count - 1) for i in range(count)] if count > 1 else [0.0]
++        if len(fractions) != len(raw_values):
++            raise CheckError("keyTimes et values de longueurs différentes")
++        points = [(f, to_signal_value(attribute, v)) for f, v in zip(fractions, raw_values)]
++        signals.append({"source": f"<{tag} {attribute}>", "duration": duration, "points": points})
++    return signals
++
++
++def runs(points: list[tuple[float, float]]) -> list[list[float]]:
++    """Variations monotones fusionnées : [t_début, t_fin, sens, amplitude]."""
++    out: list[list[float]] = []
++    for (t0, v0), (t1, v1) in zip(points, points[1:]):
++        delta = v1 - v0
++        if t1 < t0 or delta == 0:
++            continue  # un changement instantané (t1 == t0) compte : c'est le pire cas
++        sign = 1.0 if delta > 0 else -1.0
++        if out and out[-1][2] == sign:
++            out[-1][1] = t1
++            out[-1][3] += abs(delta)
++        else:
++            out.append([t0, t1, sign, abs(delta)])
++    return out
++
++
++def flash_starts(points: list[tuple[float, float]]) -> list[float]:
++    significant = [r for r in runs(points) if r[3] >= SIGNIFICANT_CHANGE]
++    starts, index = [], 0
++    while index + 1 < len(significant):
++        first, second = significant[index], significant[index + 1]
++        if first[2] != second[2]:
++            starts.append(first[0])
++            index += 2
++        else:
++            index += 1
++    return starts
++
++
++def peak_per_window(starts: list[float]) -> int:
++    starts = sorted(starts)
++    best, low = 0, 0
++    for high, moment in enumerate(starts):
++        while moment - starts[low] >= WINDOW_SECONDS:
++            low += 1
++        best = max(best, high - low + 1)
++    return best
++
++
++def measure(points: list[tuple[float, float]], duration: float) -> int:
++    if duration <= 0:
++        raise CheckError("durée nulle")
++    cycles = math.ceil(MIN_TIMELINE_SECONDS / duration) + 2
++    timeline = [(k * duration + f * duration, v) for k in range(cycles) for f, v in points]
++    return peak_per_window(flash_starts(timeline))
++
++
++def analyse_svg(path: Path) -> dict[str, Any]:
++    result: dict[str, Any] = {"fichier": path.name, "pire_flashs_par_seconde": 0, "animations": [], "erreurs": []}
++    try:
++        root = ET.parse(path).getroot()
++    except ET.ParseError as exc:
++        result["erreurs"].append(f"XML illisible : {exc}")
++        return result
++    css = "".join("".join(style.itertext()) for style in root.iter() if style.tag.rsplit("}", 1)[-1] == "style")
++    css = strip_comments(css)
++    try:
++        frames = keyframes_by_name(css)
++        for spec in css_animations(css):
++            if spec["name"] not in frames:
++                raise CheckError(f"@keyframes absent pour {spec['name']!r}")
++            for prop, raw_points in frames[spec["name"]].items():
++                points = [(f, to_signal_value(prop, v)) for f, v in raw_points]
++                peak = measure(points, spec["duration"])
++                result["animations"].append({"source": spec["source"], "propriete": prop, "flashs_max_par_s": peak})
++                result["pire_flashs_par_seconde"] = max(result["pire_flashs_par_seconde"], peak)
++        for signal in smil_signals(root):
++            peak = measure(signal["points"], signal["duration"])
++            result["animations"].append({"source": signal["source"], "flashs_max_par_s": peak})
++            result["pire_flashs_par_seconde"] = max(result["pire_flashs_par_seconde"], peak)
++    except CheckError as exc:
++        result["erreurs"].append(str(exc))
++    if result["pire_flashs_par_seconde"] > MAX_FLASHES_PER_SECOND:
++        result["erreurs"].append(
++            f"{result['pire_flashs_par_seconde']} flashs dans une seconde (maximum {MAX_FLASHES_PER_SECOND})"
++        )
++    return result
++
++
++def collect(paths: list[str], domains: Path) -> list[Path]:
++    if paths:
++        return [Path(p) for p in paths]
++    return sorted(domains.glob("*/holograms/*.svg"))
++
++
++def main(argv: list[str] | None = None) -> int:
++    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    parser.add_argument("files", nargs="*", help="SVG à contrôler (par défaut : tous les hologrammes)")
++    parser.add_argument("--domains", type=Path, default=Path(__file__).resolve().parents[1] / "domains")
++    parser.add_argument("--report", type=Path, help="écrit le rapport JSON à cet emplacement")
++    args = parser.parse_args(argv)
++
++    svgs = collect(args.files, args.domains)
++    if not svgs:
++        print("Aucun SVG à contrôler : échec par précaution.", file=sys.stderr)
++        return 1
++    results = [analyse_svg(path) for path in svgs]
++    failed = [r for r in results if r["erreurs"]]
++    summary = {
++        "fichiers": len(results),
++        "echecs": len(failed),
++        "pire_flashs_par_seconde": max(r["pire_flashs_par_seconde"] for r in results),
++        "limite": MAX_FLASHES_PER_SECOND,
++        "resultats": results,
++    }
++    if args.report:
++        args.report.parent.mkdir(parents=True, exist_ok=True)
++        args.report.write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
++    print(f"Flashs : {len(results)} fichier(s), {len(failed)} échec(s), "
++          f"pire = {summary['pire_flashs_par_seconde']} flash(s)/s (limite {MAX_FLASHES_PER_SECOND}).")
++    for item in failed:
++        for message in item["erreurs"]:
++            print(f"ERREUR {item['fichier']} : {message}", file=sys.stderr)
++    return 1 if failed else 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())

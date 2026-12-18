@@ -6,6 +6,7 @@
 #include <QString>
 #include <QVector>
 #include <atomic>
+#include <memory>
 
 namespace lectura {
 [[noreturn]] void fail(const QString &message);
@@ -36,6 +37,8 @@ struct Track {
     void analyze();
     double level(double ms) const;
     QByteArray wav() const;
+    // Vrai si les deux canaux sont identiques partout (voix mono), comme la source mono d’Android.
+    bool monoContent() const;
     QJsonObject animation(const QJsonObject &project) const;
 };
 
@@ -45,6 +48,14 @@ struct Request {
     Source source = Source::Silent;
     QString audioFile;
     QString assets = {}, siwisModel = {};
+    // Nombre de phrases prêtes, mis à jour pendant la préparation (facultatif).
+    std::shared_ptr<std::atomic_int> progress;
+    // Voix Lectura HD choisie : configuration du modèle, locuteur (-1 : un seul) et taux. Vide pour Siwis (embarquée).
+    QJsonObject hdConfig = {};
+    int hdSpeaker = -1;
+    int hdRate = 22050;
 };
 Track prepare(const Request &request, const std::atomic_bool *cancel = nullptr);
+// Sous-titres SRT ou VTT de la piste préparée : répliques parlées, aux temps de parole (même règle que Android).
+QByteArray subtitleFile(const Track &track, bool vtt);
 }

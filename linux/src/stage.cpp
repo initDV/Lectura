@@ -13,6 +13,8 @@
 
 namespace lectura {
 namespace {
+// Part de la largeur réservée au personnage en mode Atlas ; le reste accueille l’hologramme.
+constexpr qreal kLaneShare = 0.45;
 // Only bundled SVG is parsed here, never assets passed in a .lectura or picked by the user.
 QJsonArray shape(QXmlStreamReader &reader, int depth = 0) {
     if (depth > 40) fail("Le dessin est imbriqué trop profondément.");
@@ -99,30 +101,70 @@ Frame Motion::frame(double ms, double level, bool reduced, double idle) {
 }
 QJsonObject Motion::corridor(double bottom, double advance) { return object(engine->call("corridor", bottom, advance)); }
 
+namespace {
+// Couleur d’un réglage du décor : la valeur du projet si elle est valide, sinon la valeur par défaut.
+QColor colorOf(const QJsonObject &decor, const char *key, const char *fallback) {
+    const QColor color(decor.value(QLatin1String(key)).toString());
+    return color.isValid() ? color : QColor(fallback);
+}
+}
+
 void SceneCanvas::configure(const Art &art, const QJsonObject &track) {
     motion.configure(art, track);
     view = art.view; human = art.human();
+    const auto decor = track.value("decor").toObject(), camera = track.value("camera").toObject();
+    mur = colorOf(decor, "mur", "#28324d"); sol = colorOf(decor, "sol", "#211a33");
+    const QColor background(track.value("fond").toString());
+    fond = background.isValid() ? background : QColor("#0d0d12");
+    solid = track.value("fondUni").toBool();
+    horizon = colorOf(decor, "horizon", "#5ba5c9"); neon = colorOf(decor, "neon", "#c67fa6");
+    // Bornes comme Android (SceneLayout.Control, mode Classic) : taille 1–5000 %, zoom 5–1000 %, décalages ±100 %.
+    scale = std::clamp(camera.value("taille").toDouble(100.), 1., 5000.) / 100.;
+    zoom = std::clamp(camera.value("zoom").toDouble(100.), 5., 1000.) / 100.;
+    offsetX = std::clamp(camera.value("horizontal").toDouble(0.), -100., 100.) / 100.;
+    offsetY = std::clamp(camera.value("vertical").toDouble(0.), -100., 100.) / 100.;
     current = {}; pixels = {}; tiles = {};
 }
-bool SceneCanvas::frame(double ms, double level, bool reduced, double idle) {
+bool SceneCanvas::frame(double ms, double level, bool reduced, double idle,
+                        const std::shared_ptr<const holo::HologramArt> &art, double localMs) {
     auto next = motion.frame(ms, level, reduced, idle);
     if (next.svg != current.svg) pixels = {};
-    const bool redraw = pixels.isEmpty() || next.advance != current.advance;
+    bool redraw = pixels.isEmpty() || next.advance != current.advance;
     current = std::move(next);
+    if (atlas) {
+        // L’hologramme change à chaque image de son animation : seule une image modifiée redessine la scène.
+        QByteArray bytes = art ? art->at(localMs, reduced) : QByteArray();
+        if (art != holoArt || bytes != holoBytes) {
+            holoArt = art;
+            holoBytes = std::move(bytes);
+            holoPixels = {};
+            redraw = true;
+        }
+    }
     return redraw;
+}
+void SceneCanvas::setAtlas(bool on) {
+    if (atlas == on) return;
+    atlas = on;
+    pixels = {}; holoPixels = {}; holoArt.reset(); holoBytes.clear();
 }
 QRectF SceneCanvas::viewport(const QSizeF &surface) const {
     if (view.isEmpty()) return {};
-    const qreal k = std::min((surface.width()-14.) / view.width(), (surface.height()-18.) / view.height());
+    const qreal k = std::min((surface.width()-14.) / view.width(), (surface.height()-18.) / view.height()) * scale * zoom;
     const QSizeF size = view.size() * k;
-    return {QPointF((surface.width()-size.width())/2, (surface.height()-size.height())/2), size};
+    // Sans décalage, le personnage est centré. Un décalage le déplace sans le sortir complètement de la surface.
+    const auto place = [](qreal space, qreal figure, qreal shift) {
+        const qreal low = std::min(0., space - figure), high = std::max(0., space - figure);
+        return std::clamp((space - figure) / 2 + shift * space, low, high);
+    };
+    return {QPointF(place(surface.width(), size.width(), offsetX), place(surface.height(), size.height(), offsetY)), size};
 }
 
 void SceneCanvas::decor(QPainter &p, const QSizeF &surface, const QRectF &target) {
     const auto w = surface.width(), h = surface.height();
     const QRectF area(QPointF(0,0), surface);
     QLinearGradient sky(0, 0, 0, h);
-    sky.setColorAt(0, "#15182d"); sky.setColorAt(.48, "#333450"); sky.setColorAt(1, "#14121e");
+    sky.setColorAt(0, mur.darker(125)); sky.setColorAt(.48, mur); sky.setColorAt(1, mur.darker(160));
     p.fillRect(area, sky);
     const qreal k = target.width() / view.width();
     const QPointF origin = target.topLeft() - view.topLeft() * k;
@@ -135,17 +177,18 @@ void SceneCanvas::decor(QPainter &p, const QSizeF &surface, const QRectF &target
     const double hz = origin.y() + horizon*k;
     const double center = human ? origin.x() : w/2.0;
     QRadialGradient glow(QPointF(center, hz), w*.57);
-    glow.setColorAt(0, QColor(151, 130, 235, 61)); glow.setColorAt(1, QColor(151, 130, 235, 0));
+    QColor glowColor = horizon, glowEnd = horizon; glowColor.setAlpha(61); glowEnd.setAlpha(0);
+    glow.setColorAt(0, glowColor); glow.setColorAt(1, glowEnd);
     p.fillRect(area, glow);
     QLinearGradient ground(0, hz, 0, h);
-    ground.setColorAt(0, "#2f253d"); ground.setColorAt(1, "#161020");
+    ground.setColorAt(0, sol.lighter(115)); ground.setColorAt(1, sol.darker(125));
     p.fillRect(QRectF(0, hz, w, h-hz), ground);
     auto line = [&p](double x1, double y1, double x2, double y2, QColor c, double w, double a) {
         c.setAlphaF(std::clamp(a, 0., 1.));
         p.setPen(QPen(c, std::max(.55, w), Qt::SolidLine, Qt::RoundCap));
         p.drawLine(QPointF(x1,y1), QPointF(x2,y2));
     };
-    const QColor blue("#73b3d0"), rose("#dd9bc8");
+    const QColor blue = horizon, rose = neon;
     line(0,hz,w,hz,blue,1,.26);
     if (!human) {
         for (int i = -5; i <= 5; ++i) line(center,hz,center+i*w/5.,h,blue,.7,.14);
@@ -176,15 +219,40 @@ void SceneCanvas::decor(QPainter &p, const QSizeF &surface, const QRectF &target
 }
 
 void SceneCanvas::paint(QPainter &p, const QSizeF &surface, qreal dpr) {
-    const auto vp = viewport(surface);
+    // Mode Atlas : le personnage occupe la voie de gauche, l’hologramme la zone de droite (Android : actorLane).
+    const qreal laneWidth = atlas ? surface.width() * kLaneShare : surface.width();
+    const auto vp = viewport(QSizeF(laneWidth, surface.height()));
     if (vp.isEmpty() || current.svg.isEmpty()) {
-        p.fillRect(QRectF(QPointF(0,0), surface), "#14121e"); return;
+        p.fillRect(QRectF(QPointF(0,0), surface), "#14121e");
+    } else {
+        // Fond du projet d’abord ; le fond uni retire le décor (Android : Stage.drawScreen, D32).
+        p.fillRect(QRectF(QPointF(0,0), surface), fond);
+        if (!solid) decor(p, surface, vp);
+        auto size = (vp.size()*std::min(dpr, 2.)).toSize();
+        size.scale(size.boundedTo({2048, 2048}), Qt::KeepAspectRatio);
+        if (pixels != size) { portrait = rasterize(current.svg, size); pixels = size; }
+        p.drawImage(vp, portrait);
     }
-    decor(p, surface, vp);
-    auto size = (vp.size()*std::min(dpr, 2.)).toSize();
+    if (atlas) hologram(p, QRectF(QPointF(laneWidth, 0), QSizeF(surface.width() - laneWidth, surface.height())), dpr);
+}
+
+void SceneCanvas::hologram(QPainter &p, const QRectF &zone, qreal dpr) {
+    if (!holoArt || holoBytes.isEmpty() || zone.isEmpty()) return;
+    // Cadre par défaut (100 %, centré) : même règle que la zone libre d’Android, marge de 2 px.
+    const QRectF box = holo::placementRect(zone.adjusted(2, 2, -2, -2), 100, 0, 0);
+    if (box.isEmpty()) return;
+    auto size = (box.size()*std::min(dpr, 2.)).toSize();
     size.scale(size.boundedTo({2048, 2048}), Qt::KeepAspectRatio);
-    if (pixels != size) { portrait = rasterize(current.svg, size); pixels = size; }
-    p.drawImage(vp, portrait);
+    if (holoPixels != size) {
+        try { holoImage = rasterize(holoBytes, size); }
+        catch (const std::exception &) {
+            // Un dessin qui ne se rend pas n’arrête jamais la lecture : il est simplement retiré.
+            holoArt.reset(); holoBytes.clear(); holoPixels = {};
+            return;
+        }
+        holoPixels = size;
+    }
+    p.drawImage(box, holoImage);
 }
 
 Stage::Stage(const QString &assets, QWidget *parent) : QWidget(parent), canvas(assets) {
@@ -198,9 +266,14 @@ void Stage::configure(const Art &art, const QJsonObject &track) {
     canvas.configure(art, track);
     setAccessibleName("Scène : " + art.name);
 }
-int Stage::frame(double ms, double level, bool reduced, double idle) {
-    if (canvas.frame(ms, level, reduced, idle)) update();
+int Stage::frame(double ms, double level, bool reduced, double idle,
+                 const std::shared_ptr<const holo::HologramArt> &art, double localMs) {
+    if (canvas.frame(ms, level, reduced, idle, art, localMs)) update();
     return canvas.visibleChars();
+}
+void Stage::setAtlas(bool on) {
+    canvas.setAtlas(on);
+    update();
 }
 void Stage::paintEvent(QPaintEvent *) {
     QPainter p(this);

@@ -2,6 +2,12 @@ name: Lectura Linux — paquet natif
 
 on:
   workflow_dispatch:
+    inputs:
+      publier:
+        description: 'Pré-version à publier, par exemple linux-v1.2.1-2 (vide = aucune publication)'
+        required: false
+        default: ''
+        type: string
   pull_request:
     branches: [main]
     paths:
@@ -46,7 +52,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential cmake pkg-config dpkg-dev \
             qt6-base-dev qt6-multimedia-dev qt6-qpa-plugins librsvg2-dev libcairo2-dev \
-            ffmpeg espeak-ng xvfb xauth fonts-dejavu-core pulseaudio pulseaudio-utils
+            ffmpeg espeak-ng xvfb xauth fonts-dejavu-core pulseaudio pulseaudio-utils python3
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -61,16 +67,31 @@ jobs:
             cmake -S linux -B linux/build -DCMAKE_BUILD_TYPE=Release
             cmake --build linux/build --parallel 2
           '
+      - name: "Pré-planificateur : attendu.json reproduit par la référence ref.py"
+        run: |
+          bash linux/tests/ci-step.sh bash -ec '
+            copie=$(mktemp)
+            cp tests/fixtures/preplanificateur/attendu.json "$copie"
+            python3 tools/preplanificateur/export_attendu.py
+            diff -u "$copie" tests/fixtures/preplanificateur/attendu.json
+          '
       - name: Vérifier le modèle Siwis de la recette
         run: bash linux/tests/ci-step.sh bash linux/tests/siwis-fixture.sh linux/build/test-model/siwis.onnx
       - name: Recette intégrée de la scène, du son et des projets
         run: |
           useradd -m lectura-test
-          mkdir -p linux/build/verification
+          mkdir -p linux/build/verification linux/build/captures
           chown -R lectura-test linux/build
           bash linux/tests/ci-step.sh runuser -u lectura-test -- env \
             LECTURA_TEST_SIWIS="$PWD/linux/build/test-model/siwis.onnx" LECTURA_TEST_OUTPUT="$PWD/linux/build/verification" \
+            LECTURA_CAPTURE_DIR="$PWD/linux/build/captures" \
             bash linux/tests/with-desktop.sh ctest --test-dir linux/build -V
+      - name: Tests des contextes d’émotions et de l’échange .lectura (Vitest)
+        run: |
+          bash linux/tests/ci-step.sh bash -ec '
+            npm ci --no-audit --no-fund
+            npx vitest run tests/linux-contextes.test.js tests/lectura-echange.test.js
+          '
       - name: Générer le .deb et les empreintes
         run: |
           bash linux/tests/ci-step.sh bash linux/package.sh
@@ -86,6 +107,13 @@ jobs:
         with:
           name: Recette-Linux-Medias
           path: linux/build/verification/*
+          if-no-files-found: error
+
+      # Captures de la page Projet à 900, 1280, 1920 et 2560 px, à comparer aux captures Android.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Captures-Linux-responsive
+          path: linux/build/captures/*
           if-no-files-found: error
 
   install:
@@ -143,3 +171,41 @@ jobs:
           name: Apercu-Lectura-${{ matrix.slug }}
           path: linux/out/capture/Lectura.png
           if-no-files-found: error
+
+  publish:
+    name: Publier la pré-version GitHub (linux-v…, à la demande)
+    needs: [build, install]
+    if: github.event_name == 'workflow_dispatch' && startsWith(github.event.inputs.publier, 'linux-v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.inputs.publier }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Linux-amd64-deb
+          path: linux/out
+      - name: Vérifier que le tag correspond au paquet testé
+        run: |
+          set -euo pipefail
+          expected="lectura_${TAG#linux-v}_amd64.deb"
+          test -f "linux/out/$expected"
+          test -f "linux/out/$expected.sha256"
+          (cd linux/out && sha256sum -c "$expected.sha256")
+          ls linux/out
+      - name: Créer la pré-version (sur le commit testé, jamais « Latest »)
+        run: |
+          set -euo pipefail
+          {
+            echo "Pré-version de test du PC Linux (paquet Debian amd64). Ce n’est pas la version « Latest » : l’application cherche les tags linux-v… pour « Rechercher une mise à jour »."
+            echo
+            echo "SHA-256 :"
+            echo '```'
+            cat linux/out/*.sha256
+            echo '```'
+          } > notes.md
+          gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --title "Lectura Linux ${TAG#linux-v} (pré-version)" --notes-file notes.md linux/out/*.deb linux/out/*.sha256

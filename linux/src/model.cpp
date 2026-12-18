@@ -1,5 +1,8 @@
 #include "model.hpp"
+#include "subtitles.hpp"
 #include "siwis.hpp"
+
+#include <cstring>
 
 #include <QDataStream>
 #include <QDateTime>
@@ -40,7 +43,7 @@ QJsonObject newProject(const QString &text) {
     const auto date = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
     return {{"version", 1}, {"id", QUuid::createUuid().toString(QUuid::WithoutBraces)}, {"titre", ""},
         {"creeLe", date}, {"modifieLe", date}, {"texte", text}, {"personnageId", "robot_lectura"},
-        {"audio", QJsonObject{{"source", "voix"}, {"voix", QJsonObject{{"moteur", "webspeech"}, {"vitesse", 1}, {"hauteur", 1}}}}},
+        {"audio", QJsonObject{{"source", "voix"}, {"voix", QJsonObject{{"moteur", "webspeech"}, {"vitesse", 1.15}, {"hauteur", 1}}}}},
         {"timing", "auto"}, {"segments", QJsonArray{}}, {"terminal", QJsonObject{{"theme", "sombre"}, {"vitesseCps", 28}}},
         {"reglages", QJsonObject{{"mouvements", "normal"}, {"emotions", true}}}};
 }
@@ -125,6 +128,14 @@ double Track::level(double ms) const {
     return f*f*(3-2*f);
 }
 
+bool Track::monoContent() const {
+    const char *samples = pcm.constData();
+    for (qsizetype i = 0; i + frameBytes <= pcm.size(); i += frameBytes) {
+        if (std::memcmp(samples + i, samples + i + 2, 2) != 0) return false;
+    }
+    return true;
+}
+
 QByteArray Track::wav() const {
     QByteArray result;
     QDataStream out(&result, QIODevice::WriteOnly);
@@ -145,7 +156,9 @@ QJsonObject Track::animation(const QJsonObject &project) const {
     const auto move = settings.value("mouvements").toString();
     return {{"text",text}, {"segments",parts}, {"duration",duration}, {"siwis",siwis},
         {"lang", project.value("langue").toString("fr")}, {"gain", move=="calme" ? .6 : move=="vif" ? 1.3 : 1.},
-        {"emotions",settings.value("emotions").toBool(true)}};
+        {"emotions",settings.value("emotions").toBool(true)},
+        {"decor", project.value("decor").toObject()}, {"camera", project.value("camera").toObject()},
+        {"fond", settings.value("fond").toString()}, {"fondUni", settings.value("fondUni").toBool()}};
 }
 
 static void checkCancel(const std::atomic_bool *cancel) {
@@ -248,7 +261,7 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
             const auto mono = synthesizeSiwis(track, r, cancel);
             const auto raw = tmp.filePath("siwis.f32");
             saveFile(raw, QByteArray::fromRawData(reinterpret_cast<const char *>(mono.constData()), mono.size()*qsizetype(sizeof(float))));
-            exec("ffmpeg", {"-nostdin", "-v", "error", "-y", "-f", "f32le", "-ar", QString::number(siwisRate), "-ac", "1", "-i", raw,
+            exec("ffmpeg", {"-nostdin", "-v", "error", "-y", "-f", "f32le", "-ar", QString::number(r.hdRate), "-ac", "1", "-i", raw,
                 "-ac", "2", "-ar", QString::number(Track::rate), "-f", "s16le", out}, cancel);
             track.pcm = readFile(out, qint64(Track::maxMs) * Track::rate * Track::frameBytes / 1000);
             track.duration = track.audioDuration();
@@ -258,6 +271,7 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
             const auto silence = [&](int ms) {
                 track.pcm.append(QByteArray(ms * (Track::rate/1000) * Track::frameBytes, '\0'));
             };
+            int finished = 0;
             for (auto &s : track.cues) {
                 s.start = track.audioDuration();
                 if (s.spoken) {
@@ -270,6 +284,7 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
                 } else { s.speechEnd = s.start; silence(std::clamp(int(s.text.size()) * 34, 180, 6000)); }
                 s.end = track.audioDuration();
                 if (s.end > Track::maxMs) fail("La durée préparée dépasse cinq minutes.");
+                if (r.progress) r.progress->store(++finished);
             }
             track.duration = track.audioDuration();
         }
@@ -278,5 +293,17 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
     checkCancel(cancel);
     track.analyze();
     return track;
+}
+
+QByteArray subtitleFile(const Track &track, bool vtt) {
+    std::vector<subtitles::Cue> cues;
+    for (const auto &cue : track.cues) {
+        if (!cue.spoken) continue;
+        const long long from = cue.start;
+        const long long to = std::max<long long>(from + 1, cue.speechEnd > cue.start ? cue.speechEnd : cue.end);
+        cues.push_back({cue.text.toUtf8().toStdString(), from, to});
+    }
+    const auto body = subtitles::format(cues, vtt);
+    return QByteArray(body.data(), static_cast<qsizetype>(body.size()));
 }
 }

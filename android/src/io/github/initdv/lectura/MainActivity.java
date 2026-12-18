@@ -14,6 +14,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.OpenableColumns;
 import android.speech.tts.Voice;
+import android.view.Display;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -97,7 +98,7 @@ public final class MainActivity extends Activity {
         });
         content=new FrameLayout(this);content.setFocusableInTouchMode(true);root.addView(content,new FrameLayout.LayoutParams(-1,-1));
         toasts=ui.col();FrameLayout.LayoutParams tp=ui.fp(Ui.MATCH,Ui.WRAP,Gravity.TOP|Gravity.CENTER_HORIZONTAL);tp.topMargin=ui.d(10);tp.leftMargin=tp.rightMargin=ui.d(12);root.addView(toasts,tp);
-        toasts.setElevation(ui.f(16));setContentView(root);
+        toasts.setElevation(ui.f(16));setContentView(root);applyDisplayMode();
         // On API 31, the DecorView does not exist until the activity's content is installed.
         WindowInsetsController bars=getWindow().getInsetsController();
         if(bars!=null)bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
@@ -122,7 +123,7 @@ public final class MainActivity extends Activity {
         if(talk==null)talk=new Talk(this,()->{if(scene!=null)scene.voice();else if(screens!=null&&route.equals("reglages")&&settingsSection.equals("voix"))screens.refresh();});
     }
     @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus)applySystemBars();}
-    @Override protected void onResume(){super.onResume();applySystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
+    @Override protected void onResume(){super.onResume();applyDisplayMode();applySystemBars();isForeground=true;if(scene!=null)scene.resumeClock();if(stage!=null)stage.refresh();exports.foreground();
         if(firstFrame&&scene!=null&&reading==null&&!preparing&&prewarmTimer==null&&hdId().equals("estelle"))preloadVoice();
     }
     @Override protected void onPause(){isForeground=false;exports.background();usage.flush();if(preparingVideo)stop();cancelPrewarm();stopHdExample();flushSceneSettings();if(reading!=null&&reading.playing){reading.pause();playState();}draft();super.onPause();}
@@ -160,6 +161,35 @@ public final class MainActivity extends Activity {
     }
     /** Langue ou thème changé dans le menu Application : le studio est reconstruit avec les nouvelles couleurs, puis le menu revient. */
     void appSettingsChanged(){render("scene");appMenu();}
+    /** Cible d’affichage réglée par l’utilisateur : 30, 60, ou {@link FrameCadence#MAX} pour la fréquence maximale. */
+    int displayTarget(){
+        int setting=FrameCadence.displayTarget(db.settings.optInt("fluiditeEcran",FrameCadence.DISPLAY_DEFAULT));
+        return setting==FrameCadence.AUTO&&compatibilityMode()?FrameCadence.LEVELS[0]:setting;
+    }
+    /** Mode compatibilité (réglage « Affichage et fluidité ») : ancienne boucle à délai fixe, cadences fixes, sans décideur. */
+    boolean compatibilityMode(){return db.settings.optBoolean("modeCompatibilite",false);}
+    /** Niveau thermique de l’appareil (0 à 6) ; 0 avant Android 10. */
+    int thermal(){
+        android.os.PowerManager pm=(android.os.PowerManager)getSystemService(POWER_SERVICE);
+        return pm!=null&&android.os.Build.VERSION.SDK_INT>=29?pm.getCurrentThermalStatus():FrameCadence.THERMAL_NONE;
+    }
+    /**
+     * Demande à l’écran la fréquence choisie : même résolution que le mode actif, fréquence la plus haute
+     * sans dépasser la cible. Sans API, l’écran garde son réglage par défaut.
+     */
+    void applyDisplayMode(){
+        Display d=getDisplay();if(d==null)return;
+        Display.Mode current=d.getMode();Display.Mode[] modes=d.getSupportedModes();
+        int n=modes.length;int[] ids=new int[n],widths=new int[n],heights=new int[n];float[] rates=new float[n];
+        for(int i=0;i<n;i++){ids[i]=modes[i].getModeId();widths[i]=modes[i].getPhysicalWidth();heights[i]=modes[i].getPhysicalHeight();rates[i]=modes[i].getRefreshRate();}
+        // Automatique : l’écran est demandé à 60 Hz au plus ; la cadence réelle est choisie par le décideur.
+        int target=displayTarget();int wanted=target==FrameCadence.AUTO?FrameCadence.LEVELS[0]:target;
+        int pick=FrameCadence.pickMode(widths,heights,rates,current.getPhysicalWidth(),current.getPhysicalHeight(),wanted);
+        WindowManager.LayoutParams lp=getWindow().getAttributes();
+        int id=pick>=0?ids[pick]:0;float hz=wanted>0?wanted:0;
+        if(lp.preferredDisplayModeId==id&&lp.preferredRefreshRate==hz)return;
+        lp.preferredDisplayModeId=id;lp.preferredRefreshRate=hz;getWindow().setAttributes(lp);
+    }
     void settings(String section){settingsSection=section;draft();render("reglages");}
     void render(String name){
         dismiss();hideKeyboard();if(fullscreen&&!name.equals("scene"))fullscreen=false;disposeScene();applySystemBars();
@@ -314,7 +344,7 @@ public final class MainActivity extends Activity {
     void hideKeyboard(){if(getCurrentFocus()!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);}
 
     boolean progressiveEnabled(){return db.settings.optBoolean(ProgressivePlayback.SETTING,false);}
-    private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps+"|"+progressiveEnabled();}
+    private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps+"|"+progressiveEnabled()+"|"+project.holoContext+"|"+HoloPreplanner.decisionsKey(project.holoDecisions);}
     void launch(boolean silent){launch(silent,false);}
     private void launch(boolean silent,boolean video){
         if(scene==null||preparing)return;initTalk();if(!video&&reading!=null&&reading.playing&&!silent){reading.pause();playState();return;}
@@ -339,6 +369,7 @@ public final class MainActivity extends Activity {
             loadingText.setText(t("voix.hd.synthesePhrase","i",Math.min(n+1,total),"n",total));bar.progress(n,total);
         });
         boolean withAtlas=stage.atlasMode;
+        if(withAtlas)prefetchHolo(text,cfg.holoContext,cfg.holoDecisions);
         boolean progressive=!video&&ProgressivePlayback.eligible(progressiveEnabled(),silent,cfg.fileAudio,choices.isEmpty()?"":choices.get(0),cfg.speed);
         ProgressivePlayback stream=progressive?new ProgressivePlayback(
             ()->handler.post(()->{if(ticket==generation&&reading!=null){reading.time();playState();}}),
@@ -346,7 +377,7 @@ public final class MainActivity extends Activity {
         preparingStream=stream;
         preparation=queue.submit(()->new AudioPreparation(refs,hd,talk).run(request,this::t,progress,
             prepared->{
-                AtlasPlan atlas=withAtlas?prepareAtlas(prepared.segments):null;
+                AtlasPlan atlas=withAtlas?prepareAtlas(text,prepared.segments,cfg.holoContext,cfg.holoDecisions):null;
                 return pcmDelivery.post(()->{
                     if(generation!=ticket||scene==null){prepared.close();return;}
                     boolean attached=false;
@@ -387,7 +418,7 @@ public final class MainActivity extends Activity {
             },
             e->handler.post(()->{if(ticket==generation)sceneError(e);}),stream,
             (part,frames)->{
-                AtlasPlan atlas=withAtlas?prepareAtlas(part.segments):null;
+                AtlasPlan atlas=withAtlas?prepareAtlas(text,part.segments,cfg.holoContext,cfg.holoDecisions):null;
                 handler.post(()->{
                     if(generation!=ticket||preparingStream!=stream||scene==null)return;
                     try{
@@ -407,11 +438,65 @@ public final class MainActivity extends Activity {
         generation++;if(preparation!=null)preparation.cancel(true);preparation=null;preparing=false;preparingVideo=false;
         if(preparingStream!=null){preparingStream.close();preparingStream=null;}
     }
-    AtlasPlan prepareAtlas(List<Script.Segment> parts){
-        try{return refs.atlas().compile(parts);}
+    AtlasPlan prepareAtlas(String text,List<Script.Segment> parts,String context,List<HoloPreplanner.Decision> decisions){
+        try{
+            // Atlas téléchargeable activé : seuls les domaines installés, sans planches embarquées.
+            HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
+            if(holoAtlas.enabled()){
+                HoloCatalog catalog=HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex());
+                AtlasPlan plan=new AtlasPlan(new java.util.ArrayList<>());
+                plan.holo=HoloPlan.fromPlacements(holoPlacements(text,context,catalog,decisions),parts,id->catalog.item(id)!=null,catalog,holoDelayMs());
+                return plan;
+            }
+            return refs.atlas().compile(parts);
+        }
         catch(java.util.concurrent.CancellationException ignored){return null;}
         catch(RuntimeException e){handler.post(()->log("atlas",e));return null;} // A missing drawing never prevents reading.
     }
+    // Pré-planification du texte entier, calculée une fois : la lecture, chaque partie progressive et l’export la reprennent.
+    // Elle tourne sur un fil dédié, lancé dès le début de la lecture : le premier son n’attend pas le planificateur.
+    private final ExecutorService holoPlanner=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"holo-plan");t.setDaemon(true);return t;});
+    private final Object holoLock=new Object();
+    private String holoKey;private List<HoloPreplanner.Placement> holoPlaced;
+    List<HoloPreplanner.Placement> holoPlacements(String text,String context,HoloCatalog catalog,List<HoloPreplanner.Decision> decisions){
+        int ids=0;for(HoloTriggers.Entry e:catalog.entries())ids=31*ids+e.id.hashCode();
+        String key=context+"|"+catalog.entries().size()+"|"+ids+"|"+text.length()+"|"+text.hashCode()+"|"+HoloPreplanner.decisionsKey(decisions);
+        synchronized(holoLock){
+            if(!key.equals(holoKey)){holoPlaced=HoloPreplanner.plan(text,catalog.entries(),holoGate(),context,decisions).placements;holoKey=key;}
+            return holoPlaced;
+        }
+    }
+    /** Lance la pré-planification en arrière-plan ; l’appel suivant de holoPlacements l’attend au lieu de la refaire. */
+    void prefetchHolo(String text,String context,List<HoloPreplanner.Decision> decisions){
+        holoPlanner.submit(()->{
+            try{
+                HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
+                if(holoAtlas.enabled())holoPlacements(text,context,HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex()),decisions);
+            }catch(RuntimeException e){handler.post(()->log("atlas",e));}
+        });
+    }
+    /** Détecteur émotionnel du planificateur : toujours actif, indépendamment du réglage des émotions de la voix. */
+    HoloMoodGate holoGate(){
+        Script.Keywords words=new Script.Keywords(refs,db.locale(),Refs.object(db.settings,"motsPerso"));
+        return new HoloMoodGate(new Mood(refs,db.locale(),words,true,false));
+    }
+    /** Diagnostic calculé hors du fil principal ; le résultat (null si l’Atlas n’est pas installé) revient sur le fil principal. */
+    void holoDiagnosticAsync(String text,String context,List<HoloPreplanner.Decision> decisions,Consumer<HoloPreplanner.Result> done){
+        holoPlanner.submit(()->{
+            HoloPreplanner.Result result=null;
+            try{result=holoDiagnostic(text,context,decisions);}catch(RuntimeException e){handler.post(()->log("atlas",e));}
+            HoloPreplanner.Result shown=result;
+            handler.post(()->done.accept(shown));
+        });
+    }
+    /** Diagnostic du planificateur pour l’éditeur (passages, décisions, motifs) ; null si l’Atlas n’est pas installé. */
+    HoloPreplanner.Result holoDiagnostic(String text,String context,List<HoloPreplanner.Decision> decisions){
+        HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
+        if(!holoAtlas.enabled())return null;
+        return HoloPreplanner.plan(text,HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex()).entries(),holoGate(),context,decisions);
+    }
+    /** Délai avant qu’un même hologramme ne réapparaisse (réglage de l’Atlas, 20 s par défaut). */
+    long holoDelayMs(){return Math.max(0,db.settings.optInt("holoDelai",20))*1000L;}
     void setAtlas(boolean enabled){
         if(stage==null)return;
         db.set("modeAtlas",enabled);stage.setAtlas(enabled);scene.update();

@@ -1,0 +1,273 @@
+name: Atlas pack integrity
+
+# Contrôle d’intégrité des packs de l’Atlas HOLO : téléchargement depuis la Release de initDV/atlas,
+# SHA-256 lu dans packs-index.json (jamais en dur), reprise d’un .part, refus d’une empreinte fausse.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - 'android/src/io/github/initdv/lectura/HoloAtlas.java'
+      - 'android/tests/host/AtlasPackCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloTriggers.java'
+      - 'android/tests/host/HoloTriggersCheck.java'
+      - 'tests/fixtures/holo/processeur-declencheurs.json'
+      - 'android/src/io/github/initdv/lectura/HoloCatalog.java'
+      - 'android/tests/host/HoloCatalogCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloPlacement.java'
+      - 'android/tests/host/HoloPlacementCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloMotion.java'
+      - 'android/tests/host/HoloMotionCheck.java'
+      - 'android/src/io/github/initdv/lectura/FrameCadence.java'
+      - 'android/tests/host/FrameCadenceCheck.java'
+      - 'android/tests/host/AtlasThumbCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloPreplanner.java'
+      - 'android/tests/host/HoloPreplannerCheck.java'
+      - 'android/tests/host/HoloPlanCheck.java'
+      - 'android/src/io/github/initdv/lectura/HoloPlan.java'
+      - 'android/src/io/github/initdv/lectura/Script.java'
+      - 'tests/fixtures/holo/atlas-declencheurs-400.json'
+      - 'tests/fixtures/preplanificateur/corpus.json'
+      - 'tests/fixtures/preplanificateur/attendu.json'
+      - 'data/sentiments_fr.json'
+      - '.github/workflows/atlas-pack.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atlas-pack-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pack:
+    if: github.repository == 'initDV/Lectura'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Récupérer org.json (bibliothèque JSON utilisée par HoloAtlas, fournie par Android)
+        env:
+          # Empreinte SHA-256 du jar org.json 20240303, relevée sur le miroir Google de Maven Central
+          # et recoupée avec le SHA-1 publié par repo1.maven.org (voir l’étape suivante du script).
+          ORG_JSON_SHA256: "3cf6cd6892e32e2b4c1c39e0f52f5248a2f5b37646fdfbb79a66b46b618414ed"
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/jars"
+          base=org/json/json/20240303/json-20240303.jar
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/jars/json.jar" \
+            "https://maven-central.storage-download.googleapis.com/maven2/$base"
+          actual=$(sha256sum "$RUNNER_TEMP/jars/json.jar" | cut -d' ' -f1)
+          echo "org.json 20240303 sha256=$actual"
+          printf '%s\n' "$actual" > "$RUNNER_TEMP/org-json-sha256.txt"
+          if [[ "$actual" != "$ORG_JSON_SHA256" ]]; then
+            echo "::error title=org.json : empreinte différente::attendue $ORG_JSON_SHA256, reçue $actual"
+            exit 1
+          fi
+          # Recoupement indépendant : SHA-1 publié par Maven Central (repo1), accessible avec reprises.
+          expected_sha1=$(curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 "https://repo1.maven.org/maven2/$base.sha1" | tr -d '\r\n ')
+          actual_sha1=$(sha1sum "$RUNNER_TEMP/jars/json.jar" | cut -d' ' -f1)
+          if [[ "$actual_sha1" != "$expected_sha1" ]]; then
+            echo "::error title=org.json : SHA-1 différent de Maven Central::attendu $expected_sha1, reçu $actual_sha1"
+            exit 1
+          fi
+          echo "org.json : SHA-256 conforme à l’épinglage et SHA-1 conforme à Maven Central."
+
+      - name: Compiler le code réel et le harnais
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/atlas-classes"
+          javac -encoding UTF-8 -Xlint:-options -cp "$RUNNER_TEMP/jars/json.jar" \
+            -d "$RUNNER_TEMP/atlas-classes" \
+            android/src/io/github/initdv/lectura/HoloAtlas.java \
+            android/src/io/github/initdv/lectura/HoloTriggers.java \
+            android/src/io/github/initdv/lectura/HoloCatalog.java \
+            android/tests/host/AtlasPackCheck.java \
+            android/tests/host/HoloTriggersCheck.java \
+            android/tests/host/HoloCatalogCheck.java \
+            android/src/io/github/initdv/lectura/HoloPlacement.java \
+            android/tests/host/HoloPlacementCheck.java \
+            android/src/io/github/initdv/lectura/HoloMotion.java \
+            android/tests/host/HoloMotionCheck.java \
+            android/src/io/github/initdv/lectura/FrameCadence.java \
+            android/tests/host/FrameCadenceCheck.java \
+            android/tests/host/AtlasThumbCheck.java \
+            android/src/io/github/initdv/lectura/HoloPreplanner.java \
+            android/tests/host/HoloPreplannerCheck.java \
+            android/src/io/github/initdv/lectura/HoloPlan.java \
+            android/tests/host/HoloPlanCheck.java
+
+      - name: Cadences de dessin et d’export (logique pure, JVM)
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes" io.github.initdv.lectura.FrameCadenceCheck
+
+      - name: Moteur de déclencheurs (tests JVM sur les 100 hologrammes du processeur)
+        run: |
+          set -euo pipefail
+          set +e
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.HoloTriggersCheck tests/fixtures/holo/processeur-declencheurs.json \
+            > "$RUNNER_TEMP/triggers.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/triggers.log"
+          if ((rc)); then
+            echo "::error title=Moteur de déclencheurs::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/triggers.log" | awk '{printf "%s%%0A", $0}')"
+            exit $rc
+          fi
+
+      - name: Pré-planificateur (JVM, 400 hologrammes des 5 domaines, corpus réel)
+        run: |
+          set -euo pipefail
+          set +e
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.HoloPreplannerCheck tests/fixtures/holo/atlas-declencheurs-400.json \
+            tests/fixtures/preplanificateur/corpus.json tests/fixtures/preplanificateur/attendu.json \
+            data/sentiments_fr.json > "$RUNNER_TEMP/preplanner.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/preplanner.log"
+          if [ "$rc" -ne 0 ]; then
+            echo "::error title=Pré-planificateur::$(grep -E 'ECHEC|OK, ' "$RUNNER_TEMP/preplanner.log" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit $rc
+          fi
+
+      - name: "Plan d’hologrammes (JVM) : temps de planification sur textes longs"
+        run: |
+          set -euo pipefail
+          set +e
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.HoloPlanCheck tests/fixtures/holo/atlas-declencheurs-400.json \
+            tests/fixtures/preplanificateur/corpus.json data/sentiments_fr.json > "$RUNNER_TEMP/planplan.log" 2>&1
+          rc=$?
+          cat "$RUNNER_TEMP/planplan.log"
+          grep -E 'médiane|cohérence|Tous les|échec' "$RUNNER_TEMP/planplan.log" | sed -e 's/%/%25/g' | while IFS= read -r l; do echo "::notice title=Plan d’hologrammes::$l"; done
+          if [ "$rc" -ne 0 ]; then
+            echo "::error title=Plan d’hologrammes::$(grep -E 'ECHEC' "$RUNNER_TEMP/planplan.log" | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit $rc
+          fi
+
+      - name: "Index et ZIP de la Release : cohérence"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          rel=$(gh api repos/initDV/atlas/releases/latest --jq '.tag_name')
+          echo "Release initDV/atlas : $rel"
+          gh api repos/initDV/atlas/releases/latest --jq '.assets[] | "\(.name)\t\(.size)\t\(.digest)"'
+          mkdir -p "$RUNNER_TEMP/release"
+          curl -fsSL -o "$RUNNER_TEMP/release/packs-index.json" \
+            https://github.com/initDV/atlas/releases/latest/download/packs-index.json
+          curl -fsSL -o "$RUNNER_TEMP/release/001-processeur-latest.zip" \
+            https://github.com/initDV/atlas/releases/latest/download/001-processeur-latest.zip
+          echo "--- téléchargé par curl"
+          sha256sum "$RUNNER_TEMP/release/packs-index.json" "$RUNNER_TEMP/release/001-processeur-latest.zip"
+          ls -l "$RUNNER_TEMP/release"
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const d = process.argv[1];
+            const idx = JSON.parse(readFileSync(d + "/packs-index.json", "utf8"));
+            const pack = (idx.packs || []).find((p) => p.slug === "001-processeur");
+            if (!pack) { console.error("domaine 001-processeur absent de l’index"); process.exit(1); }
+            console.log("index : schema_version=" + idx.schema_version + " packs=" + idx.packs.length);
+            console.log("index : pack 001-processeur version=" + pack.version + " file=" + pack.file + " size_bytes=" + pack.size_bytes + " sha256=" + pack.sha256);
+            console.log("index : url=" + pack.url);
+          ' "$RUNNER_TEMP/release"
+
+      - name: "Catalogue : hologrammes lus dans le ZIP vérifié de la Release"
+        run: |
+          set -euo pipefail
+          sha=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const i = JSON.parse(readFileSync(process.argv[1], "utf8")); console.log(i.packs.find((p) => p.slug === "001-processeur").sha256)' "$RUNNER_TEMP/release/packs-index.json")
+          size=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const i = JSON.parse(readFileSync(process.argv[1], "utf8")); console.log(i.packs.find((p) => p.slug === "001-processeur").size_bytes)' "$RUNNER_TEMP/release/packs-index.json")
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" io.github.initdv.lectura.HoloCatalogCheck \
+            "$RUNNER_TEMP/release/001-processeur-latest.zip" "$sha" "$size" 2>&1 | tee "$RUNNER_TEMP/catalog.log"
+
+      - name: "Placement de l’hologramme : géométrie (zone libre, proportions, bornes)"
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes" io.github.initdv.lectura.HoloPlacementCheck 2>&1 | tee "$RUNNER_TEMP/placement.log"
+
+      - name: "Animations de l’hologramme : lecture des @keyframes (CPU-013)"
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes" io.github.initdv.lectura.HoloMotionCheck tests/fixtures/holo/cpu-013-alu-addition.svg 2>&1 | tee "$RUNNER_TEMP/motion.log"
+
+      - name: "Miniatures : ZIP publié lu par le code de l’application (CPU-013)"
+        run: |
+          set -euo pipefail
+          set +e
+          mkdir -p "$RUNNER_TEMP/release" "$RUNNER_TEMP/thumbs-out"
+          curl -fsSL -o "$RUNNER_TEMP/release/packs-index.json" \
+            https://github.com/initDV/atlas/releases/latest/download/packs-index.json
+          set -e
+          urls=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const i = JSON.parse(readFileSync(process.argv[1], "utf8")); const p = i.packs.find((x) => x.slug === "001-processeur"); console.log(p.catalog.url); console.log(p.miniatures.url);' "$RUNNER_TEMP/release/packs-index.json")
+          catalog_url=$(sed -n 1p <<< "$urls")
+          zip_url=$(sed -n 2p <<< "$urls")
+          curl -fsSL -o "$RUNNER_TEMP/release/001-processeur-catalog.json" "$catalog_url"
+          curl -fsSL -o "$RUNNER_TEMP/release/miniatures-001-processeur.zip" "$zip_url"
+          set +e
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.AtlasThumbCheck \
+            "$RUNNER_TEMP/release/packs-index.json" \
+            "$RUNNER_TEMP/release/001-processeur-catalog.json" \
+            "$RUNNER_TEMP/release/miniatures-001-processeur.zip" \
+            "$RUNNER_TEMP/thumbs-out" 2>&1 | tee "$RUNNER_TEMP/thumbs.log"
+          rc=${PIPESTATUS[0]}
+          if ((rc)); then
+            echo "::error title=Miniatures publiées::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/thumbs.log" | tail -n 40 | awk '{printf "%s%%0A", $0}')"
+            exit $rc
+          fi
+
+      - name: Conserver la miniature de CPU-013
+        uses: actions/upload-artifact@v4
+        with:
+          name: miniature-cpu-013
+          path: ${{ runner.temp }}/thumbs-out/cpu-013-*.png
+          if-no-files-found: error
+
+      - name: Contrôle d’intégrité du pack (code de l’application)
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes:$RUNNER_TEMP/jars/json.jar" \
+            io.github.initdv.lectura.AtlasPackCheck 001-processeur 2>&1 | tee "$RUNNER_TEMP/atlas-pack.log"
+
+      - name: Résumé
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/resume.txt"
+          {
+            echo "--- Release initDV/atlas (API)"
+            gh api repos/initDV/atlas/releases/latest --jq '.tag_name + " " + (.assets[] | "\(.name) \(.size) \(.digest)")' 2>&1
+            echo "--- Téléchargé"
+            sha256sum "$RUNNER_TEMP/release/packs-index.json" "$RUNNER_TEMP/release/001-processeur-latest.zip" 2>&1
+            echo "--- catalog/packs-index.json sur main (API) : empreinte"
+            gh api repos/initDV/atlas/contents/catalog/packs-index.json --jq .content 2>/dev/null | base64 -d 2>/dev/null | sha256sum
+            echo "--- Harnais"
+            cat "$RUNNER_TEMP/atlas-pack.log" 2>/dev/null || echo 'Harnais non exécuté.'
+            echo "--- Moteur de déclencheurs"
+            cat "$RUNNER_TEMP/triggers.log" 2>/dev/null || echo 'Tests non exécutés.'
+            echo "--- Catalogue (ZIP de la Release)"
+            cat "$RUNNER_TEMP/catalog.log" 2>/dev/null || echo 'Non exécuté.'
+            echo "--- Miniatures (ZIP publié, code de l’application)"
+            cat "$RUNNER_TEMP/thumbs.log" 2>/dev/null || echo 'Non exécuté.'
+            echo "--- org.json"
+            cat "$RUNNER_TEMP/org-json-sha256.txt" 2>/dev/null || echo 'Empreinte non calculée.'
+          } > "$out"
+          {
+            echo '### Atlas : contrôle d’intégrité du pack'
+            echo
+            echo '```'
+            cat "$out"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          msg=$(sed -e 's/%/%25/g' -e 's/\r/%0D/g' "$out" | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=Atlas pack::${msg}"
