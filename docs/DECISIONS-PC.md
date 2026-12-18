@@ -385,3 +385,9 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Test** : `atlasRealPack` (`linux/tests/checks.cpp`), lancé seulement avec `LECTURA_TEST_ATLAS_REAL=1`. Il ouvre la fenêtre Atlas sur l’index publié par GitHub, installe chaque proposition l’une après l’autre, puis vérifie : un dossier par domaine avec une version installée, des dessins lus et un SVG non vide.
 - **Lancement** : manuel uniquement, `gh workflow run linux.yml --ref <branche> -f atlas_reel=true`. Il n’est jamais exécuté à chaque push, pour ne pas dépendre de GitHub pour la CI courante.
 - **Limite** : le test vérifie l’installation et la lecture des dessins. Il ne voit pas l’affichage à l’écran (hologrammes pendant la lecture) : à vérifier à la main.
+
+## D56 — Atlas réel : téléchargements en HTTP/1.1 (révision 15)
+
+- **Constat** : le test réel (D55, run `50393133674`) a installé le premier pack puis échoué : « Téléchargement interrompu » ; Qt signalait `qt.network.http2: stream … finished with error: "Connection closed"`. Les flux HTTP/2 de GitHub se coupent pendant les gros ZIP.
+- **Choix** : toutes les requêtes Atlas (index et packs) passent en HTTP/1.1 (`Http2AllowedAttribute` à faux). La reprise par plage (`Range`) reste en place pour une coupure réseau réelle.
+- **À vérifier** : le test réel (`atlas_reel`) doit installer les sept packs ; sur la machine de l’utilisateur, « Installer » doit aller au bout sans interruption.

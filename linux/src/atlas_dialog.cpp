@@ -22,6 +22,8 @@ constexpr qint64 kIndexLimit = 256 * 1024;
 
 void followRedirects(QNetworkRequest &request) {
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    // HTTP/1.1 : sur HTTP/2, les flux de GitHub se coupent (« Connection closed ») pendant les gros ZIP.
+    request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Lectura"));
 }
 }
