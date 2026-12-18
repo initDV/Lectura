@@ -19,8 +19,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    outputs:
-      public_sha256: ${{ steps.fichiers.outputs.sha256 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -56,20 +54,22 @@ jobs:
             and any(.assets[]; .name=="Lectura.apk" and .state=="uploaded")
             and any(.assets[]; .name==("Lectura-"+$tag+"-android.zip") and .state=="uploaded")
           '
+      # La liste est transmise par fichier : passée en variable d’environnement, elle dépasse la limite d’un argument (site Atlas complet).
       - name: Relever les empreintes des points d’entrée publics
-        id: fichiers
         working-directory: dist
         run: |
-          {
-            echo 'sha256<<LECTURA_SHA256'
-            sha256sum index.html sw.js manifest.webmanifest src/version.js models/index.json \
+          sha256sum index.html sw.js manifest.webmanifest src/version.js models/index.json \
               app/index.html app/styles.css app/reveal.js privacy/index.html robots.txt sitemap.xml google121a4ae782cb28f.html \
               characters/*.json characters/*.svg src/modules/aicha/*.js \
               src/modules/robot-motion.js src/modules/robot-stage.js src/ui/scene-export.js \
               src/modules/atlas/*.js src/modules/atlas/paquets/*.json \
-              data/fond-atlas.svg THIRD_PARTY_LICENSES.md
-            echo LECTURA_SHA256
-          } >> "$GITHUB_OUTPUT"
+              data/fond-atlas.svg THIRD_PARTY_LICENSES.md > "$GITHUB_WORKSPACE/empreintes.txt"
+          test -s "$GITHUB_WORKSPACE/empreintes.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: empreintes
+          path: empreintes.txt
+          retention-days: 1
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -84,13 +84,16 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: empreintes
       - name: Confirmer la version effectivement servie par Pages
         env:
           SITE: ${{ steps.deployment.outputs.page_url }}
-          EXPECTED: ${{ needs.build.outputs.public_sha256 }}
+          EMPREINTES: empreintes.txt
         shell: bash
         run: |
-          [[ $SITE == https://initdv.github.io/Lectura/ && -n $EXPECTED ]]
+          [[ $SITE == https://initdv.github.io/Lectura/ && -s $EMPREINTES ]]
           verifier() {
             local empreinte chemin fichier recu
             while read -r empreinte fichier; do
@@ -105,7 +108,7 @@ jobs:
                 echo "Réponse Pages différente pour $fichier" >&2
                 return 1
               fi
-            done <<< "$EXPECTED"
+            done < "$EMPREINTES"
           }
           for tentative in {1..12}; do
             if verifier; then
