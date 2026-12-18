@@ -391,3 +391,9 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Constat** : le test réel (D55, run `50393133674`) a installé le premier pack puis échoué : « Téléchargement interrompu » ; Qt signalait `qt.network.http2: stream … finished with error: "Connection closed"`. Les flux HTTP/2 de GitHub se coupent pendant les gros ZIP.
 - **Choix** : toutes les requêtes Atlas (index et packs) passent en HTTP/1.1 (`Http2AllowedAttribute` à faux). La reprise par plage (`Range`) reste en place pour une coupure réseau réelle.
 - **À vérifier** : le test réel (`atlas_reel`) doit installer les sept packs ; sur la machine de l’utilisateur, « Installer » doit aller au bout sans interruption.
+
+## D57 — Atlas réel : reprise refusée, diagnostic (révision 16)
+
+- **Constat** : au run `50395195619`, le premier pack a été refusé (« Téléchargement refusé par le serveur ») et Qt a signalé « must only be called once ». Les logs CI ne sont pas accessibles depuis le sandbox ; le test les affiche dans ses annotations.
+- **Choix** : une reprise (plage `Range`) refusée repart une seule fois de zéro, sans plage. Un second refus reste un refus. Chaque refus ou interruption écrit dans la sortie le code HTTP, la reprise demandée, le `Content-Range` ou l’erreur réseau.
+- **Test** : le test réel s’arrête dès qu’un statut d’erreur apparaît (plus d’attente de 240 s inutile).

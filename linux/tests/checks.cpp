@@ -1441,7 +1441,11 @@ void DesktopChecks::atlasRealPack() {
         next->click();
         QElapsedTimer timer;
         timer.start();
-        while (dialog.proposals() > total - done - 1 && timer.elapsed() < 240000) QTest::qWait(200);
+        const auto failed = [&] {
+            const auto text = dialog.findChild<QLabel *>("atlasStatus")->text();
+            return text.contains(QStringLiteral("refusé")) || text.contains(QStringLiteral("interrompu"));
+        };
+        while (dialog.proposals() > total - done - 1 && timer.elapsed() < 240000 && !failed()) QTest::qWait(200);
         QVERIFY2(dialog.proposals() == total - done - 1,
                  qPrintable("Installation incomplète : " + dialog.findChild<QLabel *>("atlasStatus")->text()));
     }

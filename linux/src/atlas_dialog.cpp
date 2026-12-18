@@ -1,8 +1,10 @@
 #include "atlas_dialog.hpp"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QScrollArea>
+#include <QTimer>
 #include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -176,7 +178,11 @@ void AtlasDialog::install(int index) {
         if (code >= 300 && code < 400) return;
         *decided = true;
         const auto action = resumeAction(code, have, pack.size, QString::fromLatin1(reply->rawHeader("Content-Range")));
-        if (action == ResumeAction::Fail) { *failed = true; reply->abort(); return; }
+        if (action == ResumeAction::Fail) {
+            qWarning().noquote() << "Atlas : réponse refusée pour" << pack.slug << "HTTP" << code << "reprise depuis" << have
+                                 << "Content-Range" << QString::fromLatin1(reply->rawHeader("Content-Range"));
+            *failed = true; reply->abort(); return;
+        }
         if (action == ResumeAction::Complete) { *complete = true; return; }
         if (action == ResumeAction::Replace) file->open(QIODevice::WriteOnly | QIODevice::Truncate);
         else if (action == ResumeAction::Append) file->open(QIODevice::WriteOnly | QIODevice::Append);
@@ -194,10 +200,13 @@ void AtlasDialog::install(int index) {
         checkButton->setEnabled(true);
         if (*failed) {
             QFile::remove(part);
+            // Reprise refusée : une seule nouvelle tentative, depuis zéro (sans plage).
+            if (have > 0) { QTimer::singleShot(0, this, [this, index] { install(index); }); return; }
             say(QStringLiteral("Téléchargement refusé par le serveur : relance depuis « Installer »."), true);
             return;
         }
         if (reply->error() != QNetworkReply::NoError && !*complete) {
+            qWarning().noquote() << "Atlas : téléchargement de" << pack.slug << "interrompu :" << reply->errorString() << "reçus" << file->size();
             say(QStringLiteral("Téléchargement interrompu. « Installer » reprendra là où il s’est arrêté."), true);
             return;
         }
