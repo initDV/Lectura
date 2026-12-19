@@ -1,11 +1,21 @@
 name: Android tokenizer E5 (référence, manuel)
 
-# Manuel uniquement. Télécharge modèle et tokenizer E5 épinglés, vérifie leur SHA-256 AVANT toute lecture,
+# Lancement manuel (workflow_dispatch une fois sur main ; en attendant, push sur la branche). Télécharge modèle et tokenizer E5 épinglés, vérifie leur SHA-256 AVANT toute lecture,
 # génère la référence avec la bibliothèque tokenizers (Python) via le code épinglé de Cerveau-de-lectura,
 # puis compare le tokenizer Java encodage par encodage. Ne publie rien : pas de Release, pas de pré-version.
 
 on:
   workflow_dispatch:
+  # Tant que le fichier n'est pas sur main, workflow_dispatch est refusé par GitHub (HTTP 422) :
+  # ce déclencheur limité à la branche et à ces fichiers sert de lancement manuel (push du fichier).
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - '.github/workflows/android-tokenizer.yml'
+      - 'android/src/io/github/initdv/lectura/Tokenizer.java'
+      - 'android/src/io/github/initdv/lectura/MiniJson.java'
+      - 'android/tests/host/TokenizerReferenceCheck.java'
+      - 'android/tests/tokenizer/cas-difficiles.jsonl'
 
 permissions:
   contents: read
