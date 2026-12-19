@@ -23,6 +23,7 @@ public final class TokenizerReferenceCheck {
         if (args.length != 4) throw new IllegalArgumentException("usage : tokenizer reference attendus rapport");
         int expected = Integer.parseInt(args[2]);
         Tokenizer tokenizer = Tokenizer.load(new File(args[0]));
+        current = tokenizer;
         List<String> lines = Files.readAllLines(Paths.get(args[1]), StandardCharsets.UTF_8);
         List<String> report = new ArrayList<>();
         int headers = 0;
@@ -51,6 +52,7 @@ public final class TokenizerReferenceCheck {
             if (!diffs.isEmpty()) {
                 mismatches++;
                 report.add("ECART " + record.get("id") + " " + escape(record.get("prefix") + "") + " : " + String.join(" ; ", diffs));
+                report.add("  diagnostic " + record.get("id") + " " + codepoints(tokenizer.normalize(input)));
             }
         }
         report.add("entetes=" + headers + " encodages=" + encodings + " attendus=" + expected
@@ -73,6 +75,25 @@ public final class TokenizerReferenceCheck {
         for (int i = 0; i < out.length; i++) out[i] = (String) values.get(i);
         return out;
     }
+
+    /** Points de code (hex) de la forme normalisée, avec présence de la pièce exacte dans le vocabulaire. */
+    private static String codepoints(String s) {
+        StringBuilder out = new StringBuilder("normalise=[");
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            String one = new String(Character.toChars(cp));
+            out.append(String.format("%X", cp)).append(one.equals(" ") ? "(sp)" : "");
+            out.append("{").append(tokenizerHasPiece(one) ? "v" : "-").append("} ");
+            i += Character.charCount(cp);
+        }
+        return out.toString().trim() + "]";
+    }
+
+    private static boolean tokenizerHasPiece(String piece) {
+        return current != null && current.hasPiece(piece);
+    }
+
+    private static Tokenizer current;
 
     private static String escape(String s) {
         return s.replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");

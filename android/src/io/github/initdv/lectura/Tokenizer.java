@@ -197,6 +197,18 @@ final class Tokenizer {
         return out;
     }
 
+    /** Forme normalisée (pour diagnostic des écarts). */
+    String normalize(String text) {
+        String s = text;
+        for (Step step : normalizer) s = step.apply(s);
+        return s;
+    }
+
+    /** Vrai si la pièce exacte existe dans le vocabulaire (pour diagnostic). */
+    boolean hasPiece(String piece) {
+        return index.containsKey(piece);
+    }
+
     Encoding encode(String text) {
         String s = text;
         for (Step step : normalizer) s = step.apply(s);
