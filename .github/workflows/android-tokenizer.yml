@@ -95,6 +95,29 @@ jobs:
           awk 'NR==1 && /^---$/ {f=1; next} f && /^---$/ {exit} f' "$RUNNER_TEMP/e5/README.md" | grep -i 'license' || echo "(aucune ligne license dans l'entête)"
           grep -i -m3 'mit license\|license' "$RUNNER_TEMP/e5/README.md" || true
 
+      - name: Sonde vocabulaire (Python, diagnostic des écarts)
+        run: |
+          set -euo pipefail
+          python - <<'PYEOF'
+          import json, os
+          from tokenizers import Tokenizer
+          p = os.environ["E5_DIR"] + "/tokenizer.json"
+          raw = json.load(open(p, encoding="utf-8"))
+          vocab = raw["model"]["vocab"]
+          print("vocab", len(vocab), "unk_id", raw["model"].get("unk_id"), "fuse_unk", raw["model"].get("fuse_unk"), "byte_fallback", raw["model"].get("byte_fallback"))
+          print("normalizer", json.dumps(raw.get("normalizer"), ensure_ascii=False)[:300])
+          print("pre_tokenizer", json.dumps(raw.get("pre_tokenizer"), ensure_ascii=False)[:300])
+          tok = Tokenizer.from_file(p)
+          for ch in ["ẞ", "🧪", "ß", "🎉", "Ž"]:
+              hits = [(i, piece) for i, (piece, score) in enumerate(vocab) if piece == ch]
+              print(repr(ch), hex(ord(ch)), "json_exact:", hits[:2], "token_to_id:", tok.token_to_id(ch))
+              near = [(i, piece, score) for i, (piece, score) in enumerate(vocab) if ch in piece and piece != ch][:3]
+              print("   contient le caractère :", near)
+          print("encode ẞ:", tok.encode("ẞ").tokens, tok.encode("ẞ", add_special_tokens=False).ids)
+          print("encode 🧪:", tok.encode("🧪", add_special_tokens=False).tokens)
+          print("normalize_str ẞ:", repr(tok.normalizer.normalize_str("ẞ")) if tok.normalizer else None)
+          PYEOF
+
       - name: Générer la référence (bibliothèque tokenizers) — phrases publiques
         run: |
           set -euo pipefail
