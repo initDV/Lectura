@@ -2261,7 +2261,7 @@ void DesktopChecks::cerveauParseAnalysis() {
         "model_sha256":"m","tokenizer_version":"t"}]})"), QStringLiteral("abc"), &error);
     QCOMPARE(bounded[0].advice.status, QStringLiteral("ready"));
     QCOMPARE(int(bounded[0].advice.proposals.size()), 3);
-    QCOMPARE(bounded[0].advice.proposals[0].cardId, QStringLiteral("a"));
+    QCOMPARE(bounded[0].advice.proposals[0].cardId, QStringLiteral("b"));  // « a » a un score hors bornes : rejetée
     QCOMPARE(bounded[0].advice.modelSha256, QStringLiteral("m"));
     QVERIFY(summarize(bounded, QString()).contains(QStringLiteral("1 phrase(s), 1 avec des fiches")));
     QVERIFY(summarize({}, QStringLiteral("server_absent")).contains(QStringLiteral("serveur local")));
