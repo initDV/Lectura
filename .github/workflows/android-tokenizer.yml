@@ -150,11 +150,26 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/ref/java-public.log"
 
       - name: Comparer le tokenizer Java à la référence (cas difficiles, 36 encodages)
+        if: always()
         run: |
           set -euo pipefail
           java -cp "$CLASSES" io.github.initdv.lectura.TokenizerReferenceCheck \
             "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-cas.jsonl" 36 "$RUNNER_TEMP/ref/rapport-cas.txt" \
             2>&1 | tee "$RUNNER_TEMP/ref/java-cas.log"
+
+      - name: Écarts lisibles (annotations du job)
+        if: always()
+        run: |
+          set +e
+          for f in rapport-public.txt rapport-cas.txt; do
+            [ -f "$RUNNER_TEMP/ref/$f" ] || { echo "::error::$f absent"; continue; }
+            while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed -e 's/%/%25/g' | cut -c1-1200)
+              echo "::error::$f : $clean"
+            done < "$RUNNER_TEMP/ref/$f"
+          done
+          echo "::notice::lignes de référence publiques : ${PUBLIC_LINES:-?} (attendu $REFERENCE_USER_LINES) ; SHA-256 $(printf '%s' "${PUBLIC_SHA:-?}")"
+          exit 0
 
       - name: Résumé
         if: always()
