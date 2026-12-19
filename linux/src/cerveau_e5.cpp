@@ -46,7 +46,7 @@ std::vector<float> meanPoolAndNormalize(const std::vector<float> &hidden, int se
         for (int d = 0; d < dim; ++d) sum[size_t(d)] += double(hidden[size_t(t) * size_t(dim) + size_t(d)]) * m;
     }
     weight = std::max(weight, 1e-9);
-    std::vector<float> out(size_t(dim));
+    std::vector<float> out(static_cast<size_t>(dim));
     double norm = 0;
     for (int d = 0; d < dim; ++d) {
         const double value = sum[size_t(d)] / weight;
