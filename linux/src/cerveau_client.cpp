@@ -11,6 +11,8 @@
 #include <QStringList>
 #include <QUrl>
 
+#include <cmath>
+
 namespace lectura::cerveau {
 namespace {
 
@@ -48,45 +50,41 @@ std::vector<LineAdvice> parseAnalysis(const QByteArray &json, const QString &atl
     std::vector<LineAdvice> out;
     for (const auto &value : results) {
         const auto item = value.toObject();
+        // États réels du serveur : valide / périmé / absent (serveur.py, /api/status et /api/analyze).
         const auto state = item.value(QStringLiteral("index_state")).toString();
         const auto sha = item.value(QStringLiteral("atlas_sha256")).toString();
+        const auto model = item.value(QStringLiteral("model_sha256")).toString();
+        const auto tokenizer = item.value(QStringLiteral("tokenizer_version")).toString();
 
         LineAdvice row;
         row.line = item.value(QStringLiteral("line")).toInt();
         row.text = item.value(QStringLiteral("text")).toString();
-        // Empreintes de version : toujours celles que le serveur a réellement utilisées.
-        Advice advice = state == QLatin1String("ready") || state == QLatin1String("rebuilt")
-                            ? Advice{}
-                            : abstain(QStringLiteral("index_absent"));
-        advice.status = state == QLatin1String("ready") || state == QLatin1String("rebuilt") ? state : QStringLiteral("à vérifier");
-        advice.indexStatus = state;
-        advice.atlasSha256 = sha;
-        advice.modelSha256 = item.value(QStringLiteral("model_sha256")).toString();
-        advice.tokenizerVersion = item.value(QStringLiteral("tokenizer_version")).toString();
 
-        if (advice.reasonCode.isEmpty()) {
-            // Index prêt : seulement si l’empreinte Atlas est celle installée dans Lectura.
-            if (atlasSha.isEmpty() || sha != atlasSha) {
-                advice = abstain(QStringLiteral("atlas_mismatch"));
-                advice.atlasSha256 = sha;
-                advice.indexStatus = state;
-                advice.modelSha256 = item.value(QStringLiteral("model_sha256")).toString();
-                advice.tokenizerVersion = item.value(QStringLiteral("tokenizer_version")).toString();
-            } else {
-                for (const auto &candidate : item.value(QStringLiteral("top3")).toArray()) {
-                    if (int(advice.proposals.size()) >= kMaxProposals) break;
-                    const auto fiche = candidate.toObject();
-                    const double score = fiche.value(QStringLiteral("score")).toDouble(-1);
-                    const auto id = fiche.value(QStringLiteral("id")).toString();
-                    if (id.isEmpty() || !(score >= 0 && score <= 1)) continue;
-                    advice.proposals.push_back({id, fiche.value(QStringLiteral("title")).toString(), score});
-                }
-                advice.line = advice.proposals.empty()
-                                  ? QStringLiteral("Cerveau : à vérifier, aucune fiche proposée.")
-                                  : QStringLiteral("Cerveau : à vérifier, %1 fiche(s) proposée(s).").arg(advice.proposals.size());
+        if (state != QLatin1String("valide")) {
+            row.advice = abstain(state == QLatin1String("périmé") ? QStringLiteral("index_stale")
+                                                                   : QStringLiteral("index_absent"));
+        } else if (atlasSha.isEmpty() || sha != atlasSha) {
+            row.advice = abstain(QStringLiteral("atlas_mismatch"));
+        } else {
+            Advice advice;
+            advice.status = QStringLiteral("ready");
+            advice.indexStatus = state;
+            advice.atlasSha256 = sha;
+            advice.modelSha256 = model;
+            advice.tokenizerVersion = tokenizer;
+            for (const auto &candidate : item.value(QStringLiteral("top3")).toArray()) {
+                if (int(advice.proposals.size()) >= kMaxProposals) break;
+                const auto fiche = candidate.toObject();
+                const double score = fiche.value(QStringLiteral("score")).toDouble(-1);
+                const auto cardId = fiche.value(QStringLiteral("id")).toString();
+                if (cardId.isEmpty() || !(score >= 0 && score <= 1) || !std::isfinite(score)) continue;
+                advice.proposals.push_back({cardId, fiche.value(QStringLiteral("title")).toString(), score});
             }
+            advice.line = advice.proposals.empty()
+                              ? QStringLiteral("Cerveau : à vérifier, aucune fiche proposée.")
+                              : QStringLiteral("Cerveau : à vérifier, %1 fiche(s) proposée(s).").arg(advice.proposals.size());
+            row.advice = advice;
         }
-        row.advice = advice;
         out.push_back(row);
     }
     return out;

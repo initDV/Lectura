@@ -2248,19 +2248,20 @@ void DesktopChecks::cerveauParseAnalysis() {
         "index_state":"à vérifier","atlas_sha256":"abc","reason":"encodeur indisponible"}]})"), QStringLiteral("abc"), &error);
     QCOMPARE(int(absent.size()), 1);
     QCOMPARE(absent[0].advice.reasonCode, QStringLiteral("index_absent"));
+    QVERIFY(!absent[0].advice.proposals.size());
     QVERIFY(absent[0].advice.proposals.empty());
 
     // Empreinte Atlas vide côté Lectura : pas de proposition ; score hors bornes ignoré ; trois fiches au plus.
     const auto mismatch = parseAnalysis(QByteArray(R"({"results":[{"line":1,"text":"Un.","top3":[{"id":"a","title":"A","score":0.9}],
-        "index_state":"ready","atlas_sha256":"abc"}]})"), QString(), &error);
+        "index_state":"valide","atlas_sha256":"abc"}]})"), QString(), &error);
     QCOMPARE(mismatch[0].advice.reasonCode, QStringLiteral("atlas_mismatch"));
     const auto bounded = parseAnalysis(QByteArray(R"({"results":[{"line":1,"text":"Un.","top3":[
         {"id":"a","title":"A","score":1.5},{"id":"b","title":"B","score":0.9},{"id":"c","title":"C","score":0.8},
-        {"id":"d","title":"D","score":0.7},{"id":"e","title":"E","score":0.6}],"index_state":"rebuilt","atlas_sha256":"abc",
+        {"id":"d","title":"D","score":0.7},{"id":"e","title":"E","score":0.6}],"index_state":"valide","atlas_sha256":"abc",
         "model_sha256":"m","tokenizer_version":"t"}]})"), QStringLiteral("abc"), &error);
-    QCOMPARE(bounded[0].advice.status, QStringLiteral("rebuilt"));
+    QCOMPARE(bounded[0].advice.status, QStringLiteral("ready"));
     QCOMPARE(int(bounded[0].advice.proposals.size()), 3);
-    QCOMPARE(bounded[0].advice.proposals[0].cardId, QStringLiteral("b"));
+    QCOMPARE(bounded[0].advice.proposals[0].cardId, QStringLiteral("a"));
     QCOMPARE(bounded[0].advice.modelSha256, QStringLiteral("m"));
     QVERIFY(summarize(bounded, QString()).contains(QStringLiteral("1 phrase(s), 1 avec des fiches")));
     QVERIFY(summarize({}, QStringLiteral("server_absent")).contains(QStringLiteral("serveur local")));
@@ -2294,8 +2295,8 @@ void DesktopChecks::cerveauServerReply() {
     const QByteArray answer = R"({"results":[
         {"line":1,"text":"Bonjour.","top3":[{"id":"a","title":"A","score":0.9},{"id":"b","title":"B","score":0.8},
           {"id":"c","title":"C","score":0.7},{"id":"d","title":"D","score":0.6}],
-          "index_state":"ready","atlas_sha256":"abc","model_sha256":"m","tokenizer_version":"t","decision":"à vérifier","reason":"x"},
-        {"line":2,"text":"Autre.","top3":[{"id":"e","title":"E","score":0.5}],"index_state":"ready","atlas_sha256":"ancienne"}]})";
+          "index_state":"valide","atlas_sha256":"abc","model_sha256":"m","tokenizer_version":"t","decision":"à vérifier","reason":"x"},
+        {"line":2,"text":"Autre.","top3":[{"id":"e","title":"E","score":0.5}],"index_state":"valide","atlas_sha256":"ancienne"}]})";
     QByteArray request;
     bool answered = false;
     QObject::connect(&server, &QTcpServer::newConnection, &server, [&] {
