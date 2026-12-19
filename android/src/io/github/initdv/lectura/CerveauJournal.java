@@ -16,6 +16,7 @@ import java.time.Instant;
  * JSON écrit à la main (pas d’org.json) pour que les contrôles hôte tournent sans Android.
  */
 final class CerveauJournal {
+    static final String SETTING = "cerveauJournal";
     static final boolean DEFAULT_ENABLED = false;
     static final String WARNING = "Le journal contient le texte analysé, en clair. Il reste sur ce téléphone : ne le partage qu’en connaissance de cause.";
     static final String NAME = "cerveau-journal.jsonl";

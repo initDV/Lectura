@@ -23,15 +23,24 @@ import java.util.Set;
  * Sans dépendance hors JDK, pour que les contrôles hôte tournent sans Android.
  */
 final class Cerveau {
+    static final String SETTING = "cerveauActif";
     static final boolean DEFAULT_ENABLED = false;
-    /** Modèle et tokenizer épinglés par le dépôt Cerveau-de-lectura (src/cerveau/e5_onnx.py). */
+    /**
+     * Fichiers épinglés comme dans scripts/installer-test.sh du dépôt Cerveau-de-lectura : le modèle est la variante
+     * int8 (onnx/model_qint8_avx512_vnni.onnx, 113 Mo), renommée model.onnx en local. Hugging Face est la source d’origine.
+     */
     static final String MODEL_REVISION = "6a0d452a575215f80b8f66276dd4ee5d504942c6";
-    static final String MODEL_PATH = "onnx/model.onnx";
+    static final String MODEL_ORIGIN_PATH = "onnx/model_qint8_avx512_vnni.onnx";
     static final String MODEL_SHA256 = "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88";
     static final String TOKENIZER_REVISION = "ffdcc22a9a5c973ef0470385cef91e1ecb461d9f";
-    static final String TOKENIZER_PATH = "onnx/tokenizer.json";
+    static final String TOKENIZER_ORIGIN_PATH = "onnx/tokenizer.json";
     static final String TOKENIZER_SHA256 = "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39";
-    static final String SOURCE = "https://huggingface.co/intfloat/multilingual-e5-small/resolve/";
+    /**
+     * Adresses sur la Release GitHub de Lectura (miroir des fichiers ci-dessus, mêmes SHA-256). Vides tant que la
+     * Release n’est pas publiée : rien n’est téléchargé. Hugging Face n’est pas dans la liste d’hôtes de l’application.
+     */
+    static final String MODEL_URL = "";
+    static final String TOKENIZER_URL = "";
     /** Hôtes autorisés : identique aux voix (VoicePacks). Hugging Face n’y figure pas : décision à prendre. */
     private static final Set<String> HOSTS = Set.of("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com");
     static final String MODEL_NAME = "model.onnx";
@@ -52,8 +61,6 @@ final class Cerveau {
         this.root = root;
         this.opener = opener;
     }
-
-    static String url(String revision, String path) { return SOURCE + revision + "/" + path + "?download=true"; }
 
     /** Le Cerveau ne sert que si l’interrupteur est allumé ET les fichiers sont installés et vérifiés. */
     static boolean usable(boolean switchOn, boolean installed) { return switchOn && installed; }
@@ -82,8 +89,9 @@ final class Cerveau {
     /** Télécharge et vérifie les fichiers épinglés. Rien n’est marqué installé si une empreinte diffère. */
     void download(Progress progress) throws IOException {
         if (installed()) return;
-        fetch(url(MODEL_REVISION, MODEL_PATH), MODEL_SHA256, model(), progress);
-        fetch(url(TOKENIZER_REVISION, TOKENIZER_PATH), TOKENIZER_SHA256, tokenizer(), progress);
+        if (MODEL_URL.isEmpty() || TOKENIZER_URL.isEmpty()) throw new IOException("Source du Cerveau non publiée : rien n’est téléchargé.");
+        fetch(MODEL_URL, MODEL_SHA256, model(), progress);
+        fetch(TOKENIZER_URL, TOKENIZER_SHA256, tokenizer(), progress);
         writeMarker();
     }
 

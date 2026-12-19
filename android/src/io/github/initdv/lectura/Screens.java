@@ -239,6 +239,8 @@ final class Screens {
         // Réglages : la voix. Langue, thème, mise à jour, données et À propos sont dans le menu Application.
         voicePanel(card(t("reglages.voix"),14));
         LinearLayout hd=card(t("voix.hd.titre"),14);small(hd,t("voix.hd.aide"),0);a.hdPanel(hd);
+        // Cerveau (analyse locale) : éteint par défaut, téléchargement vérifié, journal local.
+        new CerveauPanel(a,card(t("cerveau.titre","Cerveau (analyse locale)"),14),this::refresh);
     }
     /** Page Texte du studio : titre, police, thème, taille et vitesse du terminal, puis mots personnalisés. */
     private void terminalCards(){

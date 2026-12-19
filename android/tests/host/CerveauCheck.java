@@ -50,8 +50,12 @@ public final class CerveauCheck {
         require(!Cerveau.allowedUrl("https://user@github.com/x"), "Identifiants dans l’URL refusés.");
         require(!Cerveau.allowedUrl("https://github.com.evil.example/x"), "Faux sous-domaine refusé.");
         require(!Cerveau.allowedUrl("https://github.com:8443/x"), "Port non standard refusé.");
-        require(!Cerveau.allowedUrl(Cerveau.url(Cerveau.MODEL_REVISION, Cerveau.MODEL_PATH)),
-            "Hugging Face n’est pas autorisé tant que la décision d’hébergement n’est pas prise.");
+        require(!Cerveau.allowedUrl("https://huggingface.co/intfloat/multilingual-e5-small/resolve/"
+            + Cerveau.MODEL_REVISION + "/" + Cerveau.MODEL_ORIGIN_PATH), "Hugging Face n’est pas dans la liste d’hôtes de l’application.");
+        if (!Cerveau.MODEL_URL.isEmpty()) {
+            require(Cerveau.allowedUrl(Cerveau.MODEL_URL) && Cerveau.allowedUrl(Cerveau.TOKENIZER_URL), "Les URL publiées doivent passer la liste d’hôtes.");
+            require(Cerveau.MODEL_URL.startsWith("https://github.com/initDV/Lectura/releases/download/"), "Le modèle doit venir de la Release de Lectura.");
+        }
     }
 
     private static byte[] fixture() {
@@ -162,9 +166,9 @@ public final class CerveauCheck {
         try {
             c.download((done, total) -> {});
         } catch (IOException e) {
-            refused = e.getMessage().contains("non autorisée");
+            refused = e.getMessage().contains("non publiée");
         }
-        require(refused, "Sans décision d’hébergement, le téléchargement épinglé doit être refusé avant le réseau.");
+        require(refused, "Sans Release publiée, rien ne doit être téléchargé.");
     }
 
     private static void journal(Path tmp) throws IOException {
