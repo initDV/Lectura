@@ -98,6 +98,7 @@ jobs:
       - name: Sonde vocabulaire (Python, diagnostic des écarts)
         run: |
           set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ref"
           python - <<'PYEOF' | tee "$RUNNER_TEMP/ref/sonde.txt"
           import json, os
           from tokenizers import Tokenizer
