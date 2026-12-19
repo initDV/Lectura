@@ -161,6 +161,8 @@ private:
     QString holoContext = QStringLiteral("auto");
     std::vector<holo::Decision> holoDecisions;
     std::vector<holo::TriggerEntry> holoEntries;
+    // Empreinte de l’Atlas installé (vide si absent ou ambigu : aucun BACKLOG) et dernière ligne journalisée.
+    QString holoAtlasSha, holoJournalKey;
     holo::Gate holoGate;
     // Fenêtres d’apparition sur la lecture (recalculées quand le texte, le contexte, les décisions, le catalogue ou le délai changent).
     std::vector<holo::Show> holoShows;

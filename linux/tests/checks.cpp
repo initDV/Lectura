@@ -17,6 +17,9 @@
 #include "hd_voices.hpp"
 #include "kokoro.hpp"
 #include "cerveau.hpp"
+#include "cerveau_e5.hpp"
+#include "atlas_fingerprint.hpp"
+#include <QCryptographicHash>
 #include <bzlib.h>
 #include <algorithm>
 #include <cmath>
@@ -168,6 +171,9 @@ private Q_SLOTS:
     void cerveauOffByDefault();
     void cerveauParsing();
     void cerveauAbstention();
+    void cerveauAtlasFingerprint();
+    void cerveauE5Pure();
+    void cerveauJournal();
     void draftRestore();
     void aboutAndJournal();
     void tutorialSteps();
@@ -2126,8 +2132,11 @@ void DesktopChecks::cerveauAbstention() {
     QCOMPARE(noModel->reasonCode, QStringLiteral("model_absent"));
     QVERIFY(noModel->line.contains(QStringLiteral("Le placement de Lectura est inchangé")));
     qputenv("CERVEAU_E5_MODEL_PATH", QFileInfo(QStringLiteral(__FILE__)).absoluteFilePath().toUtf8());
-    QCOMPARE(consult(true, QStringLiteral("Bonjour."), QStringLiteral("auto"), QString())->reasonCode, QStringLiteral("runtime_absent"));
+    QCOMPARE(consult(true, QStringLiteral("Bonjour."), QStringLiteral("auto"), QString())->reasonCode, QStringLiteral("tokenizer_absent"));
+    qputenv("CERVEAU_E5_TOKENIZER_PATH", QFileInfo(QStringLiteral(__FILE__)).absoluteFilePath().toUtf8());
+    QCOMPARE(consult(true, QStringLiteral("Bonjour."), QStringLiteral("auto"), QString())->reasonCode, QStringLiteral("index_absent"));
     qunsetenv("CERVEAU_E5_MODEL_PATH");
+    qunsetenv("CERVEAU_E5_TOKENIZER_PATH");
 
     // Moteur en erreur : abstention, le texte d’erreur n’est pas repris.
     const auto failing = consult(true, QStringLiteral("Bonjour."), QStringLiteral("technique"), QString(),
@@ -2136,6 +2145,86 @@ void DesktopChecks::cerveauAbstention() {
                                  });
     QCOMPARE(failing->reasonCode, QStringLiteral("backend_error"));
     QCOMPARE(failing->triage, QStringLiteral("à vérifier"));
+}
+
+void DesktopChecks::cerveauAtlasFingerprint() {
+    // Référence calculée avec src/cerveau/candidats/atlas.py (_atlas_content_sha256) sur l’arborescence
+    // alpha/ + beta/ de linux/tests/fixtures/atlas-empreinte (notes.txt et packs/ ignorés, zips non JSON).
+    const QString reference = QStringLiteral("b2958d66a9e7e7d99e0afd208f5962342101432b0ac25bcc5a5621aa67ed4cbf");
+    const QString fixtures = QFileInfo(QStringLiteral(__FILE__)).absolutePath() + QStringLiteral("/fixtures/atlas-empreinte");
+    std::vector<lectura::atlasid::JsonFile> files;
+    for (const QString name : {"alpha/fiche-un.json", "alpha/manifest.json", "beta/fiche-deux.json", "beta/manifest.json"}) {
+        QFile file(fixtures + QLatin1Char('/') + name);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        files.push_back({QString::fromLatin1(name), file.readAll()});
+    }
+    QCOMPARE(lectura::atlasid::contentSha256(files), reference);
+    // Les packs ZIP installés, un dossier par domaine, donnent la même empreinte.
+    QCOMPARE(lectura::atlasid::installedSha256(fixtures + QStringLiteral("/packs")), reference);
+    // Aucun pack : pas d’empreinte. Deux archives dans un domaine : ambigu, donc pas d’empreinte.
+    QTemporaryDir empty;
+    QCOMPARE(lectura::atlasid::installedSha256(empty.path()), QString());
+    QDir().mkpath(empty.path() + QStringLiteral("/alpha"));
+    QVERIFY(QFile::copy(fixtures + QStringLiteral("/packs/alpha/1.0.zip"), empty.path() + QStringLiteral("/alpha/1.0.zip")));
+    QVERIFY(QFile::copy(fixtures + QStringLiteral("/packs/alpha/1.0.zip"), empty.path() + QStringLiteral("/alpha/2.0.zip")));
+    QCOMPARE(lectura::atlasid::installedSha256(empty.path()), QString());
+}
+
+void DesktopChecks::cerveauE5Pure() {
+    using namespace lectura::cerveau::e5;
+    QCOMPARE(prefixed(Role::Query, QStringLiteral("texte")), QStringLiteral("query: texte"));
+    QCOMPARE(prefixed(Role::Passage, QStringLiteral("texte")), QStringLiteral("passage: texte"));
+    // Deux jetons (1 puis 3), masque complet : moyenne 2, puis normalisation : 1 / racine(384).
+    std::vector<float> hidden(2 * kDimension);
+    for (int d = 0; d < kDimension; ++d) { hidden[size_t(d)] = 1.f; hidden[size_t(kDimension + d)] = 3.f; }
+    const auto both = meanPoolAndNormalize(hidden, 2, kDimension, {1, 1});
+    QCOMPARE(both.size(), size_t(kDimension));
+    QVERIFY(std::fabs(both[0] - 1.0 / std::sqrt(384.0)) < 1e-6);
+    // Masque : seul le premier jeton compte, puis seul le second.
+    QVERIFY(std::fabs(meanPoolAndNormalize(hidden, 2, kDimension, {1, 0})[5] - 1.0 / std::sqrt(384.0)) < 1e-6);
+    QVERIFY(std::fabs(meanPoolAndNormalize(hidden, 2, kDimension, {0, 1})[5] - 1.0 / std::sqrt(384.0)) < 1e-6);
+    // Dimension, masque ou vecteur nul : refus.
+    QVERIFY_EXCEPTION_THROWN(meanPoolAndNormalize(hidden, 2, 10, {1, 1}), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(meanPoolAndNormalize(std::vector<float>(2 * kDimension, 0.f), 2, kDimension, {1, 1}), std::runtime_error);
+    // Empreintes épinglées : un fichier qui n’est pas le poids est refusé avant tout chargement.
+    QVERIFY(fileSha256(QStringLiteral("/chemin/inexistant")).isEmpty());
+    QVERIFY(!loadTokenizer(QStringLiteral(__FILE__)).has_value());
+    try {
+        Encoder encoder(QStringLiteral(__FILE__), QStringLiteral(__FILE__), QStringLiteral("/chemin/inexistant"));
+        QFAIL("un faux poids doit être refusé");
+    } catch (const std::runtime_error &error) {
+        QCOMPARE(QString::fromLatin1(error.what()), QStringLiteral("model_sha_mismatch"));
+    }
+    try {
+        Encoder encoder(QStringLiteral("/chemin/inexistant"), QStringLiteral(__FILE__), QStringLiteral("/chemin/inexistant"));
+        QFAIL("un poids absent doit être signalé");
+    } catch (const std::runtime_error &error) {
+        QCOMPARE(QString::fromLatin1(error.what()), QStringLiteral("model_absent"));
+    }
+}
+
+void DesktopChecks::cerveauJournal() {
+    using lectura::cerveau::Advice;
+    const QString path = lectura::cerveau::journalPath();
+    QFile::remove(path);
+    // Éteint : rien n’est écrit.
+    lectura::cerveau::setJournalEnabled(false);
+    Advice advice = lectura::cerveau::abstain(QStringLiteral("model_absent"));
+    lectura::cerveau::appendJournal(QStringLiteral("Bonjour."), QStringLiteral("auto"), QString(), advice);
+    QVERIFY(!QFileInfo::exists(path));
+    // Allumé : une ligne JSON avec les versions et la décision.
+    lectura::cerveau::setJournalEnabled(true);
+    lectura::cerveau::appendJournal(QStringLiteral("Bonjour."), QStringLiteral("auto"), QStringLiteral("abc"), advice);
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const auto row = QJsonDocument::fromJson(file.readLine()).object();
+    QCOMPARE(row.value(QStringLiteral("phrase")).toString(), QStringLiteral("Bonjour."));
+    QCOMPARE(row.value(QStringLiteral("atlas_sha256")).toString(), QStringLiteral("abc"));
+    QCOMPARE(row.value(QStringLiteral("reason_code")).toString(), QStringLiteral("model_absent"));
+    QCOMPARE(row.value(QStringLiteral("triage")).toString(), QStringLiteral("à vérifier"));
+    lectura::cerveau::setJournalEnabled(false);
+    QFile::remove(path);
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingJournal));
 }
 
 QTEST_MAIN(DesktopChecks)

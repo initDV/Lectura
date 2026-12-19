@@ -1,7 +1,11 @@
 #include "cerveau.hpp"
 
+#include <QDateTime>
+#include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QMap>
+#include <QStandardPaths>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -22,7 +26,7 @@ const QString kNon = QStringLiteral("NON");
 const QString kBacklog = QStringLiteral("BACKLOG_CATALOGUE");
 const QString kTechnique = QStringLiteral("technique");
 
-QString modelPath() { return QProcessEnvironment::systemEnvironment().value(QLatin1String(kEnvModelPath)); }
+QString envPath(const char *name) { return QProcessEnvironment::systemEnvironment().value(QLatin1String(name)); }
 
 }  // namespace
 
@@ -30,10 +34,48 @@ bool enabledSetting() { return QSettings().value(QLatin1String(kSettingEnabled),
 
 void setEnabled(bool on) { QSettings().setValue(QLatin1String(kSettingEnabled), on); }
 
+bool journalEnabled() { return QSettings().value(QLatin1String(kSettingJournal), false).toBool(); }
+
+void setJournalEnabled(bool on) { QSettings().setValue(QLatin1String(kSettingJournal), on); }
+
+QString journalPath() {
+    return QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)).filePath(QStringLiteral("cerveau-journal.jsonl"));
+}
+
+void appendJournal(const QString &text, const QString &context, const QString &atlasSha, const Advice &advice) {
+    if (!journalEnabled()) return;
+    QJsonArray proposals;
+    for (const auto &proposal : advice.proposals)
+        proposals.append(QJsonObject{{QStringLiteral("card_id"), proposal.cardId}, {QStringLiteral("title"), proposal.title},
+                                     {QStringLiteral("score"), proposal.score}});
+    const QJsonObject row{
+        {QStringLiteral("horodatage"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate)},
+        {QStringLiteral("phrase"), text},
+        {QStringLiteral("contexte"), context},
+        {QStringLiteral("atlas_sha256"), atlasSha},
+        {QStringLiteral("model_sha256"), advice.modelSha256},
+        {QStringLiteral("tokenizer_version"), advice.tokenizerVersion},
+        {QStringLiteral("index_status"), advice.indexStatus},
+        {QStringLiteral("status"), advice.status},
+        {QStringLiteral("triage"), advice.triage},
+        {QStringLiteral("reason_code"), advice.reasonCode},
+        {QStringLiteral("proposals"), proposals},
+    };
+    const QString path = journalPath();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile file(path);
+    if (!file.open(QIODevice::Append | QIODevice::Text)) return;
+    file.write(QJsonDocument(row).toJson(QJsonDocument::Compact) + "\n");
+}
+
 QString reasonText(const QString &reasonCode) {
     static const QMap<QString, QString> texts = {
-        {QStringLiteral("model_absent"), QStringLiteral("poids E5 non configurés (CERVEAU_E5_MODEL_PATH)")},
-        {QStringLiteral("runtime_absent"), QStringLiteral("moteur E5 non intégré dans cette version")},
+        {QStringLiteral("model_absent"), QStringLiteral("poids E5 absents (CERVEAU_E5_MODEL_PATH)")},
+        {QStringLiteral("tokenizer_absent"), QStringLiteral("tokenizer absent (CERVEAU_E5_TOKENIZER_PATH)")},
+        {QStringLiteral("model_sha_mismatch"), QStringLiteral("poids E5 différents de l’empreinte épinglée")},
+        {QStringLiteral("tokenizer_sha_mismatch"), QStringLiteral("tokenizer différent de l’empreinte épinglée")},
+        {QStringLiteral("runtime_absent"), QStringLiteral("moteur ONNX indisponible")},
+        {QStringLiteral("vector_invalid"), QStringLiteral("vecteur E5 invalide")},
         {QStringLiteral("index_absent"), QStringLiteral("index absent, périmé ou incomplet")},
         {QStringLiteral("contract_unsupported"), QStringLiteral("version de contrat non prise en charge")},
         {QStringLiteral("bad_response"), QStringLiteral("réponse illisible ou inconnue")},
@@ -65,11 +107,15 @@ Advice parse(const QByteArray &json, const QString &context, const QString &atla
 
     const auto status = root.value(QStringLiteral("status")).toString();
     if (status != kReady && status != kRebuilt && status != kToVerify) return abstain(QStringLiteral("bad_response"));
+    const auto modelSha = root.value(QStringLiteral("model_sha256")).toString();
+    const auto tokenizer = root.value(QStringLiteral("tokenizer_version")).toString();
 
     if (status == kToVerify) {
         // Index absent, périmé ou invalide côté Cerveau : aucune proposition n’est reprise.
         const auto reason = root.value(QStringLiteral("reason_code")).toString();
-        return abstain(reason.isEmpty() ? QStringLiteral("index_absent") : reason);
+        Advice verify = abstain(reason.isEmpty() ? QStringLiteral("index_absent") : reason);
+        verify.indexStatus = kToVerify;
+        return verify;
     }
 
     const auto triage = root.value(QStringLiteral("triage")).toString();
@@ -77,7 +123,10 @@ Advice parse(const QByteArray &json, const QString &context, const QString &atla
 
     Advice advice;
     advice.status = status;
+    advice.indexStatus = status;
     advice.atlasSha256 = root.value(QStringLiteral("atlas_sha256")).toString();
+    advice.modelSha256 = modelSha;
+    advice.tokenizerVersion = tokenizer;
 
     // Propositions : seulement pour un index valide, au plus trois, scores bornés.
     for (const auto &value : root.value(QStringLiteral("proposals")).toArray()) {
@@ -117,10 +166,11 @@ std::optional<Advice> consult(bool enabled, const QString &text, const QString &
     if (!enabled) return std::nullopt;
 
     if (!backend) {
-        // Pas de moteur E5 dans cette version : le motif dit ce qui manque.
-        const auto path = modelPath();
-        if (path.isEmpty() || !QFileInfo(path).isFile()) return abstain(QStringLiteral("model_absent"));
-        return abstain(QStringLiteral("runtime_absent"));
+        // Pas de moteur branché : le motif dit ce qui manque, dans l’ordre des prérequis.
+        // Les poids et le tokenizer ne sont pas chargés ici (empreintes coûteuses) : seule la présence est vérifiée.
+        if (!QFileInfo(envPath(kEnvModelPath)).isFile()) return abstain(QStringLiteral("model_absent"));
+        if (!QFileInfo(envPath(kEnvTokenizerPath)).isFile()) return abstain(QStringLiteral("tokenizer_absent"));
+        return abstain(QStringLiteral("index_absent"));
     }
 
     try {

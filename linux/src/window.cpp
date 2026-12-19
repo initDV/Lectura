@@ -3,6 +3,7 @@
 #include "siwis.hpp"
 #include "kokoro.hpp"
 #include "cerveau.hpp"
+#include "atlas_fingerprint.hpp"
 
 #include <stdexcept>
 #include "transcript.hpp"
@@ -908,6 +909,11 @@ void Window::ui(const QString &assets) {
         holoRefresh();
     });
     holoPanel->setCerveauState(cerveau::enabledSetting(), QString());
+    holoPanel->setJournalState(cerveau::journalEnabled());
+    connect(holoPanel, &HoloPanel::journalChanged, this, [this](bool on) {
+        cerveau::setJournalEnabled(on);
+        holoJournalKey.clear();
+    });
     connect(holoPanel, &HoloPanel::activated, this, [this] { holoLoadCatalogue(); holoRefresh(); });
     holo->addWidget(holoPanel);
     holo->addWidget(new AtlasPanel(holoPage), 1);
@@ -1173,6 +1179,7 @@ void Window::holoSetDelay(int seconds) {
 
 void Window::holoLoadCatalogue() {
     holoEntries = installedHolograms(atlasRoot());
+    holoAtlasSha = atlasid::installedSha256(atlasRoot());
     holoShowsKey.clear();
     holoArts.clear();
 }
@@ -1210,8 +1217,16 @@ void Window::holoUpdatePanel() {
     holoPanel->setPlan(shown, plan, true, QString());
     // Point d’appel unique du Cerveau : après le planificateur, seul le panneau reçoit sa réponse.
     // Empreinte Atlas courante non calculée pour l’instant : toute preuve BACKLOG est donc refusée (à vérifier).
-    const auto advice = cerveau::consult(cerveauOn, shown, holoContext, QString());
+    const auto advice = cerveau::consult(cerveauOn, shown, holoContext, holoAtlasSha);
     holoPanel->setCerveauState(cerveauOn, advice ? advice->line : QString());
+    // Journal local : une ligne par changement de phrase, de contexte ou d’Atlas (jamais dans le dépôt).
+    if (advice && cerveau::journalEnabled()) {
+        const QString key = QStringList{shown, holoContext, holoAtlasSha, advice->line}.join(QLatin1Char('\x1f'));
+        if (key != holoJournalKey) {
+            holoJournalKey = key;
+            cerveau::appendJournal(shown, holoContext, holoAtlasSha, *advice);
+        }
+    }
 }
 
 const std::vector<holo::Show> &Window::holoTimeline(const Track &track) {

@@ -446,3 +446,40 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Écart à trancher côté Cerveau** : `INTERFACE-LECTURA.md` (PR #1) décrit une réponse `contract_version / status / triage / proposals`, alors que `data/schemas/contract-v1.schema.json` décrit `input / output` avec `placements / abstentions`. Lectura suit `INTERFACE-LECTURA.md`.
 - **Non fait** : Android (CI émulateur lourde, non vérifiable ici) ; moteur E5 et tokenizer (non choisis) ; calcul de l’empreinte Atlas ; reconstruction d’index. Le contrat vient d’une PR non fusionnée.
 - **Tests** : `cerveauOffByDefault`, `cerveauParsing`, `cerveauAbstention` dans `checks.cpp`. Non-régression : `lectura-holo-tests` (fixtures du planificateur) inchangé.
+
+## D62 — Empreinte Atlas, moteur E5 (partiel), journal local, plan Android (Cerveau, demande 16)
+
+**1. Empreinte de l’Atlas installé** (`linux/src/atlas_fingerprint.cpp`)
+- Méthode : celle du Cerveau (`src/cerveau/candidats/atlas.py`, `_atlas_content_sha256`). SHA-256 de chaque fichier `.json` (manifestes inclus), dans l’ordre des noms : nom UTF-8, octet NUL, contenu, octet NUL.
+- Lectura range chaque pack sous son domaine : `<domaine>/<nom du fichier>`. Un domaine = une archive `.zip` installée. Deux archives dans un domaine, ou un pack illisible, donnent une empreinte vide (donc aucun BACKLOG).
+- Limites : entrée de plus de 16 Mio ou illisible = empreinte vide. Seuls les `.json` exacts sont lus (sensibilité à la casse, comme `rglob` du Cerveau).
+- **Référence** : `b2958d66a9e7e7d99e0afd208f5962342101432b0ac25bcc5a5621aa67ed4cbf`, calculée par la fonction Python du Cerveau sur `linux/tests/fixtures/atlas-empreinte/{alpha,beta}/`. Testée côté C++ (`cerveauAtlasFingerprint`) sur la liste de fichiers et sur les archives `packs/<domaine>/1.0.zip`.
+- **Écart à trancher avec le Cerveau** : sa fonction a deux modes qui ne trient pas pareil. Le mode dossier trie les chemins par composants, le mode ZIP trie les noms comme chaînes. Exemple : `alpha.json` et `alpha/fiche.json` ne sont pas dans le même ordre. Lectura suit le mode ZIP. La référence n’utilise pas ce cas.
+- **À aligner** : que le Cerveau accepte un Atlas découpé par domaine (`<domaine>/<fichier>`), ce qui suppose la même convention pour son index.
+
+**2. Moteur E5** (`linux/src/cerveau_e5.cpp`) — partiel
+- Empreintes épinglées vérifiées avant chargement : poids `dd476dd0…2d88`, tokenizer `0b44a9d7…4c39`, version du tokenizer `ffdcc22a…1461d9f`.
+- Préfixes `query: ` / `passage: ` (même règle que l’adaptateur du Cerveau) ; moyenne pondérée par le masque ; normalisation L2 ; dimension 384 ; 256 jetons au plus.
+- ONNX Runtime CPU (même chargement que Kokoro). Le constructeur lève un code stable : `model_absent`, `model_sha_mismatch`, `tokenizer_absent`, `tokenizer_sha_mismatch`, `runtime_absent`, `session_error`.
+- **Non fait : le tokenizer.** Le tokenizer de multilingual-e5-small est un SentencePiece XLM-R (`tokenizer.json`, 17,1 Mo). Une implémentation exacte n’est pas faite ici : les artefacts ne sont pas accessibles depuis ce bac à sable et aucune référence de jetons ne peut être comparée. `loadTokenizer` renvoie donc rien, et aucun modèle n’est chargé. Il faut choisir la bibliothèque (une binding de `tokenizers` ou un port vérifié contre des jetons de référence).
+- **Non fait : l’index.** Aucune construction d’index sur l’appareil : l’abstention donne `index_absent`.
+- Le moteur ne tourne donc pas. Le résultat visible reste `à vérifier`, avec le motif exact.
+
+**3. Journal local** (hors Git)
+- Réglage `cerveauJournal`, éteint par défaut ; case visible seulement si le Cerveau est allumé.
+- Fichier : `cerveau-journal.jsonl` dans le dossier de données de Lectura (`AppDataLocation`). Une ligne par changement de phrase, contexte, empreinte ou décision.
+- Champs : `horodatage`, `phrase`, `contexte`, `atlas_sha256`, `model_sha256`, `tokenizer_version`, `index_status`, `status`, `triage`, `reason_code`, `proposals` (`card_id`, `title`, `score`, au plus 3).
+- **Attention** : la phrase est écrite en clair dans ce fichier. Il ne quitte pas la machine, mais il contient le texte lu.
+
+**4. Chiffres attendus** (sources : fiche Hugging Face de `intfloat/multilingual-e5-small`, arborescence `onnx/` ; issue #577 pour la latence, à vérifier)
+- Poids : `model.onnx` 470 Mo (fp32, 117,65 M de paramètres) ; variantes 235 Mo (fp16) et 118 Mo (int8). La révision épinglée (`dd476dd0…`) n’est pas identifiée ici : elle doit être confrontée à la taille du fichier. `tokenizer.json` : 17,1 Mo.
+- Mémoire : poids en mémoire + activations (négligeables à 256 jetons). Estimation : environ 0,6 à 1 Go de RAM pendant l’inférence. À mesurer.
+- Temps : 10 à 35 ms par phrase sur CPU selon l’issue #577 (non vérifié ici). Indexation de 500 fiches : environ 5 à 20 s une fois par version d’Atlas (estimation à partir de la même latence).
+
+**5. Android** (plan, non appliqué)
+- Réutiliser `OrtLocal.java` (déjà utilisé par Kokoro et Pocket) pour l’E5, avec les mêmes empreintes.
+- Classe `CerveauAtlas.java` : même empreinte que le PC, lue depuis les archives Atlas d’Android.
+- Point d’appel unique : `MainActivity.holoDiagnostic` / `prefetchHolo`, après `HoloPreplanner.plan`, sans toucher aux placements.
+- Réglage `cerveauActif` (défaut faux) dans `db.settings`, comme `holoDelai`.
+- Tests : `android/tests/host/CerveauCheck.java`, ajouté au job `atlas-pack.yml` (javac + exécution, avec son filtre de chemins). Aucun asset ajouté : le modèle n’est pas dans l’APK ; l’inventaire de `android.yml` ne change pas.
+- Risque : le job `android.yml` lourd (émulateur, APK signé) n’est pas déclenché par ce changement, mais il faut le relancer une fois.

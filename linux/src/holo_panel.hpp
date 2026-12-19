@@ -35,11 +35,15 @@ public:
     void setPlan(const QString &text, const holo::Result &result, bool planned, const QString &status);
     /** Cerveau (éteint par défaut) : case cochée sans signal, et phrase de conseil (masquée si éteint). */
     void setCerveauState(bool on, const QString &line);
+    /** Journal local du Cerveau (hors Git), éteint par défaut. Sans signal. */
+    void setJournalState(bool on);
 
 Q_SIGNALS:
     void modeChanged(bool on);
     /** Cerveau activé ou désactivé par l’utilisateur. */
     void cerveauChanged(bool on);
+    /** Journal local activé ou désactivé. */
+    void journalChanged(bool on);
     void contextChanged(const QString &context);
     /** action : bloquer, forcer, ou vide pour retirer la décision de cette fenêtre. */
     void decide(const QString &action, const QString &text, const QString &id);
@@ -59,7 +63,7 @@ private:
     QSpinBox *delay = nullptr;
     QComboBox *contextBox = nullptr;
     QLabel *summary = nullptr, *cerveauLine = nullptr;
-    QCheckBox *cerveauBox = nullptr;
+    QCheckBox *cerveauBox = nullptr, *journalBox = nullptr;
     QDialog *dialog = nullptr;
     QVBoxLayout *diagnosisLayout = nullptr;
     QString text, status;

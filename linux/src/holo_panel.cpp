@@ -89,6 +89,10 @@ HoloPanel::HoloPanel(QWidget *parent) : QWidget(parent) {
     cerveauLine->setObjectName(QStringLiteral("cerveauLine"));
     cerveauLine->setVisible(false);
     layout->addWidget(cerveauLine);
+    journalBox = new QCheckBox(QStringLiteral("Journal local du Cerveau (pour les tests, hors dépôt)"));
+    journalBox->setToolTip(QStringLiteral("Écrit les phrases, les scores et les versions dans le dossier de données de Lectura. Rien n’est envoyé."));
+    connect(journalBox, &QCheckBox::toggled, this, [this](bool on) { Q_EMIT journalChanged(on); });
+    layout->addWidget(journalBox);
 
     install = new QPushButton(QStringLiteral("Installer des packs Atlas…"));
     install->setCursor(Qt::PointingHandCursor);
@@ -142,6 +146,13 @@ void HoloPanel::setCerveauState(bool on, const QString &line) {
     }
     cerveauLine->setText(on ? line : QString());
     cerveauLine->setVisible(on && !line.isEmpty());
+    // Éteint : seule la case « Cerveau » est visible ; le journal n’apparaît qu’avec le Cerveau allumé.
+    journalBox->setVisible(on);
+}
+
+void HoloPanel::setJournalState(bool on) {
+    QSignalBlocker blocker(journalBox);
+    journalBox->setChecked(on);
 }
 
 void HoloPanel::setDelay(int seconds) {
