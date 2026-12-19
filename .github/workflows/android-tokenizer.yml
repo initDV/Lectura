@@ -192,17 +192,14 @@ jobs:
         if: always()
         run: |
           set +e
-          if [ -f "$RUNNER_TEMP/ref/sonde.txt" ]; then
-            while IFS= read -r line; do
-              clean=$(printf '%s' "$line" | sed -e 's/%/%25/g' | cut -c1-900)
-              echo "::notice::sonde : $clean"
-            done < "$RUNNER_TEMP/ref/sonde.txt"
-          fi
           for f in rapport-public.txt rapport-cas.txt; do
             [ -f "$RUNNER_TEMP/ref/$f" ] || { echo "::error::$f absent"; continue; }
             while IFS= read -r line; do
               clean=$(printf '%s' "$line" | sed -e 's/%/%25/g' | cut -c1-1200)
-              echo "::error::$f : $clean"
+              case "$line" in
+                ECART*|" "*diagnostic*) echo "::error::$f : $clean" ;;
+                *) echo "::notice::$f : $clean" ;;
+              esac
             done < "$RUNNER_TEMP/ref/$f"
           done
           if [ -f "$RUNNER_TEMP/e5/LICENSE" ]; then
