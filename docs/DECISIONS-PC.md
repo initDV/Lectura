@@ -508,3 +508,22 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 **Vie privée** : le texte ne quitte pas la machine. Le serveur est lié à `127.0.0.1` ; le client ne peut atteindre que ce port ; le contrôle `Host`/`Origin` bloque les requêtes venant d’un navigateur sur un autre site. Limites à connaître : le serveur garde les textes analysés en mémoire jusqu’à son arrêt ; il n’y a pas d’authentification, donc tout processus de ce compte utilisateur peut interroger le port ; le journal local de Lectura écrit le texte en clair si l’option est allumée.
 
 **Android** : reste à faire. Le serveur local n’existe pas sur téléphone, et un serveur sur le réseau local sortirait le texte de l’appareil : à exclure sans décision explicite. Android doit donc utiliser l’encodeur E5 embarqué (`OrtLocal`), ce qui impose le même tokenizer que le PC (décision à prendre pour les deux plateformes), la même empreinte (D62) et le même journal.
+
+
+## D64 — Cerveau sur Android (étape 1 et journal), hors PC
+
+**Décision de l’utilisateur** : tester le Cerveau d’abord en natif sur Android, pas par USB. Éteint par défaut.
+
+**Fait ici (code et contrôles hôte, `android/tests/host/CerveauCheck.java`, workflow `android-cerveau.yml`)** :
+- `Cerveau.java` : fichiers épinglés par le dépôt Cerveau-de-lectura (`e5_onnx.py`) : modèle `dd476dd0…2d88` (révision `6a0d452a…`, chemin `onnx/model.onnx`, 470 Mo sur Hugging Face) ; tokenizer `0b44a9d7…4c39` (révision `ffdcc22a…1461d9f`, `onnx/tokenizer.json`, 17,1 Mo).
+- Téléchargement repris (`.part`, `Range`), SHA-256 vérifiée avant renommage, mauvaise empreinte refusée et `.part` supprimé, marque « installé » seulement après les deux fichiers, suppression.
+- Interrupteur `DEFAULT_ENABLED = false` ; `usable(switchOn, installed)` : jamais servi si éteint.
+- `CerveauJournal.java` : JSON Lines dans le stockage privé de l’app, hors Git, éteint par défaut ; contient le texte analysé (avertissement).
+
+**Non fait** : tokenizer Lectura (attend le fichier de jetons de référence du dépôt Cerveau) ; inférence ONNX ; index ; fenêtres de réglages et de journal (UI) ; test sur téléphone réel.
+
+**Bloquant d’hébergement** : `connection()` n’autorise que `github.com` et les hôtes GitHub (comme les voix). Hugging Face est refusé tant que la décision n’est pas prise (héberger une copie sur une Release GitHub, ou ajouter les hôtes Hugging Face à la liste).
+
+**Empreinte à confirmer** : la page HF ne donne pas le SHA-256 des fichiers ; `dd476dd0…` n’a pas été relié à `model.onnx` (il peut correspondre à une autre variante). Si ce n’est pas le cas, le téléchargement échoue avec « Empreinte SHA-256 inattendue », sans rien installer.
+
+**Index** : aucune empreinte d’index n’est épinglée dans le dépôt Cerveau. Il faut la fixer avant de vérifier l’index sur le téléphone.
