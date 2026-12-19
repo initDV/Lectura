@@ -160,7 +160,7 @@ bool extractKokoroArchive(const QString &archive, const QString &directory, cons
     struct Guard {
         BZFILE *bz;
         std::FILE *file;
-        ~Close() {
+        ~Guard() {
             int error = BZ_OK;
             BZ2_bzReadClose(&error, bz);
             std::fclose(file);
@@ -372,7 +372,7 @@ QVector<float> KokoroVoice::synthesize(const QString &text, double speed, const 
     void *data = nullptr;
     checkOrt(api, api->GetTensorMutableData(output.get(), &data));
     const auto *samples = static_cast<const float *>(data);
-    QVector<float> pcm(int(elements));
+    QVector<float> pcm(static_cast<qsizetype>(elements));
     for (size_t i = 0; i < elements; ++i) {
         if (!std::isfinite(samples[i])) fail(QStringLiteral("La voix Kokoro a produit des échantillons invalides."));
         pcm[int(i)] = samples[i];
