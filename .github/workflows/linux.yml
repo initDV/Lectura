@@ -94,8 +94,16 @@ jobs:
       - name: "Atlas réel : packs publiés installés et lus (à la demande)"
         if: github.event_name == 'workflow_dispatch' && inputs.atlas_reel == true
         run: |
+          set -o pipefail
           bash linux/tests/ci-step.sh runuser -u lectura-test -- env LECTURA_TEST_ATLAS_REAL=1 \
-            bash linux/tests/with-desktop.sh linux/build/lectura-tests atlasRealPack
+            bash linux/tests/with-desktop.sh linux/build/lectura-tests atlasRealPack 2>&1 | tee atlas-reel.log
+          # Un QSKIP sort avec le code 0 : il doit échouer ici, et le bilan doit apparaître dans les annotations.
+          if grep -qE '^SKIP[[:space:]]*:' atlas-reel.log || ! grep -q 'Atlas réel :' atlas-reel.log; then
+            echo "::error title=Atlas réel::Le test n’a pas tourné (QSKIP ou bilan absent)."
+            exit 1
+          fi
+          echo "::notice title=Atlas réel::$(grep -h 'Atlas réel :' atlas-reel.log | tail -1)"
+          echo "::notice title=Atlas réel::$(grep -h 'Totals:' atlas-reel.log | tail -1)"
       - name: Tests des contextes d’émotions et de l’échange .lectura (Vitest)
         run: |
           bash linux/tests/ci-step.sh bash -ec '

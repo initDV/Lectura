@@ -405,3 +405,4 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Test** : cas 5 de `atlasDownload` : coupure après 20 000 octets, puis le serveur refuse la reprise (416) ; la nouvelle tentative sans plage doit installer le pack. Le serveur local du test sait désormais répondre 416 (`refuseRange`).
 - **Limite** : un `206` au mauvais `Content-Range` télécharge son corps entier avant le repli, faute d’`abort()`. Cas rare, à corriger seulement s’il apparaît.
 - **À vérifier** : `atlas_reel=true` jusqu’au vert, puis publication `linux-v1.2.1-17`.
+- **Révision 18** : même code C++ que la 17 ; l’étape « Atlas réel » échoue si le test est sauté (`SKIP`) ou si son bilan manque, et publie en annotation la ligne « Atlas réel : … » et les `Totals`, lisibles depuis le sandbox.
