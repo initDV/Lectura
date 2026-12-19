@@ -397,3 +397,11 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Constat** : au run `50395195619`, le premier pack a été refusé (« Téléchargement refusé par le serveur ») et Qt a signalé « must only be called once ». Les logs CI ne sont pas accessibles depuis le sandbox ; le test les affiche dans ses annotations.
 - **Choix** : une reprise (plage `Range`) refusée repart une seule fois de zéro, sans plage. Un second refus reste un refus. Chaque refus ou interruption écrit dans la sortie le code HTTP, la reprise demandée, le `Content-Range` ou l’erreur réseau.
 - **Test** : le test réel s’arrête dès qu’un statut d’erreur apparaît (plus d’attente de 240 s inutile).
+
+## D58 — Atlas réel : refus de reprise sans abort (révision 17)
+
+- **Constat** : au run `50395195619` (révision 15), le premier pack est refusé puis Qt affiche « must only be called once ». Un refus 416 est une erreur HTTP : Qt la signale, puis notre `abort()` dans le slot `metaDataChanged` en signalait une seconde.
+- **Choix** : la réponse refusée n’est plus interrompue par `abort()` ; son corps (court pour un 416) est lu et jeté, et `finished` décide. Un refus repart de zéro une seule fois (D57).
+- **Test** : cas 5 de `atlasDownload` : coupure après 20 000 octets, puis le serveur refuse la reprise (416) ; la nouvelle tentative sans plage doit installer le pack. Le serveur local du test sait désormais répondre 416 (`refuseRange`).
+- **Limite** : un `206` au mauvais `Content-Range` télécharge son corps entier avant le repli, faute d’`abort()`. Cas rare, à corriger seulement s’il apparaît.
+- **À vérifier** : `atlas_reel=true` jusqu’au vert, puis publication `linux-v1.2.1-17`.

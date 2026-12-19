@@ -984,6 +984,7 @@ struct AtlasServer {
     QMap<QString, QByteArray> files;  // fichiers nommés par chemin (prioritaires sur index et pack)
     qint64 cutAfter = -1;     // première réponse du ZIP seulement : coupée après N octets du corps
     bool honourRange = true;  // false : la réponse ignore « Range » et renvoie 200 complet
+    bool refuseRange = false; // true : toute requête « Range » du ZIP reçoit 416, comme un serveur qui refuse la reprise
     bool redirectPack = false;  // true : le ZIP est d’abord redirigé (302) vers un autre chemin, comme GitHub Releases
     QStringList ranges;       // valeurs « Range » reçues, par exemple « 20000- »
     int packResponses = 0;
@@ -1003,10 +1004,12 @@ struct AtlasServer {
         const auto lines = request.split(QStringLiteral("\r\n"));
         const auto path = lines.value(0).section(' ', 1, 1);
         qint64 start = 0;
+        bool ranged = false;
         for (const auto &line : lines) {
             if (line.startsWith(QStringLiteral("Range: bytes="), Qt::CaseInsensitive)) {
                 const auto spec = line.mid(QStringLiteral("Range: bytes=").size());
                 ranges << spec;
+                ranged = true;
                 if (honourRange) start = spec.section('-', 0, 0).toLongLong();
             }
         }
@@ -1026,6 +1029,12 @@ struct AtlasServer {
             socket->disconnectFromHost();
             return;
         } else {
+            if (ranged && refuseRange) {
+                socket->write(QByteArrayLiteral("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */")
+                    + QByteArray::number(qint64(pack.size())) + QByteArrayLiteral("\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+                socket->disconnectFromHost();
+                return;
+            }
             const auto first = packResponses++ == 0;
             qint64 send = pack.size() - start;
             if (start > 0) head = QStringLiteral("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes %1-%2/%3\r\n")
@@ -1382,6 +1391,29 @@ void DesktopChecks::atlasDownload() {
         QCOMPARE(sha256Hex(QDir(root).filePath("processeur/0.7.2.zip")), sha);
     }
     server.honourRange = true;
+
+    // Cas 5 : coupure, puis le serveur refuse la reprise (416) : une seule nouvelle tentative, depuis zéro, réussit.
+    publish(sha);
+    server.ranges.clear();
+    server.packResponses = 0;
+    server.cutAfter = 20000;
+    server.refuseRange = true;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(status(dialog).contains("interrompu"), 15000);
+        server.cutAfter = -1;
+        button(dialog, "atlasInstall")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 0, 15000);
+        QCOMPARE(server.ranges.last(), QStringLiteral("20000-"));
+        QCOMPARE(sha256Hex(QDir(root).filePath("processeur/0.7.2.zip")), sha);
+        QVERIFY(!QFile::exists(QDir(root).filePath("processeur/0.7.2.zip.part")));
+    }
+    server.refuseRange = false;
 
     // Cas 3 : empreinte publiée fausse : le pack est refusé, supprimé, rien n’est installé.
     publish(QString(64, 'c'));

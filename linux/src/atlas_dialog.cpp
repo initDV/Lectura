@@ -181,7 +181,9 @@ void AtlasDialog::install(int index) {
         if (action == ResumeAction::Fail) {
             qWarning().noquote() << "Atlas : réponse refusée pour" << pack.slug << "HTTP" << code << "reprise depuis" << have
                                  << "Content-Range" << QString::fromLatin1(reply->rawHeader("Content-Range"));
-            *failed = true; reply->abort(); return;
+            // Pas d’abort() ici : Qt a déjà signalé l’erreur HTTP (4xx) et un second error() provoque
+            // « must only be called once ». Le corps (court pour un refus) est lu et jeté ; finished décide.
+            *failed = true; return;
         }
         if (action == ResumeAction::Complete) { *complete = true; return; }
         if (action == ResumeAction::Replace) file->open(QIODevice::WriteOnly | QIODevice::Truncate);
