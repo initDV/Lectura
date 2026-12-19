@@ -33,6 +33,8 @@ void ModelDownload::start() {
     reply = network->get(request);
     connect(reply, &QNetworkReply::metaDataChanged, this, [this] {
         const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        // GitHub Releases répond 302 vers le stockage : Qt suit la redirection ; seule la réponse finale décide (D53).
+        if (code >= 300 && code < 400) return;
         const auto action = resumeAction(code, have, size, QString::fromLatin1(reply->rawHeader("Content-Range")));
         // Pas d’abort() ici : Qt a déjà signalé l’erreur HTTP ; le corps est jeté (file n’est pas ouvert) et finished décide (D58).
         if (action == ResumeAction::Fail) { refused = true; return; }
