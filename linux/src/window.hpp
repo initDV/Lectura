@@ -5,6 +5,7 @@
 #include "transcript.hpp"
 #include "model_download.hpp"
 #include "hd_voices.hpp"
+#include "cerveau_client.hpp"
 #include "holo_plan.hpp"
 #include "holo_show.hpp"
 #include "updater.hpp"
@@ -162,7 +163,11 @@ private:
     std::vector<holo::Decision> holoDecisions;
     std::vector<holo::TriggerEntry> holoEntries;
     // Empreinte de l’Atlas installé (vide si absent ou ambigu : aucun BACKLOG) et dernière ligne journalisée.
-    QString holoAtlasSha, holoJournalKey;
+    QString holoAtlasSha, holoCerveauKey;
+    // Serveur local du Cerveau : requête asynchrone, réponse ignorée si la phrase a changé entre-temps.
+    cerveau::LocalClient *cerveauClient = nullptr;
+    void holoCerveauRefresh(const QString &shown, bool cerveauOn);
+    void holoCerveauDone(const QString &key, const QString &reason);
     holo::Gate holoGate;
     // Fenêtres d’apparition sur la lecture (recalculées quand le texte, le contexte, les décisions, le catalogue ou le délai changent).
     std::vector<holo::Show> holoShows;

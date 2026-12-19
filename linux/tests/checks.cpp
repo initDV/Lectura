@@ -18,6 +18,7 @@
 #include "kokoro.hpp"
 #include "cerveau.hpp"
 #include "cerveau_e5.hpp"
+#include "cerveau_client.hpp"
 #include "atlas_fingerprint.hpp"
 #include <QCryptographicHash>
 #include <bzlib.h>
@@ -174,6 +175,9 @@ private Q_SLOTS:
     void cerveauAtlasFingerprint();
     void cerveauE5Pure();
     void cerveauJournal();
+    void cerveauServerAbsent();
+    void cerveauServerReply();
+    void cerveauParseAnalysis();
     void draftRestore();
     void aboutAndJournal();
     void tutorialSteps();
@@ -2052,6 +2056,10 @@ void DesktopChecks::cerveauOffByDefault() {
     };
     QVERIFY(!cerveau::consult(cerveau::enabledSetting(), QStringLiteral("Bonjour."), QStringLiteral("auto"), QString(), counting).has_value());
     QCOMPARE(calls, 0);
+    // Serveur local : éteint, aucune requête ne part.
+    lectura::cerveau::LocalClient client;
+    QVERIFY(client.analyze(QStringLiteral("Bonjour."), QStringLiteral("auto"), QString()).isEmpty());
+    QCOMPARE(client.requestsStarted(), 0);
     cerveau::setEnabled(true);
     QVERIFY(cerveau::enabledSetting());
     cerveau::setEnabled(false);
@@ -2225,6 +2233,109 @@ void DesktopChecks::cerveauJournal() {
     lectura::cerveau::setJournalEnabled(false);
     QFile::remove(path);
     QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingJournal));
+}
+
+void DesktopChecks::cerveauParseAnalysis() {
+    using namespace lectura::cerveau;
+    QString error;
+    QVERIFY(parseAnalysis(QByteArray("{pas du json"), QStringLiteral("abc"), &error).empty());
+    QCOMPARE(error, QStringLiteral("bad_response"));
+    QVERIFY(parseAnalysis(QByteArray(R"({"results":[]})"), QStringLiteral("abc"), &error).empty());
+    QCOMPARE(error, QStringLiteral("no_lines"));
+
+    // Index absent côté serveur : aucune proposition, même si top3 est présent.
+    const auto absent = parseAnalysis(QByteArray(R"({"results":[{"line":1,"text":"Un.","top3":[{"id":"a","title":"A","score":0.9}],
+        "index_state":"à vérifier","atlas_sha256":"abc","reason":"encodeur indisponible"}]})"), QStringLiteral("abc"), &error);
+    QCOMPARE(int(absent.size()), 1);
+    QCOMPARE(absent[0].advice.reasonCode, QStringLiteral("index_absent"));
+    QVERIFY(absent[0].advice.proposals.empty());
+
+    // Empreinte Atlas vide côté Lectura : pas de proposition ; score hors bornes ignoré ; trois fiches au plus.
+    const auto mismatch = parseAnalysis(QByteArray(R"({"results":[{"line":1,"text":"Un.","top3":[{"id":"a","title":"A","score":0.9}],
+        "index_state":"ready","atlas_sha256":"abc"}]})"), QString(), &error);
+    QCOMPARE(mismatch[0].advice.reasonCode, QStringLiteral("atlas_mismatch"));
+    const auto bounded = parseAnalysis(QByteArray(R"({"results":[{"line":1,"text":"Un.","top3":[
+        {"id":"a","title":"A","score":1.5},{"id":"b","title":"B","score":0.9},{"id":"c","title":"C","score":0.8},
+        {"id":"d","title":"D","score":0.7},{"id":"e","title":"E","score":0.6}],"index_state":"rebuilt","atlas_sha256":"abc",
+        "model_sha256":"m","tokenizer_version":"t"}]})"), QStringLiteral("abc"), &error);
+    QCOMPARE(bounded[0].advice.status, QStringLiteral("rebuilt"));
+    QCOMPARE(int(bounded[0].advice.proposals.size()), 3);
+    QCOMPARE(bounded[0].advice.proposals[0].cardId, QStringLiteral("b"));
+    QCOMPARE(bounded[0].advice.modelSha256, QStringLiteral("m"));
+    QVERIFY(summarize(bounded, QString()).contains(QStringLiteral("1 phrase(s), 1 avec des fiches")));
+    QVERIFY(summarize({}, QStringLiteral("server_absent")).contains(QStringLiteral("serveur local")));
+}
+
+void DesktopChecks::cerveauServerAbsent() {
+    // Un port libre puis fermé : personne n’écoute, la retombée doit être propre.
+    QTcpServer probe;
+    QVERIFY(probe.listen(QHostAddress::LocalHost, 0));
+    const int port = probe.serverPort();
+    probe.close();
+    qputenv("CERVEAU_SERVEUR_PORT", QByteArray::number(port));
+    QSettings().setValue(QString::fromLatin1(lectura::cerveau::kSettingEnabled), true);
+    lectura::cerveau::LocalClient client;
+    QSignalSpy spy(&client, &lectura::cerveau::LocalClient::finished);
+    QVERIFY(!client.analyze(QStringLiteral("Bonjour."), QStringLiteral("auto"), QStringLiteral("abc")).isEmpty());
+    QVERIFY(spy.wait(10000));
+    QCOMPARE(spy.first().at(1).toString(), QStringLiteral("server_absent"));
+    QVERIFY(client.lines().empty());
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingEnabled));
+    qunsetenv("CERVEAU_SERVEUR_PORT");
+}
+
+void DesktopChecks::cerveauServerReply() {
+    // Faux serveur sur la boucle locale : vérifie la requête (hôte, chemin, texte) et la réponse lue.
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+    const int port = server.serverPort();
+    qputenv("CERVEAU_SERVEUR_PORT", QByteArray::number(port));
+    QSettings().setValue(QString::fromLatin1(lectura::cerveau::kSettingEnabled), true);
+    const QByteArray answer = R"({"results":[
+        {"line":1,"text":"Bonjour.","top3":[{"id":"a","title":"A","score":0.9},{"id":"b","title":"B","score":0.8},
+          {"id":"c","title":"C","score":0.7},{"id":"d","title":"D","score":0.6}],
+          "index_state":"ready","atlas_sha256":"abc","model_sha256":"m","tokenizer_version":"t","decision":"à vérifier","reason":"x"},
+        {"line":2,"text":"Autre.","top3":[{"id":"e","title":"E","score":0.5}],"index_state":"ready","atlas_sha256":"ancienne"}]})";
+    QByteArray request;
+    bool answered = false;
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&] {
+        QTcpSocket *socket = server.nextPendingConnection();
+        socket->setParent(&server);
+        QObject::connect(socket, &QTcpSocket::readyRead, socket, [&, socket] {
+            request += socket->readAll();
+            const int split = request.indexOf("\r\n\r\n");
+            if (split < 0 || answered) return;
+            const QByteArray head = request.left(split).toLower();
+            const int at = head.indexOf("content-length:");
+            const int end = at < 0 ? -1 : head.indexOf("\r\n", at);
+            const int length = at < 0 ? 0 : head.mid(at + 15, end < 0 ? -1 : end - at - 15).trimmed().toInt();
+            if (request.size() < split + 4 + length) return;
+            answered = true;
+            socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: "
+                          + QByteArray::number(answer.size()) + "\r\nConnection: close\r\n\r\n" + answer);
+            socket->disconnectFromHost();
+        });
+    });
+
+    lectura::cerveau::LocalClient client;
+    QSignalSpy spy(&client, &lectura::cerveau::LocalClient::finished);
+    client.analyze(QStringLiteral("Bonjour."), QStringLiteral("auto"), QStringLiteral("abc"));
+    QVERIFY(spy.wait(10000));
+    QCOMPARE(spy.first().at(1).toString(), QString());
+    QCOMPARE(client.lines().size(), size_t(2));
+    QCOMPARE(client.lines()[0].advice.status, QStringLiteral("ready"));
+    QCOMPARE(client.lines()[0].advice.proposals.size(), size_t(3));
+    QCOMPARE(client.lines()[1].advice.reasonCode, QStringLiteral("atlas_mismatch"));
+    QCOMPARE(client.requestsStarted(), 1);
+
+    const int headEnd = request.indexOf("\r\n\r\n");
+    const QByteArray head = request.left(headEnd);
+    QVERIFY(head.startsWith("POST /api/analyze HTTP/1.1"));
+    QVERIFY(head.contains("Host: 127.0.0.1:" + QByteArray::number(port)));
+    QVERIFY(request.mid(headEnd + 4).contains("\"text\":\"Bonjour.\""));
+
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingEnabled));
+    qunsetenv("CERVEAU_SERVEUR_PORT");
 }
 
 QTEST_MAIN(DesktopChecks)

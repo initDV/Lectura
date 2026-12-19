@@ -46,7 +46,7 @@ add_custom_target(lectura-assets ALL
   COMMENT "Préparer le catalogue partagé et les animations"
   VERBATIM)
 
-add_library(lectura-core STATIC src/about_dialog.cpp src/cerveau.cpp src/cerveau_e5.cpp src/atlas_fingerprint.cpp src/atlas.cpp src/hd_voices.cpp src/kokoro.cpp src/atlas_dialog.cpp src/atlas_packs.cpp src/draft.cpp src/tutorial_dialog.cpp src/holo_plan.cpp src/holo_show.cpp src/holo_catalog.cpp src/holo_panel.cpp src/zipread.cpp src/journal.cpp src/library_core.cpp src/library_dialog.cpp src/media_dialog.cpp src/mp3.cpp src/release.cpp src/reading.cpp src/updater.cpp src/model.cpp src/model_download.cpp src/siwis.cpp src/stage.cpp src/subtitles.cpp src/transport.cpp src/video.cpp src/window.cpp)
+add_library(lectura-core STATIC src/about_dialog.cpp src/cerveau.cpp src/cerveau_e5.cpp src/cerveau_client.cpp src/atlas_fingerprint.cpp src/atlas.cpp src/hd_voices.cpp src/kokoro.cpp src/atlas_dialog.cpp src/atlas_packs.cpp src/draft.cpp src/tutorial_dialog.cpp src/holo_plan.cpp src/holo_show.cpp src/holo_catalog.cpp src/holo_panel.cpp src/zipread.cpp src/journal.cpp src/library_core.cpp src/library_dialog.cpp src/media_dialog.cpp src/mp3.cpp src/release.cpp src/reading.cpp src/updater.cpp src/model.cpp src/model_download.cpp src/siwis.cpp src/stage.cpp src/subtitles.cpp src/transport.cpp src/video.cpp src/window.cpp)
 set_target_properties(lectura-core PROPERTIES AUTOMOC ON POSITION_INDEPENDENT_CODE YES)
 target_compile_features(lectura-core PUBLIC cxx_std_17)
 target_compile_options(lectura-core PRIVATE -Wall -Wextra -Wformat=2)

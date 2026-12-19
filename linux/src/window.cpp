@@ -910,9 +910,10 @@ void Window::ui(const QString &assets) {
     });
     holoPanel->setCerveauState(cerveau::enabledSetting(), QString());
     holoPanel->setJournalState(cerveau::journalEnabled());
+    cerveauClient = new cerveau::LocalClient(this);
+    connect(cerveauClient, &cerveau::LocalClient::finished, this, &Window::holoCerveauDone);
     connect(holoPanel, &HoloPanel::journalChanged, this, [this](bool on) {
         cerveau::setJournalEnabled(on);
-        holoJournalKey.clear();
     });
     connect(holoPanel, &HoloPanel::activated, this, [this] { holoLoadCatalogue(); holoRefresh(); });
     holo->addWidget(holoPanel);
@@ -1204,29 +1205,48 @@ void Window::holoUpdatePanel() {
     const bool cerveauOn = cerveau::enabledSetting();
     if (!holoOn) {
         holoPanel->setPlan(shown, {}, false, QStringLiteral("Hologrammes désactivés (Non)."));
-        holoPanel->setCerveauState(cerveauOn, QString());
+        holoCerveauRefresh(shown, false);
         return;
     }
     if (holoEntries.empty()) {
         holoPanel->setPlan(shown, {}, false,
                            QStringLiteral("Aucun hologramme installé. Clique sur « Installer des packs Atlas… » ci-dessus."));
-        holoPanel->setCerveauState(cerveauOn, QString());
+        holoCerveauRefresh(shown, false);
         return;
     }
     const auto plan = holo::plan(shown, holoEntries, holoGate, holoContext, holoDecisions);
     holoPanel->setPlan(shown, plan, true, QString());
-    // Point d’appel unique du Cerveau : après le planificateur, seul le panneau reçoit sa réponse.
-    // Empreinte Atlas courante non calculée pour l’instant : toute preuve BACKLOG est donc refusée (à vérifier).
-    const auto advice = cerveau::consult(cerveauOn, shown, holoContext, holoAtlasSha);
-    holoPanel->setCerveauState(cerveauOn, advice ? advice->line : QString());
-    // Journal local : une ligne par changement de phrase, de contexte ou d’Atlas (jamais dans le dépôt).
-    if (advice && cerveau::journalEnabled()) {
-        const QString key = QStringList{shown, holoContext, holoAtlasSha, advice->line}.join(QLatin1Char('\x1f'));
-        if (key != holoJournalKey) {
-            holoJournalKey = key;
-            cerveau::appendJournal(shown, holoContext, holoAtlasSha, *advice);
-        }
+    // Point d’appel unique du Cerveau : après le planificateur. Seul le panneau reçoit la réponse ; les placements ne changent pas.
+    holoCerveauRefresh(shown, cerveauOn);
+}
+
+void Window::holoCerveauRefresh(const QString &shown, bool cerveauOn) {
+    if (!cerveauClient) return;
+    if (!cerveauOn) {
+        cerveauClient->cancel();
+        holoCerveauKey.clear();
+        holoPanel->setCerveauState(false, QString());
+        return;
     }
+    const QString key = cerveau::requestKey(shown, holoContext, holoAtlasSha);
+    if (key == holoCerveauKey) return;  // déjà demandé : la réponse est déjà affichée ou en route
+    holoCerveauKey = key;
+    holoPanel->setCerveauState(true, QStringLiteral("Cerveau : interrogation du serveur local…"));
+    cerveauClient->analyze(shown, holoContext, holoAtlasSha);
+}
+
+void Window::holoCerveauDone(const QString &key, const QString &reason) {
+    if (key != holoCerveauKey) return;  // réponse d’une phrase déjà remplacée
+    const QString shown = script->toPlainText();
+    const auto &lines = cerveauClient->lines();
+    holoPanel->setCerveauState(true, cerveau::summarize(lines, reason));
+    // Journal local : une ligne par phrase (top-3, scores, versions, décision), jamais dans le dépôt.
+    if (!cerveau::journalEnabled()) return;
+    if (!reason.isEmpty()) {
+        cerveau::appendJournal(shown, holoContext, holoAtlasSha, cerveau::abstain(reason));
+        return;
+    }
+    for (const auto &row : lines) cerveau::appendJournal(row.text, holoContext, holoAtlasSha, row.advice);
 }
 
 const std::vector<holo::Show> &Window::holoTimeline(const Track &track) {

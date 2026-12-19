@@ -84,6 +84,11 @@ QString reasonText(const QString &reasonCode) {
         {QStringLiteral("context_not_technical"), QStringLiteral("contexte non technique, vérification requise")},
         {QStringLiteral("no_explicit_signal"), QStringLiteral("aucun signal explicite pour NON")},
         {QStringLiteral("no_proof"), QStringLiteral("aucune preuve jointe")},
+        {QStringLiteral("server_absent"), QStringLiteral("serveur local du Cerveau absent (127.0.0.1)")},
+        {QStringLiteral("server_timeout"), QStringLiteral("serveur local trop lent (délai dépassé)")},
+        {QStringLiteral("server_error"), QStringLiteral("réponse du serveur local refusée")},
+        {QStringLiteral("atlas_mismatch"), QStringLiteral("Atlas du serveur différent de l’Atlas installé")},
+        {QStringLiteral("no_lines"), QStringLiteral("aucune phrase analysée")},
     };
     const auto text = texts.value(reasonCode, QStringLiteral("motif inconnu"));
     return QStringLiteral("Cerveau : à vérifier, %1. Le placement de Lectura est inchangé.").arg(text);

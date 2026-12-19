@@ -483,3 +483,28 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - Réglage `cerveauActif` (défaut faux) dans `db.settings`, comme `holoDelai`.
 - Tests : `android/tests/host/CerveauCheck.java`, ajouté au job `atlas-pack.yml` (javac + exécution, avec son filtre de chemins). Aucun asset ajouté : le modèle n’est pas dans l’APK ; l’inventaire de `android.yml` ne change pas.
 - Risque : le job `android.yml` lourd (émulateur, APK signé) n’est pas déclenché par ce changement, mais il faut le relancer une fois.
+
+## D63 — Serveur local du Cerveau (PC) : client asynchrone, interrupteur allumé seulement
+
+- **Port** : `CERVEAU_SERVEUR_PORT`, sinon réglage `cerveauPort`, défaut **8765** (demande). **Écart** : la commande `cerveau serveur` du dépôt Cerveau écoute par défaut sur **8766** (`--port`). Il faut lancer le serveur avec `--port 8765` ou régler le port côté Lectura.
+- **Hôte fixe** : `127.0.0.1`, sans proxy (`QNetworkProxy::NoProxy`). Aucun nom d’hôte n’est configurable.
+- **Éteint** : aucune requête (`requestsStarted()` reste à 0, testé). Une seule case visible, décochée.
+- **Asynchrone** : la requête part hors de l’interface. Délai de 60 s (la première analyse peut reconstruire l’index). Une requête remplace la précédente ; une réponse pour une phrase périmée est ignorée.
+- **Retombée** : serveur absent (`server_absent`), délai (`server_timeout`), erreur HTTP (`server_error`), réponse illisible (`bad_response`), aucune phrase (`no_lines`), Atlas différent (`atlas_mismatch`). Chacune donne « à vérifier » avec le motif, et le placement de Lectura reste inchangé.
+- **Empreinte** : une ligne n’a de proposition que si son `atlas_sha256` égale l’empreinte Atlas de Lectura (D62). Index `à vérifier` : aucune proposition.
+- **Journal** : une ligne par phrase renvoyée (top-3, scores, versions, décision), comme en D62.
+- **Tests** : `cerveauOffByDefault` (aucune requête), `cerveauServerAbsent` (port fermé → `server_absent`), `cerveauServerReply` (faux serveur sur la boucle locale : méthode, chemin, `Host: 127.0.0.1:port`, corps, lecture des fiches, Atlas différent), `cerveauParseAnalysis`.
+
+**Contrat de réponse utilisé** : `POST /api/analyze` avec `{"text": …, "context": …}` ; réponse `{"results": [{line, text, top3[{id,title,score}], index_state, atlas_sha256, model_sha256, tokenizer_version, reason, decision}]}`. Le serveur actuel ignore `context` et ne renvoie jamais NON ni BACKLOG.
+
+**Points d’API à demander au Cerveau** (non bloquants pour les essais, mais nécessaires avant d’activer) :
+1. Port : aligner la valeur par défaut de `cerveau serveur` (8766) avec 8765, ou confirmer le port d’usage.
+2. Atlas : le serveur lit `--atlas-dir` (ou `CERVEAU_ATLAS_PATH`, sinon `reference/atlas`). Pour que les propositions soient valides, cet Atlas doit avoir la disposition `domaine/fichier.json` de D62 et la même empreinte que l’Atlas installé dans Lectura. Sinon chaque ligne sera « atlas_mismatch ». Il faut un moyen de connaître l’empreinte attendue (paramètre `expected_atlas_sha256`) ou un résumé de disposition.
+3. Contexte : `context` (`auto`, `technique`, `recit`) doit être accepté et pris en compte, pour que Lectura applique la garde BACKLOG en contexte non technique.
+4. Contrat : une route qui renvoie le contrat v1 (`contract_version`, `status`, `triage`, `proposals`, `reason_code`) au lieu de la forme interne de `/api/analyze`, conformément à `INTERFACE-LECTURA.md`.
+5. Préparation : un point `GET /api/status` avec `index_state` pour éviter qu’une première requête reconstruise l’index pendant l’usage (le serveur le fait actuellement dans `analyze`).
+6. Taille : `analyze` accepte 300 lignes au plus par requête. Lectura n’envoie qu’une seule requête par texte affiché ; un texte plus long est refusé par le serveur (`server_error`).
+
+**Vie privée** : le texte ne quitte pas la machine. Le serveur est lié à `127.0.0.1` ; le client ne peut atteindre que ce port ; le contrôle `Host`/`Origin` bloque les requêtes venant d’un navigateur sur un autre site. Limites à connaître : le serveur garde les textes analysés en mémoire jusqu’à son arrêt ; il n’y a pas d’authentification, donc tout processus de ce compte utilisateur peut interroger le port ; le journal local de Lectura écrit le texte en clair si l’option est allumée.
+
+**Android** : reste à faire. Le serveur local n’existe pas sur téléphone, et un serveur sur le réseau local sortirait le texte de l’appareil : à exclure sans décision explicite. Android doit donc utiliser l’encodeur E5 embarqué (`OrtLocal`), ce qui impose le même tokenizer que le PC (décision à prendre pour les deux plateformes), la même empreinte (D62) et le même journal.
