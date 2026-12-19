@@ -2,6 +2,9 @@ name: Kokoro sonde (manuel)
 # Lecture seule de l’archive Kokoro officielle : vérifie l’empreinte, les entrées et sorties du modèle,
 # le format de voices.bin et de tokens.txt. Ne publie rien ; résultats en annotations.
 on:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths: ['.github/workflows/kokoro-sonde.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -47,6 +50,6 @@ jobs:
           say('TOKENS absents ' + ' '.join(missing))
           say('TOKENS sans-fin-de-ligne-espace ' + str(sum(1 for l in lines if not l.rsplit(' ', 1)[0])) )
           say('LICENCE ' + open('LICENSE', encoding='utf-8', errors='replace').read(120))
-PY
+          PY
       - name: Résultats
         run: echo "Sonde terminée (voir annotations)."
