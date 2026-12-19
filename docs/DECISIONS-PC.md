@@ -423,3 +423,14 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Correction (run `50474580255`)** : le test réel échouait sur « refusé » parce que `ModelDownload` lisait la réponse `302` de GitHub Releases comme un refus (même défaut que D53 pour Atlas). Une redirection est désormais ignorée ; seule la réponse finale décide.
 - **Résultat (run `50474830857`, révision 19, `kokoro_reel=true`)** : compilation et tests verts ; `kokoroRealSynthesis` vert : archive officielle téléchargée, empreinte vérifiée, extraction, phrase « Bonjour, ceci est un test de la voix Kokoro. » synthétisée : 81 600 échantillons, 3,4 s à 24 kHz, crête 0,43. Pas de pré-version : l’étape n’est pas encore utilisable depuis l’interface.
 - **À vérifier à l’écoute** : nasales (« on », « an », « un »), « oignon », rythme et vitesse 1,15 ; la voix n’est pas encore branchée à la lecture.
+
+## D60 — Kokoro dans l’application : choix, installation, préparation, licences (révision 20)
+
+- **Liste des voix** : « Siwis · F · Kokoro » (`kokoro-siwis`), troisième après Siwis et Tom, pour garder Siwis comme voix par défaut. Même nom que sur Android. Estelle reste à faire.
+- **Installation** : `HdVoiceDownload` délègue à `KokoroDownload` (archive officielle, empreinte vérifiée, extraction, archive supprimée). « Installée » = les cinq fichiers présents et de la bonne taille. « Supprimer » retire ces cinq fichiers.
+- **Préparation** : `synthesizeSiwis` appelle `KokoroVoice` quand le projet utilise Kokoro ; l’audio à 24 kHz passe par la même conversion ffmpeg que Siwis.
+- **Vitesse : alignée sur Android, 1,00 fixe.** Android n’envoie pas de vitesse à Kokoro. Garder 1,15 aurait donné un rendu et des durées différents d’Android pour une même phrase, sans raison audible. Le curseur de vitesse est donc désactivé quand Kokoro est choisi, avec une info-bulle qui le dit. Les autres voix gardent 1,15.
+- **Phrases de plus de 510 symboles** : coupées sur l’espace le plus proche du milieu, les deux moitiés synthétisées puis jointes par 120 ms de silence. Un mot sans espace trop long est refusé. Test réel : une phrase de vingt répétitions (plus de 30 s).
+- **Licences** (À propos et `THIRD_PARTY_LICENSES.md`) : Kokoro-82M, moteur et archive Sherpa-ONNX en Apache-2.0 ; voix `ff_siwis` créditée à SIWIS (CC BY 4.0), selon VOICES.md du dépôt hexgrad/Kokoro-82M. **Correction** : les textes disaient que Kokoro utilisait eSpeak NG (GPL) ; c’est faux. La phonétisation vient du G2p de Lectura (MIT) ; les données eSpeak de l’archive ne sont pas installées. eSpeak reste la voix locale de secours.
+- **Voix Piper** : aucun réglage ni chemin de synthèse Piper modifié. Les corrections de téléchargement (D58, redirection 302) s’appliquent aussi aux voix Piper, dans les cas de refus et de redirection seulement.
+- **Non vérifié** : rendu à l’écoute (nasales, « oignon », coupures aux jonctions, rythme) ; découpage des questions (la prosodie Piper n’est pas appliquée à Kokoro).

@@ -139,10 +139,11 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, Updater *updates, QWidget *
                        "   – Tom : AGPLv3, selon la fiche du modèle : la redistribution et les services qui le font tourner doivent "
                        "fournir le code source correspondant.\n"
                        "• Estelle (Kyutai Pocket TTS, réf. Alba MacKenna, conversion ONNX Okuvia) : CC BY 4.0. "
-                       "Kokoro (Sherpa-ONNX) : Apache-2.0, voix du corpus SIWIS CC BY 4.0. "
-                       "Estelle et Kokoro ne sont pas encore disponibles sur PC.\n"
+                       "• Kokoro v1.0 (hexgrad, poids et moteur) et archive Sherpa-ONNX (k2-fsa) : Apache-2.0. "
+                       "Voix Siwis de Kokoro (ff_siwis) : corpus SIWIS, CC BY 4.0 (Université d’Édimbourg).\n"
+                       "• Estelle n’est pas encore disponible sur PC.\n"
                        "• ONNX Runtime (Microsoft) : MIT.\n"
-                       "• eSpeak NG (phonétisation de Kokoro et voix de secours) : GPL v3.\n"
+                       "• eSpeak NG (voix locale de secours) : GPL v3. Kokoro ne l’utilise pas : sa phonétisation est celle de Lectura (MIT).\n"
                        "• Qt 6 : LGPL v3.\n"
                        "• FFmpeg (exports MP3, MP4 et WebM) : LGPL ou GPL selon sa compilation ; LAME (MP3) : LGPL."));
 

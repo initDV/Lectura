@@ -89,7 +89,7 @@ public:
     ~KokoroVoice();
     KokoroVoice(const KokoroVoice &) = delete;
     KokoroVoice &operator=(const KokoroVoice &) = delete;
-    /** Échantillons mono à 24 kHz. Phrase vide : rien. Trop de symboles (plus de 510 avec pads) : lève std::runtime_error. */
+    /** Échantillons mono à 24 kHz. Phrase vide : rien. Une phrase trop longue (plus de 510 symboles avec pads) est coupée sur un espace et recollée. */
     QVector<float> synthesize(const QString &text, double speed, const std::atomic_bool *cancel = nullptr);
 
 private:

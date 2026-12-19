@@ -1,6 +1,7 @@
 #include "window.hpp"
 #include "atlas.hpp"
 #include "siwis.hpp"
+#include "kokoro.hpp"
 
 #include <stdexcept>
 #include "transcript.hpp"
@@ -1261,6 +1262,7 @@ void Window::readProject(QJsonObject data, const QString &path) {
         // La voix du projet s’affiche sans changer le choix mémorisé pour les autres projets.
         QSignalBlocker blocker(hdVoiceBox);
         hdVoiceBox->setCurrentIndex(hdVoiceBox->findData(projectVoice->id));
+        refreshSiwis();
     }
     audio->setCurrentIndex(audio->findData(int(inputSource)));
     // Copie de l’audio gardée à côté du projet (audio.fichierLocal) : reprise automatique si elle existe.
@@ -1554,12 +1556,13 @@ void Window::chooseAudio() {
 Request Window::request() const {
     const auto &voice = currentHdVoice();
     Request r{project, source(), audioPath, assetPath, hdModelFile(voice.model), {}};
-    if (voice.model != QStringLiteral("siwis")) {
+    if (voice.model != QStringLiteral("siwis") && !hdVoiceIsKokoro(voice)) {
         // Configuration lue ici : une voix Piper sans configuration lisible échoue à la préparation (ensureSource).
         try { r.hdConfig = readHdConfigFile(voice.model); } catch (const std::exception &) {}
     }
     r.hdSpeaker = voice.speaker;
     r.hdRate = hdSampleRate(voice);
+    if (hdVoiceIsKokoro(voice)) r.kokoroDirectory = kokoroDirectory();
     return r;
 }
 
@@ -1589,6 +1592,12 @@ void Window::refreshSiwis() {
         : running ? QStringLiteral("Téléchargement en cours. Il reprend là où il s’est arrêté après une interruption.")
         : QStringLiteral("Non installée. Lectura la télécharge ici, avec vérification. Rien ne s’ouvre dans le navigateur."));
     siwisBar->setVisible(running);
+    // Kokoro : vitesse fixe à 1,00 comme sur Android ; le curseur de vitesse ne s’applique donc pas.
+    if (projectSpeed) {
+        const bool fixed = hdVoiceIsKokoro(voice);
+        projectSpeed->setEnabled(!fixed);
+        projectSpeed->setToolTip(fixed ? QStringLiteral("Kokoro : vitesse fixe à 1,00, comme sur Android.") : QStringLiteral("De 0,50 à 2,00 ; 1,15 par défaut"));
+    }
 }
 
 void Window::downloadHd() {
@@ -1654,7 +1663,11 @@ void Window::removeSiwis() {
     // Modèle et configuration : fichiers téléchargés par Lectura, rien de ce que tu as écrit.
     bool removed = false;
     if (voice.model == QStringLiteral("siwis")) removed = QFile::remove(siwisModelPath());
-    else {
+    else if (hdVoiceIsKokoro(voice)) {
+        // Archive extraite : modèle, voix, symboles et notes de la voix Kokoro.
+        removed = true;
+        for (const auto &file : kokoroFiles()) removed = QFile::remove(QDir(kokoroDirectory()).filePath(file.name)) && removed;
+    } else {
         removed = QFile::remove(hdModelFile(voice.model));
         QFile::remove(hdConfigFile(voice.model));  // la configuration partagée se retélécharge avec le modèle
     }

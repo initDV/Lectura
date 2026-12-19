@@ -78,7 +78,7 @@ Ces fichiers ne sont pas dans le dépôt Git. `tools/fetch_voice.mjs` les place 
 |---|---|---|---|
 | onnxruntime-web 1.20.1 (`ort.wasm.min.mjs`, `ort-wasm-simd-threaded.mjs`, `.wasm`) | Exécute le modèle de voix dans le navigateur | MIT | https://github.com/microsoft/onnxruntime |
 | Voix Piper `fr_FR-siwis-medium` (fichier `.onnx` + `.onnx.json`) | Modèle de la voix française | Voir ci-dessous | https://huggingface.co/rhasspy/piper-voices (révision `6b9cfaac…`) |
-| Sherpa-ONNX, Kokoro v1.0 INT8, Pocket TTS / Estelle (PC à venir) | Voix supplémentaires | Voir la section « Voix Lectura HD » | https://github.com/k2-fsa/sherpa-onnx ; https://github.com/ByBrawe/Okuvia-models |
+| Kokoro v1.0 INT8 (archive Sherpa-ONNX, PC et Android) ; Pocket TTS / Estelle (PC à venir) | Voix supplémentaires | Voir la section « Voix Lectura HD » | https://github.com/k2-fsa/sherpa-onnx ; https://huggingface.co/hexgrad/Kokoro-82M ; https://github.com/ByBrawe/Okuvia-models |
 
 ### Voix Lectura HD : licences et clauses d’usage (Android et PC)
 
@@ -87,7 +87,7 @@ Les voix se téléchargent à la demande dans Lectura (Android et PC) ; elles ne
 | Voix (identifiant) | Modèle et jeu de données | Licence | Clause à respecter |
 |---|---|---|---|
 | **Estelle** (`estelle`, PC à venir) | Kyutai Pocket TTS, poids officiels ; conversion ONNX par Okuvia ; source de l’export : Apache-2.0 | **CC BY 4.0** | Citer Kyutai (Pocket TTS) et Okuvia (conversion ONNX). Le fichier `VOICE_ATTRIBUTION.md` du ZIP reste inclus. Pas de clonage de voix. Mention : « Kyutai Pocket TTS et voix Estelle · CC BY 4.0 · ONNX par Okuvia ». |
-| **Kokoro · Siwis** (`kokoro-siwis`, PC à venir) | Kokoro v1.0 INT8 via Sherpa-ONNX (k2-fsa) ; voix issue du corpus SIWIS | **Apache-2.0** (moteur et modèle) ; corpus SIWIS **CC BY 4.0** | Conserver la licence Apache-2.0 et l’avis de Sherpa-ONNX. La phonétisation utilise **eSpeak NG (GPLv3)** : garder son avis et proposer son code source. Citer le corpus SIWIS (Université d’Édimbourg). Mention : « Kokoro / Sherpa-ONNX · Apache-2.0 · SIWIS French Speech Synthesis Database, University of Edinburgh · CC BY 4.0 ». |
+| **Kokoro · Siwis** (`kokoro-siwis`) | Kokoro v1.0 INT8 (hexgrad/Kokoro-82M), archive Sherpa-ONNX (k2-fsa) ; voix `ff_siwis` issue du corpus SIWIS | **Apache-2.0** (poids, moteur et archive) ; voix `ff_siwis` : corpus SIWIS **CC BY 4.0** | Conserver les avis Apache-2.0 (Kokoro, Sherpa-ONNX). Citer le corpus SIWIS (Université d’Édimbourg). L’archive contient des données **eSpeak NG (GPLv3)** : Lectura ne les installe pas et Kokoro ne les utilise pas (phonétisation de Lectura, MIT). Mention : « Kokoro-82M / Sherpa-ONNX · Apache-2.0 · voix ff_siwis : SIWIS French Speech Synthesis Database, University of Edinburgh · CC BY 4.0 ». |
 | **Piper** (moteur) | rhasspy/piper, exécuté par ONNX Runtime | **MIT** | Conserver l’avis MIT. Les voix Piper gardent chacune leur propre licence (lignes ci-dessous). |
 | **Siwis** (`siwis`) | Piper `fr_FR-siwis-medium`, corpus SIWIS | **CC BY 4.0** | Citer le corpus SIWIS, Université d’Édimbourg. Mention : « SIWIS French Speech Synthesis Database · University of Edinburgh · CC BY 4.0 ». |
 | **MLS 1 à 6** (`mls_f1` à `mls_f3`, `mls_m1` à `mls_m3`) | Piper `fr_FR-mls-medium`, 125 locuteurs ; corpus Multilingual LibriSpeech (OpenSLR 94) | **CC BY 4.0** | Citer le corpus MLS (OpenSLR 94). Les six voix partagent un seul modèle. |

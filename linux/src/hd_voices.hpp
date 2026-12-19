@@ -10,6 +10,7 @@ class QNetworkAccessManager;
 class QNetworkReply;
 
 namespace lectura {
+class KokoroDownload;
 class ModelDownload;
 
 /** Une voix Lectura HD (Piper, MIT). Même liste et mêmes noms qu’Android (tools/fetch_voice.mjs). */
@@ -20,6 +21,8 @@ struct HdVoice {
 /** Voix Piper dans l’ordre d’Android : Siwis et Tom d’abord. */
 const QVector<HdVoice> &hdVoices();
 const HdVoice *hdVoiceById(const QString &id);
+/** Kokoro (archive officielle, moteur ONNX) : hors du catalogue Piper, téléchargé par KokoroDownload. */
+bool hdVoiceIsKokoro(const HdVoice &voice);
 
 /** Adresse du catalogue et des modèles (la même que sur Android). LECTURA_TEST_HD_BASE la remplace pour les tests. */
 QString hdBaseUrl();
@@ -68,12 +71,14 @@ private:
     void readIndex(const QByteArray &data);
     void readConfig(const QByteArray &data);
     void settle(bool ok, const QString &message);
+    void startKokoro();
 
     HdVoice voice;
     HdFile file;
     QNetworkAccessManager *network = nullptr;
     QNetworkReply *reply = nullptr;
     ModelDownload *download = nullptr;
+    KokoroDownload *kokoro = nullptr;
     bool active = false;
 };
 }

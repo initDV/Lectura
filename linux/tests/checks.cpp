@@ -1065,9 +1065,11 @@ struct AtlasServer {
 void DesktopChecks::hdVoiceCatalogue() {
     // Liste et catalogue des voix Lectura HD : mêmes voix et mêmes noms que sur Android, entrée vérifiée avant tout téléchargement.
     // Gilles retiré du PC : licence de la base Ryan (CC BY-NC-SA 4.0) à vérifier avant toute réintégration.
-    QCOMPARE(hdVoices().size(), 9);
+    QCOMPARE(hdVoices().size(), 10);
     QCOMPARE(hdVoices().at(0).id, QStringLiteral("siwis"));
     QCOMPARE(hdVoices().at(1).id, QStringLiteral("tom"));
+    QCOMPARE(hdVoices().at(2).id, QStringLiteral("kokoro-siwis"));
+    QCOMPARE(hdVoices().at(2).name, QStringLiteral("Siwis · F · Kokoro"));
     QCOMPARE(hdVoiceById(QStringLiteral("mls_m3"))->speaker, 5);
     QVERIFY(!hdVoiceById(QStringLiteral("gilles")));
     const auto hash = QString(64, QLatin1Char('a'));
@@ -2020,6 +2022,13 @@ void DesktopChecks::kokoroRealSynthesis() {
     QVERIFY2(seconds > 1.0 && seconds < 15.0, qPrintable(QStringLiteral("Durée Kokoro : %1 s").arg(seconds)));
     QVERIFY2(peak > 0.01, "Signal Kokoro silencieux.");
     qInfo() << "Kokoro réel :" << pcm.size() << "échantillons," << seconds << "s, crête" << peak;
+    // Phrase longue (plus de 510 symboles) : coupée sur un espace, les deux moitiés recollées.
+    const auto longText = QStringLiteral("Bonjour, ceci est un test de la voix Kokoro. ").repeated(20);
+    const auto longPcm = voice.synthesize(longText, 1.0);
+    const double longSeconds = longPcm.size() / double(kokoroRate);
+    QVERIFY2(longSeconds > 30.0, qPrintable(QStringLiteral("Phrase longue Kokoro trop courte : %1 s").arg(longSeconds)));
+    qInfo() << "Kokoro long :" << longSeconds << "s";
+    QVERIFY(hdVoiceIsKokoro(*hdVoiceById(QStringLiteral("kokoro-siwis"))));
 }
 
 QTEST_MAIN(DesktopChecks)

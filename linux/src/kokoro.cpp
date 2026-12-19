@@ -319,6 +319,78 @@ struct KokoroVoice::Impl {
     Handle<OrtEnv> env{nullptr, nullptr};
     Handle<OrtSession> session{nullptr, nullptr};
     Handle<OrtMemoryInfo> memory{nullptr, nullptr};
+
+    // Symboles (pads compris) de la phrase, tels que calculés par le G2p JS.
+    QJsonArray symbols(const QString &text) {
+        const QJsonObject request{{QStringLiteral("text"), text}, {QStringLiteral("map"), map}};
+        return QJsonDocument::fromJson(script.call("kokoroIds", QJsonDocument(request).toJson(QJsonDocument::Compact))).array();
+    }
+
+    // Une inférence ; la phrase tient dans la fenêtre du modèle (510 symboles avec pads).
+    QVector<float> run(const QJsonArray &ids, double speed, const std::atomic_bool *cancel) {
+        QVector<int64_t> tokens;
+        tokens.reserve(ids.size());
+        for (const auto &value : ids) tokens.append(value.toInt());
+        const auto count = int64_t(tokens.size());
+        const auto style = kokoroStyle(voices, kokoroSid, int(count));
+        const int64_t tokenShape[] = {1, count}, styleShape[] = {1, kokoroStyleDim}, speedShape[] = {1};
+        float speedValue = float(speed > 0 ? speed : 1.0);
+
+        std::vector<Handle<OrtValue>> owned;
+        const auto tensor = [&](void *data, size_t bytes, const int64_t *dims, size_t dimCount, ONNXTensorElementDataType type) {
+            owned.push_back(makeOrt(api, api->ReleaseValue, [&](auto out) {
+                return api->CreateTensorWithDataAsOrtValue(memory.get(), data, bytes, dims, dimCount, type, out);
+            }));
+        };
+        tensor(tokens.data(), size_t(count) * sizeof(int64_t), tokenShape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64);
+        tensor(const_cast<float *>(style.constData()), size_t(kokoroStyleDim) * sizeof(float), styleShape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT);
+        tensor(&speedValue, sizeof(speedValue), speedShape, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT);
+        const char *names[] = {"tokens", "style", "speed"};
+        const OrtValue *values[] = {owned[0].get(), owned[1].get(), owned[2].get()};
+        const char *outputName = "audio";
+
+        const auto runOptions = makeOrt(api, api->ReleaseRunOptions, [&](auto out) { return api->CreateRunOptions(out); });
+        const auto output = makeOrt(api, api->ReleaseValue, [&](auto out) {
+            return api->Run(session.get(), runOptions.get(), names, values, 3, &outputName, 1, out);
+        });
+        ensureNotCancelled(cancel);
+
+        const auto info = makeOrt(api, api->ReleaseTensorTypeAndShapeInfo, [&](auto out) { return api->GetTensorTypeAndShape(output.get(), out); });
+        size_t elements = 0;
+        ONNXTensorElementDataType type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
+        checkOrt(api, api->GetTensorShapeElementCount(info.get(), &elements));
+        checkOrt(api, api->GetTensorElementType(info.get(), &type));
+        if (type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT || elements == 0 || elements > size_t(kokoroRate) * 60)
+            fail(QStringLiteral("Une phrase dépasse la capacité de la voix Kokoro."));
+        void *data = nullptr;
+        checkOrt(api, api->GetTensorMutableData(output.get(), &data));
+        const auto *samples = static_cast<const float *>(data);
+        QVector<float> pcm(static_cast<qsizetype>(elements));
+        for (size_t i = 0; i < elements; ++i) {
+            if (!std::isfinite(samples[i])) fail(QStringLiteral("La voix Kokoro a produit des échantillons invalides."));
+            pcm[static_cast<qsizetype>(i)] = samples[i];
+        }
+        return pcm;
+    }
+
+    // Phrase quelconque : si elle dépasse la fenêtre du modèle, coupe sur l’espace le plus proche du milieu,
+    // synthétise les deux moitiés et les joint avec 120 ms de silence.
+    QVector<float> speak(const QString &text, double speed, const std::atomic_bool *cancel, int depth = 0) {
+        ensureNotCancelled(cancel);
+        const auto ids = symbols(text);
+        if (ids.size() <= 2) return {};  // seulement les pads : rien à dire
+        if (ids.size() <= kokoroMaxTokens) return run(ids, speed, cancel);
+        if (depth > 8) fail(QStringLiteral("Phrase trop longue pour la voix Kokoro."));
+        const int middle = int(text.size() / 2);
+        int cut = text.lastIndexOf(QLatin1Char(' '), middle);
+        if (cut <= 0) cut = text.indexOf(QLatin1Char(' '), middle);
+        if (cut <= 0) fail(QStringLiteral("Mot trop long pour la voix Kokoro."));
+        QVector<float> pcm = speak(text.left(cut).trimmed(), speed, cancel, depth + 1);
+        const auto right = speak(text.mid(cut + 1).trimmed(), speed, cancel, depth + 1);
+        if (!pcm.isEmpty() && !right.isEmpty()) pcm.resize(pcm.size() + kokoroRate * 120 / 1000, 0.f);
+        pcm += right;
+        return pcm;
+    }
 };
 
 KokoroVoice::KokoroVoice(const QString &assets, const QString &directory) : impl(std::make_unique<Impl>(assets, directory)) {}
@@ -328,55 +400,6 @@ KokoroVoice::~KokoroVoice() = default;
 QVector<float> KokoroVoice::synthesize(const QString &text, double speed, const std::atomic_bool *cancel) {
     ensureNotCancelled(cancel);
     if (text.trimmed().isEmpty()) return {};
-    auto &engine = *impl;
-    const QJsonObject request{{QStringLiteral("text"), text}, {QStringLiteral("map"), engine.map}};
-    const auto ids = QJsonDocument::fromJson(engine.script.call("kokoroIds", QJsonDocument(request).toJson(QJsonDocument::Compact))).array();
-    if (ids.size() <= 2) return {};  // seulement les pads : rien à dire
-    if (ids.size() > kokoroMaxTokens) fail(QStringLiteral("Phrase trop longue pour la voix Kokoro."));
-
-    QVector<int64_t> tokens;
-    tokens.reserve(ids.size());
-    for (const auto &value : ids) tokens.append(value.toInt());
-    const auto count = int64_t(tokens.size());
-    const auto style = kokoroStyle(engine.voices, kokoroSid, int(count));
-    const int64_t tokenShape[] = {1, count}, styleShape[] = {1, kokoroStyleDim}, speedShape[] = {1};
-    float speedValue = float(speed > 0 ? speed : 1.0);
-
-    std::vector<Handle<OrtValue>> owned;
-    const auto *api = engine.api;
-    const auto tensor = [&](void *data, size_t bytes, const int64_t *dims, size_t dimCount, ONNXTensorElementDataType type) {
-        owned.push_back(makeOrt(api, api->ReleaseValue, [&](auto out) {
-            return api->CreateTensorWithDataAsOrtValue(engine.memory.get(), data, bytes, dims, dimCount, type, out);
-        }));
-    };
-    tensor(tokens.data(), size_t(count) * sizeof(int64_t), tokenShape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_INT64);
-    tensor(const_cast<float *>(style.constData()), size_t(kokoroStyleDim) * sizeof(float), styleShape, 2, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT);
-    tensor(&speedValue, sizeof(speedValue), speedShape, 1, ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT);
-    const char *names[] = {"tokens", "style", "speed"};
-    const OrtValue *values[] = {owned[0].get(), owned[1].get(), owned[2].get()};
-    const char *outputName = "audio";
-
-    const auto runOptions = makeOrt(api, api->ReleaseRunOptions, [&](auto out) { return api->CreateRunOptions(out); });
-    const auto output = makeOrt(api, api->ReleaseValue, [&](auto out) {
-        return api->Run(engine.session.get(), runOptions.get(), names, values, 3, &outputName, 1, out);
-    });
-    ensureNotCancelled(cancel);
-
-    const auto info = makeOrt(api, api->ReleaseTensorTypeAndShapeInfo, [&](auto out) { return api->GetTensorTypeAndShape(output.get(), out); });
-    size_t elements = 0;
-    ONNXTensorElementDataType type = ONNX_TENSOR_ELEMENT_DATA_TYPE_UNDEFINED;
-    checkOrt(api, api->GetTensorShapeElementCount(info.get(), &elements));
-    checkOrt(api, api->GetTensorElementType(info.get(), &type));
-    if (type != ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT || elements == 0 || elements > size_t(kokoroRate) * 60)
-        fail(QStringLiteral("Une phrase dépasse la capacité de la voix Kokoro."));
-    void *data = nullptr;
-    checkOrt(api, api->GetTensorMutableData(output.get(), &data));
-    const auto *samples = static_cast<const float *>(data);
-    QVector<float> pcm(static_cast<qsizetype>(elements));
-    for (size_t i = 0; i < elements; ++i) {
-        if (!std::isfinite(samples[i])) fail(QStringLiteral("La voix Kokoro a produit des échantillons invalides."));
-        pcm[int(i)] = samples[i];
-    }
-    return pcm;
+    return impl->speak(text.trimmed(), speed, cancel);
 }
 }
