@@ -83,7 +83,7 @@ final class Tokenizer {
         String type = str(model.get("type"), "model.type");
         if (!"Unigram".equals(type)) throw new IllegalArgumentException("Modèle non pris en charge : " + type);
         if (Boolean.TRUE.equals(model.get("byte_fallback"))) throw new IllegalArgumentException("byte_fallback non pris en charge");
-        boolean fuse = !Boolean.FALSE.equals(model.get("fuse_unk"));
+        boolean fuse = Boolean.TRUE.equals(model.get("fuse_unk")); // absent = faux (défaut de la bibliothèque)
 
         List<Object> vocab = arr(model.get("vocab"), "model.vocab");
         int n = vocab.size();
@@ -216,17 +216,18 @@ final class Tokenizer {
         // Metaspace : ▁ ajouté en tête (schéma « always » ou « first ») sauf si le texte commence déjà par ▁.
         String prepared = metaspacePrefix && (replaced.isEmpty() || replaced.charAt(0) != METASPACE) ? METASPACE + replaced : replaced;
 
-        List<Integer> body = new ArrayList<>();
-        for (String chunk : splitBeforeMetaspace(prepared)) unigram(chunk, body);
+        List<Integer> bodyIds = new ArrayList<>();
+        List<String> bodyTexts = new ArrayList<>();
+        for (String chunk : splitBeforeMetaspace(prepared)) unigram(chunk, bodyIds, bodyTexts);
 
         int special = prefixIds.length + suffixIds.length;
-        int before = body.size() + special;
-        int keep = Math.min(body.size(), MAX_LENGTH - special);
+        int before = bodyIds.size() + special;
+        int keep = Math.min(bodyIds.size(), MAX_LENGTH - special);
         int[] ids = new int[keep + special];
         String[] tokens = new String[keep + special];
         int k = 0;
         for (int id : prefixIds) { ids[k] = id; tokens[k] = pieces[id]; k++; }
-        for (int i = 0; i < keep; i++) { ids[k] = body.get(i); tokens[k] = pieces[ids[k]]; k++; }
+        for (int i = 0; i < keep; i++) { ids[k] = bodyIds.get(i); tokens[k] = bodyTexts.get(i); k++; }
         for (int id : suffixIds) { ids[k] = id; tokens[k] = pieces[id]; k++; }
         return new Encoding(ids, tokens, before);
     }
@@ -247,8 +248,11 @@ final class Tokenizer {
         return out;
     }
 
-    /** Viterbi sur points de code : somme maximale des scores ; caractère sans jeton → inconnu. */
-    private void unigram(String chunk, List<Integer> out) {
+    /**
+     * Viterbi sur points de code : somme maximale des scores. Un caractère sans jeton exact devient inconnu
+     * (ID unk, texte = caractère brut, comme la bibliothèque tokenizers). fuse_unk fusionne les inconnus consécutifs.
+     */
+    private void unigram(String chunk, List<Integer> outIds, List<String> outTexts) {
         int[] cps = chunk.codePoints().toArray();
         int n = cps.length;
         double[] best = new double[n + 1];
@@ -273,12 +277,23 @@ final class Tokenizer {
                 if (score > best[i + 1]) { best[i + 1] = score; from[i + 1] = i; via[i + 1] = unkId; }
             }
         }
-        List<Integer> reversed = new ArrayList<>();
-        for (int p = n; p > 0; p = from[p]) reversed.add(via[p]);
-        for (int i = reversed.size() - 1; i >= 0; i--) {
-            int id = reversed.get(i);
-            boolean fused = fuseUnk && id == unkId && !out.isEmpty() && out.get(out.size() - 1) == unkId;
-            if (!fused) out.add(id);
+        List<Integer> reversedIds = new ArrayList<>();
+        List<String> reversedTexts = new ArrayList<>();
+        for (int p = n; p > 0; p = from[p]) {
+            int id = via[p];
+            reversedIds.add(id);
+            reversedTexts.add(id == unkId ? new String(cps, from[p], p - from[p]) : pieces[id]);
+        }
+        for (int i = reversedIds.size() - 1; i >= 0; i--) {
+            int id = reversedIds.get(i);
+            String text = reversedTexts.get(i);
+            int last = outIds.size() - 1;
+            if (fuseUnk && id == unkId && last >= 0 && outIds.get(last) == unkId) {
+                outTexts.set(last, outTexts.get(last) + text);
+                continue;
+            }
+            outIds.add(id);
+            outTexts.add(text);
         }
     }
 
