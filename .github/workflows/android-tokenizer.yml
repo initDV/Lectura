@@ -98,7 +98,7 @@ jobs:
       - name: Sonde vocabulaire (Python, diagnostic des écarts)
         run: |
           set -euo pipefail
-          python - <<'PYEOF'
+          python - <<'PYEOF' | tee "$RUNNER_TEMP/ref/sonde.txt"
           import json, os
           from tokenizers import Tokenizer
           p = os.environ["E5_DIR"] + "/tokenizer.json"
@@ -184,6 +184,12 @@ jobs:
         if: always()
         run: |
           set +e
+          if [ -f "$RUNNER_TEMP/ref/sonde.txt" ]; then
+            while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed -e 's/%/%25/g' | cut -c1-900)
+              echo "::notice::sonde : $clean"
+            done < "$RUNNER_TEMP/ref/sonde.txt"
+          fi
           for f in rapport-public.txt rapport-cas.txt; do
             [ -f "$RUNNER_TEMP/ref/$f" ] || { echo "::error::$f absent"; continue; }
             while IFS= read -r line; do
