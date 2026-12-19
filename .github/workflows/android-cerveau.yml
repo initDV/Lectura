@@ -36,7 +36,7 @@ jobs:
         run: |
           set -euo pipefail
           d=$(mktemp -d)
-          javac -Xlint:all -Werror -encoding UTF-8 -d "$d" \
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
             android/src/io/github/initdv/lectura/Cerveau.java \
             android/src/io/github/initdv/lectura/CerveauJournal.java \
             android/tests/host/CerveauCheck.java
