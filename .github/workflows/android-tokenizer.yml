@@ -146,13 +146,15 @@ jobs:
         run: |
           set -euo pipefail
           java -cp "$CLASSES" io.github.initdv.lectura.TokenizerReferenceCheck \
-            "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-public.jsonl" 604 "$RUNNER_TEMP/ref/rapport-public.txt"
+            "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-public.jsonl" 604 "$RUNNER_TEMP/ref/rapport-public.txt" \
+            2>&1 | tee "$RUNNER_TEMP/ref/java-public.log"
 
       - name: Comparer le tokenizer Java à la référence (cas difficiles, 36 encodages)
         run: |
           set -euo pipefail
           java -cp "$CLASSES" io.github.initdv.lectura.TokenizerReferenceCheck \
-            "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-cas.jsonl" 36 "$RUNNER_TEMP/ref/rapport-cas.txt"
+            "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-cas.jsonl" 36 "$RUNNER_TEMP/ref/rapport-cas.txt" \
+            2>&1 | tee "$RUNNER_TEMP/ref/java-cas.log"
 
       - name: Résumé
         if: always()
@@ -162,6 +164,11 @@ jobs:
             echo "- Révision modèle : \`$E5_REVISION\`"
             echo "- Référence publique : $PUBLIC_LINES lignes (attendu $REFERENCE_USER_LINES), SHA-256 \`$PUBLIC_SHA\` (export utilisateur \`$REFERENCE_USER_SHA256\`)"
             echo "- Rapports : voir les artefacts"
+            for f in java-public.log rapport-public.txt java-cas.log rapport-cas.txt; do
+              if [ -f "$RUNNER_TEMP/ref/$f" ]; then
+                echo ""; echo "### $f"; echo '```'; head -c 6000 "$RUNNER_TEMP/ref/$f"; echo ""; echo '```'
+              fi
+            done
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Conserver les références et rapports (sans le modèle)

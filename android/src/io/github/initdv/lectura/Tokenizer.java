@@ -52,12 +52,13 @@ final class Tokenizer {
     private final int[] prefixIds;
     private final int[] suffixIds;
     private final List<Step> normalizer;
+    private final boolean metaspacePrefix;
 
     private interface Step { String apply(String s); }
 
     private Tokenizer(String[] pieces, double[] scores, Map<String, Integer> index, int maxPieceLength,
                       double unkScore, int unkId, boolean fuseUnk, int[] prefixIds, int[] suffixIds,
-                      List<Step> normalizer) {
+                      List<Step> normalizer, boolean metaspacePrefix) {
         this.pieces = pieces;
         this.scores = scores;
         this.index = index;
@@ -68,6 +69,7 @@ final class Tokenizer {
         this.prefixIds = prefixIds;
         this.suffixIds = suffixIds;
         this.normalizer = normalizer;
+        this.metaspacePrefix = metaspacePrefix;
     }
 
     static Tokenizer load(File file) throws IOException {
@@ -104,11 +106,11 @@ final class Tokenizer {
         List<Step> normalizer = new ArrayList<>();
         collectNormalizer(root.get("normalizer"), normalizer);
 
-        checkMetaspace(root.get("pre_tokenizer"));
+        boolean metaspacePrefix = checkMetaspace(root.get("pre_tokenizer"));
         int[][] template = parseTemplate(root.get("post_processor"));
 
         return new Tokenizer(pieces, scores, index, maxLength, minScore - UNK_PENALTY, unkId, fuse,
-            template[0], template[1], normalizer);
+            template[0], template[1], normalizer, metaspacePrefix);
     }
 
     private static void collectNormalizer(Object node, List<Step> out) {
@@ -137,18 +139,31 @@ final class Tokenizer {
         }
     }
 
-    /** Vérifie le Metaspace (remplacement ▁, découpage, schéma de préfixe). */
-    private static void checkMetaspace(Object node) {
+    /**
+     * Vérifie le Metaspace et retourne true si ▁ est ajouté en tête.
+     * Format récent : prepend_scheme (always / first / never). Format ancien : add_prefix_space (défaut vrai).
+     * « split » absent vaut vrai (défaut de la bibliothèque). Tout autre cas est refusé.
+     */
+    private static boolean checkMetaspace(Object node) {
         Map<String, Object> m = obj(node, "pre_tokenizer");
-        String replacement = str(m.get("replacement"), "replacement");
-        String scheme = str(m.get("prepend_scheme"), "prepend_scheme");
-        if (!"Metaspace".equals(m.get("type")) || replacement.length() != 1 || replacement.charAt(0) != METASPACE
-            || !Boolean.TRUE.equals(m.get("split"))) {
-            throw new IllegalArgumentException("Pré-tokeniseur non pris en charge : " + m);
+        if (!"Metaspace".equals(m.get("type"))) throw new IllegalArgumentException("Pré-tokeniseur non pris en charge : " + m.get("type"));
+        Object replacement = m.containsKey("replacement") ? m.get("replacement") : "\u2581";
+        if (!(replacement instanceof String) || ((String) replacement).length() != 1 || ((String) replacement).charAt(0) != METASPACE) {
+            throw new IllegalArgumentException("replacement non pris en charge : " + replacement);
         }
-        if (!"always".equals(scheme) && !"first".equals(scheme)) {
-            throw new IllegalArgumentException("prepend_scheme non pris en charge : " + scheme);
+        Object split = m.containsKey("split") ? m.get("split") : Boolean.TRUE;
+        if (!Boolean.TRUE.equals(split)) throw new IllegalArgumentException("split=false non pris en charge");
+        boolean prefix;
+        if (m.containsKey("prepend_scheme")) {
+            String scheme = str(m.get("prepend_scheme"), "prepend_scheme");
+            if (!"always".equals(scheme) && !"first".equals(scheme) && !"never".equals(scheme)) {
+                throw new IllegalArgumentException("prepend_scheme non pris en charge : " + scheme);
+            }
+            prefix = !"never".equals(scheme);
+        } else {
+            prefix = !Boolean.FALSE.equals(m.get("add_prefix_space"));
         }
+        return prefix;
     }
 
     /** Gabarit single : retourne {jetons avant A, jetons après A}. */
@@ -187,7 +202,7 @@ final class Tokenizer {
         for (Step step : normalizer) s = step.apply(s);
         String replaced = s.replace(' ', METASPACE);
         // Metaspace : ▁ ajouté en tête (schéma « always » ou « first ») sauf si le texte commence déjà par ▁.
-        String prepared = replaced.isEmpty() || replaced.charAt(0) != METASPACE ? METASPACE + replaced : replaced;
+        String prepared = metaspacePrefix && (replaced.isEmpty() || replaced.charAt(0) != METASPACE) ? METASPACE + replaced : replaced;
 
         List<Integer> body = new ArrayList<>();
         for (String chunk : splitBeforeMetaspace(prepared)) unigram(chunk, body);
