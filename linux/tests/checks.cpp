@@ -2156,7 +2156,7 @@ void DesktopChecks::cerveauAtlasFingerprint() {
     for (const QString name : {"alpha/fiche-un.json", "alpha/manifest.json", "beta/fiche-deux.json", "beta/manifest.json"}) {
         QFile file(fixtures + QLatin1Char('/') + name);
         QVERIFY(file.open(QIODevice::ReadOnly));
-        files.push_back({QString::fromLatin1(name), file.readAll()});
+        files.push_back({name, file.readAll()});
     }
     QCOMPARE(lectura::atlasid::contentSha256(files), reference);
     // Les packs ZIP installés, un dossier par domaine, donnent la même empreinte.
