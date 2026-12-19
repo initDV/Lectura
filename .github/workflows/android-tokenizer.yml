@@ -58,7 +58,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Installer tokenizers (extra e5 : tokenizers>=0.20,<1)
+      - name: "Installer tokenizers (extra e5, tokenizers>=0.20,<1)"
         run: |
           set -euo pipefail
           python -m pip install --quiet "tokenizers>=0.20,<1"
