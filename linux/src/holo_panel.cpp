@@ -1,5 +1,6 @@
 #include "holo_panel.hpp"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QSpinBox>
 #include <QMap>
@@ -78,6 +79,17 @@ HoloPanel::HoloPanel(QWidget *parent) : QWidget(parent) {
     summary->setWordWrap(true);
     layout->addWidget(summary);
 
+    // Cerveau : conseil optionnel, éteint par défaut. Il n’agit pas sur le placement.
+    cerveauBox = new QCheckBox(QStringLiteral("Cerveau (conseil, désactivé par défaut)"));
+    cerveauBox->setToolTip(QStringLiteral("Propose des fiches Atlas et un triage. Le placement des hologrammes reste celui de Lectura."));
+    connect(cerveauBox, &QCheckBox::toggled, this, [this](bool on) { Q_EMIT cerveauChanged(on); });
+    layout->addWidget(cerveauBox);
+    cerveauLine = new QLabel;
+    cerveauLine->setWordWrap(true);
+    cerveauLine->setObjectName(QStringLiteral("cerveauLine"));
+    cerveauLine->setVisible(false);
+    layout->addWidget(cerveauLine);
+
     install = new QPushButton(QStringLiteral("Installer des packs Atlas…"));
     install->setCursor(Qt::PointingHandCursor);
     connect(install, &QPushButton::clicked, this, [this] { Q_EMIT installRequested(); });
@@ -121,6 +133,15 @@ void HoloPanel::setMode(bool on) {
     QSignalBlocker a(yes), b(no);
     yes->setChecked(on);
     no->setChecked(!on);
+}
+
+void HoloPanel::setCerveauState(bool on, const QString &line) {
+    {
+        QSignalBlocker blocker(cerveauBox);
+        cerveauBox->setChecked(on);
+    }
+    cerveauLine->setText(on ? line : QString());
+    cerveauLine->setVisible(on && !line.isEmpty());
 }
 
 void HoloPanel::setDelay(int seconds) {

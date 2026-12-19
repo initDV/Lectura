@@ -8,6 +8,7 @@
 #include <QString>
 #include <QWidget>
 
+class QCheckBox;
 class QComboBox;
 class QDialog;
 class QLabel;
@@ -32,9 +33,13 @@ public:
      * text est le texte affiché, sur lequel les fenêtres du diagnostic sont repérées.
      */
     void setPlan(const QString &text, const holo::Result &result, bool planned, const QString &status);
+    /** Cerveau (éteint par défaut) : case cochée sans signal, et phrase de conseil (masquée si éteint). */
+    void setCerveauState(bool on, const QString &line);
 
 Q_SIGNALS:
     void modeChanged(bool on);
+    /** Cerveau activé ou désactivé par l’utilisateur. */
+    void cerveauChanged(bool on);
     void contextChanged(const QString &context);
     /** action : bloquer, forcer, ou vide pour retirer la décision de cette fenêtre. */
     void decide(const QString &action, const QString &text, const QString &id);
@@ -53,7 +58,8 @@ private:
     QPushButton *yes = nullptr, *no = nullptr, *diagnosis = nullptr, *install = nullptr;
     QSpinBox *delay = nullptr;
     QComboBox *contextBox = nullptr;
-    QLabel *summary = nullptr;
+    QLabel *summary = nullptr, *cerveauLine = nullptr;
+    QCheckBox *cerveauBox = nullptr;
     QDialog *dialog = nullptr;
     QVBoxLayout *diagnosisLayout = nullptr;
     QString text, status;

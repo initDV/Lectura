@@ -2,6 +2,7 @@
 #include "atlas.hpp"
 #include "siwis.hpp"
 #include "kokoro.hpp"
+#include "cerveau.hpp"
 
 #include <stdexcept>
 #include "transcript.hpp"
@@ -902,6 +903,11 @@ void Window::ui(const QString &assets) {
         holoContext = context; changed(false); holoRefresh();
     });
     connect(holoPanel, &HoloPanel::decide, this, &Window::holoDecide);
+    connect(holoPanel, &HoloPanel::cerveauChanged, this, [this](bool on) {
+        cerveau::setEnabled(on);
+        holoRefresh();
+    });
+    holoPanel->setCerveauState(cerveau::enabledSetting(), QString());
     connect(holoPanel, &HoloPanel::activated, this, [this] { holoLoadCatalogue(); holoRefresh(); });
     holo->addWidget(holoPanel);
     holo->addWidget(new AtlasPanel(holoPage), 1);
@@ -1188,17 +1194,24 @@ void Window::holoRefresh() {
 void Window::holoUpdatePanel() {
     const QString shown = script->toPlainText();
     holoEnsureGate();
+    const bool cerveauOn = cerveau::enabledSetting();
     if (!holoOn) {
         holoPanel->setPlan(shown, {}, false, QStringLiteral("Hologrammes désactivés (Non)."));
+        holoPanel->setCerveauState(cerveauOn, QString());
         return;
     }
     if (holoEntries.empty()) {
         holoPanel->setPlan(shown, {}, false,
                            QStringLiteral("Aucun hologramme installé. Clique sur « Installer des packs Atlas… » ci-dessus."));
+        holoPanel->setCerveauState(cerveauOn, QString());
         return;
     }
     const auto plan = holo::plan(shown, holoEntries, holoGate, holoContext, holoDecisions);
     holoPanel->setPlan(shown, plan, true, QString());
+    // Point d’appel unique du Cerveau : après le planificateur, seul le panneau reçoit sa réponse.
+    // Empreinte Atlas courante non calculée pour l’instant : toute preuve BACKLOG est donc refusée (à vérifier).
+    const auto advice = cerveau::consult(cerveauOn, shown, holoContext, QString());
+    holoPanel->setCerveauState(cerveauOn, advice ? advice->line : QString());
 }
 
 const std::vector<holo::Show> &Window::holoTimeline(const Track &track) {

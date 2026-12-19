@@ -434,3 +434,15 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Licences** (À propos et `THIRD_PARTY_LICENSES.md`) : Kokoro-82M, moteur et archive Sherpa-ONNX en Apache-2.0 ; voix `ff_siwis` créditée à SIWIS (CC BY 4.0), selon VOICES.md du dépôt hexgrad/Kokoro-82M. **Correction** : les textes disaient que Kokoro utilisait eSpeak NG (GPL) ; c’est faux. La phonétisation vient du G2p de Lectura (MIT) ; les données eSpeak de l’archive ne sont pas installées. eSpeak reste la voix locale de secours.
 - **Voix Piper** : aucun réglage ni chemin de synthèse Piper modifié. Les corrections de téléchargement (D58, redirection 302) s’appliquent aussi aux voix Piper, dans les cas de refus et de redirection seulement.
 - **Non vérifié** : rendu à l’écoute (nasales, « oignon », coupures aux jonctions, rythme) ; découpage des questions (la prosodie Piper n’est pas appliquée à Kokoro).
+
+## D61 — Cerveau de Lectura (PC) : adaptateur éteint par défaut, sans moteur E5
+
+- **Interrupteur** : case « Cerveau (conseil, désactivé par défaut) » sous le résumé HOLO. Réglage QSettings `cerveauActif`, défaut faux. La clé `LECTURA_CERVEAU_ENABLED` suggérée par le Cerveau n’est pas reprise : Lectura lit ses réglages par QSettings, comme `modeAtlas`.
+- **Éteint** : `cerveau::consult` ne renvoie rien et n’appelle jamais le moteur ; aucun texte n’est envoyé. Seule visible : la case, décochée.
+- **Point d’appel unique** : `Window::holoUpdatePanel`, après `holo::plan`. Les deux calculs de placements (panneau et chronologie) ne changent pas ; le Cerveau ne peut donc pas déplacer un hologramme.
+- **Sans moteur E5** : abstention avec motif. `model_absent` si `CERVEAU_E5_MODEL_PATH` est vide ou absent ; `runtime_absent` sinon. La phrase s’affiche dans le panneau.
+- **Garde-fous** (`cerveau::parse`) : version de contrat `1` ; statut et triage connus ; BACKLOG seulement si l’empreinte Atlas de la réponse égale l’empreinte courante, et en contexte technique, avec preuve ; NON seulement avec motif et preuve ; au plus trois propositions, scores entre 0 et 1, et seulement si l’index est valide. Toute anomalie donne « à vérifier ».
+- **Empreinte Atlas courante** : non calculée pour l’instant. Aucun BACKLOG n’est donc accepté tant qu’elle n’existe pas (repli sûr).
+- **Écart à trancher côté Cerveau** : `INTERFACE-LECTURA.md` (PR #1) décrit une réponse `contract_version / status / triage / proposals`, alors que `data/schemas/contract-v1.schema.json` décrit `input / output` avec `placements / abstentions`. Lectura suit `INTERFACE-LECTURA.md`.
+- **Non fait** : Android (CI émulateur lourde, non vérifiable ici) ; moteur E5 et tokenizer (non choisis) ; calcul de l’empreinte Atlas ; reconstruction d’index. Le contrat vient d’une PR non fusionnée.
+- **Tests** : `cerveauOffByDefault`, `cerveauParsing`, `cerveauAbstention` dans `checks.cpp`. Non-régression : `lectura-holo-tests` (fixtures du planificateur) inchangé.

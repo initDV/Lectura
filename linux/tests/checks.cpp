@@ -16,6 +16,7 @@
 #include "siwis.hpp"
 #include "hd_voices.hpp"
 #include "kokoro.hpp"
+#include "cerveau.hpp"
 #include <bzlib.h>
 #include <algorithm>
 #include <cmath>
@@ -164,6 +165,9 @@ private Q_SLOTS:
     void kokoroArchive();
     void kokoroDownloadLocal();
     void kokoroRealSynthesis();
+    void cerveauOffByDefault();
+    void cerveauParsing();
+    void cerveauAbstention();
     void draftRestore();
     void aboutAndJournal();
     void tutorialSteps();
@@ -2029,6 +2033,109 @@ void DesktopChecks::kokoroRealSynthesis() {
     QVERIFY2(longSeconds > 30.0, qPrintable(QStringLiteral("Phrase longue Kokoro trop courte : %1 s").arg(longSeconds)));
     qInfo() << "Kokoro long :" << longSeconds << "s";
     QVERIFY(hdVoiceIsKokoro(*hdVoiceById(QStringLiteral("kokoro-siwis"))));
+}
+
+void DesktopChecks::cerveauOffByDefault() {
+    // Éteint : le moteur n’est jamais appelé et rien n’est proposé (non-régression : aucun texte envoyé).
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingEnabled));
+    QVERIFY(!cerveau::enabledSetting());
+    int calls = 0;
+    const cerveau::Backend counting = [&](const QString &, const QString &, const QString &) {
+        ++calls;
+        return QByteArray("{}");
+    };
+    QVERIFY(!cerveau::consult(cerveau::enabledSetting(), QStringLiteral("Bonjour."), QStringLiteral("auto"), QString(), counting).has_value());
+    QCOMPARE(calls, 0);
+    cerveau::setEnabled(true);
+    QVERIFY(cerveau::enabledSetting());
+    cerveau::setEnabled(false);
+    QVERIFY(!cerveau::enabledSetting());
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingEnabled));
+}
+
+void DesktopChecks::cerveauParsing() {
+    using namespace lectura::cerveau;
+    const auto json = [](const QString &text) { return text.toUtf8(); };
+    const QString tech = QStringLiteral("technique"), sha = QStringLiteral("abc123");
+
+    // NON explicite, trois propositions au plus.
+    const auto non = parse(json(R"({"contract_version":"1","status":"ready","triage":"NON","reason_code":"simple_mention",
+        "proof_refs":["p1"],"atlas_sha256":"abc123","proposals":[
+        {"card_id":"a","title":"A","score":0.9},{"card_id":"b","title":"B","score":0.8},
+        {"card_id":"c","title":"C","score":0.7},{"card_id":"d","title":"D","score":0.6}]})"), tech, sha);
+    QCOMPARE(non.triage, QStringLiteral("NON"));
+    QCOMPARE(non.reasonCode, QStringLiteral("simple_mention"));
+    QCOMPARE(int(non.proposals.size()), 3);
+
+    // BACKLOG : même empreinte Atlas, contexte technique, preuve jointe.
+    const auto backlog = parse(json(R"({"contract_version":"1","status":"rebuilt","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"abc123","proposals":[]})"), tech, sha);
+    QCOMPARE(backlog.triage, QStringLiteral("BACKLOG_CATALOGUE"));
+
+    // Garde-fous : empreinte périmée, contexte non technique, preuve absente → à vérifier.
+    const auto stale = parse(json(R"({"contract_version":"1","status":"ready","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"ancienne"})"), tech, sha);
+    QCOMPARE(stale.triage, QStringLiteral("à vérifier"));
+    QCOMPARE(stale.reasonCode, QStringLiteral("stale_atlas_proof"));
+    const auto story = parse(json(R"({"contract_version":"1","status":"ready","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"abc123"})"), QStringLiteral("recit"), sha);
+    QCOMPARE(story.triage, QStringLiteral("à vérifier"));
+    QCOMPARE(story.reasonCode, QStringLiteral("context_not_technical"));
+    const auto auto_ = parse(json(R"({"contract_version":"1","status":"ready","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"abc123"})"), QStringLiteral("auto"), sha);
+    QCOMPARE(auto_.triage, QStringLiteral("à vérifier"));
+    // Empreinte Atlas courante inconnue : aucun BACKLOG.
+    const auto unknown = parse(json(R"({"contract_version":"1","status":"ready","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"abc123"})"), tech, QString());
+    QCOMPARE(unknown.triage, QStringLiteral("à vérifier"));
+    QCOMPARE(unknown.reasonCode, QStringLiteral("stale_atlas_proof"));
+    const auto noProof = parse(json(R"({"contract_version":"1","status":"ready","triage":"NON","reason_code":"simple_mention"})"), tech, sha);
+    QCOMPARE(noProof.triage, QStringLiteral("à vérifier"));
+    QCOMPARE(noProof.reasonCode, QStringLiteral("no_explicit_signal"));
+
+    // Index absent côté Cerveau : aucune proposition reprise.
+    const auto absent = parse(json(R"({"contract_version":"1","status":"à vérifier","reason_code":"index_absent",
+        "proposals":[{"card_id":"a","title":"A","score":0.9}]})"), tech, sha);
+    QCOMPARE(absent.triage, QStringLiteral("à vérifier"));
+    QVERIFY(absent.proposals.empty());
+    QCOMPARE(absent.reasonCode, QStringLiteral("index_absent"));
+
+    // Scores hors bornes ou sans identifiant : ignorés.
+    const auto bounded = parse(json(R"({"contract_version":"1","status":"ready","triage":"à vérifier",
+        "proposals":[{"card_id":"a","score":1.5},{"card_id":"","score":0.5},{"card_id":"ok","score":0.4}]})"), tech, sha);
+    QCOMPARE(int(bounded.proposals.size()), 1);
+    QCOMPARE(bounded.proposals[0].cardId, QStringLiteral("ok"));
+}
+
+void DesktopChecks::cerveauAbstention() {
+    using namespace lectura::cerveau;
+    // Contrat inconnu, JSON cassé, statut ou triage inconnus : abstention, jamais de placement.
+    QCOMPARE(parse(QByteArray(R"({"contract_version":"2","status":"ready","triage":"NON"})"), QStringLiteral("technique"), QString()).reasonCode,
+             QStringLiteral("contract_unsupported"));
+    QCOMPARE(parse(QByteArray("{pas du json"), QStringLiteral("technique"), QString()).reasonCode, QStringLiteral("bad_response"));
+    QCOMPARE(parse(QByteArray(R"({"contract_version":"1","status":"peut-être","triage":"NON"})"), QStringLiteral("technique"), QString()).reasonCode,
+             QStringLiteral("bad_response"));
+    QCOMPARE(parse(QByteArray(R"({"contract_version":"1","status":"ready","triage":"OUI"})"), QStringLiteral("technique"), QString()).reasonCode,
+             QStringLiteral("bad_response"));
+
+    // Sans réglage de moteur : motif « poids absents », puis « moteur absent » si le fichier existe.
+    qputenv("CERVEAU_E5_MODEL_PATH", "");
+    const auto noModel = consult(true, QStringLiteral("Bonjour."), QStringLiteral("auto"), QString());
+    QVERIFY(noModel.has_value());
+    QCOMPARE(noModel->triage, QStringLiteral("à vérifier"));
+    QCOMPARE(noModel->reasonCode, QStringLiteral("model_absent"));
+    QVERIFY(noModel->line.contains(QStringLiteral("Le placement de Lectura est inchangé")));
+    qputenv("CERVEAU_E5_MODEL_PATH", QFileInfo(QStringLiteral(__FILE__)).absoluteFilePath().toUtf8());
+    QCOMPARE(consult(true, QStringLiteral("Bonjour."), QStringLiteral("auto"), QString())->reasonCode, QStringLiteral("runtime_absent"));
+    qunsetenv("CERVEAU_E5_MODEL_PATH");
+
+    // Moteur en erreur : abstention, le texte d’erreur n’est pas repris.
+    const auto failing = consult(true, QStringLiteral("Bonjour."), QStringLiteral("technique"), QString(),
+                                 [](const QString &, const QString &, const QString &) -> QByteArray {
+                                     throw std::runtime_error("panne");
+                                 });
+    QCOMPARE(failing->reasonCode, QStringLiteral("backend_error"));
+    QCOMPARE(failing->triage, QStringLiteral("à vérifier"));
 }
 
 QTEST_MAIN(DesktopChecks)
