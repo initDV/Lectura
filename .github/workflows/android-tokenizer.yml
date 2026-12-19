@@ -94,6 +94,13 @@ jobs:
           echo "--- entête YAML du README :"
           awk 'NR==1 && /^---$/ {f=1; next} f && /^---$/ {exit} f' "$RUNNER_TEMP/e5/README.md" | grep -i 'license' || echo "(aucune ligne license dans l'entête)"
           grep -i -m3 'mit license\|license' "$RUNNER_TEMP/e5/README.md" || true
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://huggingface.co/intfloat/multilingual-e5-small/raw/$E5_REVISION/LICENSE" -o "$RUNNER_TEMP/e5/LICENSE" || echo "LICENSE absent à cette révision"
+          if [ -f "$RUNNER_TEMP/e5/LICENSE" ]; then
+            echo "--- LICENSE (premières lignes, à reprendre dans « À propos ») :"
+            head -n 4 "$RUNNER_TEMP/e5/LICENSE"
+            sha256sum "$RUNNER_TEMP/e5/LICENSE" | cut -c1-64
+          fi
 
       - name: Sonde vocabulaire (Python, diagnostic des écarts)
         run: |
