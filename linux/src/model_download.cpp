@@ -25,6 +25,8 @@ void ModelDownload::start() {
     QNetworkRequest request{QUrl(url)};
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Lectura"));
+    // HTTP/1.1 : les flux HTTP/2 de GitHub se coupent pendant les gros fichiers (D56).
+    request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     if (have > 0 && have < size) request.setRawHeader("Range", QStringLiteral("bytes=%1-").arg(have).toLatin1());
     complete = refused = cancelled = false;
     file = new QFile(part, this);
@@ -32,7 +34,8 @@ void ModelDownload::start() {
     connect(reply, &QNetworkReply::metaDataChanged, this, [this] {
         const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto action = resumeAction(code, have, size, QString::fromLatin1(reply->rawHeader("Content-Range")));
-        if (action == ResumeAction::Fail) { refused = true; reply->abort(); return; }
+        // Pas d’abort() ici : Qt a déjà signalé l’erreur HTTP ; le corps est jeté (file n’est pas ouvert) et finished décide (D58).
+        if (action == ResumeAction::Fail) { refused = true; return; }
         if (action == ResumeAction::Complete) { complete = true; return; }
         if (action == ResumeAction::Replace) {
             written = 0;

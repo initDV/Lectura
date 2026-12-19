@@ -15,6 +15,11 @@
 #include "subtitles.hpp"
 #include "siwis.hpp"
 #include "hd_voices.hpp"
+#include "kokoro.hpp"
+#include <bzlib.h>
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
 #include "release.hpp"
 #include "reading.hpp"
 #include "updater.hpp"
@@ -155,6 +160,10 @@ private Q_SLOTS:
     void atlasDialog();
     void atlasDownload();
     void atlasRealPack();
+    void kokoroTokensAndStyle();
+    void kokoroArchive();
+    void kokoroDownloadLocal();
+    void kokoroRealSynthesis();
     void draftRestore();
     void aboutAndJournal();
     void tutorialSteps();
@@ -1842,6 +1851,175 @@ void DesktopChecks::solidBackground() {
     QCOMPARE(solid.pixelColor(4, 240), green);
     QVERIFY(kept.pixelColor(4, 3) != green);  // avec décor, le fond du projet n’apparaît pas dans les coins
     QVERIFY(solid.pixelColor(160, 240) != green);  // le personnage reste dessiné
+}
+
+
+void DesktopChecks::kokoroTokensAndStyle() {
+    // tokens.txt : « symbole id » ; la ligne « ␠ id » désigne l’espace ; doublon et ligne sans id refusés.
+    const QByteArray text = QByteArrayLiteral("; 1\n: 2\n, 3\n. 4\n! 5\n? 6\n- 7\na 8\ne 9\no 10\n 11\n\xc9\xb2 12\n");
+    const auto map = parseKokoroTokens(text);
+    QCOMPARE(int(map.size()), 12);
+    QCOMPARE(map.value(QStringLiteral(";")), 1);
+    QCOMPARE(map.value(QStringLiteral(" ")), 11);
+    QCOMPARE(map.value(QString::fromUtf8("\xc9\xb2")), 12);
+    QVERIFY_EXCEPTION_THROWN(parseKokoroTokens(text + QByteArrayLiteral("a 13\n")), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseKokoroTokens(text + QByteArrayLiteral("bonjour\n")), std::runtime_error);
+
+    // voices.bin : 54 voix × 510 lignes × 256 flottants ; la ligne suit la longueur de la séquence (bornée).
+    QByteArray voices(qsizetype(kokoroSpeakers) * kokoroRows * kokoroStyleDim * 4, '\0');
+    auto *floats = reinterpret_cast<float *>(voices.data());
+    for (qsizetype i = 0; i < voices.size() / 4; ++i) floats[i] = float(i);
+    const auto style = kokoroStyle(voices, kokoroSid, 12);
+    QCOMPARE(int(style.size()), kokoroStyleDim);
+    QCOMPARE(style.at(0), float((kokoroSid * kokoroRows + 12) * kokoroStyleDim));
+    QCOMPARE(kokoroStyle(voices, kokoroSid, 900).at(0), float((kokoroSid * kokoroRows + kokoroRows - 1) * kokoroStyleDim));
+    QVERIFY_EXCEPTION_THROWN(kokoroStyle(voices.left(100), kokoroSid, 12), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(kokoroStyle(voices, kokoroSpeakers, 12), std::runtime_error);
+}
+
+void DesktopChecks::kokoroArchive() {
+    // Archive tar.bz2 synthétique : même dossier racine que l’officielle, tailles réduites pour le test.
+    const auto entry = [](const QByteArray &name, const QByteArray &content) {
+        QByteArray header(512, '\0');
+        header.replace(0, name.size(), name);
+        header.replace(124, 11, QByteArray::number(content.size(), 8).rightJustified(11, '0'));
+        header[156] = '0';
+        return header + content + QByteArray((512 - content.size() % 512) % 512, '\0');
+    };
+    const QByteArray root = QByteArrayLiteral("kokoro-int8-multi-lang-v1_0/");
+    const QVector<KokoroFile> files = {{QStringLiteral("model.int8.onnx"), 5}, {QStringLiteral("voices.bin"), 8},
+        {QStringLiteral("tokens.txt"), 4}, {QStringLiteral("LICENSE"), 3}, {QStringLiteral("README.md"), 2}};
+    const QMap<QString, QByteArray> contents = {{QStringLiteral("model.int8.onnx"), "model"}, {QStringLiteral("voices.bin"), "12345678"},
+        {QStringLiteral("tokens.txt"), "abcd"}, {QStringLiteral("LICENSE"), "MIT"}, {QStringLiteral("README.md"), "hi"}};
+    const auto archiveOf = [&](const QMap<QString, QByteArray> &parts) {
+        QByteArray tar;
+        tar += entry(root, QByteArray());  // répertoire racine (taille nulle, non régulier ou vide : ignoré)
+        for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) tar += entry(root + it.key().toUtf8(), it.value());
+        tar += QByteArray(1024, '\0');
+        QByteArray packed(int(tar.size() * 1.01) + 600, '\0');
+        unsigned length = unsigned(packed.size());
+        if (BZ2_bzBuffToBuffCompress(packed.data(), &length, tar.data(), unsigned(tar.size()), 9, 0, 30) != BZ_OK) return QByteArray();
+        return packed.left(int(length));
+    };
+    QTemporaryDir tmp;
+    const auto write = [&](const QString &name, const QByteArray &bytes) {
+        QFile file(tmp.filePath(name));
+        file.open(QIODevice::WriteOnly);
+        file.write(bytes);  // une écriture ratée donne une archive absente : l’extraction le signale
+        return file.fileName();
+    };
+
+    // Cas 1 : archive complète : fichiers rangés, rien de partiel.
+    const auto good = write(QStringLiteral("good.tar.bz2"), archiveOf(contents));
+    const auto target = tmp.filePath(QStringLiteral("voices/kokoro"));
+    QString error;
+    QVERIFY2(extractKokoroArchive(good, target, files, &error), qPrintable(error));
+    for (const auto &file : files) {
+        QFile check(QDir(target).filePath(file.name));
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(check.readAll(), contents.value(file.name));
+    }
+    QVERIFY(QDir(target).entryList({QStringLiteral("*.part")}, QDir::Files).isEmpty());
+
+    // Cas 2 : un fichier manque : refus, aucun fichier rangé.
+    auto partial = contents;
+    partial.remove(QStringLiteral("README.md"));
+    const auto missing = write(QStringLiteral("missing.tar.bz2"), archiveOf(partial));
+    const auto second = tmp.filePath(QStringLiteral("second"));
+    QVERIFY(!extractKokoroArchive(missing, second, files, &error));
+    QVERIFY(error.contains(QStringLiteral("incomplète")));
+    QVERIFY(QDir(second).entryList(QDir::Files).isEmpty());
+
+    // Cas 3 : taille inattendue (fichier plus grand que prévu) : refus, rien n’est rangé.
+    auto grown = contents;
+    grown[QStringLiteral("tokens.txt")] = "abcdefgh";
+    const auto big = write(QStringLiteral("big.tar.bz2"), archiveOf(grown));
+    const auto third = tmp.filePath(QStringLiteral("third"));
+    QVERIFY(!extractKokoroArchive(big, third, files, &error));
+    QVERIFY(QDir(third).entryList(QDir::Files).isEmpty());
+
+    // Cas 4 : archive tronquée : refus, rien n’est rangé.
+    auto whole = archiveOf(contents);
+    const auto cut = write(QStringLiteral("cut.tar.bz2"), whole.left(whole.size() / 2));
+    const auto fourth = tmp.filePath(QStringLiteral("fourth"));
+    QVERIFY(!extractKokoroArchive(cut, fourth, files, &error));
+    QVERIFY(QDir(fourth).entryList(QDir::Files).isEmpty());
+}
+
+void DesktopChecks::kokoroDownloadLocal() {
+    // Téléchargement contre le serveur de la recette : empreinte vérifiée, extraction, fichiers installés.
+    const QVector<KokoroFile> files = {{QStringLiteral("model.int8.onnx"), 5}, {QStringLiteral("voices.bin"), 8},
+        {QStringLiteral("tokens.txt"), 4}, {QStringLiteral("LICENSE"), 3}, {QStringLiteral("README.md"), 2}};
+    const QByteArray root = QByteArrayLiteral("kokoro-int8-multi-lang-v1_0/");
+    const auto entry = [&](const QString &name, const QByteArray &content) {
+        QByteArray header(512, '\0');
+        const auto full = root + name.toUtf8();
+        header.replace(0, full.size(), full);
+        header.replace(124, 11, QByteArray::number(content.size(), 8).rightJustified(11, '0'));
+        header[156] = '0';
+        return header + content + QByteArray((512 - content.size() % 512) % 512, '\0');
+    };
+    QByteArray tar;
+    tar += entry(QStringLiteral("model.int8.onnx"), "model");
+    tar += entry(QStringLiteral("voices.bin"), "12345678");
+    tar += entry(QStringLiteral("tokens.txt"), "abcd");
+    tar += entry(QStringLiteral("LICENSE"), "MIT");
+    tar += entry(QStringLiteral("README.md"), "hi");
+    tar += QByteArray(1024, '\0');
+    QByteArray packed(int(tar.size() * 1.01) + 600, '\0');
+    unsigned length = unsigned(packed.size());
+    QVERIFY(BZ2_bzBuffToBuffCompress(packed.data(), &length, tar.data(), unsigned(tar.size()), 9, 0, 30) == BZ_OK);
+    packed.resize(int(length));
+    const auto sha = QCryptographicHash::hash(packed, QCryptographicHash::Sha256);
+
+    AtlasServer server;
+    server.pack = packed;
+    QTemporaryDir tmp;
+    const auto directory = tmp.filePath(QStringLiteral("voices/kokoro"));
+    auto *download = new KokoroDownload(server.url(QStringLiteral("/objects/kokoro.tar.bz2")), packed.size(), sha, files, directory);
+    QSignalSpy finished(download, &KokoroDownload::finished);
+    download->start();
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 30000);
+    QVERIFY2(finished.at(0).at(0).toBool(), qPrintable(finished.at(0).at(1).toString()));
+    QCOMPARE(QFileInfo(QDir(directory).filePath(QStringLiteral("voices.bin"))).size(), qint64(8));
+    QVERIFY(!QFile::exists(QDir(directory).filePath(QStringLiteral("kokoro-int8-multi-lang-v1_0.tar.bz2"))));
+    download->deleteLater();
+
+    // Empreinte fausse : refus, aucun fichier installé.
+    AtlasServer other;
+    other.pack = packed;
+    QTemporaryDir bad;
+    const auto badDirectory = bad.filePath(QStringLiteral("voices/kokoro"));
+    auto *refused = new KokoroDownload(other.url(QStringLiteral("/objects/kokoro.tar.bz2")), packed.size(), QByteArray(32, 'c'), files, badDirectory);
+    QSignalSpy rejected(refused, &KokoroDownload::finished);
+    refused->start();
+    QTRY_COMPARE_WITH_TIMEOUT(rejected.count(), 1, 30000);
+    QVERIFY(!rejected.at(0).at(0).toBool());
+    QVERIFY(QDir(badDirectory).entryList(QDir::Files).isEmpty());
+    refused->deleteLater();
+}
+
+void DesktopChecks::kokoroRealSynthesis() {
+    // Test réel contre GitHub (manuel : LECTURA_TEST_KOKORO=1, entrée kokoro_reel de la CI).
+    if (qEnvironmentVariable("LECTURA_TEST_KOKORO") != QStringLiteral("1")) QSKIP("Test réel désactivé (LECTURA_TEST_KOKORO=1).");
+    // Dossier réel de la voix (kokoroDirectory) : le test de CI repart d’un répertoire neuf.
+    auto *download = KokoroDownload::official();
+    QSignalSpy finished(download, &KokoroDownload::finished);
+    download->start();
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 900000);
+    QVERIFY2(finished.at(0).at(0).toBool(), qPrintable(finished.at(0).at(1).toString()));
+    download->deleteLater();
+    QVERIFY(kokoroInstalled());
+
+    KokoroVoice voice(QString::fromLatin1(LECTURA_TEST_ASSETS), kokoroDirectory());
+    const auto pcm = voice.synthesize(QStringLiteral("Bonjour, ceci est un test de la voix Kokoro."), 1.0);
+    QVERIFY(!pcm.isEmpty());
+    const double seconds = pcm.size() / double(kokoroRate);
+    double peak = 0;
+    for (const float sample : pcm) peak = std::max(peak, double(std::abs(sample)));
+    QVERIFY2(seconds > 1.0 && seconds < 15.0, qPrintable(QStringLiteral("Durée Kokoro : %1 s").arg(seconds)));
+    QVERIFY2(peak > 0.01, "Signal Kokoro silencieux.");
+    qInfo() << "Kokoro réel :" << pcm.size() << "échantillons," << seconds << "s, crête" << peak;
 }
 
 QTEST_MAIN(DesktopChecks)

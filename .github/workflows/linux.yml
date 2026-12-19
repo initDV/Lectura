@@ -13,6 +13,11 @@ on:
         required: false
         default: false
         type: boolean
+      kokoro_reel:
+        description: 'Kokoro réel : télécharge l’archive officielle et synthétise une phrase (manuel)'
+        required: false
+        default: false
+        type: boolean
   pull_request:
     branches: [main]
     paths:
@@ -56,7 +61,7 @@ jobs:
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ca-certificates curl git build-essential cmake pkg-config dpkg-dev \
-            qt6-base-dev qt6-multimedia-dev qt6-qpa-plugins librsvg2-dev libcairo2-dev \
+            qt6-base-dev qt6-multimedia-dev qt6-qpa-plugins librsvg2-dev libcairo2-dev libbz2-dev \
             ffmpeg espeak-ng xvfb xauth fonts-dejavu-core pulseaudio pulseaudio-utils python3
       - uses: actions/checkout@v5
         with:
@@ -104,6 +109,17 @@ jobs:
           fi
           echo "::notice title=Atlas réel::$(grep -h 'Atlas réel :' atlas-reel.log | tail -1)"
           echo "::notice title=Atlas réel::$(grep -h 'Totals:' atlas-reel.log | tail -1)"
+      - name: "Kokoro réel : archive officielle téléchargée et phrase synthétisée (à la demande)"
+        if: github.event_name == 'workflow_dispatch' && inputs.kokoro_reel == true
+        run: |
+          set -o pipefail
+          bash linux/tests/ci-step.sh runuser -u lectura-test -- env LECTURA_TEST_KOKORO=1 \
+            bash linux/tests/with-desktop.sh linux/build/lectura-tests kokoroRealSynthesis 2>&1 | tee kokoro-reel.log
+          if grep -qE '^SKIP[[:space:]]*:' kokoro-reel.log || ! grep -q 'Kokoro réel :' kokoro-reel.log; then
+            echo "::error title=Kokoro réel::Le test n’a pas tourné (QSKIP ou bilan absent)."
+            exit 1
+          fi
+          echo "::notice title=Kokoro réel::$(grep -h 'Kokoro réel :' kokoro-reel.log | tail -1)"
       - name: Tests des contextes d’émotions et de l’échange .lectura (Vitest)
         run: |
           bash linux/tests/ci-step.sh bash -ec '

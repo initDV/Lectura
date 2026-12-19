@@ -408,3 +408,15 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Révision 18** : même code C++ que la 17 ; l’étape « Atlas réel » échoue si le test est sauté (`SKIP`) ou si son bilan manque, et publie en annotation la ligne « Atlas réel : … » et les `Totals`, lisibles depuis le sandbox.
 - **Résultat (run `50472625310`, révision 18)** : test réel vert, « Totals: 3 passed, 0 failed, 0 skipped » ; « Atlas réel : 10 domaines, 650 dessins lus » (le commentaire du test dit encore « sept packs » : à corriger).
 - **Publication** : `linux-v1.2.1-18` (run `50473096492`, succès ; pré-version, `.deb` et `.sha256`).
+
+## D59 — Kokoro (bloc 3, étape 4) : moteur, archive et tests (révision 19)
+
+- **Sonde** (CI, lecture seule de l’archive officielle, 132 353 410 o, SHA-256 `72c34723…` vérifié) : entrées du modèle `tokens` INT64 `[1, n]`, `style` FLOAT `[1, 256]`, `speed` FLOAT `[1]` ; sortie `audio` FLOAT ; `sample_rate=24000` ; `voices.bin` = 54 voix × 510 lignes × 256 flottants (28 200 960 o) ; `tokens.txt` = 114 lignes « symbole id ». Absents de `tokens.txt` : `-`, `ɫ`, et les voyelles nasales en un seul caractère (à vérifier en décomposition NFD : voyelle + U+0303).
+- **Choix moteur** : ONNX Runtime directement, comme Siwis (pas de sherpa-onnx). Le fichier `kokoro.cpp` garde ses propres aides ORT, pour ne pas toucher le moteur Siwis.
+- **Choix archive** : même URL GitHub et mêmes cinq fichiers que sur Android (modèle, voix, symboles, licence, notes). Téléchargement par `ModelDownload` (SHA-256 avant rangement), extraction tar.bz2 (libbz2) dans un fil séparé ; l’archive est supprimée ensuite.
+- **Choix phonèmes** : `kokoroIds` (linux/voice/runtime.js) réutilise la phonétisation des autres voix, remet `ɲ` à la place de « nj », décompose en NFD, puis ajoute les pads 0. Écart possible avec le profil KOKORO d’Android (règles propres à Android) : à vérifier à l’écoute.
+- **Choix vitesse** : l’entrée `speed` reçoit la vitesse réglée sur PC (1,15 par défaut). Android n’envoie pas de vitesse (1,0) : écart noté.
+- **Limites** : une phrase est refusée au-delà de 510 symboles (l’intégration devra la découper) ; une synthèse en cours n’est pas interrompue dans ONNX Runtime (annulation entre deux étapes seulement).
+- **Téléchargement** : `ModelDownload` passe en HTTP/1.1 (D56) et ne coupe plus une réponse refusée avec `abort()` (D58) ; cela vaut aussi pour les voix Piper.
+- **Tests** : `kokoroTokensAndStyle`, `kokoroArchive` (archive tar.bz2 synthétique : complète, incomplète, taille fausse, tronquée), `kokoroDownloadLocal` (serveur de la recette, empreinte fausse) dans la CI normale ; `kokoroRealSynthesis` seulement avec `kokoro_reel=true` (archive officielle, phrase synthétisée).
+- **Pas encore fait (étape 4 suite)** : choix « Siwis · F · Kokoro » dans la liste des voix, état installé, suppression, préparation audio, licences dans « À propos » et `THIRD_PARTY_LICENSES.md`.
