@@ -1,0 +1,144 @@
+name: Android tokenizer E5 (référence, manuel)
+
+# Manuel uniquement. Télécharge modèle et tokenizer E5 épinglés, vérifie leur SHA-256 AVANT toute lecture,
+# génère la référence avec la bibliothèque tokenizers (Python) via le code épinglé de Cerveau-de-lectura,
+# puis compare le tokenizer Java encodage par encodage. Ne publie rien : pas de Release, pas de pré-version.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-tokenizer-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  E5_REVISION: 6a0d452a575215f80b8f66276dd4ee5d504942c6
+  E5_TOKENIZER_SHA256: 0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39
+  E5_MODEL_SHA256: dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88
+  CERVEAU_REVISION: 9079b6b356193539ab2b24a2fdaff3766b5a3dc8
+  REFERENCE_USER_LINES: "605"
+  REFERENCE_USER_SHA256: ec9bf7a492f34d11aab94e8ddfe7b1fcac6e6d3587e5b9b088b9190f23ecd9d7
+
+jobs:
+  tokenizer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Dépôt Cerveau-de-lectura au commit épinglé
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/Cerveau-de-lectura
+          ref: ${{ env.CERVEAU_REVISION }}
+          path: cerveau
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Installer tokenizers (extra e5 : tokenizers>=0.20,<1)
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet "tokenizers>=0.20,<1"
+          python -c "import tokenizers, sys; print('tokenizers', tokenizers.__version__, 'python', sys.version.split()[0])"
+
+      - name: Télécharger modèle et tokenizer épinglés (HF, révision fixe)
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/e5"; mkdir -p "$d"
+          base="https://huggingface.co/intfloat/multilingual-e5-small/resolve/$E5_REVISION"
+          curl --fail --location --retry 3 --silent --show-error "$base/tokenizer.json" -o "$d/tokenizer.json"
+          curl --fail --location --retry 3 --silent --show-error "$base/onnx/model_qint8_avx512_vnni.onnx" -o "$d/model_qint8_avx512_vnni.onnx"
+          echo "$E5_TOKENIZER_SHA256  $d/tokenizer.json" | sha256sum -c -
+          echo "$E5_MODEL_SHA256  $d/model_qint8_avx512_vnni.onnx" | sha256sum -c -
+          ls -l "$d"
+          echo "E5_DIR=$d" >> "$GITHUB_ENV"
+
+      - name: Licence du modèle (README brut, révision épinglée)
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://huggingface.co/intfloat/multilingual-e5-small/raw/$E5_REVISION/README.md" -o "$RUNNER_TEMP/e5/README.md"
+          echo "--- entête YAML du README :"
+          awk 'NR==1 && /^---$/ {f=1; next} f && /^---$/ {exit} f' "$RUNNER_TEMP/e5/README.md" | grep -i 'license' || echo "(aucune ligne license dans l'entête)"
+          grep -i -m3 'mit license\|license' "$RUNNER_TEMP/e5/README.md" || true
+
+      - name: Générer la référence (bibliothèque tokenizers) — phrases publiques
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ref"; mkdir -p "$out"
+          phrases="cerveau/tests/tokenizer-reference/phrases-public.jsonl"
+          echo "phrases : $(sha256sum "$phrases" | cut -c1-64) ($(wc -c < "$phrases") o)"
+          PYTHONPATH=cerveau/src python -m cerveau.cli tokens-reference \
+            --tokenizer "$E5_DIR/tokenizer.json" --phrases "$phrases" --sortie "$out/encodings-public.jsonl"
+          lines=$(wc -l < "$out/encodings-public.jsonl")
+          sha=$(sha256sum "$out/encodings-public.jsonl" | cut -c1-64)
+          echo "lignes : $lines (attendu $REFERENCE_USER_LINES dans l'export de l'utilisateur)"
+          echo "sha256 : $sha"
+          echo "sha256 export utilisateur : $REFERENCE_USER_SHA256"
+          if [ "$sha" = "$REFERENCE_USER_SHA256" ]; then echo "SHA : identique"; else echo "SHA : ÉCART (rapporté, non corrigé)"; fi
+          echo "PUBLIC_LINES=$lines" >> "$GITHUB_ENV"
+          echo "PUBLIC_SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Générer la référence — cas difficiles
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ref"
+          PYTHONPATH=cerveau/src python -m cerveau.cli tokens-reference \
+            --tokenizer "$E5_DIR/tokenizer.json" --phrases android/tests/tokenizer/cas-difficiles.jsonl \
+            --sortie "$out/encodings-cas.jsonl"
+          wc -l "$out/encodings-cas.jsonl"
+
+      - name: Compiler le tokenizer Java et les contrôles (JDK seul)
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/classes"; mkdir -p "$d"
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/tests/host/TokenizerReferenceCheck.java
+          echo "CLASSES=$d" >> "$GITHUB_ENV"
+
+      - name: Comparer le tokenizer Java à la référence (604 encodages, phrases publiques)
+        run: |
+          set -euo pipefail
+          java -cp "$CLASSES" io.github.initdv.lectura.TokenizerReferenceCheck \
+            "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-public.jsonl" 604 "$RUNNER_TEMP/ref/rapport-public.txt"
+
+      - name: Comparer le tokenizer Java à la référence (cas difficiles, 36 encodages)
+        run: |
+          set -euo pipefail
+          java -cp "$CLASSES" io.github.initdv.lectura.TokenizerReferenceCheck \
+            "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-cas.jsonl" 36 "$RUNNER_TEMP/ref/rapport-cas.txt"
+
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "## Tokenizer E5 — référence et comparaison"
+            echo "- Révision modèle : \`$E5_REVISION\`"
+            echo "- Référence publique : $PUBLIC_LINES lignes (attendu $REFERENCE_USER_LINES), SHA-256 \`$PUBLIC_SHA\` (export utilisateur \`$REFERENCE_USER_SHA256\`)"
+            echo "- Rapports : voir les artefacts"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserver les références et rapports (sans le modèle)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tokenizer-e5-reference
+          path: |
+            ${{ runner.temp }}/ref/
+          if-no-files-found: warn
+          retention-days: 7
