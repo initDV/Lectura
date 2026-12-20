@@ -1,0 +1,68 @@
+name: Android empreinte Atlas (concordance v0.7.5)
+
+# Empreinte de l’Atlas installé sur Android (AtlasEmpreinte) : règle « domain_id/nom » commune avec Lectura Linux.
+# Télécharge les dix ZIP de la release initDV/atlas v0.7.5 (en CI, pas sur le bac à sable), vérifie leur
+# SHA-256 contre packs-index.json, puis compare l’empreinte à la valeur attendue. Aucune publication.
+
+on:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - 'android/src/io/github/initdv/lectura/AtlasEmpreinte.java'
+      - 'android/tests/host/AtlasEmpreinteCheck.java'
+      - '.github/workflows/android-empreinte.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-empreinte-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  empreinte:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ATTENDU: b70974e75e01691a0ae667e283d73665d3df07e0205795fd8df5a9c1d6c1d27e
+      BASE: https://github.com/initDV/atlas/releases/download/v0.7.5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Télécharger l’index et les dix ZIP v0.7.5, vérifier leur SHA-256
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/atlas"; mkdir -p "$w/holo-atlas"
+          curl --fail --location --retry 3 --silent --show-error "$BASE/packs-index.json" -o "$w/packs-index.json"
+          jq -e '.schema_version == 1 and (.packs | length) == 10' "$w/packs-index.json" > /dev/null
+          jq -r '.packs[] | [.slug, .domain_id] | @tsv' "$w/packs-index.json" | tr '\t' ' ' > "$w/correspondance.txt"
+          cat "$w/correspondance.txt"
+          jq -r '.packs[] | [.slug, .version, .file, .sha256] | @tsv' "$w/packs-index.json" |
+          while IFS=$'\t' read -r slug version file sha; do
+            mkdir -p "$w/holo-atlas/$slug"
+            curl --fail --location --retry 3 --silent --show-error "$BASE/$file" -o "$w/holo-atlas/$slug/$version.zip"
+            got=$(sha256sum "$w/holo-atlas/$slug/$version.zip" | cut -d' ' -f1)
+            if [ "$got" != "$sha" ]; then
+              echo "::error::ZIP $file : SHA-256 $got, index $sha"
+              exit 1
+            fi
+          done
+          echo "ATLAS_W=$w" >> "$GITHUB_ENV"
+      - name: Compiler et lancer le contrôle (JDK seul, sans org.json)
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/AtlasEmpreinte.java \
+            android/tests/host/AtlasEmpreinteCheck.java
+          java -cp "$d" io.github.initdv.lectura.AtlasEmpreinteCheck \
+            "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" "$ATTENDU" | tee "$RUNNER_TEMP/empreinte.txt"
+      - name: Résumé
+        if: always()
+        run: |
+          cat "$RUNNER_TEMP/empreinte.txt" 2>/dev/null || true
