@@ -1,11 +1,13 @@
 package io.github.initdv.lectura;
 
 import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
@@ -27,6 +29,10 @@ public final class CerveauCheck {
             wrongHashRefused(tmp);
             removeClears(tmp);
             journal(tmp);
+            rankingTop3();
+            verifierVecteurs();
+            importerRefuse(tmp);
+            mesuresJson();
             System.out.println("cerveau-check : tous les contrôles passent");
         } finally {
             erase(tmp.toFile());
@@ -190,7 +196,8 @@ public final class CerveauCheck {
         String text = j.read();
         require(text.split("\n").length == 2, "Une ligne par événement, même si le texte contient un saut de ligne.");
         require(text.contains("\\\"mot\\\"") && text.contains("\\n"), "Guillemets et sauts de ligne doivent être échappés.");
-        require(text.contains("\"score\":0.9123"), "Scores à quatre décimales.");
+        require(text.contains("\"score\":0.91234"), "Scores à pleine précision.");
+        require(text.contains("\"ecart_top1_top2\":null") && text.contains("\"near_top1_count\":null"), "Écart et décompte inconnus : null.");
         require(text.contains("\"motif\":\"index_absent\""), "Le motif d’abstention doit être inscrit.");
 
         File out = new File(dir, "export.jsonl");
@@ -199,6 +206,94 @@ public final class CerveauCheck {
         require(!j.file().exists() && j.read().isEmpty(), "Effacer le journal doit le supprimer.");
         require(!j.export(new File(dir, "vide.jsonl")), "Pas d’export sans journal.");
         require(CerveauJournal.WARNING.contains("texte analysé"), "L’avertissement sur le texte doit être présent.");
+    }
+
+    private static void rankingTop3() {
+        float[] q = {1f, 0f};
+        float[][] index = {{1f, 0f}, {0.995f, 0.0998f}, {0.9f, 0.43589f}, {0f, 1f}};
+        Top3.Result r = Top3.rank(q, index, new String[]{"a", "b", "c", "d"});
+        require(Arrays.equals(r.ids, new String[]{"a", "b", "c"}), "Top-3 dans l’ordre des scores.");
+        require(r.scores[0] == 1.0, "Score exact du premier (cosinus identique).");
+        require(Math.abs(r.gap - (r.scores[0] - r.scores[1])) < 1e-15, "Écart top1 − top2 à pleine précision.");
+        require(r.gap > 0.004 && r.gap < 0.006, "Écart attendu d’environ 0,005.");
+        require(r.nearTop1Count == 2, "Fiches proches du top1 : a et b seulement.");
+        Top3.Result tie = Top3.rank(q, new float[][]{{1f, 0f}, {1f, 0f}}, new String[]{"x", "y"});
+        require(Arrays.equals(tie.ids, new String[]{"x", "y"}) && tie.gap == 0.0 && tie.nearTop1Count == 2, "Égalité : indice le plus petit d’abord.");
+        Top3.Result single = Top3.rank(q, new float[][]{{0f, 1f}}, new String[]{"seule"});
+        require(Double.isNaN(single.gap) && single.nearTop1Count == 0, "Une seule fiche : écart inconnu (NaN), aucune proche.");
+        boolean refused = false;
+        try {
+            Top3.rank(q, new float[][]{{1f, 0f}}, new String[]{"a", "b"});
+        } catch (IllegalArgumentException e) {
+            refused = true;
+        }
+        require(refused, "Index et identifiants de tailles différentes : refus.");
+    }
+
+    private static float[] unitaire(Random r, int dims) {
+        float[] v = new float[dims];
+        double n = 0;
+        for (int i = 0; i < dims; i++) {
+            v[i] = (float) r.nextGaussian();
+            n += (double) v[i] * v[i];
+        }
+        for (int i = 0; i < dims; i++) v[i] = (float) (v[i] / Math.sqrt(n));
+        return v;
+    }
+
+    private static void verifierVecteurs() {
+        int n = VecteursAutocontroleData.TEXTES.length;
+        require(VecteursAutocontrole.SEUIL_COSINUS == 0.999, "Seuil de cosinus : 0,999 (justifié dans la source).");
+        VecteursAutocontrole.Verdict vide = VecteursAutocontrole.verifier(new float[0][], new float[0][]);
+        require(!vide.ok && vide.motif.contains("non fournis"), "Sans vecteurs de référence : refus.");
+        Random r = new Random(7);
+        float[][] reference = new float[n][];
+        for (int i = 0; i < n; i++) reference[i] = unitaire(r, VecteursAutocontrole.DIMENSIONS);
+        VecteursAutocontrole.Verdict same = VecteursAutocontrole.verifier(reference, reference);
+        require(same.ok && same.cosinusMin > 0.999999, "Vecteurs identiques : accepté.");
+        float[][] bruit = new float[n][];
+        for (int i = 0; i < n; i++) {
+            bruit[i] = reference[i].clone();
+            bruit[i][0] += 1e-5f;
+        }
+        require(VecteursAutocontrole.verifier(reference, bruit).ok, "Un écart de l’ordre de l’arrondi : accepté.");
+        float[][] faux = reference.clone();
+        faux[5] = unitaire(new Random(99), VecteursAutocontrole.DIMENSIONS);
+        VecteursAutocontrole.Verdict mauvais = VecteursAutocontrole.verifier(reference, faux);
+        require(!mauvais.ok && mauvais.motif.contains("cosinus 6"), "Un vecteur différent : refus au texte 6.");
+        require(!VecteursAutocontrole.verifier(reference, new float[n - 1][]).ok, "Nombre de vecteurs différent : refus.");
+    }
+
+    private static void importerRefuse(Path tmp) throws IOException {
+        Cerveau c = new Cerveau(tmp.resolve("import").toFile());
+        String refus = c.importer(new ByteArrayInputStream("pas un modèle".getBytes(StandardCharsets.UTF_8)));
+        require(refus != null && refus.contains("non reconnu"), "Un fichier d’empreinte inconnue doit être refusé.");
+        require(!c.model().exists() && !c.tokenizer().exists() && !new File(c.dir(), "import.part").exists(),
+            "Refus : rien ne doit rester installé ni en cours.");
+        require(!c.installed(), "Refus : le Cerveau n’est pas installé.");
+    }
+
+    private static void mesuresJson() {
+        CerveauMesure vide = new CerveauMesure();
+        require(MiniJson.parse(vide.json()) instanceof java.util.Map, "Mesures vides : JSON valide.");
+        require(vide.json().contains("\"chargement_ms\":null") && vide.json().contains("\"ok\":false"), "Sans mesure : null et refus.");
+        CerveauMesure m = new CerveauMesure();
+        m.chargementMs = 1234.5;
+        m.encodageMs.add(10.0);
+        m.encodageMs.add(30.0);
+        m.encodageMs.add(20.0);
+        m.top3Ms.add(0.25);
+        m.memoirePicKo = 512000;
+        m.temperatureFinC = 34.5;
+        m.vecteursMotif = "vecteurs de référence non fournis";
+        require(CerveauMesure.mediane(m.encodageMs) == 20.0, "Médiane d’une liste impaire.");
+        require(m.json().contains("\"mediane_ms\":20.0") && m.json().contains("\"pic\":512000"), "Médiane et pic dans le JSON.");
+        require(m.resume().contains("Premier chargement : 1234.5"), "Résumé : premier chargement.");
+        String line = CerveauJournal.lineJson(1, "texte", new String[]{"ref-02"}, new double[]{0.8}, "diagnostic", Double.NaN, -1);
+        MiniJson.parse("[" + line + "]");
+        Object e = MiniJson.parse(CerveauJournal.event("mesure", "x", "", "", "m", "t", "[" + line + "]", m.json()));
+        require(e instanceof java.util.Map && ((java.util.Map<?, ?>) e).containsKey("mesures"), "Événement de mesure : bloc mesures présent.");
+        require(!CerveauJournal.event("analyse", "", "", "", "", "", "[]").contains("mesures"), "Sans mesures : format ancien inchangé.");
     }
 
     private static void erase(File f) {

@@ -4,12 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 check=0
 video_qa=0
+cerveau_essai=0
 case "${1:-}" in
   --check) check=1; shift ;;
   --video-qa) video_qa=1; shift ;;
+  --cerveau-essai) cerveau_essai=1; shift ;;
 esac
 if (( $# > 1 || (check && $#) )) || [[ ${1:-} == --* ]]; then
-  echo 'Usage : android/build.sh [--video-qa] [chemin.apk] ou android/build.sh --check' >&2
+  echo 'Usage : android/build.sh [--video-qa|--cerveau-essai] [chemin.apk] ou android/build.sh --check' >&2
   exit 2
 fi
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -49,6 +51,7 @@ if ((!check)); then
   [[ ${actual%% *} == "$expected" ]] || { echo 'Certificat du keystore différent du certificat permanent attendu.' >&2; exit 1; }
   apk=Lectura.apk
   if ((video_qa)); then apk=Lectura-Essai-video.apk; fi
+  if ((cerveau_essai)); then apk=Lectura-Cerveau-Essai.apk; fi
   OUTPUT=$(realpath -m "${1:-android/build/$apk}")
   if [[ -n ${LECTURA_TEST_APK:-} ]]; then
     TEST_OUTPUT=$(realpath -m "$LECTURA_TEST_APK")
@@ -62,8 +65,10 @@ trap 'rm -rf -- "$WORK"' EXIT
 mkdir -p "$WORK"/{classes,dex,res}
 manifest=android/AndroidManifest.xml
 test_manifest=android/tests/AndroidManifest.xml
-if ((video_qa)); then
-  python3 android/tests/video-telephone/manifeste.py "$WORK"
+if ((video_qa || cerveau_essai)); then
+  essai=videoqa
+  if ((cerveau_essai)); then essai=cerveau; fi
+  python3 android/tests/video-telephone/manifeste.py "$WORK" "$essai"
   manifest="$WORK/video-qa.xml"
   test_manifest="$WORK/video-qa-tests.xml"
 fi

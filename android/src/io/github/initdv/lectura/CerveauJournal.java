@@ -56,6 +56,12 @@ final class CerveauJournal {
     /** Une ligne : date, nature, motif, versions réellement utilisées et, par phrase, top-3 et décision. */
     static String event(String kind, String reason, String atlasSha, String indexState, String modelSha,
                         String tokenizerVersion, String linesJson) {
+        return event(kind, reason, atlasSha, indexState, modelSha, tokenizerVersion, linesJson, null);
+    }
+
+    /** Idem, avec le bloc des mesures (latences, mémoire, température, autocontrôle) si mesuresJson n’est pas null. */
+    static String event(String kind, String reason, String atlasSha, String indexState, String modelSha,
+                        String tokenizerVersion, String linesJson, String mesuresJson) {
         return "{\"date\":" + quote(Instant.now().toString())
             + ",\"nature\":" + quote(kind)
             + ",\"motif\":" + quote(reason)
@@ -63,18 +69,30 @@ final class CerveauJournal {
             + ",\"index_state\":" + quote(indexState)
             + ",\"model_sha256\":" + quote(modelSha)
             + ",\"tokenizer_version\":" + quote(tokenizerVersion)
-            + ",\"phrases\":" + (linesJson == null ? "[]" : linesJson) + "}";
+            + ",\"phrases\":" + (linesJson == null ? "[]" : linesJson)
+            + (mesuresJson == null ? "" : ",\"mesures\":" + mesuresJson)
+            + "}";
     }
 
-    /** Une phrase : numéro, texte, top-3 (identifiant, score) et décision. ids et scores ont la même taille. */
+    /** Une phrase sans écart ni décompte connus (ancien format). */
     static String lineJson(int line, String text, String[] ids, double[] scores, String decision) {
+        return lineJson(line, text, ids, scores, decision, Double.NaN, -1);
+    }
+
+    /**
+     * Une phrase : numéro, texte, top-3 (identifiant, score à pleine précision), écart top1−top2 (null si inconnu),
+     * nombre de fiches proches du top1 (null si inconnu) et décision. ids et scores ont la même taille.
+     */
+    static String lineJson(int line, String text, String[] ids, double[] scores, String decision, double gap, int nearTop1) {
         StringBuilder b = new StringBuilder("{\"ligne\":").append(line)
             .append(",\"texte\":").append(quote(text)).append(",\"top3\":[");
         for (int i = 0; i < ids.length && i < 3; i++) {
             if (i > 0) b.append(',');
-            b.append("{\"id\":").append(quote(ids[i])).append(",\"score\":").append(String.format(java.util.Locale.ROOT, "%.4f", scores[i])).append('}');
+            b.append("{\"id\":").append(quote(ids[i])).append(",\"score\":").append(CerveauMesure.num(scores[i])).append('}');
         }
-        return b.append("],\"decision\":").append(quote(decision)).append('}').toString();
+        return b.append("],\"ecart_top1_top2\":").append(CerveauMesure.num(gap))
+            .append(",\"near_top1_count\":").append(nearTop1 < 0 ? "null" : String.valueOf(nearTop1))
+            .append(",\"decision\":").append(quote(decision)).append('}').toString();
     }
 
     /** Chaîne JSON échappée sur une seule ligne. */

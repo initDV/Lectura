@@ -171,6 +171,50 @@ final class Cerveau {
         }
     }
 
+    /**
+     * Importe un fichier choisi par l’utilisateur (téléchargé à la main depuis la Release, puis copié sur le téléphone).
+     * Le fichier est copié, son SHA-256 calculé, et il n’est installé que s’il correspond au modèle ou au tokenizer
+     * épinglés. Une empreinte inconnue est refusée : rien n’est installé. Renvoie null si le fichier est accepté.
+     */
+    String importer(InputStream source) throws IOException {
+        dir().mkdirs();
+        File part = new File(dir(), "import.part");
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+        try (InputStream in = source; OutputStream out = new FileOutputStream(part)) {
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) >= 0; ) {
+                digest.update(buf, 0, n);
+                out.write(buf, 0, n);
+            }
+        } catch (IOException | RuntimeException e) {
+            part.delete();
+            throw e;
+        }
+        StringBuilder hex = new StringBuilder(64);
+        for (byte b : digest.digest()) hex.append(Character.forDigit((b & 255) >>> 4, 16)).append(Character.forDigit(b & 15, 16));
+        String sha = hex.toString();
+        File target;
+        if (MODEL_SHA256.equals(sha)) {
+            target = model();
+        } else if (TOKENIZER_SHA256.equals(sha)) {
+            target = tokenizer();
+        } else {
+            part.delete();
+            return "fichier non reconnu : son empreinte SHA-256 ne correspond à aucun fichier du Cerveau";
+        }
+        Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        if (model().isFile() && tokenizer().isFile()
+            && MODEL_SHA256.equals(sha256(model())) && TOKENIZER_SHA256.equals(sha256(tokenizer()))) {
+            writeMarker();
+        }
+        return null;
+    }
+
     /** Supprime les fichiers installés et les téléchargements partiels. Le journal n’est pas touché ici. */
     void remove() { erase(dir()); }
 

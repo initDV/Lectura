@@ -3,13 +3,18 @@ package io.github.initdv.lectura;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.net.Uri;
+import android.os.BatteryManager;
+import android.os.Debug;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.StringReader;
 import java.nio.file.Files;
@@ -75,29 +80,41 @@ final class CerveauPanel {
         sw.setChecked(switchOn());
         sw.setEnabled(!busy);
         sw.setOnCheckedChangeListener((b, value) -> {
-            if (value && !cerveau.installed()) {
+            if (busy) return;
+            if (!value) {
+                a.db.set(Cerveau.SETTING, false);
+                log("activation", "eteint");
+                refresh.run();
+                return;
+            }
+            if (!cerveau.installed()) {
                 sw.setChecked(false);
                 a.note(t("cerveau.activer.avant", "Télécharge d’abord le modèle et le tokenizer."), "warn");
                 return;
             }
-            String refus = value ? cerveau.tokenizerRefusal() : null;
+            String refus = cerveau.tokenizerRefusal();
             if (refus != null) {
                 sw.setChecked(false);
                 a.note(t("cerveau.activer.refus", "Activation refusée : le tokenizer ne passe pas l’autocontrôle (") + refus + ").", "warn");
                 log("activation", "refusee");
                 return;
             }
-            a.db.set(Cerveau.SETTING, value);
-            if (value) a.note(t("cerveau.activer.sansMoteur", "Activé. Aucune analyse n’est encore branchée : les placements sont inchangés."), "info");
-            log("activation", value ? "allume" : "eteint");
-            refresh.run();
+            // Allumer exige l’autocontrôle des vecteurs. Il démarre d’abord : le retour à « éteint » ci-dessous est alors ignoré.
+            autocontrole(true);
+            sw.setChecked(false);
         });
         u.add(root, sw, 10);
 
         if (!installed && !busy) {
             String size = t("cerveau.taille", "113 Mo de modèle et 17 Mo de tokenizer");
-            u.add(root, u.button(partial ? t("cerveau.reprendre", "Reprendre le téléchargement") : t("cerveau.telecharger", "Télécharger le Cerveau"),
-                "download", true, false, () -> a.confirm(size + ". Le Wi‑Fi est conseillé. Les fichiers sont vérifiés (SHA-256) avant installation.", this::download)), 8);
+            if (!Cerveau.MODEL_URL.isEmpty()) {
+                u.add(root, u.button(partial ? t("cerveau.reprendre", "Reprendre le téléchargement") : t("cerveau.telecharger", "Télécharger le Cerveau"),
+                    "download", true, false, () -> a.confirm(size + ". Le Wi‑Fi est conseillé. Les fichiers sont vérifiés (SHA-256) avant installation.", this::download)), 8);
+            }
+            u.add(root, u.button(t("cerveau.importer", "Importer un fichier téléchargé…"), "upload", () -> a.pick("*/*", this::importFile)), 8);
+        }
+        if (installed && !busy) {
+            u.add(root, u.button(t("cerveau.mesurer", "Mesurer (diagnostic, n’active rien)"), "chevron", () -> autocontrole(false)), 8);
         }
         if (installed || partial) {
             u.add(root, u.button(t("cerveau.supprimer", "Supprimer le Cerveau"), "trash", () -> a.confirm(
@@ -126,6 +143,135 @@ final class CerveauPanel {
         }
         if (partial) return t("cerveau.etat.partiel", "Téléchargement partiel. Tu peux le reprendre.");
         return t("cerveau.etat.absent", "Non installé. Éteint.");
+    }
+
+    /** Importe le fichier choisi (modèle ou tokenizer, reconnu par son SHA-256). Rien n’est installé sinon. */
+    private void importFile(Uri uri) {
+        if (busy || uri == null) return;
+        busy = true;
+        progress = "";
+        refresh.run();
+        a.queue.submit(() -> {
+            String erreur;
+            try (InputStream in = a.getContentResolver().openInputStream(uri)) {
+                if (in == null) throw new IOException("fichier illisible");
+                erreur = cerveau.importer(in);
+            } catch (Exception e) {
+                erreur = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final String result = erreur;
+            log("importation", result == null ? "acceptee" : "refusee");
+            busy = false;
+            a.handler.post(() -> {
+                if (result == null) a.note(t("cerveau.importe", "Fichier reconnu, copié et vérifié."), "info");
+                else a.note(result, "error");
+                refresh.run();
+            });
+        });
+    }
+
+    /**
+     * Autocontrôle des vecteurs. Allumer exige qu’il réussisse ; il charge l’encodeur, donc mesure le premier chargement.
+     * Le diagnostic (activer = false) mesure et affiche le résultat sans rien allumer.
+     */
+    private void autocontrole(boolean activer) {
+        if (busy) return;
+        busy = true;
+        progress = "";
+        refresh.run();
+        a.queue.submit(() -> {
+            CerveauMesure m = new CerveauMesure();
+            try {
+                mesurer(m);
+            } catch (Exception e) {
+                m.erreur = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            boolean ok = m.vecteursOk && m.erreur == null;
+            String motif = m.erreur != null ? m.erreur : m.vecteursMotif;
+            try {
+                journal.append(journalOn(), CerveauJournal.event(activer ? "activation" : "mesure", ok ? "vecteurs_ok" : motif, "", "",
+                    Cerveau.MODEL_SHA256, Cerveau.TOKENIZER_REVISION, m.lignesJson(), m.json()));
+            } catch (IOException e) {
+                a.handler.post(() -> a.report("journal-cerveau", e));
+            }
+            busy = false;
+            a.handler.post(() -> {
+                if (activer && ok) {
+                    a.db.set(Cerveau.SETTING, true);
+                    a.note(t("cerveau.activer.sansMoteur", "Activé. Aucune analyse n’est encore branchée : les placements sont inchangés."), "info");
+                } else if (activer) {
+                    a.note(t("cerveau.activer.refusVecteurs", "Activation refusée : autocontrôle des vecteurs. ") + motif, "warn");
+                } else {
+                    LinearLayout s = a.sheet(t("cerveau.mesure.titre", "Mesure du Cerveau"));
+                    u.add(s, u.small(m.resume()), 6);
+                    u.add(s, u.button(t("cerveau.copier", "Copier"), "copy", () -> copy(m.json())), 12);
+                }
+                refresh.run();
+            });
+        });
+    }
+
+    /** Une passe complète : tokenizer, premier chargement, encodage des textes de référence, comparaison, top-3 de diagnostic. */
+    private void mesurer(CerveauMesure m) throws Exception {
+        m.temperatureDebutC = temperatureC(a);
+        m.memoireDebutKo = pic();
+        String refus = cerveau.tokenizerRefusal();
+        if (refus != null) throw new IOException("tokenizer refusé : " + refus);
+        long t0 = System.nanoTime();
+        Tokenizer tokenizer = Tokenizer.load(cerveau.tokenizer());
+        try (E5Encoder encoder = new E5Encoder(new OrtLocal(), cerveau.model(), tokenizer, CerveauMesure.THREADS)) {
+            m.chargementMs = CerveauMesure.ms(t0);
+            m.memoireChargementKo = pic();
+            String[] textes = VecteursAutocontroleData.TEXTES;
+            float[][] produits = new float[textes.length][];
+            for (int i = 0; i < textes.length; i++) {
+                long t = System.nanoTime();
+                produits[i] = encoder.embed(textes[i], false);
+                m.encodageMs.add(CerveauMesure.ms(t));
+            }
+            VecteursAutocontrole.Verdict v = VecteursAutocontrole.verifier(VecteursAutocontroleData.VECTEURS, produits);
+            m.vecteursOk = v.ok;
+            m.vecteursMotif = v.motif;
+            m.cosinusMin = Double.isNaN(v.cosinusMin) ? null : v.cosinusMin;
+            // Top-3 de diagnostic : chaque texte de référence contre les autres. Ce n’est pas l’index des fiches.
+            for (int q = 0; q < produits.length; q++) {
+                float[][] autres = new float[produits.length - 1][];
+                String[] ids = new String[produits.length - 1];
+                for (int i = 0, k = 0; i < produits.length; i++) {
+                    if (i == q) continue;
+                    autres[k] = produits[i];
+                    ids[k] = String.format(java.util.Locale.ROOT, "ref-%02d", i + 1);
+                    k++;
+                }
+                long t = System.nanoTime();
+                Top3.Result r = Top3.rank(produits[q], autres, ids);
+                m.top3Ms.add(CerveauMesure.ms(t));
+                m.lignesTop3.add(CerveauJournal.lineJson(q + 1, textes[q], r.ids, r.scores, "diagnostic", r.gap, r.nearTop1Count));
+            }
+        }
+        m.memoirePicKo = pic();
+        m.tasNatifKo = Debug.getNativeHeapAllocatedSize() / 1024;
+        m.temperatureFinC = temperatureC(a);
+    }
+
+    /** Température de la batterie (lecture sans permission) en °C ; null si absente. */
+    static Double temperatureC(Context c) {
+        Intent i = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (i == null) return null;
+        int t = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
+        return t == Integer.MIN_VALUE ? null : t / 10.0;
+    }
+
+    /** VmHWM de /proc/self/status : pic de mémoire résidente en kilo-octets ; -1 si illisible. */
+    static long pic() {
+        try (BufferedReader r = new BufferedReader(new java.io.FileReader("/proc/self/status"))) {
+            for (String line; (line = r.readLine()) != null; ) {
+                if (line.startsWith("VmHWM:")) return Long.parseLong(line.replaceAll("[^0-9]", ""));
+            }
+        } catch (IOException | NumberFormatException e) {
+            // Lecture facultative : -1 signale l’absence de mesure.
+        }
+        return -1;
     }
 
     private void download() {
