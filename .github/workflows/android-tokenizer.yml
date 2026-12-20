@@ -259,6 +259,7 @@ jobs:
           print("entrées", [(i.name) for i in model.graph.input], dtypes)
           print("sorties", [o.name for o in model.graph.output])
           print("opérateurs distincts", len(ops), dict(sorted(ops.items())))
+          print(f"::notice title=Opérateurs E5::ORT {ort.__version__} ; {len(ops)} opérateurs distincts ; " + ", ".join(f"{k}×{v}" for k, v in sorted(ops.items())))
           session = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
           print("session chargée ; entrées ORT", [i.name for i in session.get_inputs()], "; sorties", [o.name for o in session.get_outputs()])
           PYOPS
@@ -297,6 +298,8 @@ jobs:
           java -cp "$d:$ort/onnxruntime.jar" io.github.initdv.lectura.E5HostCheck \
             "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/vecteurs-pc.json" \
             "$RUNNER_TEMP/ref/rapport-e5.txt" 0.9999 2>&1 | tee "$RUNNER_TEMP/ref/e5-java.log"
+          grep -E "^cosinus_min|^modele_sha256" "$RUNNER_TEMP/ref/rapport-e5.txt" | sed -e 's/^/::notice title=Parité E5 Java-PC::/'
+          grep -c " cos=" "$RUNNER_TEMP/ref/rapport-e5.txt" | sed -e 's/^/::notice title=Parité E5 vecteurs comparés::/' 
 
       - name: Résumé
         if: always()
@@ -322,3 +325,55 @@ jobs:
             ${{ runner.temp }}/ref/
           if-no-files-found: warn
           retention-days: 7
+
+  brouillon-release:
+    # Release en BROUILLON seulement (--draft) : jamais publiée par ce workflow. Relancé à chaque poussée de ce fichier.
+    needs: tokenizer
+    if: always() && needs.tokenizer.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Télécharger modèle et tokenizer épinglés, vérifier les SHA-256 avant tout
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/e5"; mkdir -p "$d"
+          base="https://huggingface.co/intfloat/multilingual-e5-small/resolve/$E5_REVISION"
+          curl --fail --location --retry 3 --silent --show-error "$base/tokenizer.json" -o "$d/tokenizer.json"
+          curl --fail --location --retry 3 --silent --show-error "$base/onnx/model_qint8_avx512_vnni.onnx" -o "$d/model_qint8_avx512_vnni.onnx"
+          echo "$E5_TOKENIZER_SHA256  $d/tokenizer.json" | sha256sum -c -
+          echo "$E5_MODEL_SHA256  $d/model_qint8_avx512_vnni.onnx" | sha256sum -c -
+          gh api repos/microsoft/unilm/contents/LICENSE --jq .content | base64 -d > "$d/LICENSE-MIT-Microsoft.txt"
+          head -n 3 "$d/LICENSE-MIT-Microsoft.txt"
+          echo "E5_DIR=$d" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Créer ou mettre à jour le BROUILLON de Release (non publié)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="cerveau-e5-small-6a0d452"
+          notes="$RUNNER_TEMP/notes.md"
+          cat > "$notes" <<NOTES
+          BROUILLON — non publié. Modèle et tokenizer du Cerveau (Android et PC), téléchargés à la demande.
+
+          - multilingual-e5-small, révision \`$E5_REVISION\`, licence MIT. Copyright (c) Microsoft Corporation (texte : LICENSE-MIT-Microsoft.txt).
+          - model_qint8_avx512_vnni.onnx : SHA-256 \`$E5_MODEL_SHA256\` (118 Mo)
+          - tokenizer.json : SHA-256 \`$E5_TOKENIZER_SHA256\` (17 Mo)
+          - Source officielle : https://huggingface.co/intfloat/multilingual-e5-small
+          NOTES
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Brouillon existant : mise à jour des fichiers, aucune publication."
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Cerveau · multilingual-e5-small (brouillon)" --notes-file "$notes"
+          fi
+          gh release upload "$tag" "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$E5_DIR/LICENSE-MIT-Microsoft.txt" --clobber
+          gh release view "$tag" --json isDraft,tagName,assets --jq '"brouillon=\(.isDraft) tag=\(.tagName) fichiers=\([.assets[].name] | join(", "))"'
+
