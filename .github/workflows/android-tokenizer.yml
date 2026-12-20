@@ -248,10 +248,18 @@ jobs:
         run: |
           set -uo pipefail
           ort="$RUNNER_TEMP/ort"; mkdir -p "$ort"
-          url="https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.1/onnxruntime-1.20.1.jar"
-          code=$(curl --location --retry 3 --silent --show-error -o "$ort/onnxruntime.jar" -w '%{http_code}' "$url") || true
-          echo "HTTP $code pour $url"
-          if [ "$code" != "200" ]; then echo "::error::téléchargement ONNX Runtime Java refusé (HTTP $code)"; exit 1; fi
+          path="com/microsoft/onnxruntime/onnxruntime/1.20.1/onnxruntime-1.20.1.jar"
+          code=000
+          # Maven Central peut répondre 429 (débit) : reprise avec attente, sur deux miroirs officiels.
+          for attempt in 1 2 3 4; do
+            for base in https://repo1.maven.org/maven2 https://repo.maven.apache.org/maven2; do
+              code=$(curl --location --silent --show-error -o "$ort/onnxruntime.jar" -w '%{http_code}' "$base/$path") || code=000
+              echo "tentative $attempt : HTTP $code pour $base/$path"
+              [ "$code" = "200" ] && break 2
+            done
+            sleep $((attempt * 30))
+          done
+          if [ "$code" != "200" ]; then echo "::error::téléchargement ONNX Runtime Java refusé (dernier HTTP $code)"; exit 1; fi
           echo "onnxruntime.jar SHA-256 $(sha256sum "$ort/onnxruntime.jar" | cut -c1-64) (non épinglé : version 1.20.1 seulement)"
 
       - name: Parité E5 — encodeur Java (E5Encoder + OrtLocal) contre les vecteurs PC
