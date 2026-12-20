@@ -26,11 +26,11 @@ L’application ne télécharge rien : la source de téléchargement n’est pas
 
 Vérifier le SHA-256 sur le PC, puis copier les deux fichiers sur le téléphone.
 
-Dans Lectura : **Réglages → Cerveau → « Importer un fichier téléchargé… »**, puis choisir un fichier. L’application reconnaît chacun par son SHA-256 et refuse tout autre fichier. Faire les deux imports. Ensuite, l’état affiche « Installé et vérifié. Éteint. ».
+Dans Lectura : **Réglages**, carte **« Cerveau (analyse locale) »**, bouton **« Importer un fichier téléchargé… »**, puis choisir un fichier. L’application reconnaît chacun par son SHA-256 et refuse tout autre fichier. Faire les deux imports. Ensuite, l’état affiche « Installé et vérifié. Éteint. ».
 
 ## 3. Mesurer (n’active rien)
 
-**« Mesurer (diagnostic, n’active rien) »** charge le modèle, encode 20 textes de référence, calcule un top-3 de diagnostic entre ces textes, puis affiche un résumé avec **Copier**.
+Sur la même carte, **« Mesurer (diagnostic, n’active rien) »** (visible une fois les fichiers installés) charge le modèle, encode 20 textes de référence, calcule un top-3 de diagnostic entre ces textes, puis affiche un résumé avec **Copier**.
 
 Le résumé donne : premier chargement, médiane de l’encodage, médiane du top-3, pic de mémoire, température de la batterie, résultat de l’autocontrôle des vecteurs.
 
