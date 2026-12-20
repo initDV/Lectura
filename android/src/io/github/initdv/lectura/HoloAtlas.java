@@ -396,7 +396,8 @@ final class HoloAtlas {
             temp.delete();
             throw new IOException("Empreinte incorrecte : pack refusé.");
         }
-        saveInstalledIndex();  // avant le ZIP : un échec d’écriture n’installe rien
+        // Avant le ZIP : un échec d’écriture n’installe rien. Sans index lu, rien à enregistrer : pas d’empreinte.
+        if (new File(root, "index.json").isFile()) saveInstalledIndex();
         File target = new File(dir, p.version + ".zip");
         if (!temp.renameTo(target)) throw new IOException("Installation impossible.");
         File[] others = dir.listFiles();
