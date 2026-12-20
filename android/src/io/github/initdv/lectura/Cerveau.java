@@ -36,6 +36,11 @@ final class Cerveau {
     static final String TOKENIZER_ORIGIN_PATH = "onnx/tokenizer.json";
     static final String TOKENIZER_SHA256 = "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39";
     /**
+     * SHA-256 de l’échantillon d’autocontrôle publié dans la Release brouillon (autocontrole-tokenizer.json).
+     * Vide tant que non épinglé : refus. Doit égaler TokenizerAutocontroleData.SAMPLE_SHA256 (généré en CI).
+     */
+    static final String AUTOCONTROLE_SHA256 = "";
+    /**
      * Adresses sur la Release GitHub de Lectura (miroir des fichiers ci-dessus, mêmes SHA-256). Vides tant que la
      * Release n’est pas publiée : rien n’est téléchargé. Hugging Face n’est pas dans la liste d’hôtes de l’application.
      */
@@ -91,6 +96,8 @@ final class Cerveau {
      * sinon le motif du refus. Un seul ID différent, un échantillon absent ou un fichier illisible = refus.
      */
     String tokenizerRefusal() {
+        if (AUTOCONTROLE_SHA256.isEmpty()) return "échantillon d’autocontrôle non épinglé";
+        if (!AUTOCONTROLE_SHA256.equals(TokenizerAutocontroleData.SAMPLE_SHA256)) return "échantillon d’autocontrôle différent de l’empreinte épinglée";
         if (!tokenizer().isFile()) return "tokenizer absent";
         try {
             return TokenizerAutocontrole.verify(Tokenizer.load(tokenizer()));

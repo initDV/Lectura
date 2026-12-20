@@ -29,7 +29,7 @@ on:
       - 'tools/character-catalogue.mjs'
       - '.github/workflows/linux.yml'
   push:
-    branches: [main, arena/d2229c4f-lectura]
+    branches: [main]
     paths:
       - 'linux/**'
       - 'characters/**'

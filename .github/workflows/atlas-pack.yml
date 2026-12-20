@@ -243,7 +243,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
+          # Pas de -e : un fichier absent (le ZIP n’est pas téléchargé dans cette étape) ne doit pas
+          # interrompre le résumé, qui doit toujours être écrit.
+          set +e
           out="$RUNNER_TEMP/resume.txt"
           {
             echo "--- Release initDV/atlas (API)"

@@ -22,6 +22,7 @@ on:
       - 'android/src/io/github/initdv/lectura/OrtLocal.java'
       - 'android/src/io/github/initdv/lectura/TokenizerAutocontrole.java'
       - 'android/tests/host/AutocontroleCheck.java'
+      - 'android/src/io/github/initdv/lectura/Cerveau.java'
       - 'android/tests/host/E5HostCheck.java'
       - 'android/tests/host/Pcm.java'
 
@@ -225,7 +226,9 @@ jobs:
           gen="$RUNNER_TEMP/gen"; mkdir -p "$gen"
           python3 android/tests/tokenizer/genere_autocontrole.py \
             "$RUNNER_TEMP/ref/encodings-public.jsonl" "$RUNNER_TEMP/ref/encodings-cas.jsonl" \
+            --json "$gen/autocontrole-tokenizer.json" \
             > "$gen/TokenizerAutocontroleData.java"
+          echo "échantillon JSON : $(sha256sum "$gen/autocontrole-tokenizer.json" | cut -c1-64)"
           echo "échantillon : $(wc -l < "$gen/TokenizerAutocontroleData.java") lignes Java, SHA-256 $(sha256sum "$gen/TokenizerAutocontroleData.java" | cut -c1-64)"
           d="$RUNNER_TEMP/classes-ac"; mkdir -p "$d"
           javac -Xlint:all -encoding UTF-8 -d "$d" \
@@ -235,6 +238,14 @@ jobs:
             "$gen/TokenizerAutocontroleData.java" \
             android/tests/host/AutocontroleCheck.java
           java -cp "$d" io.github.initdv.lectura.AutocontroleCheck "$E5_DIR/tokenizer.json" 2>&1 | tee "$RUNNER_TEMP/ref/autocontrole.log"
+
+      - name: Publier l’échantillon d’autocontrôle (artefact, pour la Release brouillon)
+        uses: actions/upload-artifact@v4
+        with:
+          name: autocontrole-tokenizer
+          path: ${{ runner.temp }}/gen/autocontrole-tokenizer.json
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Parité E5 — vecteurs PC (Python, e5_onnx.py, mêmes phrases publiques)
         run: |
@@ -354,6 +365,29 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
 
+      - name: Récupérer l’échantillon d’autocontrôle
+        uses: actions/download-artifact@v4
+        with:
+          name: autocontrole-tokenizer
+          path: ${{ runner.temp }}/autocontrole
+
+      - name: Comparer l’échantillon au SHA-256 épinglé dans Cerveau.java
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/autocontrole/autocontrole-tokenizer.json"
+          sha=$(sha256sum "$f" | cut -c1-64)
+          pin=$(sed -n 's/.*static final String AUTOCONTROLE_SHA256 = "\([0-9a-f]*\)".*/\1/p' android/src/io/github/initdv/lectura/Cerveau.java)
+          if [ -z "$pin" ]; then
+            echo "::warning title=Autocontrôle non épinglé::SHA-256 de l’échantillon : $sha. À inscrire dans Cerveau.java (AUTOCONTROLE_SHA256)."
+          elif [ "$pin" != "$sha" ]; then
+            echo "::error title=Autocontrôle::SHA-256 épinglé $pin ≠ échantillon $sha"
+            exit 1
+          else
+            echo "échantillon conforme au SHA-256 épinglé : $sha"
+          fi
+          echo "AUTOCONTROLE_SHA=$sha" >> "$GITHUB_ENV"
+          echo "AUTOCONTROLE_FILE=$f" >> "$GITHUB_ENV"
+
       - name: Créer ou mettre à jour le BROUILLON de Release (non publié)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -367,6 +401,7 @@ jobs:
           - multilingual-e5-small, révision \`$E5_REVISION\`, licence MIT. Copyright (c) Microsoft Corporation (texte : LICENSE-MIT-Microsoft.txt).
           - model_qint8_avx512_vnni.onnx : SHA-256 \`$E5_MODEL_SHA256\` (118 Mo)
           - tokenizer.json : SHA-256 \`$E5_TOKENIZER_SHA256\` (17 Mo)
+          - autocontrole-tokenizer.json : échantillon d’autocontrôle du tokenizer, SHA-256 \\`$AUTOCONTROLE_SHA\\`. Textes publics seulement (phrases publiques et cas difficiles de test), jamais de texte utilisateur.
           - Source officielle : https://huggingface.co/intfloat/multilingual-e5-small
           NOTES
           if gh release view "$tag" >/dev/null 2>&1; then
@@ -374,6 +409,6 @@ jobs:
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Cerveau · multilingual-e5-small (brouillon)" --notes-file "$notes"
           fi
-          gh release upload "$tag" "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$E5_DIR/LICENSE-MIT-Microsoft.txt" --clobber
+          gh release upload "$tag" "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$E5_DIR/LICENSE-MIT-Microsoft.txt" "$AUTOCONTROLE_FILE" --clobber
           gh release view "$tag" --json isDraft,tagName,assets --jq '"brouillon=\(.isDraft) tag=\(.tagName) fichiers=\([.assets[].name] | join(", "))"'
 

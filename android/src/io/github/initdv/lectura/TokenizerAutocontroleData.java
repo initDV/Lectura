@@ -9,6 +9,8 @@ final class TokenizerAutocontroleData {
     private TokenizerAutocontroleData() {}
 
     static final String SOURCE = "";
+    /** SHA-256 de l’échantillon JSON (vide tant que non généré). */
+    static final String SAMPLE_SHA256 = "";
     static final String[] TEXTS = {};
     static final String[] IDS = {};
 }
