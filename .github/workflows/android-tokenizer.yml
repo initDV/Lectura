@@ -236,17 +236,28 @@ jobs:
             android/tests/host/AutocontroleCheck.java
           java -cp "$d" io.github.initdv.lectura.AutocontroleCheck "$E5_DIR/tokenizer.json" 2>&1 | tee "$RUNNER_TEMP/ref/autocontrole.log"
 
-      - name: Parité E5 PC (Python) / Java — mêmes phrases publiques, cosinus
+      - name: Parité E5 — vecteurs PC (Python, e5_onnx.py, mêmes phrases publiques)
         run: |
           set -euo pipefail
           python -m pip install --quiet "onnxruntime==1.20.1" "numpy<3"
           PYTHONPATH=cerveau/src python android/tests/tokenizer/e5_vecteurs.py \
             "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/vecteurs-pc.json" \
             cerveau/tests/tokenizer-reference/phrases-public.jsonl
+
+      - name: Parité E5 — téléchargement ONNX Runtime Java 1.20.1 (Maven Central, code HTTP affiché)
+        run: |
+          set -uo pipefail
           ort="$RUNNER_TEMP/ort"; mkdir -p "$ort"
-          curl --fail --location --retry 3 --silent --show-error \
-            "https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.1/onnxruntime-1.20.1.jar" -o "$ort/onnxruntime.jar"
+          url="https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.1/onnxruntime-1.20.1.jar"
+          code=$(curl --location --retry 3 --silent --show-error -o "$ort/onnxruntime.jar" -w '%{http_code}' "$url") || true
+          echo "HTTP $code pour $url"
+          if [ "$code" != "200" ]; then echo "::error::téléchargement ONNX Runtime Java refusé (HTTP $code)"; exit 1; fi
           echo "onnxruntime.jar SHA-256 $(sha256sum "$ort/onnxruntime.jar" | cut -c1-64) (non épinglé : version 1.20.1 seulement)"
+
+      - name: Parité E5 — encodeur Java (E5Encoder + OrtLocal) contre les vecteurs PC
+        run: |
+          set -euo pipefail
+          ort="$RUNNER_TEMP/ort"
           d="$RUNNER_TEMP/classes-e5"; mkdir -p "$d"
           javac -Xlint:all -encoding UTF-8 -d "$d" \
             android/src/io/github/initdv/lectura/MiniJson.java \
