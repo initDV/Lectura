@@ -39,7 +39,7 @@ final class Cerveau {
      * SHA-256 de l’échantillon d’autocontrôle publié dans la Release brouillon (autocontrole-tokenizer.json).
      * Vide tant que non épinglé : refus. Doit égaler TokenizerAutocontroleData.SAMPLE_SHA256 (généré en CI).
      */
-    static final String AUTOCONTROLE_SHA256 = "";
+    static final String AUTOCONTROLE_SHA256 = "16911fc3bddce9d5ce8c8a058be0e2cd371277027a00f76261709cecdc7d8ec1";
     /**
      * Adresses sur la Release GitHub de Lectura (miroir des fichiers ci-dessus, mêmes SHA-256). Vides tant que la
      * Release n’est pas publiée : rien n’est téléchargé. Hugging Face n’est pas dans la liste d’hôtes de l’application.
