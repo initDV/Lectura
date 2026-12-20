@@ -10,6 +10,10 @@ on:
     paths:
       - 'android/src/io/github/initdv/lectura/Cerveau.java'
       - 'android/src/io/github/initdv/lectura/CerveauJournal.java'
+      - 'android/src/io/github/initdv/lectura/Tokenizer.java'
+      - 'android/src/io/github/initdv/lectura/TokenizerAutocontrole.java'
+      - 'android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java'
+      - 'android/src/io/github/initdv/lectura/MiniJson.java'
       - 'android/tests/host/CerveauCheck.java'
       - '.github/workflows/android-cerveau.yml'
 
@@ -37,6 +41,10 @@ jobs:
           set -euo pipefail
           d=$(mktemp -d)
           javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/src/io/github/initdv/lectura/TokenizerAutocontrole.java \
+            android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java \
             android/src/io/github/initdv/lectura/Cerveau.java \
             android/src/io/github/initdv/lectura/CerveauJournal.java \
             android/tests/host/CerveauCheck.java
