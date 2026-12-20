@@ -70,7 +70,7 @@ jobs:
           fi
           set -e
           # Diagnostic : toute la sortie en annotations (les journaux bruts ne sont pas lisibles ici).
-          head -n 80 "$out" | while IFS= read -r l; do echo "::notice title=Java::$l"; done
+          # Une seule annotation par fichier (les annotations par ligne sont tronquées par GitHub).
           echo "rc_java=$rc"
           exit "$rc"
       - name: Variantes Python (diagnostic, règle Linux reproduite)
@@ -80,10 +80,17 @@ jobs:
           python3 android/tests/host/empreinte_atlas.py "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" \
             "$ATLAS_W/packs-index.json" "$ATTENDU" > "$RUNNER_TEMP/variantes.txt" 2>&1
           rc=$?
-          head -n 80 "$RUNNER_TEMP/variantes.txt" | while IFS= read -r l; do echo "::notice title=Python::$l"; done
           echo "rc_python=$rc"
           exit 0
       - name: Résumé
         if: always()
         run: |
           cat "$RUNNER_TEMP/empreinte.txt" 2>/dev/null || true
+      - name: Résultats complets (une annotation par fichier)
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP/empreinte-java.txt" "$RUNNER_TEMP/variantes.txt"; do
+            [ -f "$f" ] || continue
+            msg=$(sed -e 's/%/%25/g' -e 's/\r/%0D/g' "$f" | awk '{printf "%s%%0A", $0}')
+            echo "::notice title=$(basename "$f")::$msg"
+          done
