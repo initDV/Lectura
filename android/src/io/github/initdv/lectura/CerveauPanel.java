@@ -76,15 +76,20 @@ final class CerveauPanel {
         };
     }
 
-    /** Référence de l’autocontrôle, lue depuis l’APK. Lève IOException si elle est absente ou altérée. */
-    private VecteursAutocontrole.Reference referenceEmbarquee() throws IOException {
+    /** Contenu UTF-8 d’un fichier de l’APK. Lève IOException si absent. */
+    private String lireAsset(String path) throws IOException {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-        try (InputStream in = a.getAssets().open(VecteursAutocontroleData.ASSET)) {
+        try (InputStream in = a.getAssets().open(path)) {
             byte[] buf = new byte[8192];
             for (int n; (n = in.read(buf)) >= 0; ) out.write(buf, 0, n);
         }
+        return new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** Référence de l’autocontrôle, lue depuis l’APK. Lève IOException si elle est absente ou altérée. */
+    private VecteursAutocontrole.Reference referenceEmbarquee() throws IOException {
         try {
-            return VecteursAutocontrole.lire(new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+            return VecteursAutocontrole.lire(lireAsset(VecteursAutocontroleData.ASSET));
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage());
         }
@@ -341,6 +346,29 @@ final class CerveauPanel {
                 Top3.Result r = Top3.rank(produits[q], autres, ids);
                 m.top3Ms.add(CerveauMesure.ms(t));
                 m.lignesTop3.add(CerveauJournal.lineJson(q + 1, textes[q], r.ids, r.scores, "diagnostic", r.gap, r.nearTop1Count));
+            }
+            // Index des fiches : chargé et vérifié (empreintes Atlas, modèle, tokenizer). Une empreinte différente l’invalide ;
+            // rien n’est alors classé. Les textes de référence servent de requêtes ; rien n’est activé.
+            IndexFiches index = null;
+            if (assets().exists(IndexFiches.ASSET)) {
+                long ti = System.nanoTime();
+                try {
+                    index = IndexFiches.lire(lireAsset(IndexFiches.ASSET), Cerveau.MODEL_SHA256, Cerveau.TOKENIZER_SHA256);
+                    m.indexChargementMs = CerveauMesure.ms(ti);
+                    m.indexCartes = index.taille();
+                    m.indexStatut = "chargé";
+                } catch (IOException | IllegalArgumentException e) {
+                    m.indexStatut = "invalidé : " + e.getMessage();
+                }
+            }
+            if (index != null) {
+                for (int q = 0; q < textes.length; q++) {
+                    long t = System.nanoTime();
+                    float[] requete = encoder.embed(textes[q], true);
+                    Top3.Result r = index.rang(requete);
+                    m.indexTop3Ms.add(CerveauMesure.ms(t));
+                    m.lignesTop3.add(CerveauJournal.lineJson(q + 1, textes[q], r.ids, r.scores, "index-fiches", r.gap, r.nearTop1Count));
+                }
             }
         }
         m.memoirePicKo = pic();

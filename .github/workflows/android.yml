@@ -153,6 +153,59 @@ jobs:
           assert all(len(r['vector']) == 384 for r in ref['records'])
           print('::notice title=Référence d’autocontrôle::20 vecteurs (10 phrases × query/passage), modèle ' + ref['model_sha256'][:8])
           PY
+      - name: Cerveau embarqué — dépôt Cerveau-de-lectura au commit de l’index (c42c117, CLI index-build)
+        if: inputs.cerveau_integre
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/Cerveau-de-lectura
+          ref: c42c1177f2cd8338759d1e783e4863673e82012d
+          path: cerveau-index-src
+          persist-credentials: false
+      - name: Cerveau embarqué — index des fiches (dix ZIP v0.7.5 vérifiés, empreinte Atlas b70974…)
+        if: inputs.cerveau_integre
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          base='https://github.com/initDV/atlas/releases/download/v0.7.5'
+          a="$d/atlas"; z="$d/atlas-zip"; mkdir -p "$a" "$z"
+          curl --fail --location --retry 3 --silent --show-error "$base/packs-index.json" -o "$a/packs-index.json"
+          jq -e '.schema_version == 1 and (.packs | length) == 10' "$a/packs-index.json" > /dev/null
+          jq -r '.packs[] | [.slug, .file, .sha256] | @tsv' "$a/packs-index.json" > "$z/liste.tsv"
+          while IFS=$'\t' read -r slug file sha; do
+            curl --fail --location --retry 3 --silent --show-error "$base/$file" -o "$z/$file"
+            got=$(sha256sum "$z/$file" | cut -d' ' -f1)
+            if [ "$got" != "$sha" ]; then
+              echo "::error title=ZIP Atlas::$file : SHA-256 $got, index $sha"; exit 1
+            fi
+            mkdir -p "$a/$slug"
+            unzip -q "$z/$file" -d "$a/$slug"
+          done < "$z/liste.tsv"
+          test "$(wc -l < "$z/liste.tsv")" -eq 10
+      - name: Cerveau embarqué — construction de l’index (modèle et tokenizer épinglés, titre_declencheurs_description)
+        if: inputs.cerveau_integre
+        env:
+          PYTHONPATH: ${{ github.workspace }}/cerveau-index-src/src
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          export CERVEAU_E5_MODEL_PATH="$d/model.onnx" CERVEAU_E5_TOKENIZER_PATH="$d/tokenizer.json"
+          "$CERVEAU_PY" -m cerveau.cli index-build --atlas-dir "$d/atlas" --index "$d/cerveau-atlas-index.json" \
+            --representation titre_declencheurs_description
+          "$CERVEAU_PY" - "$d/cerveau-atlas-index.json" <<'PY'
+          import json, sys
+          idx = json.load(open(sys.argv[1], encoding='utf-8'))
+          assert idx['format'] == 'cerveau-atlas-index-v2', idx['format']
+          assert idx['representation'] == 'titre_declencheurs_description', idx['representation']
+          assert idx['atlas_sha256'] == 'b70974e75e01691a0ae667e283d73665d3df07e0205795fd8df5a9c1d6c1d27e', idx['atlas_sha256']
+          assert idx['model_sha256'] == 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88', idx['model_sha256']
+          assert idx['tokenizer_sha256'] == '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39', idx['tokenizer_sha256']
+          cards = idx['cards']
+          assert len(cards) > 0 and len({c['id'] for c in cards}) == len(cards), 'fiches vides ou dupliquées'
+          assert all(len(c['vector']) == 384 for c in cards), 'dimension de vecteur inattendue'
+          print(f"::notice title=Index des fiches::{len(cards)} fiches, empreinte Atlas {idx['atlas_sha256'][:8]}…")
+          PY
+          sha256sum "$d/cerveau-atlas-index.json" | cut -c1-64 > "$d/cerveau-atlas-index.sha256"
+          cat "$d/cerveau-atlas-index.sha256"
       - name: Compiler et signer avec le certificat permanent
         env:
           LECTURA_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -398,16 +451,17 @@ jobs:
         if: inputs.cerveau_integre
         run: |
           set -euo pipefail
-          python3 - "$RUNNER_TEMP/Lectura.apk" <<'PY'
+          python3 - "$RUNNER_TEMP/Lectura.apk" "$LECTURA_CERVEAU_DIR/cerveau-atlas-index.sha256" <<'PY'
           import hashlib, json, sys, zipfile
           apk = zipfile.ZipFile(sys.argv[1])
           want = {
               'assets/cerveau/model.onnx': 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88',
               'assets/cerveau/tokenizer.json': '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39',
+              'assets/cerveau/cerveau-atlas-index.json': open(sys.argv[2], encoding='ascii').read().split()[0],
           }
           for name, sha in want.items():
               info = apk.getinfo(name)
-              assert info.compress_type == zipfile.ZIP_STORED or name.endswith('tokenizer.json'), f'{name} : compression inattendue'
+              assert info.compress_type == zipfile.ZIP_STORED or name.endswith(('tokenizer.json', 'cerveau-atlas-index.json')), f'{name} : compression inattendue'
               data = apk.read(name)
               digest = hashlib.sha256(data).hexdigest()
               assert digest == sha, f'{name} : SHA-256 {digest}'
@@ -758,5 +812,8 @@ jobs:
             --title "Lectura $VERSION · pré-version Cerveau" \
             --prerelease \
             --notes "$notes"
-          gh release view "$TAG" --json tagName,isPrerelease,isLatest,isDraft,assets \
-            --jq '{tag: .tagName, prerelease: .isPrerelease, latest: .isLatest, draft: .isDraft, assets: [.assets[] | {name, size}]}'
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            --jq '{tag: .tag_name, prerelease: .prerelease, draft: .draft, target: .target_commitish, assets: [.assets[] | {name, size, state}]}'
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+          echo "Dernière release publique : $latest (la pré-version n’est pas la dernière)"
+          test "$latest" != "$TAG"

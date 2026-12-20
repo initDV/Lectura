@@ -25,6 +25,11 @@ final class CerveauMesure {
     final List<Double> encodageMs = new ArrayList<>();
     final List<Double> top3Ms = new ArrayList<>();
     final List<String> lignesTop3 = new ArrayList<>();
+    /** Index des fiches : statut (« non chargé », « chargé », « invalidé : … »), nombre de fiches, latences. */
+    String indexStatut = "non chargé";
+    int indexCartes = -1;
+    Double indexChargementMs;
+    final List<Double> indexTop3Ms = new ArrayList<>();
     boolean vecteursOk;
     String vecteursMotif = "non exécuté";
     Double cosinusMin;
@@ -65,6 +70,8 @@ final class CerveauMesure {
             + ",\"chargement_ms\":" + num(chargementMs)
             + ",\"encodage\":" + stats(encodageMs)
             + ",\"top3\":" + stats(top3Ms)
+            + ",\"index\":{\"statut\":" + CerveauJournal.quote(indexStatut) + ",\"cartes\":" + indexCartes
+            + ",\"chargement_ms\":" + num(indexChargementMs) + ",\"top3\":" + stats(indexTop3Ms) + "}"
             + ",\"memoire_ko\":{\"debut\":" + memoireDebutKo + ",\"apres_chargement\":" + memoireChargementKo
             + ",\"pic\":" + memoirePicKo + ",\"tas_natif\":" + tasNatifKo + "}"
             + ",\"temperature_c\":{\"debut\":" + num(temperatureDebutC) + ",\"fin\":" + num(temperatureFinC) + "}"
@@ -79,6 +86,7 @@ final class CerveauMesure {
         b.append(String.format(Locale.FRANCE, "Premier chargement : %s ms%n", num(chargementMs)));
         b.append(String.format(Locale.FRANCE, "Encodage : %d textes, médiane %s ms%n", encodageMs.size(), num(mediane(encodageMs))));
         b.append(String.format(Locale.FRANCE, "Top-3 (textes de référence) : médiane %s ms%n", num(mediane(top3Ms))));
+        b.append(String.format(Locale.FRANCE, "Index des fiches : %s, %d fiches, top-3 médiane %s ms%n", indexStatut, indexCartes, num(mediane(indexTop3Ms))));
         b.append(String.format(Locale.FRANCE, "Mémoire pic : %s Mo%n", memoirePicKo < 0 ? "–" : String.valueOf(memoirePicKo / 1024)));
         b.append(String.format(Locale.FRANCE, "Température batterie : %s °C%n", num(temperatureFinC)));
         b.append("Vecteurs : ").append(vecteursOk ? "OK (cosinus minimal " + num(cosinusMin) + ")" : vecteursMotif);

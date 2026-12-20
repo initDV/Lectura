@@ -78,7 +78,7 @@ if [[ -v LECTURA_HD_INDEX ]]; then cp "$LECTURA_HD_INDEX" "$WORK/assets/hd-index
 if [[ -v LECTURA_CERVEAU_DIR ]]; then
   # Cerveau embarqué : modèle, tokenizer et référence d’autocontrôle, produits et vérifiés par le workflow CI.
   mkdir -p "$WORK/assets/cerveau"
-  for f in model.onnx tokenizer.json autocontrole-e5.json; do
+  for f in model.onnx tokenizer.json autocontrole-e5.json cerveau-atlas-index.json; do
     [[ -s $LECTURA_CERVEAU_DIR/$f ]] || { echo "Fichier du Cerveau absent : $f" >&2; exit 2; }
     cp "$LECTURA_CERVEAU_DIR/$f" "$WORK/assets/cerveau/$f"
   done

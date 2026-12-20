@@ -37,6 +37,7 @@ public final class CerveauCheck {
             canalMiseAJour();
             importerRefuse(tmp);
             mesuresJson();
+            indexFiches();
             System.out.println("cerveau-check : tous les contrôles passent");
         } finally {
             erase(tmp.toFile());
@@ -297,6 +298,45 @@ public final class CerveauCheck {
         require(refusee("pas du json"), "Texte non JSON : lecture refusée.");
     }
 
+    /** Index des fiches : accepté avec les bonnes empreintes, refusé à chaque empreinte différente, classement exact. */
+    private static void indexFiches() {
+        String m = Cerveau.MODEL_SHA256, t = Cerveau.TOKENIZER_SHA256;
+        String v1 = vecteurJson(1f, 0f), v2 = vecteurJson(0f, 1f), v3 = vecteurJson(0.6f, 0.8f);
+        String corps = "{\"format\":\"" + IndexFiches.FORMAT + "\",\"representation\":\"" + IndexFiches.REPRESENTATION
+            + "\",\"atlas_sha256\":\"" + IndexFiches.ATLAS_SHA256 + "\",\"model_sha256\":\"" + m
+            + "\",\"tokenizer_sha256\":\"" + t + "\",\"tokenizer_version\":\"" + IndexFiches.TOKENIZER_VERSION
+            + "\",\"cards\":[" + carte("a", v1) + "," + carte("b", v2) + "," + carte("c", v3) + "]}";
+        IndexFiches idx = IndexFiches.lire(corps, m, t);
+        require(idx.taille() == 3, "Index : trois fiches lues.");
+        Top3.Result r = idx.rang(new float[]{1f, 0f});
+        require(r.ids[0].equals("a") && r.ids[1].equals("c") && r.ids[2].equals("b"), "Index : classement par cosinus.");
+        require(idx.titres[0].equals("Titre a"), "Index : titre conservé.");
+        require(refuseIndex(corps.replace(IndexFiches.ATLAS_SHA256, "0".repeat(64))), "Index : empreinte Atlas différente refusée.");
+        require(refuseIndex(corps.replace(m, "1".repeat(64))), "Index : modèle différent refusé.");
+        require(refuseIndex(corps.replace(t, "2".repeat(64))), "Index : tokenizer différent refusé.");
+        require(refuseIndex(corps.replace("\"representation\":\"" + IndexFiches.REPRESENTATION + "\"", "\"representation\":\"titre\"")), "Index : représentation différente refusée.");
+        require(refuseIndex(corps.replace("\"cards\":[" + carte("a", v1) + "," + carte("b", v2) + "," + carte("c", v3) + "]", "\"cards\":[]")), "Index : aucune fiche refusé.");
+    }
+
+    private static String vecteurJson(float x, float y) {
+        StringBuilder b = new StringBuilder("[").append(x).append(',').append(y);
+        for (int i = 2; i < VecteursAutocontrole.DIMENSIONS; i++) b.append(",0.0");
+        return b.append(']').toString();
+    }
+
+    private static String carte(String id, String vecteur) {
+        return "{\"id\":\"" + id + "\",\"title\":\"Titre " + id + "\",\"vector\":" + vecteur + "}";
+    }
+
+    private static boolean refuseIndex(String json) {
+        try {
+            IndexFiches.lire(json, Cerveau.MODEL_SHA256, Cerveau.TOKENIZER_SHA256);
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
     private static boolean refusee(String json) {
         try {
             VecteursAutocontrole.lire(json);
@@ -391,6 +431,10 @@ public final class CerveauCheck {
         Object e = MiniJson.parse(CerveauJournal.event("mesure", "x", "", "", "m", "t", "[" + line + "]", m.json()));
         require(e instanceof java.util.Map && ((java.util.Map<?, ?>) e).containsKey("mesures"), "Événement de mesure : bloc mesures présent.");
         require(!CerveauJournal.event("analyse", "", "", "", "", "", "[]").contains("mesures"), "Sans mesures : format ancien inchangé.");
+        m.indexStatut = "invalide: test";
+        m.indexCartes = 0;
+        m.indexTop3Ms.add(0.5);
+        require(MiniJson.parse(m.json()) instanceof java.util.Map && m.json().contains("\"index\":{\"statut\":\"invalide: test\""), "Journal : statut de l’index, JSON valide.");
     }
 
     private static void erase(File f) {
