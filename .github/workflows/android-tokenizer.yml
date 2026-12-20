@@ -16,6 +16,14 @@ on:
       - 'android/src/io/github/initdv/lectura/MiniJson.java'
       - 'android/tests/host/TokenizerReferenceCheck.java'
       - 'android/tests/tokenizer/cas-difficiles.jsonl'
+      - 'android/tests/tokenizer/genere_autocontrole.py'
+      - 'android/tests/tokenizer/e5_vecteurs.py'
+      - 'android/src/io/github/initdv/lectura/E5Encoder.java'
+      - 'android/src/io/github/initdv/lectura/OrtLocal.java'
+      - 'android/src/io/github/initdv/lectura/TokenizerAutocontrole.java'
+      - 'android/tests/host/AutocontroleCheck.java'
+      - 'android/tests/host/E5HostCheck.java'
+      - 'android/tests/host/Pcm.java'
 
 permissions:
   contents: read
@@ -211,6 +219,46 @@ jobs:
           echo "::notice::lignes de référence publiques : ${PUBLIC_LINES:-?} (attendu $REFERENCE_USER_LINES) ; SHA-256 $(printf '%s' "${PUBLIC_SHA:-?}")"
           exit 0
 
+      - name: Autocontrôle — échantillon généré depuis la référence, compilé en CI (jamais committé)
+        run: |
+          set -euo pipefail
+          gen="$RUNNER_TEMP/gen"; mkdir -p "$gen"
+          python3 android/tests/tokenizer/genere_autocontrole.py \
+            "$RUNNER_TEMP/ref/encodings-public.jsonl" "$RUNNER_TEMP/ref/encodings-cas.jsonl" \
+            > "$gen/TokenizerAutocontroleData.java"
+          echo "échantillon : $(wc -l < "$gen/TokenizerAutocontroleData.java") lignes Java, SHA-256 $(sha256sum "$gen/TokenizerAutocontroleData.java" | cut -c1-64)"
+          d="$RUNNER_TEMP/classes-ac"; mkdir -p "$d"
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/src/io/github/initdv/lectura/TokenizerAutocontrole.java \
+            "$gen/TokenizerAutocontroleData.java" \
+            android/tests/host/AutocontroleCheck.java
+          java -cp "$d" io.github.initdv.lectura.AutocontroleCheck "$E5_DIR/tokenizer.json" 2>&1 | tee "$RUNNER_TEMP/ref/autocontrole.log"
+
+      - name: Parité E5 PC (Python) / Java — mêmes phrases publiques, cosinus
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet "onnxruntime==1.20.1" "numpy<3"
+          PYTHONPATH=cerveau/src python android/tests/tokenizer/e5_vecteurs.py \
+            "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/vecteurs-pc.json" \
+            cerveau/tests/tokenizer-reference/phrases-public.jsonl
+          ort="$RUNNER_TEMP/ort"; mkdir -p "$ort"
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.1/onnxruntime-1.20.1.jar" -o "$ort/onnxruntime.jar"
+          echo "onnxruntime.jar SHA-256 $(sha256sum "$ort/onnxruntime.jar" | cut -c1-64) (non épinglé : version 1.20.1 seulement)"
+          d="$RUNNER_TEMP/classes-e5"; mkdir -p "$d"
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/src/io/github/initdv/lectura/OrtLocal.java \
+            android/src/io/github/initdv/lectura/E5Encoder.java \
+            android/tests/host/Pcm.java \
+            android/tests/host/E5HostCheck.java
+          java -cp "$d:$ort/onnxruntime.jar" io.github.initdv.lectura.E5HostCheck \
+            "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/vecteurs-pc.json" \
+            "$RUNNER_TEMP/ref/rapport-e5.txt" 0.9999 2>&1 | tee "$RUNNER_TEMP/ref/e5-java.log"
+
       - name: Résumé
         if: always()
         run: |
@@ -219,7 +267,7 @@ jobs:
             echo "- Révision modèle : \`$E5_REVISION\`"
             echo "- Référence publique : $PUBLIC_LINES lignes (attendu $REFERENCE_USER_LINES), SHA-256 \`$PUBLIC_SHA\` (export utilisateur \`$REFERENCE_USER_SHA256\`)"
             echo "- Rapports : voir les artefacts"
-            for f in java-public.log rapport-public.txt java-cas.log rapport-cas.txt; do
+            for f in java-public.log rapport-public.txt java-cas.log rapport-cas.txt autocontrole.log e5-java.log rapport-e5.txt; do
               if [ -f "$RUNNER_TEMP/ref/$f" ]; then
                 echo ""; echo "### $f"; echo '```'; head -c 6000 "$RUNNER_TEMP/ref/$f"; echo ""; echo '```'
               fi
