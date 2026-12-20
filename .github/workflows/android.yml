@@ -428,6 +428,14 @@ jobs:
           [[ -n $old && -n $new ]] || { echo '::error title=versionCode illisible::'; exit 1; }
           (( new > old )) || { echo "::error title=Pas une mise à jour::versionCode $new ≤ $old (v1.2.3). Android refuserait l’installation par-dessus."; exit 1; }
           echo "::notice title=Mise à jour par-dessus v1.2.3::même certificat, versionCode $old → $new."
+      - name: Cerveau embarqué — APK signé téléversé avant les tests émulateur
+        if: inputs.cerveau_integre && steps.certificates.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-Cerveau-APK
+          path: ${{ runner.temp }}/Lectura.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Sources correspondantes et notices Android
         run: |
           mkdir -p "$RUNNER_TEMP/lectura-sources"
@@ -701,3 +709,54 @@ jobs:
             --title "Lectura $VERSION${PRERELEASE:+ · pré-version Cerveau}" \
             ${PRERELEASE:-} \
             --notes "$notes"
+
+  release-cerveau:
+    # Pré-version Cerveau : indépendante des tests émulateur (qui peuvent être rouges). Ne remplace pas le job « release ».
+    name: Publier la pré-version Cerveau
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.cerveau_integre && inputs.release_tag != '' && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    needs: android
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Vérifier que le tag correspond à versionName
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          version=$(sed -n 's/.*android:versionName="\([0-9][0-9.]*\)".*/\1/p' android/AndroidManifest.xml | head -1)
+          if [[ "$TAG" != "v$version-cerveau" ]]; then
+            echo "::error title=Tag de pré-version::Le tag $TAG doit être v$version-cerveau (versionName $version)."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Cerveau-APK
+          path: release-apk
+      - name: Créer la pré-version avec Lectura.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          test -s release-apk/Lectura.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error title=Release existante::La release $TAG existe déjà. Aucune release n'est écrasée."
+            exit 1
+          fi
+          size=$(stat -c '%s' release-apk/Lectura.apk)
+          sha=$(sha256sum release-apk/Lectura.apk | cut -c1-64)
+          notes="Pré-version de test · Lectura $VERSION avec le Cerveau E5 embarqué, éteint par défaut (Réglages > Cerveau).
+          Reçue seulement si « Recevoir les pré-versions » est activé dans Réglages > Application > Mise à jour.
+          Taille : $size octets · SHA-256 $sha · commit $GITHUB_SHA"
+          gh release create "$TAG" release-apk/Lectura.apk \
+            --target "$GITHUB_SHA" \
+            --title "Lectura $VERSION · pré-version Cerveau" \
+            --prerelease \
+            --notes "$notes"
+          gh release view "$TAG" --json tagName,isPrerelease,isLatest,isDraft,assets \
+            --jq '{tag: .tagName, prerelease: .isPrerelease, latest: .isLatest, draft: .isDraft, assets: [.assets[] | {name, size}]}'
