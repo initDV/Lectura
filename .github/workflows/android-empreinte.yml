@@ -10,6 +10,7 @@ on:
     paths:
       - 'android/src/io/github/initdv/lectura/AtlasEmpreinte.java'
       - 'android/tests/host/AtlasEmpreinteCheck.java'
+      - 'android/tests/host/empreinte_atlas.py'
       - '.github/workflows/android-empreinte.yml'
 
 permissions:
@@ -53,26 +54,35 @@ jobs:
             fi
           done
           echo "ATLAS_W=$w" >> "$GITHUB_ENV"
-      - name: Compiler et lancer le contrôle (JDK seul, sans org.json)
+      - name: Compiler et lancer le contrôle Java (JDK seul, sans org.json)
         run: |
-          set -uo pipefail
           d=$(mktemp -d)
-          out="$RUNNER_TEMP/empreinte.txt"
-          {
-            javac -Xlint:all -encoding UTF-8 -d "$d" \
-              android/src/io/github/initdv/lectura/AtlasEmpreinte.java \
-              android/tests/host/AtlasEmpreinteCheck.java
-            java -cp "$d" io.github.initdv.lectura.AtlasEmpreinteCheck \
-              "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" "$ATTENDU"
-          } > "$out" 2>&1
+          out="$RUNNER_TEMP/empreinte-java.txt"
+          set +e
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/AtlasEmpreinte.java \
+            android/tests/host/AtlasEmpreinteCheck.java > "$out" 2>&1
           rc=$?
-          cat "$out"
-          if [ "$rc" -ne 0 ]; then
-            # Sortie lisible sans les journaux : une annotation par ligne utile.
-            grep -E 'ÉCHEC|error|attendu|empreinte=|domaines=|Exception|at io' "$out" | head -n 40 |
-              while IFS= read -r l; do echo "::error title=AtlasEmpreinteCheck::$l"; done
+          if [ "$rc" -eq 0 ]; then
+            java -cp "$d" io.github.initdv.lectura.AtlasEmpreinteCheck \
+              "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" "$ATTENDU" >> "$out" 2>&1
+            rc=$?
           fi
+          set -e
+          # Diagnostic : toute la sortie en annotations (les journaux bruts ne sont pas lisibles ici).
+          head -n 80 "$out" | while IFS= read -r l; do echo "::notice title=Java::$l"; done
+          echo "rc_java=$rc"
           exit "$rc"
+      - name: Variantes Python (diagnostic, règle Linux reproduite)
+        if: always()
+        run: |
+          set +e
+          python3 android/tests/host/empreinte_atlas.py "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" \
+            "$ATLAS_W/packs-index.json" "$ATTENDU" > "$RUNNER_TEMP/variantes.txt" 2>&1
+          rc=$?
+          head -n 80 "$RUNNER_TEMP/variantes.txt" | while IFS= read -r l; do echo "::notice title=Python::$l"; done
+          echo "rc_python=$rc"
+          exit 0
       - name: Résumé
         if: always()
         run: |

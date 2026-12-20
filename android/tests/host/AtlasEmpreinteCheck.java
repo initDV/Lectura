@@ -84,6 +84,10 @@ public final class AtlasEmpreinteCheck {
         String obtenu = AtlasEmpreinte.installee(racine, corr);
         System.out.println("domaines=" + corr.size() + " empreinte=" + obtenu);
         System.out.println("attendu =" + attendu);
+        // Diagnostic seulement : même fonction, préfixe = slug au lieu du domain_id.
+        Map<String, String> parSlug = new HashMap<>();
+        for (String slug : corr.keySet()) parSlug.put(slug, slug);
+        System.out.println("variante slug/nom (diagnostic) empreinte=" + AtlasEmpreinte.installee(racine, parSlug));
         verifie("concordance v0.7.5 : empreinte attendue", attendu.equals(obtenu));
     }
 
