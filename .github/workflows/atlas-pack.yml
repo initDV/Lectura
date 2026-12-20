@@ -86,6 +86,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/atlas-classes"
           javac -encoding UTF-8 -Xlint:-options -cp "$RUNNER_TEMP/jars/json.jar" \
             -d "$RUNNER_TEMP/atlas-classes" \
+            android/src/io/github/initdv/lectura/AtlasEmpreinte.java \
             android/src/io/github/initdv/lectura/HoloAtlas.java \
             android/src/io/github/initdv/lectura/HoloTriggers.java \
             android/src/io/github/initdv/lectura/HoloCatalog.java \
