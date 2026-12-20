@@ -220,7 +220,7 @@ public final class CerveauCheck {
         Top3.Result tie = Top3.rank(q, new float[][]{{1f, 0f}, {1f, 0f}}, new String[]{"x", "y"});
         require(Arrays.equals(tie.ids, new String[]{"x", "y"}) && tie.gap == 0.0 && tie.nearTop1Count == 2, "Égalité : indice le plus petit d’abord.");
         Top3.Result single = Top3.rank(q, new float[][]{{0f, 1f}}, new String[]{"seule"});
-        require(Double.isNaN(single.gap) && single.nearTop1Count == 0, "Une seule fiche : écart inconnu (NaN), aucune proche.");
+        require(Double.isNaN(single.gap) && single.nearTop1Count == 1, "Une seule fiche : écart inconnu (NaN), le top1 seul est proche de lui-même.");
         boolean refused = false;
         try {
             Top3.rank(q, new float[][]{{1f, 0f}}, new String[]{"a", "b"});
