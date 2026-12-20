@@ -55,13 +55,24 @@ jobs:
           echo "ATLAS_W=$w" >> "$GITHUB_ENV"
       - name: Compiler et lancer le contrôle (JDK seul, sans org.json)
         run: |
-          set -euo pipefail
+          set -uo pipefail
           d=$(mktemp -d)
-          javac -Xlint:all -encoding UTF-8 -d "$d" \
-            android/src/io/github/initdv/lectura/AtlasEmpreinte.java \
-            android/tests/host/AtlasEmpreinteCheck.java
-          java -cp "$d" io.github.initdv.lectura.AtlasEmpreinteCheck \
-            "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" "$ATTENDU" | tee "$RUNNER_TEMP/empreinte.txt"
+          out="$RUNNER_TEMP/empreinte.txt"
+          {
+            javac -Xlint:all -encoding UTF-8 -d "$d" \
+              android/src/io/github/initdv/lectura/AtlasEmpreinte.java \
+              android/tests/host/AtlasEmpreinteCheck.java
+            java -cp "$d" io.github.initdv.lectura.AtlasEmpreinteCheck \
+              "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" "$ATTENDU"
+          } > "$out" 2>&1
+          rc=$?
+          cat "$out"
+          if [ "$rc" -ne 0 ]; then
+            # Sortie lisible sans les journaux : une annotation par ligne utile.
+            grep -E 'ÉCHEC|error|attendu|empreinte=|domaines=|Exception|at io' "$out" | head -n 40 |
+              while IFS= read -r l; do echo "::error title=AtlasEmpreinteCheck::$l"; done
+          fi
+          exit "$rc"
       - name: Résumé
         if: always()
         run: |
