@@ -206,6 +206,26 @@ jobs:
           PY
           sha256sum "$d/cerveau-atlas-index.json" | cut -c1-64 > "$d/cerveau-atlas-index.sha256"
           cat "$d/cerveau-atlas-index.sha256"
+      - name: Cerveau embarqué — échantillon d’autocontrôle du tokenizer (généré en CI, jamais committé)
+        if: inputs.cerveau_integre
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          g="$RUNNER_TEMP/tokenizer-ref"; mkdir -p "$g"
+          PYTHONPATH=cerveau-src/src "$CERVEAU_PY" -m cerveau.cli tokens-reference \
+            --tokenizer "$d/tokenizer.json" --phrases cerveau-src/tests/tokenizer-reference/phrases-public.jsonl \
+            --sortie "$g/encodings-public.jsonl"
+          PYTHONPATH=cerveau-src/src "$CERVEAU_PY" -m cerveau.cli tokens-reference \
+            --tokenizer "$d/tokenizer.json" --phrases android/tests/tokenizer/cas-difficiles.jsonl \
+            --sortie "$g/encodings-cas.jsonl"
+          "$CERVEAU_PY" android/tests/tokenizer/genere_autocontrole.py "$g/encodings-public.jsonl" "$g/encodings-cas.jsonl" \
+            --json "$d/autocontrole-tokenizer.json" > "$g/TokenizerAutocontroleData.java"
+          # Le fichier versionné est un placeholder vide (refus) : seule la copie générée ici est compilée dans l’APK.
+          cp "$g/TokenizerAutocontroleData.java" android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java
+          grep -n 'SAMPLE_SHA256 = ' android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java
+          grep -q 'SAMPLE_SHA256 = "16911fc3bddce9d5ce8c8a058be0e2cd371277027a00f76261709cecdc7d8ec1"' android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java || {
+            echo "::error title=Échantillon tokenizer::SAMPLE_SHA256 généré différent de l’empreinte épinglée (Cerveau.java)."; exit 1; }
+          echo "::notice title=Échantillon tokenizer::généré en CI, empreinte 16911fc3… conforme à l’application."
       - name: Compiler et signer avec le certificat permanent
         env:
           LECTURA_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
