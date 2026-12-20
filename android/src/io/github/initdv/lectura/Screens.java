@@ -456,6 +456,8 @@ final class Screens {
         LinearLayout c=card(t("app.maj"),14);
         para(c,"Lectura "+version()+" ("+build()+")",0);
         addButton(c,t("app.maj.verifier"),"download",true,()->a.updates.check(true),10);
+        check(c,"Recevoir les pré-versions (test)",a.db.settings.optBoolean("majPrerelease",false),b->a.db.set("majPrerelease",b));
+        small(c,"Désactivé par défaut. Une pré-version n’est proposée que si cette option est active. Sinon, seule la version publique est proposée.",4);
         small(c,t("app.maj.aide"),8);
     }
     private void privacy(){

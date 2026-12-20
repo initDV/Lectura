@@ -18,6 +18,8 @@ on:
       - 'android/src/io/github/initdv/lectura/VecteursAutocontrole.java'
       - 'android/src/io/github/initdv/lectura/VecteursAutocontroleData.java'
       - 'android/src/io/github/initdv/lectura/CerveauMesure.java'
+      - 'android/src/io/github/initdv/lectura/UpdateChoice.java'
+      - 'android/src/io/github/initdv/lectura/Updater.java'
       - 'android/tests/host/CerveauCheck.java'
       - '.github/workflows/android-cerveau.yml'
 
@@ -55,5 +57,6 @@ jobs:
             android/src/io/github/initdv/lectura/VecteursAutocontrole.java \
             android/src/io/github/initdv/lectura/VecteursAutocontroleData.java \
             android/src/io/github/initdv/lectura/CerveauMesure.java \
+            android/src/io/github/initdv/lectura/UpdateChoice.java \
             android/tests/host/CerveauCheck.java
           java -cp "$d" io.github.initdv.lectura.CerveauCheck

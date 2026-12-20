@@ -49,7 +49,7 @@ final class UpdatePrompt {
             Updater.Release release = null;
             boolean failed = false;
             try {
-                release = Updater.latest(Updater.installed(a));
+                release = Updater.latest(Updater.installed(a), a.db.settings.optBoolean("majPrerelease", false));
             } catch (IOException e) {
                 failed = true;
             }

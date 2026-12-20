@@ -32,8 +32,8 @@ final class Cerveau {
     static final String MODEL_REVISION = "6a0d452a575215f80b8f66276dd4ee5d504942c6";
     static final String MODEL_ORIGIN_PATH = "onnx/model_qint8_avx512_vnni.onnx";
     static final String MODEL_SHA256 = "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88";
-    static final String TOKENIZER_REVISION = "ffdcc22a9a5c973ef0470385cef91e1ecb461d9f";
-    static final String TOKENIZER_ORIGIN_PATH = "onnx/tokenizer.json";
+    static final String TOKENIZER_REVISION = MODEL_REVISION;
+    static final String TOKENIZER_ORIGIN_PATH = "tokenizer.json";
     static final String TOKENIZER_SHA256 = "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39";
     /**
      * SHA-256 de l’échantillon d’autocontrôle publié dans la Release brouillon (autocontrole-tokenizer.json).
@@ -104,6 +104,81 @@ final class Cerveau {
         } catch (IOException | RuntimeException e) {
             return "tokenizer illisible (" + e.getClass().getSimpleName() + ")";
         }
+    }
+
+    /** Accès aux fichiers embarqués dans l’APK (AssetManager sur Android ; un dossier en contrôle hôte). */
+    interface AssetSource {
+        boolean exists(String path);
+        long length(String path) throws IOException;
+        InputStream open(String path) throws IOException;
+    }
+
+    static final String ASSET_MODEL = "cerveau/model.onnx";
+    static final String ASSET_TOKENIZER = "cerveau/tokenizer.json";
+
+    /** Vrai si l’APK embarque le modèle, le tokenizer et le fichier de référence de l’autocontrôle. */
+    static boolean embarque(AssetSource src) {
+        return src.exists(ASSET_MODEL) && src.exists(ASSET_TOKENIZER) && src.exists(VecteursAutocontroleData.ASSET);
+    }
+
+    /**
+     * Copie le modèle et le tokenizer embarqués dans le stockage privé. Chaque copie est vérifiée (SHA-256 épinglé)
+     * avant d’être renommée : une empreinte fausse supprime le fichier partiel et rien n’est marqué installé.
+     * Si les fichiers installés passent déjà la vérification, rien n’est recopié. Renvoie null si tout est installé.
+     */
+    String installerEmbarque(AssetSource src, Progress progress) throws IOException {
+        if (!embarque(src)) return "le Cerveau n’est pas embarqué dans cette version";
+        if (verifieInstalle()) return null;
+        dir().mkdirs();
+        copierVerifie(src, ASSET_MODEL, MODEL_SHA256, model(), progress);
+        copierVerifie(src, ASSET_TOKENIZER, TOKENIZER_SHA256, tokenizer(), progress);
+        writeMarker();
+        return null;
+    }
+
+    /** Vrai si le modèle et le tokenizer installés ont exactement les empreintes épinglées (relit les fichiers). */
+    boolean verifieInstalle() {
+        if (!installed()) return false;
+        try {
+            return MODEL_SHA256.equals(sha256(model())) && TOKENIZER_SHA256.equals(sha256(tokenizer()));
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static void copierVerifie(AssetSource src, String asset, String sha, File target, Progress progress) throws IOException {
+        File part = new File(target.getPath() + ".part");
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+        long total = src.length(asset);
+        long done = 0;
+        try (InputStream in = src.open(asset); OutputStream out = new FileOutputStream(part)) {
+            byte[] buf = new byte[65536];
+            for (int n; (n = in.read(buf)) >= 0; ) {
+                digest.update(buf, 0, n);
+                out.write(buf, 0, n);
+                done += n;
+                if (progress != null) progress.update(done, total);
+            }
+        } catch (IOException | RuntimeException e) {
+            part.delete();
+            throw e;
+        }
+        if (!sha.equals(hex(digest.digest()))) {
+            part.delete();
+            throw new IOException("empreinte SHA-256 de " + asset + " différente de l’empreinte épinglée : rien n’est installé");
+        }
+        Files.move(part.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static String hex(byte[] bytes) {
+        StringBuilder hex = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) hex.append(Character.forDigit((b & 255) >>> 4, 16)).append(Character.forDigit(b & 15, 16));
+        return hex.toString();
     }
 
     /** Télécharge et vérifie les fichiers épinglés. Rien n’est marqué installé si une empreinte diffère. */

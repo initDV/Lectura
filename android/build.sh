@@ -75,6 +75,14 @@ fi
 node android/assets.mjs "$WORK/assets" "$WORK/res"
 cp -r android/res/. "$WORK/res/"
 if [[ -v LECTURA_HD_INDEX ]]; then cp "$LECTURA_HD_INDEX" "$WORK/assets/hd-index.json"; fi
+if [[ -v LECTURA_CERVEAU_DIR ]]; then
+  # Cerveau embarqué : modèle, tokenizer et référence d’autocontrôle, produits et vérifiés par le workflow CI.
+  mkdir -p "$WORK/assets/cerveau"
+  for f in model.onnx tokenizer.json autocontrole-e5.json; do
+    [[ -s $LECTURA_CERVEAU_DIR/$f ]] || { echo "Fichier du Cerveau absent : $f" >&2; exit 2; }
+    cp "$LECTURA_CERVEAU_DIR/$f" "$WORK/assets/cerveau/$f"
+  done
+fi
 if [[ -v LECTURA_ORT_AAR ]]; then
   unzip -p "$LECTURA_ORT_AAR" classes.jar > "$WORK/ort.jar"
   unzip -qo "$LECTURA_ORT_AAR" 'jni/*/*.so' -d "$WORK/ort"
@@ -122,7 +130,7 @@ cp android/licenses/COMPOSANTS.md "$WORK/assets/COMPOSANTS-ANDROID.md"
 "$AAPT2" compile --dir "$WORK/res" -o "$WORK/res.zip"
 "$AAPT2" link -I "$PLATFORM" --manifest "$manifest" \
   --min-sdk-version 31 --target-sdk-version 37 --version-code "$version" --replace-version \
-  -A "$WORK/assets" -o "$WORK/resources.apk" "$WORK/res.zip"
+  -0 onnx -A "$WORK/assets" -o "$WORK/resources.apk" "$WORK/res.zip"
 find android/src -name '*.java' | sort > "$WORK/sources"
 LAME_REV=582bbba6a12f981b984d8fb9e1874499fed85675
 if [[ -v LECTURA_LAME_SRC ]]; then

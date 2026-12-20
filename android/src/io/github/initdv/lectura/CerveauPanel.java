@@ -5,6 +5,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Debug;
@@ -48,6 +49,93 @@ final class CerveauPanel {
         // Journal hors du dossier du modèle : « Supprimer » n’efface pas le journal.
         journal = new CerveauJournal(new File(a.getFilesDir(), "cerveau-journal"));
         render();
+        premierLancement();
+    }
+
+    /** Fichiers embarqués dans l’APK (le même paquet signé que la version installée). */
+    private Cerveau.AssetSource assets() {
+        return new Cerveau.AssetSource() {
+            @Override public boolean exists(String path) {
+                try (InputStream in = a.getAssets().open(path)) {
+                    return true;
+                } catch (IOException e) {
+                    return false;
+                }
+            }
+            @Override public long length(String path) {
+                // Seul le modèle est stocké sans compression (fichier mappable) ; les autres tailles sont inconnues.
+                try (AssetFileDescriptor fd = a.getAssets().openFd(path)) {
+                    return fd.getLength();
+                } catch (IOException e) {
+                    return -1;
+                }
+            }
+            @Override public InputStream open(String path) throws IOException {
+                return a.getAssets().open(path);
+            }
+        };
+    }
+
+    /** Référence de l’autocontrôle, lue depuis l’APK. Lève IOException si elle est absente ou altérée. */
+    private VecteursAutocontrole.Reference referenceEmbarquee() throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (InputStream in = a.getAssets().open(VecteursAutocontroleData.ASSET)) {
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) >= 0; ) out.write(buf, 0, n);
+        }
+        try {
+            return VecteursAutocontrole.lire(new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+        } catch (IllegalArgumentException e) {
+            throw new IOException(e.getMessage());
+        }
+    }
+
+    /**
+     * Premier lancement de cette version : installe le Cerveau embarqué (si besoin, avec vérification SHA-256) puis
+     * lance l’autocontrôle en diagnostic. N’active rien ; l’interrupteur reste éteint.
+     */
+    private void premierLancement() {
+        if (busy || !Cerveau.embarque(assets())) return;
+        if (Updater.installed(a).equals(a.db.settings.optString("cerveauVerifie"))) return;
+        installerEmbarque(true);
+    }
+
+    private void installerEmbarque(boolean puisAutocontrole) {
+        if (busy) return;
+        busy = true;
+        progress = "";
+        refresh.run();
+        a.queue.submit(() -> {
+            String error = null;
+            try {
+                cerveau.installerEmbarque(assets(), (done, total) -> {
+                    progress = total > 0
+                        ? Math.round(100. * done / total) + " % (" + Refs.size(done) + " / " + Refs.size(total) + ")"
+                        : Refs.size(done);
+                    a.handler.post(() -> {
+                        TextView v = progressView;
+                        if (v != null) v.setText(progress);
+                    });
+                });
+            } catch (Exception e) {
+                error = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final String result = error;
+            log("installation", result == null ? "" : result);
+            busy = false;
+            a.handler.post(() -> {
+                if (result != null) {
+                    busy = false;
+                    a.note(result, "error");
+                    refresh.run();
+                } else if (puisAutocontrole) {
+                    autocontrole(false);
+                } else {
+                    a.note(t("cerveau.telecharge", "Cerveau installé et vérifié."), "info");
+                    refresh.run();
+                }
+            });
+        });
     }
 
     /** Texte de l’application s’il existe, sinon le français fourni (fr.json n’est pas dans le dépôt Android). */
@@ -110,6 +198,9 @@ final class CerveauPanel {
             if (!Cerveau.MODEL_URL.isEmpty()) {
                 u.add(root, u.button(partial ? t("cerveau.reprendre", "Reprendre le téléchargement") : t("cerveau.telecharger", "Télécharger le Cerveau"),
                     "download", true, false, () -> a.confirm(size + ". Le Wi‑Fi est conseillé. Les fichiers sont vérifiés (SHA-256) avant installation.", this::download)), 8);
+            }
+            if (Cerveau.embarque(assets())) {
+                u.add(root, u.button(t("cerveau.installerEmbarque", "Installer le Cerveau embarqué"), "download", true, false, () -> installerEmbarque(true)), 8);
             }
             u.add(root, u.button(t("cerveau.importer", "Importer un fichier téléchargé…"), "upload", () -> a.pick("*/*", this::importFile)), 8);
         }
@@ -195,6 +286,7 @@ final class CerveauPanel {
                 a.handler.post(() -> a.report("journal-cerveau", e));
             }
             busy = false;
+            if (!activer && ok) a.db.set("cerveauVerifie", Updater.installed(a));
             a.handler.post(() -> {
                 if (activer && ok) {
                     a.db.set(Cerveau.SETTING, true);
@@ -222,16 +314,18 @@ final class CerveauPanel {
         try (E5Encoder encoder = new E5Encoder(new OrtLocal(), cerveau.model(), tokenizer, CerveauMesure.THREADS)) {
             m.chargementMs = CerveauMesure.ms(t0);
             m.memoireChargementKo = pic();
-            String[] textes = VecteursAutocontroleData.TEXTES;
+            VecteursAutocontrole.Reference ref = referenceEmbarquee();
+            if (!Cerveau.MODEL_SHA256.equals(ref.modeleSha256)) throw new IOException("référence : modèle différent de l’empreinte épinglée");
+            String[] textes = ref.textes;
             float[][] produits = new float[textes.length][];
             for (int i = 0; i < textes.length; i++) {
                 long t = System.nanoTime();
-                produits[i] = encoder.embed(textes[i], false);
+                produits[i] = encoder.embed(textes[i], ref.requete[i]);
                 m.encodageMs.add(CerveauMesure.ms(t));
             }
-            VecteursAutocontrole.Verdict v = VecteursAutocontrole.verifier(VecteursAutocontroleData.VECTEURS, produits);
+            VecteursAutocontrole.Verdict v = VecteursAutocontrole.verifier(ref.vecteurs, produits);
             m.vecteursOk = v.ok;
-            m.vecteursMotif = v.motif;
+            m.vecteursMotif = v.ok ? "" : v.motif + " · cosinus réels : " + VecteursAutocontrole.diagnostic(ref, v);
             m.cosinusMin = Double.isNaN(v.cosinusMin) ? null : v.cosinusMin;
             // Top-3 de diagnostic : chaque texte de référence contre les autres. Ce n’est pas l’index des fiches.
             for (int q = 0; q < produits.length; q++) {

@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
@@ -31,6 +32,9 @@ public final class CerveauCheck {
             journal(tmp);
             rankingTop3();
             verifierVecteurs();
+            lireReference();
+            installationEmbarquee(tmp);
+            canalMiseAJour();
             importerRefuse(tmp);
             mesuresJson();
             System.out.println("cerveau-check : tous les contrôles passent");
@@ -242,15 +246,15 @@ public final class CerveauCheck {
     }
 
     private static void verifierVecteurs() {
-        int n = VecteursAutocontroleData.TEXTES.length;
-        require(VecteursAutocontrole.SEUIL_COSINUS == 0.999, "Seuil de cosinus : 0,999 (justifié dans la source).");
+        int n = 20;
+        require(VecteursAutocontrole.SEUIL_COSINUS == 0.999, "Seuil de cosinus : 0,999 provisoire (validé sur téléphone plus tard).");
         VecteursAutocontrole.Verdict vide = VecteursAutocontrole.verifier(new float[0][], new float[0][]);
         require(!vide.ok && vide.motif.contains("non fournis"), "Sans vecteurs de référence : refus.");
         Random r = new Random(7);
         float[][] reference = new float[n][];
         for (int i = 0; i < n; i++) reference[i] = unitaire(r, VecteursAutocontrole.DIMENSIONS);
         VecteursAutocontrole.Verdict same = VecteursAutocontrole.verifier(reference, reference);
-        require(same.ok && same.cosinusMin > 0.999999, "Vecteurs identiques : accepté.");
+        require(same.ok && same.cosinusMin > 0.999999 && same.cosinus.length == n, "Vecteurs identiques : accepté, cosinus de chaque vecteur.");
         float[][] bruit = new float[n][];
         for (int i = 0; i < n; i++) {
             bruit[i] = reference[i].clone();
@@ -261,7 +265,100 @@ public final class CerveauCheck {
         faux[5] = unitaire(new Random(99), VecteursAutocontrole.DIMENSIONS);
         VecteursAutocontrole.Verdict mauvais = VecteursAutocontrole.verifier(reference, faux);
         require(!mauvais.ok && mauvais.motif.contains("cosinus 6"), "Un vecteur différent : refus au texte 6.");
+        require(mauvais.cosinus.length == n && mauvais.cosinus[5] < 0.999 && mauvais.cosinus[0] > 0.999,
+            "Diagnostic : le cosinus réel de chaque vecteur est conservé, même après un refus.");
         require(!VecteursAutocontrole.verifier(reference, new float[n - 1][]).ok, "Nombre de vecteurs différent : refus.");
+    }
+
+    private static String ligneReference(String id, String role, String texte, float[] v) {
+        StringBuilder s = new StringBuilder();
+        s.append("{\"id\":\"").append(id).append("\",\"role\":\"").append(role).append("\",\"text\":\"").append(texte).append("\",\"vector\":[");
+        for (int i = 0; i < v.length; i++) {
+            if (i > 0) s.append(',');
+            s.append(v[i]);
+        }
+        return s.append("]}").toString();
+    }
+
+    private static void lireReference() {
+        Random r = new Random(3);
+        String model = "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88";
+        String json = "{\"model_sha256\":\"" + model + "\",\"records\":["
+            + ligneReference("ref-001", "query", "Le processeur exécute.", unitaire(r, 384)) + ","
+            + ligneReference("ref-001", "passage", "Le processeur exécute.", unitaire(r, 384)) + "]}";
+        VecteursAutocontrole.Reference ref = VecteursAutocontrole.lire(json);
+        require(ref.taille() == 2 && ref.requete[0] && !ref.requete[1] && ref.modeleSha256.equals(model),
+            "Référence lue : deux éléments, rôles query puis passage, modèle attendu.");
+        require(ref.textes[0].equals("Le processeur exécute.") && ref.vecteurs[1].length == 384, "Référence lue : textes et dimensions.");
+        String court = "{\"model_sha256\":\"" + model + "\",\"records\":[{\"id\":\"x\",\"role\":\"passage\",\"text\":\"t\",\"vector\":[1,2]}]}";
+        require(refusee(court), "Une dimension fausse dans le fichier : lecture refusée.");
+        require(refusee(json.replace("\"query\"", "\"autre\"")), "Un rôle inconnu : lecture refusée.");
+        require(refusee("{\"model_sha256\":\"" + model + "\",\"records\":[]}"), "Référence vide : lecture refusée.");
+        require(refusee("pas du json"), "Texte non JSON : lecture refusée.");
+    }
+
+    private static boolean refusee(String json) {
+        try {
+            VecteursAutocontrole.lire(json);
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
+    private static void installationEmbarquee(Path tmp) throws IOException {
+        Path vide = Files.createDirectories(tmp.resolve("assets-vides"));
+        Cerveau.AssetSource rien = dossier(vide);
+        Cerveau c = new Cerveau(tmp.resolve("embarque").toFile());
+        require(!Cerveau.embarque(rien), "Sans fichiers embarqués : rien à installer.");
+        require(c.installerEmbarque(rien, null) != null, "Sans fichiers embarqués : l’installation est refusée.");
+
+        Path faux = Files.createDirectories(tmp.resolve("assets-faux/cerveau"));
+        Files.write(faux.resolve("model.onnx"), "pas le bon modèle".getBytes(StandardCharsets.UTF_8));
+        Files.write(faux.resolve("tokenizer.json"), "{}".getBytes(StandardCharsets.UTF_8));
+        Files.write(faux.resolve("autocontrole-e5.json"), "{}".getBytes(StandardCharsets.UTF_8));
+        Cerveau.AssetSource mauvais = dossier(tmp.resolve("assets-faux"));
+        require(Cerveau.embarque(mauvais), "Les trois fichiers présents : embarqué.");
+        try {
+            c.installerEmbarque(mauvais, null);
+            require(false, "Une empreinte fausse doit être refusée.");
+        } catch (IOException e) {
+            require(e.getMessage().contains("SHA-256"), "Refus : message sur l’empreinte SHA-256.");
+        }
+        require(!c.model().exists() && !c.tokenizer().exists() && !c.installed(), "Refus : rien n’est installé.");
+        require(!new File(c.dir(), "model.onnx.part").exists(), "Refus : aucun fichier partiel laissé.");
+        require(!c.verifieInstalle(), "Rien d’installé : la vérification échoue.");
+    }
+
+    private static Cerveau.AssetSource dossier(Path racine) {
+        return new Cerveau.AssetSource() {
+            @Override public boolean exists(String path) { return racine.resolve(path).toFile().isFile(); }
+            @Override public long length(String path) { return racine.resolve(path).toFile().length(); }
+            @Override public InputStream open(String path) throws IOException { return Files.newInputStream(racine.resolve(path)); }
+        };
+    }
+
+    private static UpdateChoice.Candidate version(String tag, boolean draft, boolean pre, String url) {
+        return new UpdateChoice.Candidate(tag, "notes", draft, pre, url, 42L);
+    }
+
+    private static void canalMiseAJour() {
+        String apk = "https://github.com/initDV/Lectura/releases/download/x/Lectura.apk";
+        java.util.List<UpdateChoice.Candidate> liste = java.util.List.of(
+            version("v1.2.3", false, false, apk),
+            version("v1.2.4-cerveau", false, true, apk),
+            version("v1.2.5-brouillon", true, true, apk),
+            version("v1.2.6-sans-apk", false, true, ""));
+        UpdateChoice.Candidate publique = UpdateChoice.pick(liste, "1.2.3", false);
+        require(publique == null, "Canal public : une pré-version n’est jamais proposée (releases/latest seulement).");
+        UpdateChoice.Candidate test = UpdateChoice.pick(liste, "1.2.3", true);
+        require(test != null && test.tag.equals("v1.2.4-cerveau"), "Canal de test : la pré-version plus récente est proposée.");
+        require(UpdateChoice.pick(liste, "1.2.4", true) == null, "Version installée identique : rien n’est proposé.");
+        require(UpdateChoice.pick(liste, "1.2.9", true) == null, "Version installée plus récente : rien n’est proposé.");
+        require(UpdateChoice.version("v1.2.4-cerveau").equals("1.2.4-cerveau"), "Étiquette sans « v » initial.");
+        require(UpdateChoice.compare("1.2.4-cerveau", "1.2.3") > 0, "1.2.4-cerveau est plus récent que 1.2.3.");
+        require(UpdateChoice.compare("1.2.4", "1.2.4-cerveau") == 0, "1.2.4 et 1.2.4-cerveau : même version (pas de boucle).");
+        require(UpdateChoice.compare("1.10.0", "1.9.0") > 0, "Comparaison numérique : 1.10 > 1.9.");
     }
 
     private static void importerRefuse(Path tmp) throws IOException {
