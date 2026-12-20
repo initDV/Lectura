@@ -18,6 +18,11 @@ on:
         required: false
         default: false
         type: boolean
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - 'linux/**'
+      - '.github/workflows/linux.yml'
   pull_request:
     branches: [main]
     paths:

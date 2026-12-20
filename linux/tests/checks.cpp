@@ -2156,22 +2156,30 @@ void DesktopChecks::cerveauAbstention() {
 }
 
 void DesktopChecks::cerveauAtlasFingerprint() {
-    // Référence calculée avec src/cerveau/candidats/atlas.py (_atlas_content_sha256) sur l’arborescence
-    // alpha/ + beta/ de linux/tests/fixtures/atlas-empreinte (notes.txt et packs/ ignorés, zips non JSON).
-    const QString reference = QStringLiteral("b2958d66a9e7e7d99e0afd208f5962342101432b0ac25bcc5a5621aa67ed4cbf");
+    // Référence de la règle slug/nom + packs-index.json (AtlasEmpreinte.java, empreinte_atlas.py), sur les fixtures
+    // alpha/ et beta/ (domaines 001-alpha et 002-beta, une archive chacun) et packs/packs-index.json. Vérifiée à la
+    // fois sur les JSON des dossiers et sur le contenu des ZIP.
+    const QString reference = QStringLiteral("f5b184d0724a3a9abc1b1a4e808afb2f09019941277c752659d01ef84e644260");
     const QString fixtures = QFileInfo(QStringLiteral(__FILE__)).absolutePath() + QStringLiteral("/fixtures/atlas-empreinte");
+    const QStringList sources = {"alpha/fiche-un.json", "alpha/manifest.json", "beta/fiche-deux.json", "beta/manifest.json"};
+    const QStringList names = {"001-alpha/fiche-un.json", "001-alpha/manifest.json", "002-beta/fiche-deux.json", "002-beta/manifest.json"};
     std::vector<lectura::atlasid::JsonFile> files;
-    for (const QString name : {"alpha/fiche-un.json", "alpha/manifest.json", "beta/fiche-deux.json", "beta/manifest.json"}) {
-        QFile file(fixtures + QLatin1Char('/') + name);
+    for (qsizetype i = 0; i < sources.size(); ++i) {
+        QFile file(fixtures + QLatin1Char('/') + sources.at(i));
         QVERIFY(file.open(QIODevice::ReadOnly));
-        files.push_back({name, file.readAll()});
+        files.push_back({names.at(i), file.readAll()});
     }
+    QFile index(fixtures + QStringLiteral("/packs/packs-index.json"));
+    QVERIFY(index.open(QIODevice::ReadOnly));
+    files.push_back({QStringLiteral("packs-index.json"), index.readAll()});
     QCOMPARE(lectura::atlasid::contentSha256(files), reference);
-    // Les packs ZIP installés, un dossier par domaine, donnent la même empreinte.
+    // Les packs installés (dossier = domain_id, JSON nommés par slug) et leur index donnent la même empreinte.
     QCOMPARE(lectura::atlasid::installedSha256(fixtures + QStringLiteral("/packs")), reference);
-    // Aucun pack : pas d’empreinte. Deux archives dans un domaine : ambigu, donc pas d’empreinte.
+    // Sans index installé : pas d’empreinte.
     QTemporaryDir empty;
     QCOMPARE(lectura::atlasid::installedSha256(empty.path()), QString());
+    // Index présent, deux archives dans un domaine : ambigu, donc pas d’empreinte.
+    QVERIFY(QFile::copy(fixtures + QStringLiteral("/packs/packs-index.json"), empty.path() + QStringLiteral("/packs-index.json")));
     QDir().mkpath(empty.path() + QStringLiteral("/alpha"));
     QVERIFY(QFile::copy(fixtures + QStringLiteral("/packs/alpha/1.0.zip"), empty.path() + QStringLiteral("/alpha/1.0.zip")));
     QVERIFY(QFile::copy(fixtures + QStringLiteral("/packs/alpha/1.0.zip"), empty.path() + QStringLiteral("/alpha/2.0.zip")));

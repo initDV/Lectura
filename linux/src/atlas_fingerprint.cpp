@@ -1,6 +1,9 @@
 #include "atlas_fingerprint.hpp"
 
+#include "atlas_packs.hpp"
 #include "zipread.hpp"
+
+#include <QFile>
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -24,7 +27,7 @@ QString contentSha256(std::vector<JsonFile> files) {
     return QString::fromLatin1(digest.result().toHex());
 }
 
-std::vector<JsonFile> packJsonFiles(const QString &domain, const QString &zipPath) {
+std::vector<JsonFile> packJsonFiles(const QString &slug, const QString &zipPath) {
     std::vector<JsonFile> out;
     const zip::Archive archive(zipPath);
     if (!archive.ok()) return out;
@@ -33,24 +36,34 @@ std::vector<JsonFile> packJsonFiles(const QString &domain, const QString &zipPat
         if (!name.endsWith(QStringLiteral(".json")) || name.endsWith(QLatin1Char('/'))) continue;
         const QByteArray content = archive.entry(name, 16 * 1024 * 1024);
         if (content.isNull()) return {};
-        out.push_back({domain + QLatin1Char('/') + name, content});
+        out.push_back({slug + QLatin1Char('/') + name, content});
     }
     return out;
 }
 
+// Règle de la référence v0.7.5 (partagée avec Android, AtlasEmpreinte.java) : chaque JSON est nommé « slug/nom »
+// (slug du pack, pas le domain_id du dossier), plus packs-index.json à plat, tous triés ensemble.
+// Vide si : pas d’index lisible, ZIP ambigu, ZIP illisible ou sans JSON.
 QString installedSha256(const QString &root) {
-    const QDir base(root);
-    if (!base.exists()) return QString();
+    QFile indexFile(atlasInstalledIndexPath(root));
+    if (!indexFile.open(QIODevice::ReadOnly)) return QString();
+    const QByteArray index = indexFile.readAll();
+    QVector<AtlasPack> packs;
+    QString error;
+    if (!parseAtlasPacks(index, &packs, &error)) return QString();
     std::vector<JsonFile> files;
-    for (const auto &domain : base.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name)) {
-        const QDir dir(base.filePath(domain));
+    for (const auto &pack : packs) {
+        const QDir dir(atlasDomainDir(root, pack.domainId));
+        if (!dir.exists()) continue;
         const auto zips = dir.entryList({QStringLiteral("*.zip")}, QDir::Files, QDir::Name);
         if (zips.isEmpty()) continue;
         if (zips.size() > 1) return QString();  // ambigu : pas d’empreinte, donc pas de BACKLOG
-        auto packed = packJsonFiles(domain, dir.filePath(zips.first()));
+        auto packed = packJsonFiles(pack.slug, dir.filePath(zips.first()));
         if (packed.empty()) return QString();
         files.insert(files.end(), std::make_move_iterator(packed.begin()), std::make_move_iterator(packed.end()));
     }
+    if (files.empty()) return QString();
+    files.push_back({QStringLiteral("packs-index.json"), index});
     return contentSha256(std::move(files));
 }
 

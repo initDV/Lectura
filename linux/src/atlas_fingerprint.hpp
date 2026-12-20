@@ -19,7 +19,7 @@
 namespace lectura::atlasid {
 
 struct JsonFile {
-    QString name;        // « domaine/fichier.json »
+    QString name;        // « slug/fichier.json » (ou « packs-index.json »)
     QByteArray content;
 };
 

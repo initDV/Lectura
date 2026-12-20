@@ -117,6 +117,7 @@ void AtlasDialog::showIndex(const QByteArray &bytes) {
         say(error, true);
         return;
     }
+    indexBytes = bytes;
     for (int i = 0; i < packs.size(); ++i) {
         const auto &pack = packs.at(i);
         const auto have = installedAtlasVersion(root, pack.domainId);
@@ -213,6 +214,8 @@ void AtlasDialog::install(int index) {
             return;
         }
         QString error;
+        // L’index est enregistré avant le pack : un échec d’écriture n’installe rien.
+        if (!saveAtlasIndex(root, indexBytes)) { say(QStringLiteral("Index de l’Atlas non enregistré : rien n’est installé."), true); return; }
         if (!installAtlasPack(root, pack, part, &error)) { say(error, true); return; }
         pending[index] = false;
         rows[index]->hide();

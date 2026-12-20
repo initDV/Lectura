@@ -11,6 +11,7 @@
 #include <QJsonObject>
 #include <QProcessEnvironment>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSet>
 #include <QStringList>
 
@@ -85,6 +86,18 @@ int compareAtlasVersions(const QString &a, const QString &b) {
 
 QString atlasDomainDir(const QString &root, const QString &domainId) {
     return QDir(root).filePath(domainId);
+}
+
+QString atlasInstalledIndexPath(const QString &root) {
+    return QDir(root).filePath(QStringLiteral("packs-index.json"));
+}
+
+bool saveAtlasIndex(const QString &root, const QByteArray &bytes) {
+    if (!QDir().mkpath(root)) return false;
+    QSaveFile file(atlasInstalledIndexPath(root));
+    if (!file.open(QIODevice::WriteOnly)) return false;
+    if (file.write(bytes) != bytes.size()) return false;
+    return file.commit();
 }
 
 QString installedAtlasVersion(const QString &root, const QString &domainId) {

@@ -12,19 +12,18 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Enumeration;
 import java.util.Set;
-import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 /**
- * Empreinte de l’Atlas installé. Même règle que Lectura Linux (linux/src/atlas_fingerprint.cpp) :
- * chaque JSON d’un ZIP est nommé « domain_id/nom » ; tous les chemins sont triés ensemble ; SHA-256 de
- * nom + NUL + contenu + NUL.
- * Refus (chaîne vide, donc pas d’empreinte) : domaine sans ZIP unique, ZIP illisible, entrée de plus de
- * 16 Mio, chemin en double, domaine absent de la correspondance.
+ * Empreinte de l’Atlas installé, règle de la référence v0.7.5 (partagée avec Lectura Linux) :
+ * chaque JSON d’un ZIP est nommé « slug/nom », plus le fichier « packs-index.json » de l’index installé
+ * (à plat) ; tous les chemins sont triés ensemble ; SHA-256 de nom + NUL + contenu + NUL.
+ * Refus (chaîne vide, donc pas d’empreinte) : pas d’index, domaine avec plusieurs ZIP, ZIP illisible,
+ * entrée de plus de 16 Mio, chemin en double.
  * Ne dépend ni d’org.json ni de HoloAtlas, pour que les contrôles hôte compilent seuls.
  */
 final class AtlasEmpreinte {
@@ -61,8 +60,8 @@ final class AtlasEmpreinte {
         }
     }
 
-    /** Les JSON d’un ZIP, nommés domaine/nom. Null si le ZIP est illisible ou si une entrée dépasse 16 Mio. */
-    static List<Fichier> paquet(String domainId, File zip) {
+    /** Les JSON d’un ZIP, nommés slug/nom. Null si le ZIP est illisible ou si une entrée dépasse 16 Mio. */
+    static List<Fichier> paquet(String slug, File zip) {
         List<Fichier> out = new ArrayList<>();
         try (ZipFile archive = new ZipFile(zip, StandardCharsets.UTF_8)) {
             for (Enumeration<? extends ZipEntry> e = archive.entries(); e.hasMoreElements(); ) {
@@ -74,7 +73,7 @@ final class AtlasEmpreinte {
                 try (InputStream in = archive.getInputStream(entry)) {
                     content = readAtMost(in, MAX_ENTREE);
                 }
-                out.add(new Fichier(domainId + "/" + name, content));
+                out.add(new Fichier(slug + "/" + name, content));
             }
             return out;
         } catch (IOException | RuntimeException e) {
@@ -82,22 +81,26 @@ final class AtlasEmpreinte {
         }
     }
 
+    /** Nom du fichier d’index dans l’empreinte, et dans le dossier de l’Atlas (index installé). */
+    static final String INDEX_NAME = "packs-index.json";
+
     /**
-     * Empreinte de l’Atlas installé. Le dossier de chaque domaine est son slug ; le nom des entrées utilise
-     * le domain_id de la correspondance (slug → domain_id, venant de l’index). Un domaine sans ZIP est ignoré ;
-     * deux ZIP dans un même dossier, ou une erreur de lecture, donnent une empreinte vide.
+     * Empreinte de l’Atlas installé. Un dossier par slug, un seul ZIP par dossier ; les JSON sont nommés
+     * slug/nom, et l’index installé est ajouté sous son nom. Un slug sans ZIP est ignoré (comme sur PC).
      */
-    static String installee(File racine, Map<String, String> domainIdParSlug) throws IOException {
+    static String installee(File racine, List<String> slugs, byte[] index) throws IOException {
+        if (index == null || index.length == 0) return "";
         List<Fichier> tous = new ArrayList<>();
-        for (Map.Entry<String, String> entree : new TreeMap<>(domainIdParSlug).entrySet()) {
-            File dir = new File(racine, entree.getKey());
+        for (String slug : new TreeSet<>(slugs)) {
+            File dir = new File(racine, slug);
             File[] zips = dir.isDirectory() ? dir.listFiles((d, n) -> n.endsWith(".zip") && new File(d, n).isFile()) : null;
             if (zips == null || zips.length == 0) continue;
             if (zips.length > 1) return "";
-            List<Fichier> paquet = paquet(entree.getValue(), zips[0]);
-            if (paquet == null) return "";
+            List<Fichier> paquet = paquet(slug, zips[0]);
+            if (paquet == null || paquet.isEmpty()) return "";  // ZIP illisible ou sans JSON : pas d’empreinte (comme PC)
             tous.addAll(paquet);
         }
+        tous.add(new Fichier(INDEX_NAME, index));
         return sha256(tous);
     }
 

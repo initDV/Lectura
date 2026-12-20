@@ -1,8 +1,8 @@
-name: Android empreinte Atlas (concordance v0.7.5)
+name: Empreinte Atlas (concordance v0.7.5)
 
-# Empreinte de l’Atlas installé sur Android (AtlasEmpreinte) : règle « domain_id/nom » commune avec Lectura Linux.
-# Télécharge les dix ZIP de la release initDV/atlas v0.7.5 (en CI, pas sur le bac à sable), vérifie leur
-# SHA-256 contre packs-index.json, puis compare l’empreinte à la valeur attendue. Aucune publication.
+# Empreinte de l’Atlas installé : règle slug/nom + packs-index.json, commune à Android (AtlasEmpreinte) et au PC
+# (atlas_fingerprint.cpp, reproduite en Python ici). Télécharge les dix ZIP de la release initDV/atlas v0.7.5 en CI,
+# vérifie leur SHA-256 contre packs-index.json, puis compare l’empreinte à la valeur attendue. Aucune publication.
 
 on:
   push:
@@ -41,8 +41,7 @@ jobs:
           w="$RUNNER_TEMP/atlas"; mkdir -p "$w/holo-atlas"
           curl --fail --location --retry 3 --silent --show-error "$BASE/packs-index.json" -o "$w/packs-index.json"
           jq -e '.schema_version == 1 and (.packs | length) == 10' "$w/packs-index.json" > /dev/null
-          jq -r '.packs[] | [.slug, .domain_id] | @tsv' "$w/packs-index.json" | tr '\t' ' ' > "$w/correspondance.txt"
-          cat "$w/correspondance.txt"
+          jq -r '.packs[] | .slug' "$w/packs-index.json" > "$w/slugs.txt"
           jq -r '.packs[] | [.slug, .version, .file, .sha256] | @tsv' "$w/packs-index.json" |
           while IFS=$'\t' read -r slug version file sha; do
             mkdir -p "$w/holo-atlas/$slug"
@@ -54,42 +53,35 @@ jobs:
             fi
           done
           echo "ATLAS_W=$w" >> "$GITHUB_ENV"
-      - name: Compiler et lancer le contrôle Java (JDK seul, sans org.json)
+      - name: Contrôle Java (AtlasEmpreinte, JDK seul, sans org.json)
         run: |
+          set +e
           d=$(mktemp -d)
           out="$RUNNER_TEMP/empreinte-java.txt"
-          set +e
           javac -Xlint:all -encoding UTF-8 -d "$d" \
             android/src/io/github/initdv/lectura/AtlasEmpreinte.java \
             android/tests/host/AtlasEmpreinteCheck.java > "$out" 2>&1
           rc=$?
           if [ "$rc" -eq 0 ]; then
             java -cp "$d" io.github.initdv.lectura.AtlasEmpreinteCheck \
-              "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" "$ATTENDU" >> "$out" 2>&1
+              "$ATLAS_W/holo-atlas" "$ATLAS_W/slugs.txt" "$ATLAS_W/packs-index.json" "$ATTENDU" >> "$out" 2>&1
             rc=$?
           fi
-          set -e
-          # Diagnostic : toute la sortie en annotations (les journaux bruts ne sont pas lisibles ici).
-          # Une seule annotation par fichier (les annotations par ligne sont tronquées par GitHub).
           echo "rc_java=$rc"
           exit "$rc"
-      - name: Variantes Python (diagnostic, règle Linux reproduite)
-        if: always()
+      - name: Contrôle Python (règle PC reproduite, sur les vrais ZIP)
         run: |
           set +e
-          python3 android/tests/host/empreinte_atlas.py "$ATLAS_W/holo-atlas" "$ATLAS_W/correspondance.txt" \
-            "$ATLAS_W/packs-index.json" "$ATTENDU" > "$RUNNER_TEMP/variantes.txt" 2>&1
+          out="$RUNNER_TEMP/empreinte-python.txt"
+          python3 android/tests/host/empreinte_atlas.py "$ATLAS_W/holo-atlas" "$ATLAS_W/slugs.txt" \
+            "$ATLAS_W/packs-index.json" "$ATTENDU" > "$out" 2>&1
           rc=$?
           echo "rc_python=$rc"
-          exit 0
-      - name: Résumé
-        if: always()
-        run: |
-          cat "$RUNNER_TEMP/empreinte.txt" 2>/dev/null || true
+          exit "$rc"
       - name: Résultats complets (une annotation par fichier)
         if: always()
         run: |
-          for f in "$RUNNER_TEMP/empreinte-java.txt" "$RUNNER_TEMP/variantes.txt"; do
+          for f in "$RUNNER_TEMP/empreinte-java.txt" "$RUNNER_TEMP/empreinte-python.txt"; do
             [ -f "$f" ] || continue
             msg=$(sed -e 's/%/%25/g' -e 's/\r/%0D/g' "$f" | awk '{printf "%s%%0A", $0}')
             echo "::notice title=$(basename "$f")::$msg"
