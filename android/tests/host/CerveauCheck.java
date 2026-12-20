@@ -308,7 +308,9 @@ public final class CerveauCheck {
             + "\",\"cards\":[" + carte("a", v1) + "," + carte("b", v2) + "," + carte("c", v3) + "]}";
         IndexFiches idx = IndexFiches.lire(corps, m, t);
         require(idx.taille() == 3, "Index : trois fiches lues.");
-        Top3.Result r = idx.rang(new float[]{1f, 0f});
+        float[] requete = new float[VecteursAutocontrole.DIMENSIONS];
+        requete[0] = 1f;
+        Top3.Result r = idx.rang(requete);
         require(r.ids[0].equals("a") && r.ids[1].equals("c") && r.ids[2].equals("b"), "Index : classement par cosinus.");
         require(idx.titres[0].equals("Titre a"), "Index : titre conservé.");
         require(refuseIndex(corps.replace(IndexFiches.ATLAS_SHA256, "0".repeat(64))), "Index : empreinte Atlas différente refusée.");
