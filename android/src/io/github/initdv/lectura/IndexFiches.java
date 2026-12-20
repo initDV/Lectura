@@ -80,6 +80,19 @@ final class IndexFiches {
         return new IndexFiches(ids, titres, vecteurs);
     }
 
+    /** Titre d’une fiche par identifiant ; vide si inconnu. */
+    String titre(String id) {
+        for (int i = 0; i < ids.length; i++) if (ids[i].equals(id)) return titres[i];
+        return "";
+    }
+
+    /** Phrase d’essai : espaces réduits. Null si vide ou absente : rien n’est encodé ni journalisé. */
+    static String phraseEssai(String saisie) {
+        if (saisie == null) return null;
+        String s = saisie.replaceAll("\\s+", " ").trim();
+        return s.isEmpty() ? null : s;
+    }
+
     private static void verifie(Map<?, ?> o, String champ, String attendu) {
         Object valeur = o.get(champ);
         if (attendu == null || !attendu.equals(valeur)) {

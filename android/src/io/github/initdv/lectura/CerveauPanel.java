@@ -9,6 +9,7 @@ import android.content.res.AssetFileDescriptor;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Debug;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
@@ -216,6 +217,9 @@ final class CerveauPanel {
         }
         if (installed && !busy) {
             u.add(root, u.button(t("cerveau.mesurer", "Mesurer (diagnostic, n’active rien)"), "chevron", () -> autocontrole(false)), 8);
+            EditText essai = u.field("", t("cerveau.essai.indice", "Une phrase à essayer"), false, 300, s -> { });
+            u.add(root, essai, 8);
+            u.add(root, u.button(t("cerveau.essai", "Essayer une phrase"), "chevron", () -> essayer(essai.getText().toString())), 8);
         }
         if (installed || partial) {
             u.add(root, u.button(t("cerveau.supprimer", "Supprimer le Cerveau"), "trash", () -> a.confirm(
@@ -290,7 +294,8 @@ final class CerveauPanel {
             boolean ok = m.vecteursOk && m.erreur == null;
             String motif = m.erreur != null ? m.erreur : m.vecteursMotif;
             try {
-                journal.append(journalOn(), CerveauJournal.event(activer ? "activation" : "mesure", ok ? "vecteurs_ok" : motif, "", "",
+                String atlasJournal = m.indexStatut.equals("chargé") ? IndexFiches.ATLAS_SHA256 : "";
+                journal.append(journalOn(), CerveauJournal.event(activer ? "activation" : "mesure", ok ? "vecteurs_ok" : motif, atlasJournal, m.indexStatut,
                     Cerveau.MODEL_SHA256, Cerveau.TOKENIZER_REVISION, m.lignesJson(), m.json()));
             } catch (IOException e) {
                 a.handler.post(() -> a.report("journal-cerveau", e));
@@ -308,6 +313,68 @@ final class CerveauPanel {
                     u.add(s, u.small(m.resume()), 6);
                     u.add(s, u.button(t("cerveau.copier", "Copier"), "copy", () -> copy(m.json())), 12);
                 }
+                refresh.run();
+            });
+        });
+    }
+
+    /**
+     * Essai d’une phrase tapée : encodée, comparée à l’index, résultat affiché et journalisé.
+     * Phrase vide = ignorée (rien n’est encodé ni journalisé). N’active rien et ne classe aucun hologramme.
+     */
+    private void essayer(String saisie) {
+        String phrase = IndexFiches.phraseEssai(saisie);
+        if (phrase == null) {
+            a.note(t("cerveau.essai.vide", "Phrase vide : rien à essayer."), "info");
+            return;
+        }
+        if (busy) return;
+        busy = true;
+        progress = "";
+        refresh.run();
+        a.queue.submit(() -> {
+            String motif = "";
+            String atlas = "";
+            String etat = "non chargé";
+            String ligne = "[]";
+            StringBuilder resultat = new StringBuilder();
+            try {
+                String refus = cerveau.tokenizerRefusal();
+                if (refus != null) throw new IOException("tokenizer refusé : " + refus);
+                Tokenizer tokenizer = Tokenizer.load(cerveau.tokenizer());
+                try (E5Encoder encoder = new E5Encoder(new OrtLocal(), cerveau.model(), tokenizer, CerveauMesure.THREADS)) {
+                    IndexFiches index;
+                    try {
+                        index = IndexFiches.lire(lireAsset(IndexFiches.ASSET), Cerveau.MODEL_SHA256, Cerveau.TOKENIZER_SHA256);
+                    } catch (IllegalArgumentException e) {
+                        etat = "invalidé : " + e.getMessage();
+                        throw new IOException(e.getMessage());
+                    }
+                    atlas = IndexFiches.ATLAS_SHA256;
+                    etat = "chargé";
+                    Top3.Result r = index.rang(encoder.embed(phrase, true));
+                    for (int i = 0; i < r.ids.length; i++) {
+                        resultat.append(i + 1).append(". ").append(index.titre(r.ids[i]))
+                            .append(" · ").append(String.format(java.util.Locale.ROOT, "%.4f", r.scores[i])).append('\n');
+                    }
+                    resultat.append("Écart top1-top2 : ").append(CerveauMesure.num(Double.isNaN(r.gap) ? null : r.gap))
+                        .append(" · fiches proches du top1 : ").append(r.nearTop1Count);
+                    ligne = "[" + CerveauJournal.lineJson(1, phrase, r.ids, r.scores, "essai", r.gap, r.nearTop1Count) + "]";
+                }
+            } catch (Exception e) {
+                motif = e.getMessage() == null ? e.toString() : e.getMessage();
+            }
+            final String texte = motif.isEmpty() ? resultat.toString() : t("cerveau.essai.echec", "Essai impossible : ") + motif;
+            try {
+                journal.append(journalOn(), CerveauJournal.event("essai", motif, atlas, etat, Cerveau.MODEL_SHA256,
+                    Cerveau.TOKENIZER_REVISION, ligne));
+            } catch (IOException e) {
+                a.handler.post(() -> a.report("journal-cerveau", e));
+            }
+            busy = false;
+            a.handler.post(() -> {
+                LinearLayout s = a.sheet(t("cerveau.essai.titre", "Essai du Cerveau"));
+                u.add(s, u.small(texte), 6);
                 refresh.run();
             });
         });

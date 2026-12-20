@@ -318,6 +318,10 @@ public final class CerveauCheck {
         require(refuseIndex(corps.replace(t, "2".repeat(64))), "Index : tokenizer différent refusé.");
         require(refuseIndex(corps.replace("\"representation\":\"" + IndexFiches.REPRESENTATION + "\"", "\"representation\":\"titre\"")), "Index : représentation différente refusée.");
         require(refuseIndex(corps.replace("\"cards\":[" + carte("a", v1) + "," + carte("b", v2) + "," + carte("c", v3) + "]", "\"cards\":[]")), "Index : aucune fiche refusé.");
+        require(IndexFiches.phraseEssai("") == null && IndexFiches.phraseEssai("   \n\t ") == null && IndexFiches.phraseEssai(null) == null,
+            "Essai : phrase vide ou absente ignorée.");
+        require("Elle sourit.".equals(IndexFiches.phraseEssai("  Elle   sourit.\n ")), "Essai : espaces réduits, bords retirés.");
+        require(idx.titre("b").equals("Titre b") && idx.titre("inconnue").isEmpty(), "Index : titre par identifiant.");
     }
 
     private static String vecteurJson(float x, float y) {
