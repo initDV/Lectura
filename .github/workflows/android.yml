@@ -328,7 +328,8 @@ jobs:
                           header = fd.read(20)
                       if header[:6] != b'\x7fELF\x02\x01' or struct.unpack_from('<H', header, 18)[0] != machine:
                           raise SystemExit(f'Bibliothèque invalide : {path}')
-              if any(n.endswith(('.onnx', '.preset')) for n in apk.namelist()):
+              # Seul le Cerveau E5 (assets/cerveau/model.onnx, vérifié plus bas) peut être incorporé.
+              if any(n.endswith(('.onnx', '.preset')) and n != 'assets/cerveau/model.onnx' for n in apk.namelist()):
                   raise SystemExit('Des poids vocaux sont incorporés à l’APK.')
           print('::notice title=ABI et poids::ONNX et Sherpa présents en ARM64 et x86_64 ; aucun modèle vocal incorporé.')
           PY
