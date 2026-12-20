@@ -101,7 +101,12 @@ final class CerveauPanel {
      */
     private void premierLancement() {
         if (busy || !Cerveau.embarque(assets())) return;
-        if (Updater.installed(a).equals(a.db.settings.optString("cerveauVerifie"))) return;
+        String version = Updater.installed(a);
+        if (version.equals(a.db.settings.optString("cerveauVerifie"))) return;
+        // Une seule tentative par version. Sans ce repère, une installation ou un autocontrôle en échec
+        // reconstruisait la page Voix à chaque fin d’opération, et la relançait sans fin.
+        if (version.equals(a.db.settings.optString("cerveauEssai"))) return;
+        a.db.set("cerveauEssai", version);
         installerEmbarque(true);
     }
 
