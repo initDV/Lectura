@@ -55,7 +55,7 @@ final class Screens {
         buildEmbedded();
     }
     private void buildEmbedded(){
-        if("texte".equals(section))terminalCards();else if("decor".equals(section))decorCard();else if("application".equals(section))appMenu();
+        if("texte".equals(section))terminalCards();else if("decor".equals(section))decorCard();else if("cerveau".equals(section))cerveauCard();else if("application".equals(section))appMenu();
     }
     /** Dans le studio, chaque réglage rafraîchit le cadre tout de suite. */
     private void applied(){if(embedded&&a.stage!=null)a.stage.refresh();}
@@ -235,6 +235,11 @@ final class Screens {
     }
     private int setting(String key,int def){return settings.optInt(key,def);}
     void refresh(){if(embedded){body.removeAllViews();buildEmbedded();applied();return;}int y=scroll.getScrollY();a.render(a.route);if(a.screens!=null)a.screens.scroll.post(()->a.screens.scroll.scrollTo(0,y));}
+    /** Page Cerveau du studio : même panneau que dans Réglages, rafraîchi dans la page. */
+    private void cerveauCard(){
+        new CerveauPanel(a,card(t("cerveau.titre"),14),this::refresh);
+    }
+
     private void settings(){
         // Réglages : la voix. Langue, thème, mise à jour, données et À propos sont dans le menu Application.
         voicePanel(card(t("reglages.voix"),14));
