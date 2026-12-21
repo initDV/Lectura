@@ -1,0 +1,47 @@
+name: Android carnet des hologrammes (contrôles hôte)
+
+# Étape A de la sélection d’hologrammes : carnet, mémoire globale, jeu de test par hash, un hologramme par
+# intervalle, découpage, export. Compilé et lancé sur le JDK seul (pas d’Android). Aucune release ni signature.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - 'android/src/io/github/initdv/lectura/CarnetHolo.java'
+      - 'android/src/io/github/initdv/lectura/CerveauJournal.java'
+      - 'android/src/io/github/initdv/lectura/CerveauMesure.java'
+      - 'android/src/io/github/initdv/lectura/MiniJson.java'
+      - 'android/tests/host/CarnetHoloCheck.java'
+      - '.github/workflows/android-carnet.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-carnet-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  carnet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compiler et lancer les contrôles du carnet (JDK, hôte)
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/CerveauJournal.java \
+            android/src/io/github/initdv/lectura/CerveauMesure.java \
+            android/src/io/github/initdv/lectura/CarnetHolo.java \
+            android/tests/host/CarnetHoloCheck.java
+          java -cp "$d" io.github.initdv.lectura.CarnetHoloCheck

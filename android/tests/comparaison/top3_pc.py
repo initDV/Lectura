@@ -37,6 +37,18 @@ def session(model, threads, level):
     return ort.InferenceSession(model, sess_options=options, providers=["CPUExecutionProvider"])
 
 
+def session_telephone(model):
+    """Configuration de OrtLocal côté téléphone (E5Encoder, THREADS = 4) : prépacking désactivé, arène mémoire
+    désactivée, niveau d’optimisation par défaut (ENABLE_ALL, comme l’APK qui ne le fixe pas)."""
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 4
+    options.inter_op_num_threads = 1
+    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    options.enable_cpu_mem_arena = False
+    options.add_session_config_entry("session.disable_prepacking", "1")
+    return ort.InferenceSession(model, sess_options=options, providers=["CPUExecutionProvider"])
+
+
 def embed_with(sess, encoder, text, role):
     """Copie de E5OnnxEncoder.embed, avec une autre session ONNX. Même tokenizer, même pooling, même normalisation."""
     encoded = encoder._tokenizer.encode(f"{role}: {text}")
@@ -102,6 +114,7 @@ def main():
         "threads4": session(model, 4, ort.GraphOptimizationLevel.ORT_ENABLE_ALL),
         "opt-basic": session(model, 2, ort.GraphOptimizationLevel.ORT_ENABLE_BASIC),
         "opt-off": session(model, 2, ort.GraphOptimizationLevel.ORT_DISABLE_ALL),
+        "config-telephone": session_telephone(model),
     }
     rapport_variantes = {}
     for nom, sess in variantes.items():
