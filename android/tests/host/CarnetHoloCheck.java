@@ -26,7 +26,7 @@ public final class CarnetHoloCheck {
         // Normalisation et empreintes.
         require(CarnetHolo.normaliser("  Le   Chat\n\tdort  ").equals("le chat dort"), "normalisation : espaces réduits, minuscules");
         require(CarnetHolo.normaliser("Été").equals("été"), "normalisation : accents conservés (NFC)");
-        require(CarnetHolo.normaliser("e\u0301te").equals("été"), "normalisation : forme NFC (e + accent = é)");
+        require(CarnetHolo.normaliser("e\u0301te").equals("\u00e9te"), "normalisation : forme NFC (e + accent combinant = é)");
         require(CarnetHolo.sha256("abc").equals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"),
             "SHA-256 : vecteur de test « abc »");
         require(CarnetHolo.cle("Le chat", Arrays.asList("Oui")).equals(CarnetHolo.cle("  le  CHAT ", Arrays.asList(" oui "))),
