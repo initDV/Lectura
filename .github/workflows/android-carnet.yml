@@ -50,4 +50,11 @@ jobs:
             android/src/io/github/initdv/lectura/VecteursAutocontroleData.java \
             android/src/io/github/initdv/lectura/CarnetHolo.java \
             android/tests/host/CarnetHoloCheck.java
-          java -cp "$d" io.github.initdv.lectura.CarnetHoloCheck
+          set +e
+          java -cp "$d" io.github.initdv.lectura.CarnetHoloCheck > "$RUNNER_TEMP/carnet.txt" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/carnet.txt"
+          { echo '```'; cat "$RUNNER_TEMP/carnet.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          grep -E 'ECHEC|Exception|Error' "$RUNNER_TEMP/carnet.txt" | while IFS= read -r l; do echo "::error title=Carnet::$l"; done || true
+          exit "$rc"
