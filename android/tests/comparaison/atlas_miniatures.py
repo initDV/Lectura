@@ -10,6 +10,7 @@ Une image plus étroite est agrandie, donc floue. Le seuil retenu est 1000 px de
 """
 import json
 import os
+import re
 import statistics
 import struct
 import sys
@@ -42,6 +43,17 @@ def dimensions(data):
     return None
 
 
+VIEWBOX = re.compile(rb'viewBox\s*=\s*["\']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)')
+
+
+def svg_size(head):
+    """Dimensions nominales d’un SVG (viewBox), sans rastérisation. None si absentes."""
+    m = VIEWBOX.search(head)
+    if not m:
+        return None
+    return round(float(m.group(1))), round(float(m.group(2))), "svg"
+
+
 def analyse_zip(path):
     items = []
     with zipfile.ZipFile(path) as z:
@@ -52,7 +64,7 @@ def analyse_zip(path):
             if ext not in (".png", ".jpg", ".jpeg", ".webp", ".svg"):
                 continue
             head = z.open(info).read(64 * 1024)
-            d = dimensions(head)
+            d = svg_size(head) if ext == ".svg" else dimensions(head)
             items.append({
                 "nom": info.filename,
                 "octets": info.file_size,
@@ -64,13 +76,20 @@ def analyse_zip(path):
 
 
 def stats(items):
-    png = [i for i in items if i["largeur"] is not None]
+    png = [i for i in items if i["largeur"] is not None and i["format"] != "svg"]
     if not png:
-        return {"images": len(items), "mesurees": 0}
+        octets = [i["octets"] for i in items]
+        return {"images": len(items), "mesurees": 0, "octets_mediane": statistics.median(octets) if octets else 0,
+                "octets_max": max(octets) if octets else 0, "octets_total": sum(octets),
+                "formats_comptes": {i["format"]: 1 for i in items}}
     largeurs = [i["largeur"] for i in png]
     hauteurs = [i["hauteur"] for i in png]
     octets = [i["octets"] for i in items]
+    formats = {}
+    for i in items:
+        formats[i["format"]] = formats.get(i["format"], 0) + 1
     return {
+        "formats_comptes": formats,
         "images": len(items),
         "mesurees": len(png),
         "largeur_min": min(largeurs), "largeur_mediane": statistics.median(largeurs), "largeur_max": max(largeurs),
@@ -101,6 +120,11 @@ def main():
         rapport["packs"].append(entree)
     rapport["miniatures_total"] = stats(tout_miniatures)
     rapport["packs_images_total"] = stats(tout_packs)
+    svg = [i for i in tout_packs if i["format"] == "svg" and i["largeur"] is not None]
+    if svg:
+        rapport["svg_viewbox"] = {"min_l": min(i["largeur"] for i in svg), "max_l": max(i["largeur"] for i in svg),
+                                  "min_h": min(i["hauteur"] for i in svg), "max_h": max(i["hauteur"] for i in svg),
+                                  "nombre": len(svg)}
     with open(json_path, "w", encoding="utf-8") as stream:
         json.dump(rapport, stream, ensure_ascii=False, indent=2)
 
@@ -118,12 +142,15 @@ def main():
                   f"{m['hauteur_mediane']} | {m['octets_mediane'] / 1024:.1f} Ko | {m['octets_max'] / 1024:.1f} Ko | {m['sous_seuil']} |")
     md.append("\n## Images dans les packs (hors miniatures)\n")
     p = rapport["packs_images_total"]
+    md.append(f"- {p.get('images', 0)} images ; formats : {p.get('formats_comptes', {})}")
+    md.append(f"- poids médian {p.get('octets_mediane', 0) / 1024:.1f} Ko, max {p.get('octets_max', 0) / 1024:.1f} Ko, "
+              f"total {p.get('octets_total', 0) / 1048576:.2f} Mo")
+    vb = rapport.get("svg_viewbox")
+    if vb:
+        md.append(f"- viewBox des SVG : largeur {vb['min_l']}–{vb['max_l']}, hauteur {vb['min_h']}–{vb['max_h']} "
+                  f"(unités nominales ; vectoriel, sans seuil en pixels)")
     if p.get("mesurees", 0):
-        md.append(f"- {p['images']} images, dont {p['mesurees']} mesurées, formats {', '.join(p['formats'])}")
-        md.append(f"- largeur min / méd. / max : {p['largeur_min']} / {p['largeur_mediane']} / {p['largeur_max']} px")
-        md.append(f"- sous le seuil de {SEUIL_LARGEUR} px : {p['sous_seuil']}")
-    else:
-        md.append(f"- {p.get('images', 0)} images, aucune mesurable")
+        md.append(f"- images bitmap : {p['mesurees']}, largeur min / méd. / max : {p['largeur_min']} / {p['largeur_mediane']} / {p['largeur_max']} px")
     t = rapport["miniatures_total"]
     if t.get("mesurees"):
         md.append(f"\nMiniatures : {t['images']} images, {t['octets_total'] / 1048576:.2f} Mo au total.")
