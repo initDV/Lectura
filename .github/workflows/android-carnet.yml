@@ -11,6 +11,8 @@ on:
       - 'android/src/io/github/initdv/lectura/CarnetHolo.java'
       - 'android/src/io/github/initdv/lectura/CerveauJournal.java'
       - 'android/src/io/github/initdv/lectura/CerveauMesure.java'
+      - 'android/src/io/github/initdv/lectura/VecteursAutocontrole.java'
+      - 'android/src/io/github/initdv/lectura/VecteursAutocontroleData.java'
       - 'android/src/io/github/initdv/lectura/MiniJson.java'
       - 'android/tests/host/CarnetHoloCheck.java'
       - '.github/workflows/android-carnet.yml'
@@ -42,6 +44,8 @@ jobs:
             android/src/io/github/initdv/lectura/MiniJson.java \
             android/src/io/github/initdv/lectura/CerveauJournal.java \
             android/src/io/github/initdv/lectura/CerveauMesure.java \
+            android/src/io/github/initdv/lectura/VecteursAutocontrole.java \
+            android/src/io/github/initdv/lectura/VecteursAutocontroleData.java \
             android/src/io/github/initdv/lectura/CarnetHolo.java \
             android/tests/host/CarnetHoloCheck.java
           java -cp "$d" io.github.initdv.lectura.CarnetHoloCheck
