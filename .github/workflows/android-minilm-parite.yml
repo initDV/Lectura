@@ -11,6 +11,9 @@ on:
     paths:
       - '.github/workflows/android-minilm-parite.yml'
       - 'android/tests/minilm/**'
+      - 'android/cerveau/processeur-index-v1.zip'
+      - 'android/tests/host/ProcesseurPaquetCheck.java'
+      - 'android/src/io/github/initdv/lectura/ProcesseurPaquet.java'
       - 'android/tests/host/MiniLmHostCheck.java'
       - 'android/src/io/github/initdv/lectura/MiniLmEncoder.java'
       - 'android/src/io/github/initdv/lectura/Tokenizer.java'
@@ -79,6 +82,12 @@ jobs:
           "$MINILM_PY" android/tests/minilm/reference_minilm.py \
             "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" \
             android/tests/minilm/phrases-minilm.json "$RUNNER_TEMP/ref/_config.json" --config 2>&1 | grep CONFIG | sed -e 's/^/::notice title=config::/' || true
+      - name: Référence Python (100 passages du Processeur, paquet 2f34172)
+        run: |
+          set -euo pipefail
+          "$MINILM_PY" android/tests/minilm/reference_minilm.py \
+            "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" \
+            android/tests/minilm/passages-processeur.json "$RUNNER_TEMP/ref/reference-processeur.json"
       - name: Encodeur Java (Tokenizer + MiniLmEncoder + OrtLocal) contre la référence
         run: |
           echo "::notice title=variables::ORT_JAR=${ORT_JAR:-VIDE} MINILM_DIR=${MINILM_DIR:-VIDE} RUNNER_TEMP=${RUNNER_TEMP:-VIDE}"
@@ -88,7 +97,8 @@ jobs:
           emit() { echo "::notice title=$2::lignes=$(wc -l < "$1") $(tail -n 60 "$1" | sed -e 's/%/%25/g' | awk 'BEGIN{ORS=""}{print $0 "%0A"}')"; }
           javac -Xlint:all -encoding UTF-8 -d "$d" \
             "$src/MiniJson.java" "$src/Tokenizer.java" "$src/OrtLocal.java" "$src/MiniLmEncoder.java" \
-            android/tests/host/Pcm.java android/tests/host/MiniLmHostCheck.java > "$RUNNER_TEMP/ref/javac.log" 2>&1
+            "$src/ProcesseurPaquet.java" android/tests/host/Pcm.java android/tests/host/MiniLmHostCheck.java \
+            android/tests/host/ProcesseurPaquetCheck.java > "$RUNNER_TEMP/ref/javac.log" 2>&1
           jc=$?
           emit "$RUNNER_TEMP/ref/javac.log" javac
           [ "$jc" = "0" ] || { echo "::error title=javac::compilation échouée (voir notices javac)"; exit 1; }
@@ -101,7 +111,21 @@ jobs:
           if [ -f "$RUNNER_TEMP/ref/rapport-minilm.txt" ]; then
             while IFS= read -r line; do echo "::notice title=Parité MiniLM::$line"; done < "$RUNNER_TEMP/ref/rapport-minilm.txt"
           fi
-          exit $status
+          java -cp "$d:$ORT_JAR" io.github.initdv.lectura.MiniLmHostCheck \
+            "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" "$RUNNER_TEMP/ref/reference-processeur.json" \
+            "$RUNNER_TEMP/ref/rapport-processeur.txt" 0.9999 > "$RUNNER_TEMP/ref/java-processeur.log" 2>&1
+          status2=$?
+          echo "::error title=java-processeur-code::code=$status2"
+          if [ -f "$RUNNER_TEMP/ref/rapport-processeur.txt" ]; then
+            while IFS= read -r line; do echo "::notice title=Parité Processeur::$line"; done < "$RUNNER_TEMP/ref/rapport-processeur.txt"
+          fi
+          java -cp "$d" io.github.initdv.lectura.ProcesseurPaquetCheck \
+            android/cerveau/processeur-index-v1.zip android/tests/minilm/passages-processeur.json > "$RUNNER_TEMP/ref/paquet.log" 2>&1
+          status3=$?
+          while IFS= read -r line; do echo "::notice title=Paquet Processeur::$line"; done < "$RUNNER_TEMP/ref/paquet.log"
+          if [ "$status" -ne 0 ]; then exit $status; fi
+          if [ "$status2" -ne 0 ]; then exit $status2; fi
+          exit $status3
       - name: Résumé
         if: always()
         run: |

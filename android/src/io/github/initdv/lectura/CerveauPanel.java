@@ -162,6 +162,7 @@ final class CerveauPanel {
         boolean installed = cerveau.installed();
         boolean partial = new File(cerveau.model().getPath() + ".part").isFile() || new File(cerveau.tokenizer().getPath() + ".part").isFile();
 
+        ProcesseurPanel.ajouter(a, root, refresh);
         u.add(root, u.small(t("cerveau.aide", "Éteint par défaut. Rien n’est envoyé ni analysé tant que tu ne l’actives pas. Le texte reste sur ce téléphone.")), 0);
         TextView state = u.p(stateText(installed, partial));
         u.add(root, state, 10);

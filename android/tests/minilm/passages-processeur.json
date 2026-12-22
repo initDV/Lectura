@@ -1,0 +1,402 @@
+[
+ {
+  "id": "cpu-001-system-overview",
+  "text": "Titre: Les composants d’un ordinateur\nDescription: Un ordinateur rassemble un processeur, de la mémoire, une carte graphique et un disque qui échangent des informations.\nQuand utiliser: « Comment les composants d’un ordinateur travaillent-ils ensemble ? »\nDéclencheurs: processeur ordinateur RAM GPU SSD\nRecherche: ordinateur processeur mémoire carte graphique disque carte mère composants\nPrécautions: Ne pas l’utiliser si le texte ne parle que d’un composant isolé, comme le disque ou la carte graphique."
+ },
+ {
+  "id": "cpu-002-package-isometrique",
+  "text": "Titre: Les couches d’un processeur\nDescription: Un processeur réunit une puce de calcul, un support et une plaque qui aide à évacuer la chaleur.\nQuand utiliser: « Qu’y a-t-il sous la plaque métallique d’un processeur ? »\nDéclencheurs: package CPU puce et dissipateur contacts du processeur\nRecherche: processeur puce support couches plaque métallique dissipateur chaleur\nPrécautions: Ne pas l’utiliser pour les couches d’un logiciel ou le boîtier d’un appareil sans lien avec un processeur."
+ },
+ {
+  "id": "cpu-003-substrat-interposeur",
+  "text": "Titre: Comment les puces sont reliées\nDescription: Plusieurs petites puces peuvent être posées sur un même support et reliées pour fonctionner ensemble.\nQuand utiliser: « Comment plusieurs puces communiquent-elles à l’intérieur d’un processeur ? »\nDéclencheurs: substrat interposeur EMIB pont silicium chiplets\nRecherche: puces reliées petites puces support de puces liaison entre puces pont local interposeur\nPrécautions: Ne pas l’utiliser pour des connexions entre ordinateurs ou des fils sur une carte qui ne relient pas des puces d’un même processeur."
+ },
+ {
+  "id": "cpu-004-monolithique-chiplets",
+  "text": "Titre: Une seule puce ou plusieurs\nDescription: Un processeur peut contenir une seule grande puce ou plusieurs petites puces spécialisées.\nQuand utiliser: « Compare un processeur construit sur une seule puce à un modèle qui en réunit plusieurs. »\nDéclencheurs: monolithique chiplets die package interconnexion\nRecherche: une puce plusieurs puces puce unique petites puces chiplets processeur modulaire\nPrécautions: Ne pas l’utiliser pour comparer des processeurs complets entre eux; ici, on compare leur organisation interne."
+ },
+ {
+  "id": "cpu-005-contacts-pga-lga",
+  "text": "Titre: Les contacts du processeur\nDescription: Des contacts relient le processeur à son support; ils peuvent être des broches ou des surfaces plates.\nQuand utiliser: « Comment les contacts d’un processeur le relient-ils à la carte mère ? »\nDéclencheurs: PGA LGA broches plages contacts processeur\nRecherche: contacts du processeur broches petites pastilles connexion support du processeur PGA LGA\nPrécautions: Ne pas l’utiliser pour les contacts d’une prise électrique ou d’un câble sans lien avec un processeur."
+ },
+ {
+  "id": "cpu-006-socket-detrompeur",
+  "text": "Titre: Installer un processeur\nDescription: Le processeur s’aligne sur son support, puis un mécanisme le maintient en place.\nQuand utiliser: « Comment placer et verrouiller un processeur sur sa carte mère ? »\nDéclencheurs: socket detrompeur orientation plaque charge retention\nRecherche: installer un processeur placer le processeur support levier verrouillage repère d’angle socket\nPrécautions: Ne pas l’utiliser pour installer une barrette mémoire, une carte graphique ou un autre composant."
+ },
+ {
+  "id": "cpu-007-wafer-dies-rendement",
+  "text": "Titre: Fabriquer et tester les puces\nDescription: Une plaque de silicium est découpée en puces; chaque puce est ensuite testée et classée.\nQuand utiliser: « Comment les petites puces sont-elles découpées puis testées en usine ? »\nDéclencheurs: wafer dies découpe rendement test défauts\nRecherche: fabrication de puces plaque de silicium découpe test des puces rendement wafer tri\nPrécautions: Ne pas l’utiliser pour la fabrication d’un appareil complet ou le test d’un processeur déjà assemblé."
+ },
+ {
+  "id": "cpu-008-noeud-procede",
+  "text": "Titre: La taille de fabrication des puces\nDescription: Le nombre de nanomètres désigne une génération de fabrication; il ne mesure pas une seule partie de la puce.\nQuand utiliser: « Que signifie la mention “3 nanomètres” dans le nom d’un processeur ? »\nDéclencheurs: noeud technologie nanometres transistor dimensions\nRecherche: nanomètres taille de fabrication génération de puce procédé de fabrication nœud technologique 3 nm\nPrécautions: Ne pas l’utiliser pour une longueur ordinaire en nanomètres ou la taille physique du processeur."
+ },
+ {
+  "id": "cpu-009-binning",
+  "text": "Titre: Classer les puces après les tests\nDescription: Après fabrication, les puces sont testées et regroupées selon leur vitesse et les fonctions disponibles.\nQuand utiliser: « Pourquoi deux puces d’une même famille ne sont-elles pas toujours vendues à la même vitesse ? »\nDéclencheurs: binning tri fréquence tension puissance cores\nRecherche: tri des puces classement vitesse fréquence test en usine binning cœurs actifs\nPrécautions: Ne pas l’utiliser pour comparer des processeurs avec un test de performance ordinaire, sans parler de leur tri après fabrication."
+ },
+ {
+  "id": "cpu-010-histoire-moore",
+  "text": "Titre: L’évolution des composants dans les puces\nDescription: Cette tendance historique décrit l’augmentation du nombre de minuscules éléments de calcul dans les puces.\nQuand utiliser: « Comment le nombre de composants dans les puces a-t-il évolué au fil du temps ? »\nDéclencheurs: histoire processeur Moore tendance intégration\nRecherche: loi de Moore évolution des puces transistors nombre de composants miniaturisation histoire des processeurs\nPrécautions: Ne pas l’utiliser pour toute croissance informatique ni présenter cette tendance passée comme une loi garantie pour l’avenir."
+ },
+ {
+  "id": "cpu-011-cmos-porte-logique",
+  "text": "Titre: Les transistors CMOS\nDescription: Un transistor CMOS agit comme un interrupteur; deux transistors peuvent former une porte logique.\nQuand utiliser: « Pourquoi deux transistors peuvent-ils former un interrupteur logique ? »\nDéclencheurs: transistor CMOS inverseur pMOS nMOS logique\nRecherche: Les transistors CMOS transistor CMOS inverseur pMOS nMOS logique\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-012-topologie-package-coeurs",
+  "text": "Titre: Cœurs et fils matériels\nDescription: Un processeur contient des cœurs physiques; chaque cœur peut exposer plusieurs threads matériels.\nQuand utiliser: « Que signifie avoir plusieurs cœurs et plusieurs processeurs logiques ? »\nDéclencheurs: package coeur physique thread SMT processeur logique\nRecherche: Cœurs et fils matériels package coeur physique thread SMT processeur logique\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-013-alu-addition",
+  "text": "Titre: Additionner dans le processeur\nDescription: L’ALU effectue des calculs entiers, comme une addition binaire.\nQuand utiliser: « Comment le processeur additionne-t-il deux nombres binaires ? »\nDéclencheurs: ALU addition bits retenue resultat\nRecherche: Additionner dans le processeur ALU addition bits retenue resultat\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-014-unite-controle",
+  "text": "Titre: Commander les opérations\nDescription: L’unité de contrôle lit une instruction et commande les opérations du cœur.\nQuand utiliser: « Comment une instruction commande-t-elle les autres blocs du processeur ? »\nDéclencheurs: unité contrôle decoder signaux chemin données RISC-V\nRecherche: Commander les opérations unité contrôle decoder signaux chemin données RISC-V\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-015-registres-generaux",
+  "text": "Titre: Les registres du processeur\nDescription: Les registres généraux gardent temporairement les valeurs utilisées par les instructions.\nQuand utiliser: « Où le processeur garde-t-il temporairement les valeurs qu’il utilise ? »\nDéclencheurs: RISC-V registres généraux x0 x31 fichier registres\nRecherche: Les registres du processeur RISC-V registres généraux x0 x31 fichier registres\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-016-registre-etat-drapeaux",
+  "text": "Titre: Les indicateurs de résultat\nDescription: Les drapeaux résument certains résultats d’opérations, par exemple zéro ou retenue.\nQuand utiliser: « À quoi servent les indicateurs zéro, retenue et signe ? »\nDéclencheurs: drapeaux x86 indicateurs du processeur résultat signé\nRecherche: Les indicateurs de résultat drapeaux x86 indicateurs du processeur résultat signé\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-017-compteur-programme",
+  "text": "Titre: L’adresse de la prochaine instruction\nDescription: Le compteur de programme indique l’adresse de la prochaine instruction à lire.\nQuand utiliser: « Comment le processeur sait-il quelle instruction lire ensuite ? »\nDéclencheurs: program counter PC RISC-V fetch branchement saut\nRecherche: L’adresse de la prochaine instruction program counter PC RISC-V fetch branchement saut\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-018-unite-flottante",
+  "text": "Titre: Calculer avec des nombres décimaux\nDescription: Une unité flottante exécute des calculs sur des nombres décimaux codés en binaire.\nQuand utiliser: « Comment un processeur effectue-t-il des calculs sur des nombres décimaux ? »\nDéclencheurs: FPU RISC-V extension F flottant IEEE 754 fcsr\nRecherche: Calculer avec des nombres décimaux FPU RISC-V extension F flottant IEEE 754 fcsr\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-019-simd-lanes",
+  "text": "Titre: Calculer sur plusieurs valeurs\nDescription: Le SIMD applique une même instruction à plusieurs valeurs en parallèle.\nQuand utiliser: « Comment une instruction peut-elle traiter plusieurs valeurs à la fois ? »\nDéclencheurs: SIMD instruction voies vectorielles\nRecherche: Calculer sur plusieurs valeurs SIMD instruction voies vectorielles\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-020-unite-load-store",
+  "text": "Titre: Lire et écrire en mémoire\nDescription: L’unité load/store prépare les adresses et les échanges de données avec la mémoire.\nQuand utiliser: « Comment le processeur lit-il et écrit-il des données en mémoire ? »\nDéclencheurs: LSU load store unité mémoire ports exécution\nRecherche: Lire et écrire en mémoire LSU load store unité mémoire ports exécution\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-021-recuperation-instruction",
+  "text": "Titre: Lire une instruction\nDescription: Le processeur va chercher l’instruction située à l’adresse indiquée par le PC.\nQuand utiliser: « Que se passe-t-il quand le processeur va chercher une instruction ? »\nDéclencheurs: instruction fetch PC mémoire cache réponse\nRecherche: Lire une instruction instruction fetch PC mémoire cache réponse\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-022-decodage-microcode",
+  "text": "Titre: Décoder les instructions\nDescription: Le décodeur interprète une instruction; certaines puces la transforment en petites opérations internes.\nQuand utiliser: « Comment le processeur interprète-t-il une instruction machine ? »\nDéclencheurs: microcode décodeur instruction micro opérations uops x86\nRecherche: Décoder les instructions microcode décodeur instruction micro opérations uops x86\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-023-format-instruction-binaire",
+  "text": "Titre: Les parties d’une instruction\nDescription: Une instruction binaire est composée de champs qui indiquent l’opération et les registres concernés.\nQuand utiliser: « Quelles informations sont encodées dans une instruction ? »\nDéclencheurs: champs d'instruction format RISC-V R-type opcode et registres\nRecherche: Les parties d’une instruction champs d'instruction format RISC-V R-type opcode et registres\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-024-cycle-instruction",
+  "text": "Titre: Les étapes d’une instruction\nDescription: Le processeur répète des étapes pour lire, interpréter et exécuter les instructions.\nQuand utiliser: « Quelles étapes une instruction traverse-t-elle dans le processeur ? »\nDéclencheurs: cycle d'instruction boucle de traitement d'une instruction fetch et exécution\nRecherche: Les étapes d’une instruction cycle d'instruction boucle de traitement d'une instruction fetch et exécution\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-025-pipeline-isometrique",
+  "text": "Titre: Le travail en pipeline\nDescription: Un pipeline répartit le traitement des instructions en étapes qui peuvent se chevaucher.\nQuand utiliser: « Comment plusieurs instructions avancent-elles en même temps dans un pipeline ? »\nDéclencheurs: étapes du processeur instructions en chaîne travail du pipeline\nRecherche: Le travail en pipeline étapes du processeur instructions en chaîne travail du pipeline\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-026-conflit-structurel",
+  "text": "Titre: Une ressource déjà occupée\nDescription: Un conflit survient lorsque plusieurs opérations demandent la même ressource au même moment.\nQuand utiliser: « Pourquoi une opération doit-elle parfois attendre une ressource occupée ? »\nDéclencheurs: ressource processeur occupée deux requêtes simultanées attente du pipeline\nRecherche: Une ressource déjà occupée ressource processeur occupée deux requêtes simultanées attente du pipeline\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-027-dependances-donnees",
+  "text": "Titre: Les liens entre instructions\nDescription: Les dépendances décrivent les relations entre les valeurs lues et écrites par des instructions.\nQuand utiliser: « Pourquoi une instruction doit-elle attendre le résultat d’une autre ? »\nDéclencheurs: RAW WAR WAW dépendance données registre pipeline\nRecherche: Les liens entre instructions RAW WAR WAW dépendance données registre pipeline\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-028-forwarding-bulle",
+  "text": "Titre: Transmettre un résultat plus vite\nDescription: Le transfert direct envoie un résultat vers l’opération suivante sans attendre son retour au registre.\nQuand utiliser: « Comment le processeur évite-t-il d’attendre un résultat déjà calculé ? »\nDéclencheurs: forwarding bypass pipeline bulle load-use hazard\nRecherche: Transmettre un résultat plus vite forwarding bypass pipeline bulle load-use hazard\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-029-branch-prediction",
+  "text": "Titre: Prévoir un branchement\nDescription: Le processeur prédit le chemin d’un branchement pour continuer à travailler sans attendre.\nQuand utiliser: « Pourquoi le processeur prédit-il le résultat d’un branchement ? »\nDéclencheurs: prediction branchement BTB\nRecherche: Prévoir un branchement prediction branchement BTB\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-030-speculation-retour-arriere",
+  "text": "Titre: Annuler une mauvaise prédiction\nDescription: Le processeur avance sur une voie probable puis annule les opérations provisoires si la prédiction est fausse.\nQuand utiliser: « Que fait le processeur après une mauvaise prédiction ? »\nDéclencheurs: spéculation branchement mauvaise prédiction squash rollback retirement\nRecherche: Annuler une mauvaise prédiction spéculation branchement mauvaise prédiction squash rollback retirement\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-031-cache-l1-instructions",
+  "text": "Titre: Le cache des instructions\nDescription: Le cache d’instructions garde près du cœur des instructions récemment utilisées.\nQuand utiliser: « À quoi sert un cache d’instructions ? »\nDéclencheurs: instruction cache L1 I-cache fetch hit miss instructions\nRecherche: Le cache des instructions instruction cache L1 I-cache fetch hit miss instructions\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-032-l1-data-cache",
+  "text": "Titre: Le cache des données\nDescription: Le cache L1 de données garde près du cœur des valeurs récemment lues ou écrites.\nQuand utiliser: « Comment le processeur retrouve-t-il rapidement une donnée récente ? »\nDéclencheurs: cache L1 donnees hit ligne\nRecherche: Le cache des données cache L1 donnees hit ligne\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-033-cache-l2",
+  "text": "Titre: Le cache L2\nDescription: Le cache L2 sert de mémoire intermédiaire entre le cache L1 et les niveaux plus éloignés.\nQuand utiliser: « Que se passe-t-il quand une donnée manque dans le cache L1 ? »\nDéclencheurs: cache L2 niveau intermédiaire miss hiérarchie mémoire\nRecherche: Le cache L2 cache L2 niveau intermédiaire miss hiérarchie mémoire\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-034-cache-l3-llc-partage",
+  "text": "Titre: Le cache partagé L3\nDescription: Le cache L3, souvent partagé, conserve des données à proximité de plusieurs cœurs.\nQuand utiliser: « Comment un cache partagé peut-il servir plusieurs cœurs ? »\nDéclencheurs: cache L3 LLC partagé cœurs mémoire hiérarchie\nRecherche: Le cache partagé L3 cache L3 LLC partagé cœurs mémoire hiérarchie\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-035-cache-miss-isometrique",
+  "text": "Titre: Chercher une donnée absente du cache\nDescription: Lors d’un défaut de cache, le processeur cherche la donnée dans des niveaux de mémoire plus éloignés.\nQuand utiliser: « Où le processeur cherche-t-il une donnée absente du cache ? »\nDéclencheurs: donnée absente du cache recherche dans la mémoire cache introuvable\nRecherche: Chercher une donnée absente du cache donnée absente du cache recherche dans la mémoire cache introuvable\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-036-ligne-cache-localite",
+  "text": "Titre: Les blocs du cache\nDescription: Une ligne de cache est un bloc de données transféré ensemble depuis la mémoire.\nQuand utiliser: « Pourquoi les caches transfèrent-ils des blocs de données voisins ? »\nDéclencheurs: ligne de cache mots voisins en mémoire localité des données\nRecherche: Les blocs du cache ligne de cache mots voisins en mémoire localité des données\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-037-ensembles-voies-tags",
+  "text": "Titre: Organiser un cache en ensembles\nDescription: Un cache associatif répartit les données en ensembles et compare plusieurs étiquettes.\nQuand utiliser: « Comment un cache choisit-il l’endroit où ranger une donnée ? »\nDéclencheurs: cache set associative ensembles voies tags index offset\nRecherche: Organiser un cache en ensembles cache set associative ensembles voies tags index offset\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-038-succes-defaut-latence",
+  "text": "Titre: Cache rapide ou recherche longue\nDescription: Un succès de cache fournit vite la donnée; un défaut oblige à la chercher plus loin.\nQuand utiliser: « Pourquoi un défaut de cache prend-il plus de temps qu’un succès ? »\nDéclencheurs: cache hit miss succès défaut latence mémoire\nRecherche: Cache rapide ou recherche longue cache hit miss succès défaut latence mémoire\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-039-mesi-coherence",
+  "text": "Titre: Garder les caches cohérents\nDescription: MESI décrit l’état des copies d’une même ligne de cache entre plusieurs cœurs.\nQuand utiliser: « Comment plusieurs cœurs gardent-ils leurs copies de données cohérentes ? »\nDéclencheurs: MESI Modified Exclusive Shared Invalid\nRecherche: Garder les caches cohérents MESI Modified Exclusive Shared Invalid\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-040-tlb-traduction-adresse",
+  "text": "Titre: Traduire les adresses avec le TLB\nDescription: Le TLB garde des traductions récentes entre adresses virtuelles et adresses physiques.\nQuand utiliser: « Comment le processeur traduit-il une adresse virtuelle ? »\nDéclencheurs: TLB · adresse virtuelle · table de pages · cadre physique\nRecherche: Traduire les adresses avec le TLB TLB · adresse virtuelle · table de pages · cadre physique\nPrécautions: Le schéma est un modèle simplifié : les détails varient selon l’architecture et le processeur."
+ },
+ {
+  "id": "cpu-041-travail-parallele-coeurs",
+  "text": "Titre: Partager le travail entre cœurs\nDescription: Plusieurs cœurs peuvent exécuter différentes parties d’un travail en parallèle.\nQuand utiliser: « Comment répartir un travail sur plusieurs cœurs ? »\nDéclencheurs: Travail · threads · cœurs · synchronisation\nRecherche: Partager le travail entre cœurs Travail · threads · cœurs · synchronisation\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-042-smt-threads",
+  "text": "Titre: Plusieurs fils sur un cœur\nDescription: Le SMT permet à un cœur physique de faire avancer plusieurs fils d’exécution en partageant ses ressources.\nQuand utiliser: « Comment deux fils peuvent-ils partager un même cœur ? »\nDéclencheurs: SMT threads coeur ressources partagees\nRecherche: Plusieurs fils sur un cœur SMT threads coeur ressources partagees\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-043-coeurs-performance-efficacite",
+  "text": "Titre: Cœurs rapides et cœurs économes\nDescription: Certains processeurs combinent des cœurs rapides et des cœurs plus économes en énergie.\nQuand utiliser: « Pourquoi certains processeurs combinent-ils des cœurs rapides et économes ? »\nDéclencheurs: cœur rapide cœur économe charge du processeur\nRecherche: Cœurs rapides et cœurs économes cœur rapide cœur économe charge du processeur\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-044-topologie-coeurs-clusters",
+  "text": "Titre: Regrouper les cœurs\nDescription: Les cœurs peuvent être regroupés en clusters qui partagent certaines connexions ou mémoires.\nQuand utiliser: « Comment les cœurs sont-ils regroupés dans une puce ? »\nDéclencheurs: Cœurs · clusters · interconnexion · partage\nRecherche: Regrouper les cœurs Cœurs · clusters · interconnexion · partage\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-045-ordonnanceur-migration-thread",
+  "text": "Titre: Choisir quel fil exécuter\nDescription: L’ordonnanceur choisit quel fil exécuter et peut le déplacer vers un autre processeur.\nQuand utiliser: « Comment le système choisit-il quel fil exécuter ? »\nDéclencheurs: File · choix · migration · CPU autorisé\nRecherche: Choisir quel fil exécuter File · choix · migration · CPU autorisé\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-046-affinite-cpu-cpuset",
+  "text": "Titre: Limiter les cœurs autorisés\nDescription: L’affinité limite les cœurs sur lesquels un fil est autorisé à s’exécuter.\nQuand utiliser: « Comment limiter un fil à certains cœurs ? »\nDéclencheurs: thread autorisé masque processeur cœurs disponibles\nRecherche: Limiter les cœurs autorisés thread autorisé masque processeur cœurs disponibles\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-047-changement-contexte",
+  "text": "Titre: Passer d’un fil à un autre\nDescription: Un changement de contexte suspend un fil et restaure l’état d’un autre.\nQuand utiliser: « Que doit sauvegarder le système quand il change de fil ? »\nDéclencheurs: Sauvegarder · choisir · restaurer · reprendre\nRecherche: Passer d’un fil à un autre Sauvegarder · choisir · restaurer · reprendre\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-048-interruptions-exceptions-traps",
+  "text": "Titre: Réagir aux interruptions et exceptions\nDescription: Une interruption ou une exception détourne le processeur vers un gestionnaire adapté.\nQuand utiliser: « Quelle différence entre une interruption et une exception ? »\nDéclencheurs: interruption processeur exception synchrone gestionnaire de traps\nRecherche: Réagir aux interruptions et exceptions interruption processeur exception synchrone gestionnaire de traps\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-049-atomiques-barrieres-memoire",
+  "text": "Titre: Mise à jour atomique et ordre mémoire\nDescription: Une opération atomique évite une mise à jour partielle; une barrière règle l’ordre des accès mémoire.\nQuand utiliser: « Quelle différence entre une opération atomique et une barrière mémoire ? »\nDéclencheurs: opération atomique barrière mémoire ordre des accès mémoire\nRecherche: Mise à jour atomique et ordre mémoire opération atomique barrière mémoire ordre des accès mémoire\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-050-numa-sockets-memoire",
+  "text": "Titre: Processeurs et mémoire éloignée\nDescription: Dans un système NUMA, le temps d’accès dépend notamment de la proximité entre processeur et mémoire.\nQuand utiliser: « Pourquoi la mémoire proche d’un processeur est-elle parfois plus rapide ? »\nDéclencheurs: Nœud local · lien distant · mémoire\nRecherche: Processeurs et mémoire éloignée Nœud local · lien distant · mémoire\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-051-isa-microarchitecture",
+  "text": "Titre: Instructions et organisation interne\nDescription: L’ISA décrit les instructions visibles par les logiciels; la microarchitecture explique comment la puce les réalise.\nQuand utiliser: « Quelle différence entre les instructions d’un processeur et sa conception interne ? »\nDéclencheurs: ISA · registres · décodage · unités d'exécution\nRecherche: Instructions et organisation interne ISA · registres · décodage · unités d'exécution\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-052-modes-x86",
+  "text": "Titre: Les modes des processeurs x86\nDescription: Les modes x86 déterminent le contexte d’exécution et les instructions disponibles.\nQuand utiliser: « Que signifient les modes 32 bits et 64 bits sur x86 ? »\nDéclencheurs: mode x86 64 bits compatibilité 32 bits mode legacy\nRecherche: Les modes des processeurs x86 mode x86 64 bits compatibilité 32 bits mode legacy\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-053-arm-aarch64",
+  "text": "Titre: Les états des processeurs Arm\nDescription: Arm utilise différents états et jeux d’instructions, dont AArch64 et AArch32.\nQuand utiliser: « Quelle différence entre AArch64 et AArch32 ? »\nDéclencheurs: état AArch64 jeu A64 état AArch32\nRecherche: Les états des processeurs Arm état AArch64 jeu A64 état AArch32\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-054-riscv-base-extensions",
+  "text": "Titre: La base et les options RISC-V\nDescription: RISC-V associe une base d’instructions à des extensions optionnelles.\nQuand utiliser: « Comment les extensions s’ajoutent-elles à une base RISC-V ? »\nDéclencheurs: RISC-V · base entière · M · A · F · D · V\nRecherche: La base et les options RISC-V RISC-V · base entière · M · A · F · D · V\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-055-risc-cisc",
+  "text": "Titre: RISC et CISC : quelles différences ?\nDescription: RISC et CISC désignent des styles d’instructions; ces étiquettes ne suffisent pas à comparer la vitesse.\nQuand utiliser: « RISC est-il toujours plus rapide que CISC ? »\nDéclencheurs: RISC · CISC · encodage · décodage · nuance\nRecherche: RISC et CISC : quelles différences ? RISC · CISC · encodage · décodage · nuance\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-056-extensions-vectorielles",
+  "text": "Titre: Les extensions vectorielles\nDescription: AVX, NEON et SVE sont des extensions qui traitent plusieurs valeurs à la fois.\nQuand utiliser: « Que changent les extensions AVX, NEON et SVE ? »\nDéclencheurs: AVX · NEON · SVE · SIMD · voies\nRecherche: Les extensions vectorielles AVX · NEON · SVE · SIMD · voies\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-057-intel-core-amd-ryzen",
+  "text": "Titre: Les familles Intel Core et AMD Ryzen\nDescription: Intel Core et AMD Ryzen sont des familles de processeurs déclinées en plusieurs modèles.\nQuand utiliser: « Comment comparer les familles Intel Core et AMD Ryzen ? »\nDéclencheurs: processeur Intel Core processeur AMD Ryzen familles x86\nRecherche: Les familles Intel Core et AMD Ryzen processeur Intel Core processeur AMD Ryzen familles x86\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-058-apple-silicon-soc",
+  "text": "Titre: Les puces Apple Silicon\nDescription: Apple Silicon désigne des puces qui réunissent le processeur et d’autres blocs dans un même système sur puce.\nQuand utiliser: « Quels blocs peut réunir une puce Apple Silicon ? »\nDéclencheurs: Apple silicon · SoC · performance · efficacité · mémoire\nRecherche: Les puces Apple Silicon Apple silicon · SoC · performance · efficacité · mémoire\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-059-snapdragon-soc-mobile",
+  "text": "Titre: Les puces Snapdragon\nDescription: Un SoC mobile peut intégrer le CPU, le GPU et des blocs spécialisés dans une seule puce.\nQuand utiliser: « Quels composants peut réunir un SoC Snapdragon ? »\nDéclencheurs: Snapdragon · CPU · GPU · DSP · ISP · modem\nRecherche: Les puces Snapdragon Snapdragon · CPU · GPU · DSP · ISP · modem\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-060-extensions-virtualisation",
+  "text": "Titre: Faire tourner des machines virtuelles\nDescription: Les extensions de virtualisation aident un hyperviseur à faire fonctionner des machines virtuelles.\nQuand utiliser: « Comment un processeur aide-t-il à exécuter une machine virtuelle ? »\nDéclencheurs: VMX · SVM · EL2 · invité · hyperviseur\nRecherche: Faire tourner des machines virtuelles VMX · SVM · EL2 · invité · hyperviseur\nPrécautions: Les fonctions et leur disponibilité varient selon le modèle, l’architecture et le système utilisé."
+ },
+ {
+  "id": "cpu-061-bus-address-data-control",
+  "text": "Titre: Les chemins des données et des commandes\nDescription: Les bus transportent les données, les adresses ou les signaux de commande entre composants.\nQuand utiliser: « Que transportent les bus de données, d’adresses et de contrôle ? »\nDéclencheurs: bus de données adresse contrôle lecture écriture\nRecherche: Les chemins des données et des commandes bus de données adresse contrôle lecture écriture\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-062-ring-mesh-fabric",
+  "text": "Titre: Relier les blocs du processeur\nDescription: Un anneau, un maillage ou un fabric relie les cœurs et les blocs d’un processeur.\nQuand utiliser: « Comment les cœurs communiquent-ils dans un processeur ? »\nDéclencheurs: interconnexion anneau mesh réseau sur puce\nRecherche: Relier les blocs du processeur interconnexion anneau mesh réseau sur puce\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-063-pcie-cpu-lanes",
+  "text": "Titre: Relier les cartes en PCIe\nDescription: Les lignes PCIe relient le processeur à des périphériques comme un GPU ou un SSD.\nQuand utiliser: « Comment une carte graphique se relie-t-elle au processeur ? »\nDéclencheurs: lignes PCIe processeur GPU SSD NVMe\nRecherche: Relier les cartes en PCIe lignes PCIe processeur GPU SSD NVMe\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-064-memory-channels",
+  "text": "Titre: Relier le processeur à la mémoire\nDescription: Le contrôleur mémoire échange des données avec la mémoire vive par un ou plusieurs canaux.\nQuand utiliser: « Comment le processeur échange-t-il des données avec la RAM ? »\nDéclencheurs: controleur memoire canaux DDR DIMM\nRecherche: Relier le processeur à la mémoire controleur memoire canaux DDR DIMM\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-065-cpu-chipset-link",
+  "text": "Titre: Relier le processeur au chipset\nDescription: Sur certaines cartes, une liaison relie directement le processeur au chipset.\nQuand utiliser: « À quoi sert la liaison entre processeur et chipset ? »\nDéclencheurs: liaison CPU chipset DMI PCH\nRecherche: Relier le processeur au chipset liaison CPU chipset DMI PCH\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-066-integrated-discrete-gpu",
+  "text": "Titre: GPU intégré ou carte graphique\nDescription: Un GPU intégré partage généralement la mémoire du système; une carte graphique séparée a souvent sa propre mémoire.\nQuand utiliser: « Quelle différence entre un GPU intégré et une carte graphique ? »\nDéclencheurs: GPU intégré carte graphique mémoire partagée VRAM\nRecherche: GPU intégré ou carte graphique GPU intégré carte graphique mémoire partagée VRAM\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-067-nvme-dma",
+  "text": "Titre: Transférer les données d’un SSD\nDescription: Le contrôleur NVMe peut transférer des données entre un SSD et la mémoire sans faire copier chaque octet par le CPU.\nQuand utiliser: « Comment un SSD NVMe transfère-t-il des données vers la mémoire ? »\nDéclencheurs: NVMe SSD DMA transfert direct mémoire commande lecture écriture\nRecherche: Transférer les données d’un SSD NVMe SSD DMA transfert direct mémoire commande lecture écriture\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-068-socket-chipset-bios",
+  "text": "Titre: Vérifier la compatibilité du processeur\nDescription: La compatibilité d’un processeur dépend du socket, de la carte mère et de la version du BIOS.\nQuand utiliser: « Quels éléments vérifier avant d’acheter un processeur pour une carte mère ? »\nDéclencheurs: compatibilité processeur carte mère socket chipset BIOS support CPU\nRecherche: Vérifier la compatibilité du processeur compatibilité processeur carte mère socket chipset BIOS support CPU\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-069-vrm-eps-power",
+  "text": "Titre: Alimenter le processeur\nDescription: Le VRM convertit l’alimentation de la carte mère en tensions adaptées au processeur.\nQuand utiliser: « Comment la carte mère fournit-elle la bonne tension au processeur ? »\nDéclencheurs: alimentation processeur VRM EPS connecteur régulateur tension\nRecherche: Alimenter le processeur alimentation processeur VRM EPS connecteur régulateur tension\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-070-reset-vector-post",
+  "text": "Titre: Les premières étapes du démarrage\nDescription: Au démarrage, le processeur exécute d’abord le firmware avant de lancer le système.\nQuand utiliser: « Que fait le processeur juste après la mise sous tension ? »\nDéclencheurs: démarrage ordinateur reset vector POST firmware BIOS UEFI\nRecherche: Les premières étapes du démarrage démarrage ordinateur reset vector POST firmware BIOS UEFI\nPrécautions: La connexion ou la compatibilité dépend de la plateforme et du modèle exact des composants."
+ },
+ {
+  "id": "cpu-071-quartz-clock-pll",
+  "text": "Titre: Créer et régler l’horloge\nDescription: Un quartz fournit une référence d’horloge qu’une PLL peut multiplier et stabiliser.\nQuand utiliser: « Comment une horloge de processeur obtient-elle sa fréquence ? »\nDéclencheurs: quartz oscillateur horloge PLL référence fréquence CPU\nRecherche: Créer et régler l’horloge quartz oscillateur horloge PLL référence fréquence CPU\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-072-frequency-ghz",
+  "text": "Titre: Comprendre les GHz\nDescription: La fréquence en GHz compte les cycles par seconde; elle ne donne pas directement le nombre d’instructions exécutées.\nQuand utiliser: « Que mesure la fréquence d’un processeur en GHz ? »\nDéclencheurs: frequence processeur base GHz cycles par seconde horloge instructions\nRecherche: Comprendre les GHz frequence processeur base GHz cycles par seconde horloge instructions\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-073-turbo-boost",
+  "text": "Titre: La fréquence turbo\nDescription: Le turbo augmente temporairement la fréquence si les limites de puissance et de température le permettent.\nQuand utiliser: « Qu’est-ce qui permet à un processeur d’augmenter sa fréquence ? »\nDéclencheurs: turbo boost coeur frequence\nRecherche: La fréquence turbo turbo boost coeur frequence\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-074-ipc",
+  "text": "Titre: Les instructions par cycle\nDescription: L’IPC indique le nombre moyen d’instructions terminées par cycle pour une charge donnée.\nQuand utiliser: « Que signifie l’IPC dans une comparaison de processeurs ? »\nDéclencheurs: IPC instruction par cycle moyenne processeur travail charge\nRecherche: Les instructions par cycle IPC instruction par cycle moyenne processeur travail charge\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-075-latency-throughput",
+  "text": "Titre: Délai ou quantité de résultats\nDescription: La latence mesure le délai d’un résultat; le débit mesure combien de résultats arrivent dans le temps.\nQuand utiliser: « Quelle différence entre la latence et le débit ? »\nDéclencheurs: latence débit temps résultat opérations par seconde\nRecherche: Délai ou quantité de résultats latence débit temps résultat opérations par seconde\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-076-benchmark-reproducible",
+  "text": "Titre: Comparer des processeurs équitablement\nDescription: Un benchmark utile compare la même charge dans des conditions décrites et répétables.\nQuand utiliser: « Comment comparer deux processeurs avec un benchmark fiable ? »\nDéclencheurs: benchmark test reproductible performance comparaison score mesures\nRecherche: Comparer des processeurs équitablement benchmark test reproductible performance comparaison score mesures\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-077-amdahl-parallel-speedup",
+  "text": "Titre: La limite du calcul parallèle\nDescription: La loi d’Amdahl rappelle que la partie séquentielle limite le gain d’un calcul parallèle.\nQuand utiliser: « Pourquoi ajouter des cœurs ne rend-il pas toujours un programme beaucoup plus rapide ? »\nDéclencheurs: loi Amdahl multicœur gain accélération fraction sérielle parallèle\nRecherche: La limite du calcul parallèle loi Amdahl multicœur gain accélération fraction sérielle parallèle\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-078-resource-bottleneck",
+  "text": "Titre: Trouver ce qui ralentit un ordinateur\nDescription: Le goulot d’étranglement est la ressource qui retarde réellement la tâche en cours.\nQuand utiliser: « Comment trouver la pièce qui ralentit réellement un ordinateur ? »\nDéclencheurs: goulot étranglement CPU GPU RAM SSD diagnostic performances utilisation ressource\nRecherche: Trouver ce qui ralentit un ordinateur goulot étranglement CPU GPU RAM SSD diagnostic performances utilisation ressource\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-079-tdp-package-power",
+  "text": "Titre: TDP et consommation réelle\nDescription: Le TDP aide à concevoir le refroidissement; la consommation réelle varie avec la charge.\nQuand utiliser: « Le TDP correspond-il à la consommation exacte du processeur ? »\nDéclencheurs: TDP puissance package consommation processeur thermique watts boost\nRecherche: TDP et consommation réelle TDP puissance package consommation processeur thermique watts boost\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-080-dvfs-cstates",
+  "text": "Titre: Adapter vitesse et consommation\nDescription: Le processeur ajuste fréquence et tension selon la charge et peut réduire son activité au repos.\nQuand utiliser: « Comment le processeur réduit-il sa consommation au repos ? »\nDéclencheurs: DVFS états veille fréquence tension performance par watt P states C states\nRecherche: Adapter vitesse et consommation DVFS états veille fréquence tension performance par watt P states C states\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-081-die-ihs-heatsink-path",
+  "text": "Titre: Le trajet de la chaleur\nDescription: La chaleur passe du die à travers le package puis vers le dissipateur.\nQuand utiliser: « Par où la chaleur du processeur s’évacue-t-elle ? »\nDéclencheurs: trajet thermique die IHS dissipateur ailettes transfert chaleur CPU\nRecherche: Le trajet de la chaleur trajet thermique die IHS dissipateur ailettes transfert chaleur CPU\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-082-thermal-paste-contact",
+  "text": "Titre: Améliorer le contact thermique\nDescription: La pâte thermique comble de petites irrégularités entre le processeur et le refroidisseur.\nQuand utiliser: « À quoi sert la pâte thermique entre le processeur et le refroidisseur ? »\nDéclencheurs: pâte thermique TIM contact IHS refroidisseur microvides interface thermique\nRecherche: Améliorer le contact thermique pâte thermique TIM contact IHS refroidisseur microvides interface thermique\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-083-heatpipes-heatsink",
+  "text": "Titre: Dissiper la chaleur\nDescription: Les caloducs transportent la chaleur vers les ailettes qui la dissipent dans l’air.\nQuand utiliser: « Comment les caloducs et les ailettes refroidissent-ils un processeur ? »\nDéclencheurs: dissipateur caloducs ailettes conduction convection heat pipe heatsink refroidissement CPU\nRecherche: Dissiper la chaleur dissipateur caloducs ailettes conduction convection heat pipe heatsink refroidissement CPU\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-084-case-airflow-noise",
+  "text": "Titre: Ventilation et bruit du boîtier\nDescription: Le flux d’air renouvelle l’air du boîtier et évacue la chaleur, avec un niveau sonore variable.\nQuand utiliser: « Comment le flux d’air du boîtier influence-t-il température et bruit ? »\nDéclencheurs: ventilation boîtier airflow flux air admission extraction ventilateurs bruit régime fan curve\nRecherche: Ventilation et bruit du boîtier ventilation boîtier airflow flux air admission extraction ventilateurs bruit régime fan curve\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-085-aio-liquid-loop",
+  "text": "Titre: Le refroidissement liquide AIO\nDescription: Un refroidissement liquide AIO fait circuler un liquide entre le bloc du processeur et un radiateur.\nQuand utiliser: « Comment un refroidissement liquide AIO évacue-t-il la chaleur ? »\nDéclencheurs: refroidissement liquide AIO water cooling pompe bloc radiateur boucle liquide CPU\nRecherche: Le refroidissement liquide AIO refroidissement liquide AIO water cooling pompe bloc radiateur boucle liquide CPU\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-086-thermal-sensor-limit",
+  "text": "Titre: Surveiller la limite thermique\nDescription: Le processeur surveille sa température et peut réduire sa puissance près de sa limite.\nQuand utiliser: « Que fait un processeur lorsqu’il approche de sa limite de température ? »\nDéclencheurs: capteur température thermique Tjunction Tjmax throttling processeur limite protection\nRecherche: Surveiller la limite thermique capteur température thermique Tjunction Tjmax throttling processeur limite protection\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-087-thermal-throttling",
+  "text": "Titre: Protéger le processeur de la chaleur\nDescription: Le throttling thermique réduit les performances pour limiter la température du processeur.\nQuand utiliser: « Pourquoi un processeur réduit-il sa fréquence quand il chauffe trop ? »\nDéclencheurs: throttling thermique sonde frequence\nRecherche: Protéger le processeur de la chaleur throttling thermique sonde frequence\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-088-overclock-stability",
+  "text": "Titre: Augmenter la fréquence du processeur\nDescription: L’overclock augmente la fréquence, parfois la tension, et demande des vérifications de stabilité et de température.\nQuand utiliser: « Comment vérifier qu’un overclock reste stable et suffisamment frais ? »\nDéclencheurs: overclocking fréquence tension stabilité température CPU test charge throttling\nRecherche: Augmenter la fréquence du processeur overclocking fréquence tension stabilité température CPU test charge throttling\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-089-undervolting-stability",
+  "text": "Titre: Réduire la tension du processeur\nDescription: L’undervolting réduit la tension demandée, mais un réglage trop bas peut rendre le système instable.\nQuand utiliser: « Quels risques vérifier après une baisse de tension du processeur ? »\nDéclencheurs: undervolting sous-tension stabilité offset voltage erreur WHEA test CPU\nRecherche: Réduire la tension du processeur undervolting sous-tension stabilité offset voltage erreur WHEA test CPU\nPrécautions: Ne pas comparer une valeur isolée sans tenir compte de la charge, des limites et du modèle testé."
+ },
+ {
+  "id": "cpu-090-install-remove-socket",
+  "text": "Titre: Installer ou retirer un processeur\nDescription: Pour poser ou retirer un processeur, il faut respecter l’orientation et le mécanisme du socket.\nQuand utiliser: « Comment installer un processeur sans abîmer le socket ? »\nDéclencheurs: installer retirer processeur CPU socket orientation repère pin 1 ESD verrou montage\nRecherche: Installer ou retirer un processeur installer retirer processeur CPU socket orientation repère pin 1 ESD verrou montage\nPrécautions: Ne jamais forcer le processeur : suivre la procédure propre au socket et couper l’alimentation."
+ },
+ {
+  "id": "cpu-091-read-cpu-name-specs",
+  "text": "Titre: Lire la référence d’un processeur\nDescription: Le nom du processeur donne des indices; la fiche du modèle exact confirme ses caractéristiques.\nQuand utiliser: « Comment vérifier les caractéristiques exactes d’un processeur ? »\nDéclencheurs: lire nom référence SKU processeur CPU suffixe génération fiche technique specs\nRecherche: Lire la référence d’un processeur lire nom référence SKU processeur CPU suffixe génération fiche technique specs\nPrécautions: Les noms commerciaux ne suffisent pas : vérifier la fiche du SKU exact."
+ },
+ {
+  "id": "cpu-092-choose-by-workload",
+  "text": "Titre: Choisir un processeur selon ses besoins\nDescription: Le meilleur processeur dépend des tâches réelles et des critères de choix.\nQuand utiliser: « Quel processeur choisir pour les tâches que l’on fait vraiment ? »\nDéclencheurs: choisir CPU processeur usage jeu compilation création bureautique serveur benchmarks\nRecherche: Choisir un processeur selon ses besoins choisir CPU processeur usage jeu compilation création bureautique serveur benchmarks\nPrécautions: Un seul score ne détermine pas le meilleur choix pour tous les usages."
+ },
+ {
+  "id": "cpu-093-identify-linux-cpu",
+  "text": "Titre: Identifier le processeur sous Linux\nDescription: Sous Linux, lscpu et /proc/cpuinfo affichent des informations sur le processeur.\nQuand utiliser: « Quelles commandes Linux affichent le modèle et les cœurs du processeur ? »\nDéclencheurs: identifier CPU Linux lscpu proc cpuinfo topologie cœurs threads machine virtuelle\nRecherche: Identifier le processeur sous Linux identifier CPU Linux lscpu proc cpuinfo topologie cœurs threads machine virtuelle\nPrécautions: Les informations visibles peuvent varier selon le noyau, les droits et une éventuelle machine virtuelle."
+ },
+ {
+  "id": "cpu-094-linux-monitoring",
+  "text": "Titre: Surveiller le processeur sous Linux\nDescription: Pour surveiller un processeur sous Linux, on peut comparer charge, fréquence et température pendant une tâche.\nQuand utiliser: « Comment suivre ensemble charge, fréquence et température sous Linux ? »\nDéclencheurs: Linux surveiller fréquence température charge CPU turbostat mpstat monitoring système\nRecherche: Surveiller le processeur sous Linux Linux surveiller fréquence température charge CPU turbostat mpstat monitoring système\nPrécautions: Les informations visibles peuvent varier selon le noyau, les droits et une éventuelle machine virtuelle."
+ },
+ {
+  "id": "cpu-095-cpu-100-percent",
+  "text": "Titre: Comprendre une utilisation CPU à 100 %\nDescription: Une utilisation CPU à 100 % peut signaler un cœur saturé, sans expliquer à elle seule la cause.\nQuand utiliser: « Que signifie une utilisation CPU à 100 % dans un gestionnaire de tâches ? »\nDéclencheurs: CPU processeur 100% charge saturation processus bloqué occupation utilisation cœur\nRecherche: Comprendre une utilisation CPU à 100 % CPU processeur 100% charge saturation processus bloqué occupation utilisation cœur\nPrécautions: Une valeur à 100 % ne désigne pas à elle seule la cause du ralentissement."
+ },
+ {
+  "id": "cpu-096-no-post-diagnostic",
+  "text": "Titre: Diagnostiquer un PC qui ne démarre pas\nDescription: Un PC sans POST peut être bloqué par plusieurs composants; les voyants et codes ne sont que des indices.\nQuand utiliser: « Quelles vérifications faire lorsqu’un PC n’affiche pas le POST ? »\nDéclencheurs: ordinateur PC sans POST ne démarre diagnostic alimentation RAM CPU carte mère BIOS codes erreur\nRecherche: Diagnostiquer un PC qui ne démarre pas ordinateur PC sans POST ne démarre diagnostic alimentation RAM CPU carte mère BIOS codes erreur\nPrécautions: Un code ou un voyant n’identifie pas toujours la pièce en panne; vérifier méthodiquement."
+ },
+ {
+  "id": "cpu-097-bent-pins-socket-damage",
+  "text": "Titre: Repérer des contacts abîmés\nDescription: Les broches ou contacts d’un processeur et de son socket sont fragiles et varient selon PGA ou LGA.\nQuand utiliser: « Où se trouvent les contacts fragiles en PGA et en LGA ? »\nDéclencheurs: broches tordues CPU contacts socket PGA LGA dommages inspection processeur\nRecherche: Repérer des contacts abîmés broches tordues CPU contacts socket PGA LGA dommages inspection processeur\nPrécautions: Ne pas redresser ni toucher les contacts fragiles sans procédure adaptée."
+ },
+ {
+  "id": "cpu-098-spectre-speculative-execution",
+  "text": "Titre: Spectre et exécution spéculative\nDescription: Spectre exploite des effets indirects laissés par l’exécution spéculative dans certains processeurs.\nQuand utiliser: « Comment Spectre exploite-t-il certains effets de l’exécution spéculative ? »\nDéclencheurs: Spectre exécution spéculative prédiction branche cache canal auxiliaire sécurité CPU\nRecherche: Spectre et exécution spéculative Spectre exécution spéculative prédiction branche cache canal auxiliaire sécurité CPU\nPrécautions: Les conditions et l’impact dépendent du processeur, du logiciel et des protections appliquées."
+ },
+ {
+  "id": "cpu-099-meltdown-privilege-check",
+  "text": "Titre: Meltdown et accès mémoire\nDescription: Meltdown concerne des lectures transitoires et des traces microarchitecturales sur certaines puces.\nQuand utiliser: « Comment Meltdown peut-il laisser une trace après une lecture transitoire ? »\nDéclencheurs: Meltdown vulnérabilité sécurité processeur CPU privilège exécution transitoire cache correctif\nRecherche: Meltdown et accès mémoire Meltdown vulnérabilité sécurité processeur CPU privilège exécution transitoire cache correctif\nPrécautions: La portée et les protections dépendent du modèle et des mises à jour installées."
+ },
+ {
+  "id": "cpu-100-classical-quantum-processor",
+  "text": "Titre: Processeur classique et quantique\nDescription: Un processeur quantique manipule des qubits et travaille généralement avec un ordinateur classique.\nQuand utiliser: « Quelle différence entre un processeur classique et un processeur quantique ? »\nDéclencheurs: processeur quantique CPU classique QPU qubit bit superposition mesure informatique hybride\nRecherche: Processeur classique et quantique processeur quantique CPU classique QPU qubit bit superposition mesure informatique hybride\nPrécautions: Un processeur quantique spécialisé ne remplace pas un processeur classique pour les tâches ordinaires."
+ }
+]
