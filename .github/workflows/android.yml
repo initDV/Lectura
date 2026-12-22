@@ -697,6 +697,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Télécharger depuis Hugging Face (révision épinglée) et vérifier les SHA-256
         run: |
           set -euo pipefail
