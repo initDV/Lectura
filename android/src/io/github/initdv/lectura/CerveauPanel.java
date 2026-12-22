@@ -235,6 +235,14 @@ final class CerveauPanel {
         journalSwitch.setOnCheckedChangeListener((b, value) -> a.db.set(CerveauJournal.SETTING, value));
         u.add(root, journalSwitch, 10);
         u.add(root, u.small(CerveauJournal.WARNING), 2);
+        // Planificateur d’hologrammes : l’ancien reste actif par défaut. Le nouveau écran de choix reste caché tant que le moteur n’est pas prêt.
+        Switch ancien = new Switch(a);
+        u.style(ancien, 15, u.text, 500);
+        ancien.setMinimumHeight(u.d(48));
+        ancien.setText(t("cerveau.planificateur.ancien", "Utiliser l’ancien planificateur d’hologrammes"));
+        ancien.setChecked(a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN));
+        ancien.setOnCheckedChangeListener((b, value) -> a.db.set(ChoixHolo.SETTING, value));
+        u.add(root, ancien, 10);
         u.add(root, u.small(t("cerveau.attribution",
             "Modèle : multilingual-e5-small (intfloat), licence MIT. Le texte de la licence et la révision sont affichés dans « À propos » avant toute activation.")), 10);
     }
