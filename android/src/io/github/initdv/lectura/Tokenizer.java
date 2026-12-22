@@ -28,8 +28,8 @@ final class Tokenizer {
     static final int MAX_LENGTH = 256;
     private static final char METASPACE = '\u2581';
     private static final double UNK_PENALTY = 10.0;
-    /** Morceaux de mots (WhitespaceSplit, comme la bibliothèque) : lettres, marques, chiffres et _ ; sinon ponctuation. */
-    private static final Pattern WORD_PIECE = Pattern.compile("[\\p{L}\\p{M}\\p{N}_]+|[^\\p{L}\\p{M}\\p{N}_\\s]+");
+    /** WhitespaceSplit de la bibliothèque : découpe sur les espaces seulement (la ponctuation reste collée au mot). */
+    private static final Pattern WORD_PIECE = Pattern.compile("\\S+");
 
     /** Résultat d’un encodage : IDs, pièces, et longueur avant troncature (comme la référence). */
     static final class Encoding {
