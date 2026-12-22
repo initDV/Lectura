@@ -84,7 +84,7 @@ public final class CarnetHoloCheck {
         out.write("ceci n’est pas du JSON\n".getBytes(StandardCharsets.UTF_8));
         out.close();
         int avant = carnet.lire().size();
-        require(avant == 3, "lignes altérées : ignorées à la lecture (" + avant + " choix lus, 3 attendus)");
+        require(avant == 4, "lignes altérées : ignorées à la lecture (" + avant + " choix lus, 4 attendus)");
         String contenu = new String(Files.readAllBytes(carnet.fichier().toPath()), StandardCharsets.UTF_8);
         require(contenu.contains("ceci n’est pas du JSON"), "lignes altérées : le fichier n’est pas réécrit");
 
