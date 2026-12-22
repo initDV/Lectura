@@ -48,7 +48,10 @@ def main():
         else:
             vec = hidden.reshape(1, -1)
         vec = vec[0] / np.linalg.norm(vec[0])
-        records.append({"id": p["id"], "text": text, "ids": ids, "vector": vec.tolist()})
+        norm = tok.normalizer.normalize_str(text) if tok.normalizer is not None else text
+        pre = [w for w, _ in tok.pre_tokenizer.pre_tokenize_str(norm)] if tok.pre_tokenizer is not None else [norm]
+        records.append({"id": p["id"], "text": text, "ids": ids, "vector": vec.tolist(),
+                        "tokens": list(enc.tokens[:MAX_TOKENS]), "normalized": norm, "pre": pre})
     def sha(path):
         with open(path, "rb") as fh:
             return hashlib.sha256(fh.read()).hexdigest()

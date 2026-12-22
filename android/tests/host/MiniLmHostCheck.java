@@ -35,15 +35,18 @@ public final class MiniLmHostCheck {
                 List<?> pyIds = (List<?>) r.get("ids");
                 Tokenizer.Encoding javaEncoding = tokenizer.encode(text, MiniLmEncoder.MAX_TOKENS);
                 int javaCount = javaEncoding.ids.length;
-                boolean same = javaCount == pyIds.size();
                 int firstDiff = -1;
-                for (int i = 0; same && i < javaCount; i++) {
-                    if (javaEncoding.ids[i] != ((Number) pyIds.get(i)).intValue()) {
-                        same = false;
-                        firstDiff = i;
-                    }
+                for (int i = 0; i < Math.min(javaCount, pyIds.size()); i++) {
+                    if (firstDiff < 0 && javaEncoding.ids[i] != ((Number) pyIds.get(i)).intValue()) firstDiff = i;
                 }
+                boolean same = javaCount == pyIds.size() && firstDiff < 0;
                 if (!same) idMismatch++;
+                if (id.equals("P01") || id.equals("P07")) {
+                    List<?> pyTok = (List<?>) r.get("tokens");
+                    report.add("diag " + id + " normalise_py=" + r.get("normalized") + " pre_py=" + r.get("pre"));
+                    report.add("diag " + id + " tokens_java=" + String.join("|", javaEncoding.tokens));
+                    report.add("diag " + id + " tokens_py=" + String.join("|", pyTok.stream().map(Object::toString).toArray(String[]::new)));
+                }
                 float[] java = encoder.embed(text);
                 List<?> py = (List<?>) r.get("vector");
                 float[] reference = new float[py.size()];
