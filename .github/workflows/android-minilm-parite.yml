@@ -81,7 +81,7 @@ jobs:
           set -uo pipefail
           d="$RUNNER_TEMP/classes-minilm"; mkdir -p "$d"
           src=android/src/io/github/initdv/lectura
-          emit() { head -n 120 "$1" | while IFS= read -r l; do echo "::notice title=$2::$l"; done; }
+          emit() { echo "::notice title=$2::lignes=$(wc -l < "$1") $(tail -n 60 "$1" | sed -e 's/%/%25/g' | awk 'BEGIN{ORS=""}{print $0 "%0A"}')"; }
           javac -Xlint:all -encoding UTF-8 -d "$d" \
             "$src/MiniJson.java" "$src/Tokenizer.java" "$src/OrtLocal.java" "$src/MiniLmEncoder.java" \
             android/tests/host/Pcm.java android/tests/host/MiniLmHostCheck.java > "$RUNNER_TEMP/ref/javac.log" 2>&1
@@ -92,6 +92,7 @@ jobs:
             "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" "$RUNNER_TEMP/ref/reference.json" \
             "$RUNNER_TEMP/ref/rapport-minilm.txt" 0.9999 > "$RUNNER_TEMP/ref/java.log" 2>&1
           status=$?
+          echo "::notice title=java::sortie java code=$status"
           emit "$RUNNER_TEMP/ref/java.log" java
           if [ -f "$RUNNER_TEMP/ref/rapport-minilm.txt" ]; then
             while IFS= read -r line; do echo "::notice title=Parité MiniLM::$line"; done < "$RUNNER_TEMP/ref/rapport-minilm.txt"
