@@ -715,10 +715,15 @@ jobs:
           set -euo pipefail
           tag=modele-minilm-e8f8c211
           notes="Miroir du modèle de phrases paraphrase-multilingual-MiniLM-L12-v2 (Apache-2.0), révision e8f8c211226b894fcb81acc59f3b34ba3efd5f42 sur Hugging Face. SHA-256 : model_qint8_arm64.onnx 783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672 ; tokenizer.json 2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8. Utilisé par Lectura pour le Processeur, téléchargement explicite seulement."
-          if ! gh release view "$tag" >/dev/null 2>&1; then
-            gh release create "$tag" --prerelease --title "Modèle de phrases MiniLM (miroir e8f8c211)" --notes "$notes"
+          if ! out=$(gh release view "$tag" 2>&1); then
+            echo "release absente ($(printf '%s' "$out" | head -c 200))"
+            if ! out=$(gh release create "$tag" --prerelease --title "Modèle de phrases MiniLM (miroir e8f8c211)" --notes "$notes" 2>&1); then
+              echo "::error title=Miroir modèle::création de la release refusée : $(printf '%s' "$out" | tail -c 600 | tr '\n' ' ')"; exit 1
+            fi
           fi
-          gh release upload "$tag" "$MODELE_DIR/model_qint8_arm64.onnx" "$MODELE_DIR/tokenizer.json" --clobber
+          if ! out=$(gh release upload "$tag" "$MODELE_DIR/model_qint8_arm64.onnx" "$MODELE_DIR/tokenizer.json" --clobber 2>&1); then
+            echo "::error title=Miroir modèle::envoi refusé : $(printf '%s' "$out" | tail -c 600 | tr '\n' ' ')"; exit 1
+          fi
           gh release view "$tag" --json assets -q '.assets[]|.name+" "+(.size|tostring)'
 
   mesures:
