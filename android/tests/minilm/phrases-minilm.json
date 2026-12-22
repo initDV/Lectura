@@ -1,0 +1,84 @@
+[
+ {
+  "id": "P01",
+  "text": "Le processeur exécute les instructions une à une, dans l’ordre du programme."
+ },
+ {
+  "id": "P02",
+  "text": "Les racines absorbent l’eau du sol grâce à leurs poils absorbants."
+ },
+ {
+  "id": "P03",
+  "text": "« Ce n’est pas une règle », dit-elle en souriant."
+ },
+ {
+  "id": "P04",
+  "text": "Il y avait 3 000 personnes, soit 12,5 % de la ville (été 2026)."
+ },
+ {
+  "id": "P05",
+  "text": "L’été dernier, nous avons lu ensemble un long roman d’aventure."
+ },
+ {
+  "id": "P06",
+  "text": "Git enregistre des commits reliés par des parents."
+ },
+ {
+  "id": "P07",
+  "text": "Le café est prêt ; ça sent bon, non ?"
+ },
+ {
+  "id": "P08",
+  "text": "Déjà vu : l’œuf, le bœuf et la crème brûlée."
+ },
+ {
+  "id": "P09",
+  "text": "Ils ne savent pas encore comment le modèle choisira la fiche."
+ },
+ {
+  "id": "P10",
+  "text": "Atlas, Cerveau, Lectura : trois noms pour un seul projet !"
+ },
+ {
+  "id": "P11",
+  "text": "La photosynthèse transforme la lumière en énergie chimique."
+ },
+ {
+  "id": "P12",
+  "text": "Un hologramme apparaît au moment où la phrase est prononcée."
+ },
+ {
+  "id": "P13",
+  "text": "Tu peux corriger ton choix plus tard, si tu changes d’avis."
+ },
+ {
+  "id": "P14",
+  "text": "Aucun hologramme ne convient à cette phrase."
+ },
+ {
+  "id": "P15",
+  "text": "Les transistors se regroupent en cœurs et en mémoire cache."
+ },
+ {
+  "id": "P16",
+  "text": "Émilie a écrit « déjà » avec un accent, puis « où » sans."
+ },
+ {
+  "id": "P17",
+  "text": "Monter, descendre, tourner : les robots suivent des trajectoires."
+ },
+ {
+  "id": "P18",
+  "text": "Bonjour."
+ },
+ {
+  "id": "P19",
+  "text": "La mémoire cache garde les données proches du processeur afin de réduire l’attente. ",
+  "repeat": 40
+ },
+ {
+  "id": "P20",
+  "text": "Phrase longue : le planificateur attend des fenêtres sans chevauchement. ",
+  "repeat": 3
+ }
+]

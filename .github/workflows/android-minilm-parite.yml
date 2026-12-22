@@ -1,0 +1,101 @@
+name: Parité MiniLM — tokenizer et encodeur Java contre la référence Python
+
+# Vérifie avant toute intégration au téléphone que le découpage (ids) et les vecteurs MiniLM produits par le code Java
+# de Lectura (Tokenizer, OrtLocal, MiniLmEncoder) correspondent à la référence Python (tokenizers + ONNX Runtime 1.24.3).
+# Modèle et tokenizer : révision épinglée, SHA-256 vérifiés avant usage. Phrases d’essai fictives uniquement.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - '.github/workflows/android-minilm-parite.yml'
+      - 'android/tests/minilm/**'
+      - 'android/tests/host/MiniLmHostCheck.java'
+      - 'android/src/io/github/initdv/lectura/MiniLmEncoder.java'
+      - 'android/src/io/github/initdv/lectura/Tokenizer.java'
+      - 'android/src/io/github/initdv/lectura/OrtLocal.java'
+      - 'android/src/io/github/initdv/lectura/MiniJson.java'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: minilm-parite-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  parite:
+    name: Parité MiniLM (Java contre Python)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Python avec ONNX Runtime 1.24.3, tokenizers et numpy
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv-minilm"
+          "$RUNNER_TEMP/venv-minilm/bin/pip" install --quiet "onnxruntime==1.24.3" "tokenizers>=0.20,<1" "numpy<3"
+          echo "MINILM_PY=$RUNNER_TEMP/venv-minilm/bin/python" >> "$GITHUB_ENV"
+      - name: Modèle et tokenizer épinglés (SHA-256 vérifiés avant tout usage)
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/minilm"; mkdir -p "$d"
+          base="https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+          curl --fail --location --retry 3 --silent --show-error -m 900 "$base/onnx/model_qint8_arm64.onnx" -o "$d/model.onnx"
+          curl --fail --location --retry 3 --silent --show-error -m 300 "$base/tokenizer.json" -o "$d/tokenizer.json"
+          echo "783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672  $d/model.onnx" | sha256sum -c -
+          echo "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8  $d/tokenizer.json" | sha256sum -c -
+          echo "MINILM_DIR=$d" >> "$GITHUB_ENV"
+      - name: ONNX Runtime Java 1.24.3 (Maven, même version que l’APK)
+        run: |
+          set -uo pipefail
+          ort="$RUNNER_TEMP/ort"; mkdir -p "$ort"
+          path="com/microsoft/onnxruntime/onnxruntime/1.24.3/onnxruntime-1.24.3.jar"
+          code=000
+          for attempt in 1 2 3 4; do
+            for base in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2; do
+              code=$(curl --location --silent --show-error -o "$ort/onnxruntime.jar" -w '%{http_code}' "$base/$path") || code=000
+              echo "tentative $attempt : HTTP $code pour $base/$path"
+              [ "$code" = "200" ] && break 2
+            done
+            sleep $((attempt * 30))
+          done
+          if [ "$code" != "200" ]; then echo "::error::téléchargement ONNX Runtime Java refusé (dernier HTTP $code)"; exit 1; fi
+          echo "ORT_JAR=$ort/onnxruntime.jar" >> "$GITHUB_ENV"
+      - name: Référence Python (ids et vecteurs, 20 phrases d’essai fictives)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ref"
+          "$MINILM_PY" android/tests/minilm/reference_minilm.py \
+            "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" \
+            android/tests/minilm/phrases-minilm.json "$RUNNER_TEMP/ref/reference.json"
+      - name: Encodeur Java (Tokenizer + MiniLmEncoder + OrtLocal) contre la référence
+        run: |
+          set -uo pipefail
+          d="$RUNNER_TEMP/classes-minilm"; mkdir -p "$d"
+          src=android/src/io/github/initdv/lectura
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            "$src/MiniJson.java" "$src/Tokenizer.java" "$src/OrtLocal.java" "$src/MiniLmEncoder.java" \
+            android/tests/host/Pcm.java android/tests/host/MiniLmHostCheck.java || exit 1
+          java -cp "$d:$ORT_JAR" io.github.initdv.lectura.MiniLmHostCheck \
+            "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" "$RUNNER_TEMP/ref/reference.json" \
+            "$RUNNER_TEMP/ref/rapport-minilm.txt" 0.9999 2>&1 | tee "$RUNNER_TEMP/ref/java.log"
+          status=${PIPESTATUS[0]}
+          while IFS= read -r line; do echo "::notice title=Parité MiniLM::$line"; done < "$RUNNER_TEMP/ref/rapport-minilm.txt" || true
+          exit $status
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "## Parité MiniLM — Java contre Python"
+            echo '```'
+            cat "$RUNNER_TEMP/ref/rapport-minilm.txt" 2>/dev/null || echo "(rapport absent)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
