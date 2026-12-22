@@ -45,7 +45,12 @@ final class CarnetHolo {
         return fichier;
     }
 
-    /** Un choix : fiche retenue, ou « aucune illustration » (fiche null et aucune = true). */
+    /** Origine d’un choix : fiche proposée (« choose »), fiche trouvée par recherche (« search »), « aucune » (« none »). */
+    static final String SOURCE_CHOIX = "choose";
+    static final String SOURCE_RECHERCHE = "search";
+    static final String SOURCE_AUCUNE = "none";
+
+    /** Un choix : fiche retenue, ou « aucune illustration » (fiche null et aucune = true). « Je ne sais pas » n’est pas écrit. */
     static final class Choix {
         final String date;
         final String phrase;
@@ -53,16 +58,23 @@ final class CarnetHolo {
         final String projet;
         final String fiche;
         final boolean aucune;
+        final String source;
         final boolean test;
         final String cle;
 
         Choix(String date, String phrase, List<String> voisines, String projet, String fiche, boolean aucune) {
+            this(date, phrase, voisines, projet, fiche, aucune, null);
+        }
+
+        Choix(String date, String phrase, List<String> voisines, String projet, String fiche, boolean aucune, String source) {
             this.date = date;
             this.phrase = phrase;
             this.voisines = Collections.unmodifiableList(voisines == null ? new ArrayList<String>() : new ArrayList<>(voisines));
             this.projet = projet == null ? "" : projet;
             this.fiche = fiche;
             this.aucune = aucune;
+            // Sans source explicite (anciennes lignes) : déduite du contenu, sans rien inventer de plus.
+            this.source = source != null ? source : (aucune ? SOURCE_AUCUNE : SOURCE_CHOIX);
             this.test = estTest(phrase);
             this.cle = cle(phrase, voisines);
         }
@@ -167,6 +179,11 @@ final class CarnetHolo {
         return new Choix(Instant.now().toString(), phrase, voisines, projet, fiche, aucune);
     }
 
+    /** Nouveau choix avec son origine (« choose », « search » ou « none »). */
+    static Choix nouveau(String phrase, List<String> voisines, String projet, String fiche, boolean aucune, String source) {
+        return new Choix(Instant.now().toString(), phrase, voisines, projet, fiche, aucune, source);
+    }
+
     /** Tous les choix, du plus ancien au plus récent. Une ligne illisible est ignorée (jamais effacée du fichier). */
     List<Choix> lire() throws IOException {
         List<Choix> out = new ArrayList<>();
@@ -233,6 +250,7 @@ final class CarnetHolo {
         b.append("],\"projet\":").append(CerveauJournal.quote(c.projet))
             .append(",\"fiche\":").append(c.fiche == null ? "null" : CerveauJournal.quote(c.fiche))
             .append(",\"aucune\":").append(c.aucune)
+            .append(",\"source\":").append(CerveauJournal.quote(c.source))
             .append(",\"jeu_de_test\":").append(c.test)
             .append('}');
         return b.toString();
@@ -251,8 +269,9 @@ final class CarnetHolo {
         }
         Object fiche = o.get("fiche");
         boolean aucune = Boolean.TRUE.equals(o.get("aucune"));
+        Object source = o.get("source");
         Choix c = new Choix(texte(o, "date"), phrase, voisines, texte(o, "projet"),
-            fiche instanceof String ? (String) fiche : null, aucune);
+            fiche instanceof String ? (String) fiche : null, aucune, source instanceof String ? (String) source : null);
         if (!c.cle.equals(texte(o, "cle"))) throw new IllegalArgumentException("ligne du carnet : clé incohérente");
         return c;
     }

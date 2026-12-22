@@ -36,7 +36,7 @@ final class ProcesseurModele {
         return new File(dir, "tokenizer.json");
     }
 
-    /** Vecteurs des 100 fiches, recalculés si le modèle, le tokenizer ou le paquet changent. */
+    /** Vecteurs des 650 fiches, recalculés si le modèle, le tokenizer ou le paquet changent. */
     File cache() {
         return new File(dir, "vecteurs-processeur.bin");
     }

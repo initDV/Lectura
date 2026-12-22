@@ -66,6 +66,14 @@ public final class CarnetHoloCheck {
         CarnetHolo.Choix sans = carnet.preselection("Phrase sans image.", Collections.<String>emptyList());
         require(sans != null && sans.aucune && sans.fiche == null, "aucune illustration : enregistrée comme choix");
 
+        // Origine du choix : « search » pour une fiche trouvée par recherche, relue après redémarrage.
+        carnet.ajouter(CarnetHolo.nouveau("Recherche de phrase.", Collections.<String>emptyList(), "Projet A", "cpu-003", false, CarnetHolo.SOURCE_RECHERCHE));
+        CarnetHolo.Choix trouve = carnet.preselection("Recherche de phrase.", Collections.<String>emptyList());
+        require(trouve != null && CarnetHolo.SOURCE_RECHERCHE.equals(trouve.source), "source : « search » relue dans le carnet");
+        require(CarnetHolo.depuisLigne("{\"date\":\"2026-01-01T00:00:00Z\",\"phrase\":\"Ancienne ligne.\",\"cle\":\""
+            + CarnetHolo.cle("Ancienne ligne.", Collections.<String>emptyList()) + "\",\"voisines\":[],\"projet\":\"\",\"fiche\":\"cpu-001\",\"aucune\":false}").source.equals(CarnetHolo.SOURCE_CHOIX),
+            "source : ancienne ligne sans champ = « choose »");
+
         // Jeu de test : tout ce qui est au jeu de test est dans l’export de test, rien d’autre.
         int attendus = 0;
         for (CarnetHolo.Choix c : carnet.lire()) if (c.test) attendus++;

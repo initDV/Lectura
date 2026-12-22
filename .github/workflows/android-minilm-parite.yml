@@ -11,7 +11,7 @@ on:
     paths:
       - '.github/workflows/android-minilm-parite.yml'
       - 'android/tests/minilm/**'
-      - 'android/cerveau/processeur-index-v1.zip'
+      - 'android/cerveau/atlas-index-650-v1.zip'
       - 'android/tests/host/ProcesseurPaquetCheck.java'
       - 'android/src/io/github/initdv/lectura/ProcesseurPaquet.java'
       - 'android/tests/host/MiniLmHostCheck.java'
@@ -82,7 +82,7 @@ jobs:
           "$MINILM_PY" android/tests/minilm/reference_minilm.py \
             "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" \
             android/tests/minilm/phrases-minilm.json "$RUNNER_TEMP/ref/_config.json" --config 2>&1 | grep CONFIG | sed -e 's/^/::notice title=config::/' || true
-      - name: Référence Python (100 passages du Processeur, paquet 2f34172)
+      - name: Référence Python (650 passages Atlas, paquet 904684c)
         run: |
           set -euo pipefail
           "$MINILM_PY" android/tests/minilm/reference_minilm.py \
@@ -120,7 +120,7 @@ jobs:
             while IFS= read -r line; do echo "::notice title=Parité Processeur::$line"; done < "$RUNNER_TEMP/ref/rapport-processeur.txt"
           fi
           java -cp "$d" io.github.initdv.lectura.ProcesseurPaquetCheck \
-            android/cerveau/processeur-index-v1.zip android/tests/minilm/passages-processeur.json > "$RUNNER_TEMP/ref/paquet.log" 2>&1
+            android/cerveau/atlas-index-650-v1.zip android/tests/minilm/passages-processeur.json > "$RUNNER_TEMP/ref/paquet.log" 2>&1
           status3=$?
           while IFS= read -r line; do echo "::notice title=Paquet Processeur::$line"; done < "$RUNNER_TEMP/ref/paquet.log"
           if [ "$status" -ne 0 ]; then exit $status; fi

@@ -8,8 +8,8 @@ import java.util.Map;
 
 /**
  * Contrôle hôte (JVM, sans Android) du paquet Processeur.
- * - le paquet se lit : 100 fiches, toutes les empreintes vérifiées ;
- * - les 100 passages Java sont identiques, caractère pour caractère, à ceux du script Python indépendant ;
+ * - le paquet se lit : 650 fiches sur 10 domaines, toutes les empreintes vérifiées ;
+ * - les 650 passages Java sont identiques, caractère pour caractère, à ceux du script Python indépendant ;
  * - un paquet altéré d’un octet est refusé ;
  * - la recherche sans accents trouve les fiches attendues.
  *
@@ -27,7 +27,8 @@ public final class ProcesseurPaquetCheck {
         byte[] zip = Files.readAllBytes(new File(args[0]).toPath());
         ProcesseurPaquet paquet = ProcesseurPaquet.lire(zip);
         List<ProcesseurPaquet.Fiche> fiches = paquet.fiches();
-        verifier(fiches.size() == 100, "100 fiches lues (" + fiches.size() + ")");
+        verifier(fiches.size() == 650, "650 fiches lues (" + fiches.size() + ")");
+        verifier(paquet.fiches().stream().map(f -> f.domaine).distinct().count() == 10, "10 domaines");
 
         Object racine = MiniJson.parse(new String(Files.readAllBytes(new File(args[1]).toPath()), "UTF-8"));
         @SuppressWarnings("unchecked")
@@ -44,7 +45,7 @@ public final class ProcesseurPaquetCheck {
                 ecarts.add(f.id);
             }
         }
-        verifier(attendus.size() == 100 && identiques == 100, "passages identiques au script Python (" + identiques + "/100)");
+        verifier(attendus.size() == 650 && identiques == 650, "passages identiques au script Python (" + identiques + "/650)");
         if (!ecarts.isEmpty()) System.out.println("      écarts : " + ecarts);
 
         byte[] altere = zip.clone();
@@ -62,7 +63,8 @@ public final class ProcesseurPaquetCheck {
             "recherche insensible à la casse");
         verifier(paquet.chercher("cpu-013").size() == 1 && paquet.chercher("cpu-013").get(0).id.equals("cpu-013-alu-addition"),
             "recherche par identifiant");
-        verifier(paquet.chercher("").size() == 100, "recherche vide : toutes les fiches");
+        verifier(paquet.chercher("").size() == 650, "recherche vide : toutes les fiches");
+        verifier(paquet.chercher("ALU").stream().allMatch(f -> f.passage.length() > 0), "passages non vides");
 
         System.out.println(echecs == 0 ? "PASSAGES : tous les contrôles passent." : "ECHECS : " + echecs);
         if (echecs != 0) throw new IllegalStateException(echecs + " contrôle(s) en échec");

@@ -85,7 +85,7 @@ if [[ -v LECTURA_CERVEAU_DIR ]]; then
 fi
 # Paquet Processeur (100 fiches, SVG) : toujours embarqué, vérifié par ProcesseurPaquet au lancement.
 mkdir -p "$WORK/assets/cerveau"
-cp android/cerveau/processeur-index-v1.zip "$WORK/assets/cerveau/processeur-index-v1.zip"
+cp android/cerveau/atlas-index-650-v1.zip "$WORK/assets/cerveau/atlas-index-650-v1.zip"
 if [[ -v LECTURA_ORT_AAR ]]; then
   unzip -p "$LECTURA_ORT_AAR" classes.jar > "$WORK/ort.jar"
   unzip -qo "$LECTURA_ORT_AAR" 'jni/*/*.so' -d "$WORK/ort"

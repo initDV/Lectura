@@ -20,30 +20,33 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Paquet « Processeur » : 100 fiches (titre, « C’est quoi », « Quand l’utiliser », mots-clés, précautions, image SVG)
- * du commit 2f34172 du dépôt Cerveau-de-lectura. Lecture pure Java, sans Android, pour que les contrôles tournent sur
+ * Paquet Atlas : 650 fiches sur 10 domaines (titre, « C’est quoi », « Quand l’utiliser », mots-clés, précautions,
+ * image SVG), commit 904684c du dépôt Cerveau-de-lectura (corpus Atlas 7916078). Lecture pure Java, sans Android, pour que les contrôles tournent sur
  * la JVM. Toute anomalie refuse le paquet entier ; rien n’est deviné.
  */
 final class ProcesseurPaquet {
-    static final String ASSET = "cerveau/processeur-index-v1.zip";
-    static final String ZIP_SHA256 = "4bbaf8a0dc959e17d7f374d1e4acf350e7bc39fc9c0845f57e1cfa237576491f";
-    static final String ATLAS_SHA256 = "1b596971797c18a42cf3f40fdbe7c7aa2b183c56b6c332d685fb2f28f8abfe27";
-    static final String SOURCE_COMMIT = "657c75136f4415d654934968552e0cf03b4e551f";
-    static final String SCHEMA = "lectura-processor-index-v1";
-    static final int CARTES = 100;
+    static final String ASSET = "cerveau/atlas-index-650-v1.zip";
+    static final String ZIP_SHA256 = "d8708d668ff17ad17d76a59d6ea02725538874f53073e48153e8db83c1924206";
+    static final String ATLAS_SHA256 = "46350dec1b3bc283770d9c16c72d0852c07527ada32ff4efab0fb141fdc63526";
+    static final String SOURCE_COMMIT = "7916078cd269935f45ae24f01568a7aee1b48257";
+    static final String SCHEMA = "lectura-atlas-index-v1";
+    static final int CARTES = 650;
+    static final int DOMAINES = 10;
     static final int MAX_ZIP = 4 * 1024 * 1024;
-    private static final Pattern ID = Pattern.compile("cpu-[0-9]{3}-[a-z0-9-]+");
-    private static final Pattern IMAGE = Pattern.compile("cpu-[0-9]{3}-[a-z0-9-]+\\.svg");
+    private static final String RACINE = "atlas/";
+    private static final Pattern ID = Pattern.compile("[a-z]{2,4}-[0-9]{3}-[a-z0-9-]+");
+    private static final Pattern IMAGE = Pattern.compile("images/[a-z0-9-]+\\.svg");
 
     /** Une fiche. {@code svgBytes} : image vérifiée ; le dessin est fait ailleurs (Android). */
     static final class Fiche {
-        final String id, titre, quoi, quand, image, imageSha256, passage;
+        final String id, domaine, titre, quoi, quand, image, imageSha256, passage;
         final List<String> declencheurs, termes, precautions;
         final byte[] svgBytes;
 
-        Fiche(String id, String titre, String quoi, String quand, String image, String imageSha256,
+        Fiche(String id, String domaine, String titre, String quoi, String quand, String image, String imageSha256,
               List<String> declencheurs, List<String> termes, List<String> precautions, String passage, byte[] svgBytes) {
             this.id = id;
+            this.domaine = domaine;
             this.titre = titre;
             this.quoi = quoi;
             this.quand = quand;
@@ -77,7 +80,7 @@ final class ProcesseurPaquet {
                 if (!e.isDirectory()) fichiers.put(e.getName(), octets(zs));
             }
         }
-        byte[] index = fichiers.get("processor/index.json");
+        byte[] index = fichiers.get(RACINE + "index.json");
         if (index == null) throw new IOException("index.json absent du paquet");
         Map<String, Object> racine = objet(MiniJson.parse(new String(index, StandardCharsets.UTF_8)), "racine");
         if (!SCHEMA.equals(texte(racine.get("schema"), "schema"))) throw new IOException("schéma inattendu");
@@ -86,18 +89,32 @@ final class ProcesseurPaquet {
         if (!ATLAS_SHA256.equals(texte(racine.get("content_sha256"), "content_sha256"))) {
             throw new IOException("empreinte du corpus Atlas inattendue");
         }
+        // Domaines : identifiant -> titre français. Le total et le compte de chaque domaine doivent correspondre.
+        Map<String, String> titres = new HashMap<>();
+        Map<String, Integer> comptes = new HashMap<>();
+        for (Object o : liste(racine.get("domains"), "domains")) {
+            Map<String, Object> d = objet(o, "domaine");
+            String dom = texte(d.get("domain_id"), "domain_id");
+            titres.put(dom, texte(d.get("title_fr"), "title_fr"));
+            comptes.put(dom, nombre(d.get("count")));
+        }
+        if (titres.size() != DOMAINES) throw new IOException("nombre de domaines inattendu");
         List<Object> lignes = liste(racine.get("cards"), "cards");
         if (lignes.size() != CARTES || nombre(racine.get("count")) != CARTES) throw new IOException("nombre de fiches inattendu");
         List<Fiche> out = new ArrayList<>(CARTES);
         Set<String> ids = new HashSet<>();
+        Map<String, Integer> vus = new HashMap<>();
         for (Object o : lignes) {
             Map<String, Object> c = objet(o, "carte");
             String id = texte(c.get("id"), "id");
             if (!ID.matcher(id).matches() || !ids.add(id)) throw new IOException("identifiant invalide ou dupliqué : " + id);
+            String dom = texte(c.get("domain_id"), "domain_id");
+            if (!titres.containsKey(dom)) throw new IOException("domaine inconnu : " + id);
+            vus.merge(dom, 1, Integer::sum);
             String image = texte(c.get("image"), "image");
             if (!IMAGE.matcher(image).matches()) throw new IOException("nom d’image invalide : " + id);
             String imageSha = texte(c.get("image_sha256"), "image_sha256");
-            byte[] svg = fichiers.get("processor/" + image);
+            byte[] svg = fichiers.get(RACINE + image);
             if (svg == null || !imageSha.equals(sha256(svg))) throw new IOException("image absente ou altérée : " + id);
             String titre = texte(c.get("title_fr"), "title_fr");
             String quoi = texte(c.get("description_fr"), "description_fr");
@@ -108,8 +125,11 @@ final class ProcesseurPaquet {
             List<String> decl = chaines(c.get("triggers"), "triggers");
             List<String> termes = chaines(c.get("search_terms"), "search_terms");
             List<String> prec = chaines(c.get("pitfalls"), "pitfalls");
-            out.add(new Fiche(id, titre, quoi, quand, image, imageSha, decl, termes, prec,
+            out.add(new Fiche(id, titres.get(dom), titre, quoi, quand, image, imageSha, decl, termes, prec,
                 passage(titre, quoi, quand, decl, termes, prec), svg));
+        }
+        for (Map.Entry<String, Integer> e : comptes.entrySet()) {
+            if (!e.getValue().equals(vus.get(e.getKey()))) throw new IOException("compte par domaine inattendu : " + e.getKey());
         }
         return new ProcesseurPaquet(out);
     }

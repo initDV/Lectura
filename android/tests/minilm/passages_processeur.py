@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Passages des 100 fiches Processeur, composés comme ProcessorAtlasIndexLoader.kt (commit 2f34172).
+"""Passages des 650 fiches Atlas (10 domaines), composés comme dans ProcesseurPaquet.passage (Java).
 
+Source : atlas-index-650-v1.zip, commit 904684c du dépôt Cerveau-de-lectura (paquet Atlas 7916078).
 Usage : passages_processeur.py paquet.zip sortie.json
-Vérifie l’empreinte du ZIP, du corpus Atlas et de chaque image, puis écrit [{id, text}].
+Vérifie l’empreinte du ZIP, du corpus Atlas, des domaines et de chaque image, puis écrit [{id, text}].
 Ce script est indépendant du code Java : le contrôle hôte compare les deux.
 """
 import hashlib
@@ -10,10 +11,11 @@ import json
 import sys
 import zipfile
 
-ZIP_SHA256 = "4bbaf8a0dc959e17d7f374d1e4acf350e7bc39fc9c0845f57e1cfa237576491f"
-ATLAS_SHA256 = "1b596971797c18a42cf3f40fdbe7c7aa2b183c56b6c332d685fb2f28f8abfe27"
-SOURCE_COMMIT = "657c75136f4415d654934968552e0cf03b4e551f"
-CARTES = 100
+ZIP_SHA256 = "d8708d668ff17ad17d76a59d6ea02725538874f53073e48153e8db83c1924206"
+ATLAS_SHA256 = "46350dec1b3bc283770d9c16c72d0852c07527ada32ff4efab0fb141fdc63526"
+SOURCE_COMMIT = "7916078cd269935f45ae24f01568a7aee1b48257"
+SCHEMA = "lectura-atlas-index-v1"
+CARTES = 650
 
 
 def sha(data: bytes) -> str:
@@ -38,18 +40,23 @@ def main() -> None:
     if sha(raw_zip) != ZIP_SHA256:
         raise SystemExit("ZIP : empreinte inattendue")
     z = zipfile.ZipFile(zip_path)
-    index_bytes = z.read("processor/index.json")
-    racine = json.loads(index_bytes.decode("utf-8"))
-    if racine["schema"] != "lectura-processor-index-v1" or racine["source"]["commit"] != SOURCE_COMMIT:
+    racine = json.loads(z.read("atlas/index.json").decode("utf-8"))
+    if racine["schema"] != SCHEMA or racine["source"]["commit"] != SOURCE_COMMIT:
         raise SystemExit("schéma ou source inattendus")
     if racine["content_sha256"] != ATLAS_SHA256:
         raise SystemExit("empreinte du corpus Atlas inattendue")
     cartes = racine["cards"]
     if racine["count"] != CARTES or len(cartes) != CARTES or len({c["id"] for c in cartes}) != CARTES:
         raise SystemExit("nombre de fiches ou identifiants inattendus")
+    domaines = {d["domain_id"]: d["count"] for d in racine["domains"]}
+    if sum(domaines.values()) != CARTES or len(domaines) != 10:
+        raise SystemExit("domaines inattendus")
+    for dom, n in domaines.items():
+        if sum(1 for c in cartes if c["domain_id"] == dom) != n:
+            raise SystemExit("compte par domaine inattendu : " + dom)
     sortie = []
     for c in cartes:
-        image = z.read("processor/" + c["image"])
+        image = z.read("atlas/" + c["image"])
         if sha(image) != c["image_sha256"]:
             raise SystemExit("image inattendue : " + c["id"])
         sortie.append({"id": c["id"], "text": passage(c)})

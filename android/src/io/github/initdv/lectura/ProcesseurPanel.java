@@ -1,14 +1,16 @@
 package io.github.initdv.lectura;
 
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Bloc « Hologrammes : processeur » du menu Cerveau. Rien n’est téléchargé sans confirmation ; « Essayer une phrase »
- * n’apparaît qu’une fois le modèle installé et vérifié.
+ * Bloc « Hologrammes : processeur » du menu Cerveau (650 fiches). Rien n’est téléchargé sans confirmation ; « Essayer
+ * une phrase » n’apparaît qu’une fois le modèle installé et vérifié. Le premier calcul des 650 vecteurs affiche une
+ * barre de progression ; ensuite le cache est réutilisé tant que le modèle, le tokenizer et les textes ne changent pas.
  *
  * L’état est gardé au niveau de la classe : la page Cerveau est reconstruite à chaque rafraîchissement, et un
  * téléchargement ou une ouverture du moteur en cours doit survivre à ce rafraîchissement.
@@ -19,6 +21,10 @@ final class ProcesseurPanel {
     private static ProcesseurMoteur moteur;
     private static volatile boolean busy;
     private static volatile String etat = "";
+    /** Premier calcul des vecteurs en cours : avancement fiches faites / total. */
+    private static volatile boolean preparation;
+    private static volatile int fait;
+    private static volatile int total;
     private static volatile long dernierAffichage;
     private static String saisie = "";
     private static Runnable refresh = () -> { };
@@ -34,11 +40,17 @@ final class ProcesseurPanel {
         if (paquet == null && erreurPaquet == null) chargerPaquet(a);
         ProcesseurModele modele = new ProcesseurModele(a.getFilesDir());
         Ui u = a.ui;
-        u.add(root, u.heading("Hologrammes : processeur (100 fiches)", 3), 18);
+        u.add(root, u.heading("Hologrammes : processeur (" + ProcesseurPaquet.CARTES + " fiches)", 3), 18);
         u.add(root, u.small("Le modèle de phrases (environ 118 Mo) est téléchargé une seule fois, à ta demande, puis utilisé hors ligne. Les textes et images des fiches sont déjà dans l’application."), 4);
-        u.add(root, u.p(paquet != null ? "Fiches : 100, empreintes vérifiées." : "Fiches : " + erreurPaquet), 8);
+        u.add(root, u.p(paquet != null ? "Fiches : " + paquet.fiches().size() + " (" + ProcesseurPaquet.DOMAINES + " domaines), empreintes vérifiées." : "Fiches : " + erreurPaquet), 8);
         boolean installe = modele.installe();
         u.add(root, u.p(installe ? "Modèle : installé. Vérifié à chaque ouverture." : "Modèle : non installé."), 4);
+        if (preparation) {
+            ProgressBar barre = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+            barre.setMax(Math.max(1, total));
+            barre.setProgress(fait);
+            u.add(root, barre, 6);
+        }
         if (etat.length() > 0) u.add(root, u.small(etat), 4);
         if (!installe) {
             u.add(root, u.button(busy ? "Téléchargement en cours…" : "Télécharger le modèle (≈ 118 Mo)", "download", true, false, () -> {
@@ -108,7 +120,17 @@ final class ProcesseurPanel {
         refresh.run();
     }
 
-    /** Ouvre le moteur (première fois : environ une demi-minute), propose 5 fiches, puis affiche l’écran de choix. */
+    /** Avancement du calcul des vecteurs : affichage limité à une mise à jour par 300 ms. */
+    private static void avancementCalcul(MainActivity a, int f, int t) {
+        fait = f;
+        total = t;
+        long now = System.currentTimeMillis();
+        if (now - dernierAffichage < 300 && f < t) return;
+        dernierAffichage = now;
+        a.handler.post(refresh);
+    }
+
+    /** Ouvre le moteur (première fois : quelques minutes pour 650 fiches), propose 5 fiches, puis affiche l’écran de choix. */
     private static void essayer(MainActivity a) {
         String phrase = IndexFiches.phraseEssai(saisie);
         if (phrase == null) {
@@ -120,13 +142,17 @@ final class ProcesseurPanel {
             return;
         }
         busy = true;
-        etat = "Préparation : la première fois, environ une demi-minute.";
+        preparation = true;
+        fait = 0;
+        total = paquet.fiches().size();
+        etat = "Préparation : la première fois, plusieurs minutes pour " + total + " fiches. Ensuite, c’est immédiat.";
         refresh.run();
         a.queue.submit(() -> {
             List<ProcesseurPaquet.Fiche> resultat = Collections.emptyList();
             String erreur = null;
             try {
-                if (moteur == null) moteur = ProcesseurMoteur.ouvrir(paquet, new ProcesseurModele(a.getFilesDir()));
+                if (moteur == null) moteur = ProcesseurMoteur.ouvrir(paquet, new ProcesseurModele(a.getFilesDir()),
+                    (f, t) -> avancementCalcul(a, f, t));
                 resultat = moteur.proposer("", phrase, "");
             } catch (Exception | LinkageError e) {
                 erreur = e.getMessage() == null ? e.toString() : e.getMessage();
@@ -135,6 +161,7 @@ final class ProcesseurPanel {
             final String err = erreur;
             a.handler.post(() -> {
                 busy = false;
+                preparation = false;
                 etat = "";
                 refresh.run();
                 if (err != null) {

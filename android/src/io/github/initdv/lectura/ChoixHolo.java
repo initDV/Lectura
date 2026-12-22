@@ -12,12 +12,12 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Écran de choix des hologrammes du Processeur (100 fiches), présenté en feuille.
+ * Écran de choix des hologrammes (650 fiches, 10 domaines), présenté en feuille.
  *
- * Règles (CONTRAT-LECTURA-ATLAS.md) : aucune fiche n’est choisie par défaut ; une proposition n’est jamais une
- * sélection ; « Je ne sais pas » ne s’enregistre pas ; « Chercher » ne sélectionne rien ; « Aucune illustration »
- * est un choix explicite. La seule présélection vient du carnet local : le dernier choix pour la même phrase.
- * Le carnet reste sur le téléphone (CarnetHolo, export explicite seulement).
+ * Règles (CONTRAT-LECTURA-ATLAS.md) : aucune présélection (selection = null) : le carnet ne choisit rien ;
+ * une proposition n’est jamais une sélection ; « Je ne sais pas » ne s’enregistre pas (unknown) ; « Chercher » ne
+ * sélectionne rien ; « Aucune illustration » est un choix explicite (none) ; un choix trouvé par recherche est
+ * enregistré avec source « search ». Le carnet reste sur le téléphone (CarnetHolo, export explicite seulement).
  *
  * Le réglage « ancien planificateur » reste activé par défaut : rien ne change dans la génération.
  */
@@ -39,64 +39,52 @@ final class ChoixHolo {
     }
 
     /** Enregistre un choix dans le carnet local (mémoire globale de l’application, pas seulement par projet). */
-    static void enregistrer(MainActivity a, String phrase, List<String> voisines, String fiche, boolean aucune) throws IOException {
+    static void enregistrer(MainActivity a, String phrase, List<String> voisines, String fiche, boolean aucune, String source) throws IOException {
         String projet = a.project == null || a.project.title == null ? "" : a.project.title;
-        new CarnetHolo(carnet(a)).ajouter(CarnetHolo.nouveau(phrase, voisines, projet, fiche, aucune));
+        new CarnetHolo(carnet(a)).ajouter(CarnetHolo.nouveau(phrase, voisines, projet, fiche, aucune, source));
     }
 
-    /** Affiche les propositions ; la recherche dans les 100 fiches remplace la liste. */
+    /** Nombre maximal de cartes affichées pour une recherche (le reste est signalé, jamais dessiné). */
+    static final int MAX_RESULTATS = 40;
+
+    /** Affiche les propositions ; la recherche dans les 650 fiches remplace la liste. Aucune présélection. */
     static void afficher(MainActivity a, ProcesseurPaquet paquet, String phrase, List<String> voisines,
                          List<ProcesseurPaquet.Fiche> propositions) {
         LinearLayout r = a.sheet("Choisir les hologrammes", 16, true);
         a.ui.add(r, a.ui.p(phrase), 4);
 
-        String preId = null;
-        String preLibelle = null;
-        try {
-            CarnetHolo.Choix pre = new CarnetHolo(carnet(a)).preselection(phrase, voisines);
-            if (pre != null) {
-                preLibelle = pre.aucune ? "aucune illustration" : pre.fiche;
-                preId = pre.aucune ? null : pre.fiche;
-            }
-        } catch (IOException e) {
-            // Carnet illisible : pas de présélection. Rien n’est effacé.
-        }
-        if (preLibelle != null) {
-            a.ui.add(r, a.ui.small("Dernier choix pour cette phrase : " + preLibelle + ". Rien n’est choisi à ta place."), 8);
-        }
-
         LinearLayout liste = a.ui.col();
         a.ui.add(r, liste, 10);
-        remplir(a, liste, "Propositions pour cette phrase", propositions, phrase, voisines, preId);
+        remplir(a, liste, "Propositions pour cette phrase", propositions, phrase, voisines, CarnetHolo.SOURCE_CHOIX);
 
         final String[] requete = {""};
         LinearLayout barre = a.ui.row();
-        EditText champ = a.ui.field("", "Chercher dans les 100 fiches", false, 80, s -> requete[0] = s);
+        EditText champ = a.ui.field("", "Chercher dans les " + ProcesseurPaquet.CARTES + " fiches", false, 80, s -> requete[0] = s);
         a.ui.grow(barre, champ);
         a.ui.add(r, barre, 14);
-        final String preFinal = preId;
         a.ui.add(r, a.ui.button("Chercher", null, false, false, () -> {
             List<ProcesseurPaquet.Fiche> trouvees = paquet.chercher(requete[0]);
             String entete = trouvees.isEmpty()
                 ? "Aucune fiche pour « " + requete[0].trim() + " »."
-                : trouvees.size() + " fiche(s) pour « " + requete[0].trim() + " »";
-            remplir(a, liste, entete, trouvees, phrase, voisines, preFinal);
+                : trouvees.size() + " fiche(s) pour « " + requete[0].trim() + " »"
+                    + (trouvees.size() > MAX_RESULTATS ? " : les " + MAX_RESULTATS + " premières sont affichées, précise la recherche." : "");
+            remplir(a, liste, entete, trouvees.subList(0, Math.min(MAX_RESULTATS, trouvees.size())), phrase, voisines, CarnetHolo.SOURCE_RECHERCHE);
         }), 6);
 
-        a.ui.add(r, a.ui.button("Aucune illustration", null, false, false, () -> valider(a, phrase, voisines, null, true)), 16);
+        a.ui.add(r, a.ui.button("Aucune illustration", null, false, false, () -> valider(a, phrase, voisines, null, true, CarnetHolo.SOURCE_AUCUNE)), 16);
         a.ui.add(r, a.ui.button("Je ne sais pas", null, false, true, () -> a.dismiss()), 8);
     }
 
     private static void remplir(MainActivity a, LinearLayout liste, String entete, List<ProcesseurPaquet.Fiche> fiches,
-                                String phrase, List<String> voisines, String preId) {
+                                String phrase, List<String> voisines, String source) {
         liste.removeAllViews();
         a.ui.add(liste, a.ui.small(entete), 0);
         for (ProcesseurPaquet.Fiche f : fiches) {
-            a.ui.add(liste, carte(a, f, phrase, voisines, preId), 12);
+            a.ui.add(liste, carte(a, f, phrase, voisines, source), 12);
         }
     }
 
-    private static LinearLayout carte(MainActivity a, ProcesseurPaquet.Fiche f, String phrase, List<String> voisines, String preId) {
+    private static LinearLayout carte(MainActivity a, ProcesseurPaquet.Fiche f, String phrase, List<String> voisines, String source) {
         LinearLayout c = a.ui.card();
         View image = new View(a) {
             @Override protected void onDraw(Canvas canvas) {
@@ -108,8 +96,8 @@ final class ChoixHolo {
         a.ui.add(c, a.ui.heading(f.titre, 3), 10);
         a.ui.add(c, a.ui.p("C’est quoi : " + f.quoi), 6);
         a.ui.add(c, a.ui.p("Quand l’utiliser : " + f.quand), 4);
-        if (f.id.equals(preId)) a.ui.add(c, a.ui.small("Dernier choix pour cette phrase."), 4);
-        a.ui.add(c, a.ui.button("Choisir", null, true, false, () -> valider(a, phrase, voisines, f.id, false)), 10);
+        a.ui.add(c, a.ui.small("Domaine : " + f.domaine), 4);
+        a.ui.add(c, a.ui.button("Choisir", null, true, false, () -> valider(a, phrase, voisines, f.id, false, source)), 10);
         return c;
     }
 
@@ -126,9 +114,9 @@ final class ChoixHolo {
         return s;
     }
 
-    private static void valider(MainActivity a, String phrase, List<String> voisines, String fiche, boolean aucune) {
+    private static void valider(MainActivity a, String phrase, List<String> voisines, String fiche, boolean aucune, String source) {
         try {
-            enregistrer(a, phrase, voisines, fiche, aucune);
+            enregistrer(a, phrase, voisines, fiche, aucune, source);
             a.note(aucune ? "Enregistré : aucune illustration." : "Choix enregistré dans le carnet de ce téléphone.", "info");
             a.dismiss();
         } catch (IOException e) {

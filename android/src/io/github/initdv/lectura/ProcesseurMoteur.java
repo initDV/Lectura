@@ -16,7 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Moteur du Processeur sur le téléphone : encodeur MiniLM (Java), 100 vecteurs de fiches, classement cosinus.
+ * Moteur du Processeur sur le téléphone : encodeur MiniLM (Java), un vecteur par fiche (650), classement cosinus.
  * Les vecteurs sont gardés dans un cache ; toute différence de modèle, de tokenizer, de paquet ou de format
  * l’invalide et le recalcule (rien n’est réutilisé à tort).
  *
@@ -39,11 +39,20 @@ final class ProcesseurMoteur implements AutoCloseable {
         this.recalcule = recalcule;
     }
 
+    /** Reçoit l’avancement du calcul des vecteurs : fiches faites sur le total. */
+    interface Progres {
+        void avance(int fait, int total);
+    }
+
     /**
      * Ouvre le moteur : vérifie le modèle et le tokenizer, puis charge les vecteurs du cache ou les recalcule.
-     * Peut prendre du temps la première fois (100 passages).
+     * Peut prendre plusieurs minutes la première fois (650 passages).
      */
     static ProcesseurMoteur ouvrir(ProcesseurPaquet paquet, ProcesseurModele modele) throws Exception {
+        return ouvrir(paquet, modele, null);
+    }
+
+    static ProcesseurMoteur ouvrir(ProcesseurPaquet paquet, ProcesseurModele modele, Progres progres) throws Exception {
         modele.verifier();
         Tokenizer tokenizer = Tokenizer.load(modele.tokenizer());
         MiniLmEncoder encodeur = new MiniLmEncoder(new OrtLocal(), modele.model(), tokenizer, 2);
@@ -54,7 +63,10 @@ final class ProcesseurMoteur implements AutoCloseable {
             boolean recalcule = vecteurs == null;
             if (vecteurs == null) {
                 vecteurs = new float[n][];
-                for (int i = 0; i < n; i++) vecteurs[i] = encodeur.embed(paquet.fiches().get(i).passage);
+                for (int i = 0; i < n; i++) {
+                    vecteurs[i] = encodeur.embed(paquet.fiches().get(i).passage);
+                    if (progres != null) progres.avance(i + 1, n);
+                }
                 ecrireCache(modele.cache(), cle, vecteurs);
             }
             return new ProcesseurMoteur(paquet, encodeur, vecteurs, recalcule);
