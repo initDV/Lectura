@@ -2,6 +2,9 @@ name: Sonde accès Cerveau (Hugging Face, Maven)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths: ['.github/workflows/android-sonde-cerveau.yml']
 
 permissions:
   contents: read
