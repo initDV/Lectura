@@ -13,6 +13,8 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Tokenizer E5 (XLM-RoBERTa, SentencePiece Unigram) lu depuis tokenizer.json.
@@ -26,6 +28,8 @@ final class Tokenizer {
     static final int MAX_LENGTH = 256;
     private static final char METASPACE = '\u2581';
     private static final double UNK_PENALTY = 10.0;
+    /** Morceaux de mots (WhitespaceSplit, comme la bibliothèque) : lettres, marques, chiffres et _ ; sinon ponctuation. */
+    private static final Pattern WORD_PIECE = Pattern.compile("[\\p{L}\\p{M}\\p{N}_]+|[^\\p{L}\\p{M}\\p{N}_\\s]+");
 
     /** Résultat d’un encodage : IDs, pièces, et longueur avant troncature (comme la référence). */
     static final class Encoding {
@@ -53,12 +57,14 @@ final class Tokenizer {
     private final int[] suffixIds;
     private final List<Step> normalizer;
     private final boolean metaspacePrefix;
+    private final boolean wordPieces;
+    private final int truncation;
 
     private interface Step { String apply(String s); }
 
     private Tokenizer(String[] pieces, double[] scores, Map<String, Integer> index, int maxPieceLength,
                       double unkScore, int unkId, boolean fuseUnk, int[] prefixIds, int[] suffixIds,
-                      List<Step> normalizer, boolean metaspacePrefix) {
+                      List<Step> normalizer, boolean metaspacePrefix, boolean wordPieces, int truncation) {
         this.pieces = pieces;
         this.scores = scores;
         this.index = index;
@@ -70,6 +76,8 @@ final class Tokenizer {
         this.suffixIds = suffixIds;
         this.normalizer = normalizer;
         this.metaspacePrefix = metaspacePrefix;
+        this.wordPieces = wordPieces;
+        this.truncation = truncation;
     }
 
     static Tokenizer load(File file) throws IOException {
@@ -106,11 +114,25 @@ final class Tokenizer {
         List<Step> normalizer = new ArrayList<>();
         collectNormalizer(root.get("normalizer"), normalizer);
 
-        boolean metaspacePrefix = checkMetaspace(root.get("pre_tokenizer"));
+        Object pre = root.get("pre_tokenizer");
+        boolean words = "Sequence".equals(obj(pre, "pre_tokenizer").get("type"));
+        Object metaNode = pre;
+        if (words) {
+            List<Object> items = arr(obj(pre, "pre_tokenizer").get("pretokenizers"), "pretokenizers");
+            if (items.size() != 2 || !"WhitespaceSplit".equals(obj(items.get(0), "pretokenizer").get("type"))) {
+                throw new IllegalArgumentException("Séquence de pré-tokeniseurs non prise en charge");
+            }
+            metaNode = items.get(1);
+        }
+        boolean metaspacePrefix = checkMetaspace(metaNode);
+        if (words && !metaspacePrefix) throw new IllegalArgumentException("WhitespaceSplit sans préfixe ▁ non pris en charge");
+        // Troncature : seule la longueur est lue (MiniLm : 128). Le chemin E5 garde MAX_LENGTH.
+        int truncation = 0;
+        if (root.get("truncation") != null) truncation = (int) num(obj(root.get("truncation"), "truncation").get("max_length"), "max_length");
         int[][] template = parseTemplate(root.get("post_processor"));
 
         return new Tokenizer(pieces, scores, index, maxLength, minScore - UNK_PENALTY, unkId, fuse,
-            template[0], template[1], normalizer, metaspacePrefix);
+            template[0], template[1], normalizer, metaspacePrefix, words, truncation);
     }
 
     private static void collectNormalizer(Object node, List<Step> out) {
@@ -209,20 +231,35 @@ final class Tokenizer {
         return index.containsKey(piece);
     }
 
+    /** Longueur de troncature de tokenizer.json (0 si absente). Utilisée seulement par le chemin MiniLm. */
+    int truncationLength() {
+        return truncation;
+    }
+
     Encoding encode(String text) {
+        return encode(text, MAX_LENGTH);
+    }
+
+    /** Encodage tronqué à maxLength jetons spéciaux compris (troncature à droite, comme la bibliothèque). */
+    Encoding encode(String text, int maxLength) {
         String s = text;
         for (Step step : normalizer) s = step.apply(s);
-        String replaced = s.replace(' ', METASPACE);
-        // Metaspace : ▁ ajouté en tête (schéma « always » ou « first ») sauf si le texte commence déjà par ▁.
-        String prepared = metaspacePrefix && (replaced.isEmpty() || replaced.charAt(0) != METASPACE) ? METASPACE + replaced : replaced;
-
         List<Integer> bodyIds = new ArrayList<>();
         List<String> bodyTexts = new ArrayList<>();
-        for (String chunk : splitBeforeMetaspace(prepared)) unigram(chunk, bodyIds, bodyTexts);
+        if (wordPieces) {
+            // WhitespaceSplit puis Metaspace (préfixe ▁ à chaque morceau) : ponctuation et mots sont séparés.
+            Matcher m = WORD_PIECE.matcher(s);
+            while (m.find()) unigram(METASPACE + m.group(), bodyIds, bodyTexts);
+        } else {
+            String replaced = s.replace(' ', METASPACE);
+            // Metaspace : ▁ ajouté en tête (schéma « always » ou « first ») sauf si le texte commence déjà par ▁.
+            String prepared = metaspacePrefix && (replaced.isEmpty() || replaced.charAt(0) != METASPACE) ? METASPACE + replaced : replaced;
+            for (String chunk : splitBeforeMetaspace(prepared)) unigram(chunk, bodyIds, bodyTexts);
+        }
 
         int special = prefixIds.length + suffixIds.length;
         int before = bodyIds.size() + special;
-        int keep = Math.min(bodyIds.size(), MAX_LENGTH - special);
+        int keep = Math.min(bodyIds.size(), maxLength - special);
         int[] ids = new int[keep + special];
         String[] tokens = new String[keep + special];
         int k = 0;

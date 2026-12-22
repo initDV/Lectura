@@ -15,7 +15,8 @@ import java.util.Set;
  */
 final class MiniLmEncoder implements AutoCloseable {
     static final int DIMENSIONS = 384;
-    static final int MAX_TOKENS = 256;
+    /** Troncature de tokenizer.json (128 jetons spéciaux compris) : vérifiée à l’initialisation. */
+    static final int MAX_TOKENS = 128;
 
     private final OrtLocal ort;
     private final OrtLocal.Session session;
@@ -26,6 +27,7 @@ final class MiniLmEncoder implements AutoCloseable {
     MiniLmEncoder(OrtLocal ort, File model, Tokenizer tokenizer, int threads) throws Exception {
         this.ort = ort;
         this.tokenizer = tokenizer;
+        if (tokenizer.truncationLength() != MAX_TOKENS) throw new IOException("Troncature MiniLM inattendue : " + tokenizer.truncationLength());
         this.session = ort.session(model, threads);
         String name;
         boolean withTypes;
@@ -62,8 +64,8 @@ final class MiniLmEncoder implements AutoCloseable {
     /** Vecteur normalisé L2 (384 dimensions) du texte, sans préfixe. */
     float[] embed(String text) throws Exception {
         if (text == null || text.trim().isEmpty()) throw new IllegalArgumentException("Texte vide");
-        Tokenizer.Encoding encoding = tokenizer.encode(text);
-        int n = Math.min(encoding.ids.length, MAX_TOKENS);
+        Tokenizer.Encoding encoding = tokenizer.encode(text, MAX_TOKENS);
+        int n = encoding.ids.length;
         if (n <= 0) throw new IOException("Aucun jeton MiniLM");
         long[] ids = new long[n];
         long[] mask = new long[n];

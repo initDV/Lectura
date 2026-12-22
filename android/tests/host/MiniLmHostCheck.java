@@ -33,8 +33,8 @@ public final class MiniLmHostCheck {
                 String id = (String) r.get("id");
                 String text = (String) r.get("text");
                 List<?> pyIds = (List<?>) r.get("ids");
-                Tokenizer.Encoding javaEncoding = tokenizer.encode(text);
-                int javaCount = Math.min(javaEncoding.ids.length, MiniLmEncoder.MAX_TOKENS);
+                Tokenizer.Encoding javaEncoding = tokenizer.encode(text, MiniLmEncoder.MAX_TOKENS);
+                int javaCount = javaEncoding.ids.length;
                 boolean same = javaCount == pyIds.size();
                 int firstDiff = -1;
                 for (int i = 0; same && i < javaCount; i++) {
