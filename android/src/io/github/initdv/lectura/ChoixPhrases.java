@@ -146,7 +146,11 @@ final class ChoixPhrases {
 
     /** Catalogue des hologrammes du paquet, pour la vidéo quand les choix pilotent la génération. */
     static HoloCatalog catalogue(ProcesseurPaquet paquet) {
-        return HoloCatalog.depuisFiches(paquet.fiches());
+        List<HoloCatalog.Item> items = new ArrayList<>();
+        for (ProcesseurPaquet.Fiche f : paquet.fiches()) {
+            items.add(new HoloCatalog.Item(f.id, f.titre, f.svgBytes, new HoloTriggers.Entry(f.id, f.titre, new ArrayList<String>())));
+        }
+        return HoloCatalog.depuisItems(items);
     }
 
     private static String[] ids(ProcesseurPaquet paquet) {

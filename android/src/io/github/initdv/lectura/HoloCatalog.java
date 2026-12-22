@@ -48,15 +48,11 @@ final class HoloCatalog {
     }
 
     /**
-     * Catalogue du paquet Processeur (650 fiches, dessins déjà vérifiés) : utilisé quand les choix par phrase
-     * pilotent la vidéo. Aucun déclencheur : les placements viennent des choix, pas du moteur automatique.
+     * Catalogue construit par l’appelant (paquet Processeur : dessins déjà en mémoire, sans déclencheur). Ce fichier
+     * ne dépend pas du paquet : il reste compilable seul dans les contrôles hôte.
      */
-    static HoloCatalog depuisFiches(List<ProcesseurPaquet.Fiche> fiches) {
-        List<Item> out = new ArrayList<>(fiches.size());
-        for (ProcesseurPaquet.Fiche f : fiches) {
-            out.add(new Item(f.id, f.titre, f.svgBytes, new HoloTriggers.Entry(f.id, f.titre, new ArrayList<String>())));
-        }
-        return new HoloCatalog(out);
+    static HoloCatalog depuisItems(List<Item> items) {
+        return new HoloCatalog(new ArrayList<>(items));
     }
 
     private final List<Item> items;
