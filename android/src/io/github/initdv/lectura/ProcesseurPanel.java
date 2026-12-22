@@ -28,6 +28,8 @@ final class ProcesseurPanel {
 
     /** Ajoute le bloc en tête de la page Cerveau. */
     static void ajouter(MainActivity a, LinearLayout root, Runnable rafraichir) {
+        // Réglage « ancien planificateur » activé (défaut) : la page Cerveau reste strictement identique à aujourd’hui.
+        if (a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN)) return;
         refresh = rafraichir;
         if (paquet == null && erreurPaquet == null) chargerPaquet(a);
         ProcesseurModele modele = new ProcesseurModele(a.getFilesDir());
