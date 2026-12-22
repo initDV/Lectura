@@ -79,7 +79,7 @@ jobs:
       - name: Encodeur Java (Tokenizer + MiniLmEncoder + OrtLocal) contre la référence
         run: |
           echo "::notice title=variables::ORT_JAR=${ORT_JAR:-VIDE} MINILM_DIR=${MINILM_DIR:-VIDE} RUNNER_TEMP=${RUNNER_TEMP:-VIDE}"
-          set -o pipefail
+          set +e
           d="$RUNNER_TEMP/classes-minilm"; mkdir -p "$d"
           src=android/src/io/github/initdv/lectura
           emit() { echo "::notice title=$2::lignes=$(wc -l < "$1") $(tail -n 60 "$1" | sed -e 's/%/%25/g' | awk 'BEGIN{ORS=""}{print $0 "%0A"}')"; }
