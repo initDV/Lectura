@@ -2,15 +2,17 @@ package io.github.initdv.lectura;
 
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.Switch;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Collections;
-import java.util.List;
 
 /**
- * Bloc « Hologrammes : processeur » du menu Cerveau (650 fiches). Rien n’est téléchargé sans confirmation ; « Essayer
- * une phrase » n’apparaît qu’une fois le modèle installé et vérifié. Le premier calcul des 650 vecteurs affiche une
- * barre de progression ; ensuite le cache est réutilisé tant que le modèle, le tokenizer et les textes ne changent pas.
+ * Bloc « Hologrammes » du menu Cerveau (650 fiches). Le réglage « ancien planificateur » reste activé par défaut :
+ * dans ce cas le bloc n’affiche que ce réglage. Désactivé, les options du Cerveau apparaissent : elles se lancent sur
+ * le texte de la zone de texte habituelle (pas de zone séparée). Rien n’est téléchargé sans confirmation.
+ *
+ * Le premier calcul des 650 vecteurs affiche une barre de progression ; ensuite le cache est réutilisé tant que le
+ * modèle, le tokenizer et les textes ne changent pas.
  *
  * L’état est gardé au niveau de la classe : la page Cerveau est reconstruite à chaque rafraîchissement, et un
  * téléchargement ou une ouverture du moteur en cours doit survivre à ce rafraîchissement.
@@ -26,23 +28,46 @@ final class ProcesseurPanel {
     private static volatile int fait;
     private static volatile int total;
     private static volatile long dernierAffichage;
-    private static String saisie = "";
     private static Runnable refresh = () -> { };
 
     private ProcesseurPanel() {
     }
 
+    /** Paquet Processeur chargé (ou null si refusé). Chargé une seule fois. */
+    static ProcesseurPaquet paquetPret(MainActivity a) {
+        if (paquet == null && erreurPaquet == null) chargerPaquet(a);
+        return paquet;
+    }
+
     /** Ajoute le bloc en tête de la page Cerveau. */
     static void ajouter(MainActivity a, LinearLayout root, Runnable rafraichir) {
-        // Réglage « ancien planificateur » activé (défaut) : la page Cerveau reste strictement identique à aujourd’hui.
-        if (a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN)) return;
         refresh = rafraichir;
-        if (paquet == null && erreurPaquet == null) chargerPaquet(a);
-        ProcesseurModele modele = new ProcesseurModele(a.getFilesDir());
+        boolean ancien = a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN);
         Ui u = a.ui;
-        u.add(root, u.heading("Hologrammes : processeur (" + ProcesseurPaquet.CARTES + " fiches)", 3), 18);
-        u.add(root, u.small("Le modèle de phrases (environ 118 Mo) est téléchargé une seule fois, à ta demande, puis utilisé hors ligne. Les textes et images des fiches sont déjà dans l’application."), 4);
-        u.add(root, u.p(paquet != null ? "Fiches : " + paquet.fiches().size() + " (" + ProcesseurPaquet.DOMAINES + " domaines), empreintes vérifiées." : "Fiches : " + erreurPaquet), 8);
+        u.add(root, u.heading("Hologrammes : options du Cerveau", 3), 18);
+        Switch sw = new Switch(a);
+        u.style(sw, 15, u.text, 500);
+        sw.setMinimumHeight(u.d(48));
+        sw.setText("Ancien planificateur");
+        sw.setChecked(ancien);
+        sw.setEnabled(!busy);
+        sw.setOnCheckedChangeListener((b, valeur) -> {
+            if (busy) return;
+            a.db.set(ChoixHolo.SETTING, valeur);
+            refresh.run();
+        });
+        u.add(root, sw, 6);
+        if (ancien) {
+            u.add(root, u.small("Activé par défaut : Lectura génère comme avant. Désactive-le pour choisir les hologrammes phrase par phrase."), 4);
+            return;
+        }
+        u.add(root, u.small("Les options se lancent sur le texte de la zone de texte habituelle. Rien n’est activé sans toi ; la vidéo n’utilise que les hologrammes que tu actives."), 4);
+        if (paquetPret(a) == null) {
+            u.add(root, u.p("Fiches : " + erreurPaquet), 8);
+            return;
+        }
+        u.add(root, u.p("Fiches : " + paquet.fiches().size() + " (" + ProcesseurPaquet.DOMAINES + " domaines), empreintes vérifiées."), 8);
+        ProcesseurModele modele = new ProcesseurModele(a.getFilesDir());
         boolean installe = modele.installe();
         u.add(root, u.p(installe ? "Modèle : installé. Vérifié à chaque ouverture." : "Modèle : non installé."), 4);
         if (preparation) {
@@ -58,13 +83,12 @@ final class ProcesseurPanel {
             }), 8);
             return;
         }
+        u.add(root, u.button(busy ? "Préparation en cours…" : "Options du Cerveau pour ce texte", null, true, false, () -> {
+            if (!busy) options(a);
+        }), 14);
         u.add(root, u.button("Supprimer le modèle", "trash", false, true, () -> {
             if (!busy) a.confirm("Supprimer le modèle de phrases ? Le carnet des choix est conservé.", () -> supprimer(a));
         }), 6);
-        u.add(root, u.field(saisie, "Une phrase à essayer", false, 300, s -> saisie = s), 14);
-        u.add(root, u.button(busy ? "Préparation en cours…" : "Essayer une phrase", null, true, false, () -> {
-            if (!busy) essayer(a);
-        }), 8);
     }
 
     private static void chargerPaquet(MainActivity a) {
@@ -130,34 +154,36 @@ final class ProcesseurPanel {
         a.handler.post(refresh);
     }
 
-    /** Ouvre le moteur (première fois : quelques minutes pour 650 fiches), propose 5 fiches, puis affiche l’écran de choix. */
-    private static void essayer(MainActivity a) {
-        String phrase = IndexFiches.phraseEssai(saisie);
-        if (phrase == null) {
-            a.note("Phrase vide : rien à essayer.", "info");
+    /**
+     * Ouvre les options du Cerveau pour le texte courant. La première fois, le moteur calcule les 650 vecteurs
+     * (barre de progression) ; ensuite c’est immédiat.
+     */
+    private static void options(MainActivity a) {
+        String texte = a.project.text == null ? "" : a.project.text;
+        if (texte.trim().isEmpty()) {
+            a.note("Le texte est vide : écris ou colle le texte dans la zone de texte, puis reviens ici.", "info");
             return;
         }
-        if (paquet == null) {
+        ProcesseurPaquet p = paquetPret(a);
+        if (p == null) {
             a.note(erreurPaquet, "warn");
             return;
         }
         busy = true;
         preparation = true;
         fait = 0;
-        total = paquet.fiches().size();
+        total = p.fiches().size();
         etat = "Préparation : la première fois, plusieurs minutes pour " + total + " fiches. Ensuite, c’est immédiat.";
         refresh.run();
         a.queue.submit(() -> {
-            List<ProcesseurPaquet.Fiche> resultat = Collections.emptyList();
             String erreur = null;
             try {
-                if (moteur == null) moteur = ProcesseurMoteur.ouvrir(paquet, new ProcesseurModele(a.getFilesDir()),
-                    (f, t) -> avancementCalcul(a, f, t));
-                resultat = moteur.proposer("", phrase, "");
+                if (moteur == null) {
+                    moteur = ProcesseurMoteur.ouvrir(p, new ProcesseurModele(a.getFilesDir()), (f, t) -> avancementCalcul(a, f, t));
+                }
             } catch (Exception | LinkageError e) {
                 erreur = e.getMessage() == null ? e.toString() : e.getMessage();
             }
-            final List<ProcesseurPaquet.Fiche> fin = resultat;
             final String err = erreur;
             a.handler.post(() -> {
                 busy = false;
@@ -165,10 +191,10 @@ final class ProcesseurPanel {
                 etat = "";
                 refresh.run();
                 if (err != null) {
-                    a.note("Essai impossible : " + err, "warn", 6000);
+                    a.note("Options impossibles : " + err, "warn", 6000);
                     return;
                 }
-                ChoixHolo.afficher(a, paquet, phrase, Collections.<String>emptyList(), fin);
+                ChoixPhrases.ouvrir(a, p, moteur, texte);
             });
         });
     }

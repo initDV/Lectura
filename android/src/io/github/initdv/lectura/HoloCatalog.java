@@ -27,13 +27,36 @@ final class HoloCatalog {
         final String id, title;
         final File zip;
         final HoloTriggers.Entry entry;
+        /** SVG déjà en mémoire (paquet Processeur) ; null pour un hologramme lu dans un ZIP d’Atlas. */
+        final byte[] svg;
 
         Item(String id, String title, File zip, HoloTriggers.Entry entry) {
             this.id = id;
             this.title = title;
             this.zip = zip;
             this.entry = entry;
+            this.svg = null;
         }
+
+        Item(String id, String title, byte[] svg, HoloTriggers.Entry entry) {
+            this.id = id;
+            this.title = title;
+            this.zip = null;
+            this.entry = entry;
+            this.svg = svg;
+        }
+    }
+
+    /**
+     * Catalogue du paquet Processeur (650 fiches, dessins déjà vérifiés) : utilisé quand les choix par phrase
+     * pilotent la vidéo. Aucun déclencheur : les placements viennent des choix, pas du moteur automatique.
+     */
+    static HoloCatalog depuisFiches(List<ProcesseurPaquet.Fiche> fiches) {
+        List<Item> out = new ArrayList<>(fiches.size());
+        for (ProcesseurPaquet.Fiche f : fiches) {
+            out.add(new Item(f.id, f.titre, f.svgBytes, new HoloTriggers.Entry(f.id, f.titre, new ArrayList<String>())));
+        }
+        return new HoloCatalog(out);
     }
 
     private final List<Item> items;
@@ -90,6 +113,7 @@ final class HoloCatalog {
     byte[] svg(String id) {
         Item item = byId.get(id);
         if (item == null) return null;
+        if (item.svg != null) return item.svg;
         try (ZipFile z = new ZipFile(item.zip)) {
             ZipEntry entry = z.getEntry("holograms/" + id + ".svg");
             if (entry == null) return null;

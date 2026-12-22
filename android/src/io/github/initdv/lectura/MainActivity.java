@@ -441,6 +441,17 @@ public final class MainActivity extends Activity {
     AtlasPlan prepareAtlas(String text,List<Script.Segment> parts,String context,List<HoloPreplanner.Decision> decisions){
         try{
             // Atlas téléchargeable activé : seuls les domaines installés, sans planches embarquées.
+            // Choix par phrase (ancien planificateur désactivé) : la vidéo montre exactement les hologrammes activés.
+            if(ChoixHolo.actif(this)){
+                ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(this);
+                AtlasPlan choix=new AtlasPlan(new java.util.ArrayList<>());
+                if(paquet!=null){
+                    HoloCatalog catalogue=ChoixPhrases.catalogue(paquet);
+                    // Délai 0 : deux phrases choisies avec la même fiche restent toutes les deux visibles.
+                    choix.holo=HoloPlan.fromPlacements(holoPlacements(text,context,catalogue,decisions),parts,id->catalogue.item(id)!=null,catalogue,0);
+                }
+                return choix;
+            }
             HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
             if(holoAtlas.enabled()){
                 HoloCatalog catalog=HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex());
@@ -459,6 +470,8 @@ public final class MainActivity extends Activity {
     private final Object holoLock=new Object();
     private String holoKey;private List<HoloPreplanner.Placement> holoPlaced;
     List<HoloPreplanner.Placement> holoPlacements(String text,String context,HoloCatalog catalog,List<HoloPreplanner.Decision> decisions){
+        // Choix par phrase : lus dans le carnet à chaque appel (pas de cache : un choix change sans changer le texte).
+        if(ChoixHolo.actif(this))return ChoixPhrases.placements(this,ProcesseurPanel.paquetPret(this),text);
         int ids=0;for(HoloTriggers.Entry e:catalog.entries())ids=31*ids+e.id.hashCode();
         String key=context+"|"+catalog.entries().size()+"|"+ids+"|"+text.length()+"|"+text.hashCode()+"|"+HoloPreplanner.decisionsKey(decisions);
         synchronized(holoLock){

@@ -98,6 +98,16 @@ final class ProcesseurMoteur implements AutoCloseable {
         return out;
     }
 
+    /** Requête (384 dimensions) d’une phrase seule : le même contexte que partout, pour que choix et classement concordent. */
+    float[] requete(String phrase) throws Exception {
+        return encodeur.embed(contexte("", phrase, ""));
+    }
+
+    /** Vecteurs des fiches, dans l’ordre du paquet (lecture seule). */
+    float[][] vecteurs() {
+        return vecteurs;
+    }
+
     static String contexte(String avant, String phrase, String apres) {
         StringBuilder b = new StringBuilder();
         if (!avant.trim().isEmpty()) b.append("Contexte précédent: ").append(avant).append('\n');
