@@ -41,6 +41,8 @@ final class ProcesseurPanel {
 
     /** Ajoute le bloc en tête de la page Cerveau. */
     static void ajouter(MainActivity a, LinearLayout root, Runnable rafraichir) {
+        // Cerveau éteint : rien n’est ajouté, la page reste strictement identique à aujourd’hui.
+        if (!a.db.settings.optBoolean(Cerveau.SETTING, Cerveau.DEFAULT_ENABLED)) return;
         refresh = rafraichir;
         boolean ancien = a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN);
         Ui u = a.ui;
