@@ -20,6 +20,11 @@ MAX_TOKENS = 256
 def main():
     model, tok_path, phrases_path, out = sys.argv[1:5]
     tok = Tokenizer.from_file(tok_path)
+    if "--config" in sys.argv:
+        cfg = json.loads(tok.to_str())
+        for key in ("normalizer", "pre_tokenizer", "post_processor", "truncation", "padding", "decoder"):
+            print(f"CONFIG {key} = {json.dumps(cfg.get(key), ensure_ascii=False)[:1500]}")
+        print(f"CONFIG model.type = {cfg['model']['type']} vocab={len(cfg['model']['vocab'])}")
     sess = ort.InferenceSession(model, providers=["CPUExecutionProvider"])
     names = {i.name for i in sess.get_inputs()}
     with open(phrases_path, encoding="utf-8") as f:

@@ -76,6 +76,9 @@ jobs:
           "$MINILM_PY" android/tests/minilm/reference_minilm.py \
             "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" \
             android/tests/minilm/phrases-minilm.json "$RUNNER_TEMP/ref/reference.json"
+          "$MINILM_PY" android/tests/minilm/reference_minilm.py \
+            "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" \
+            android/tests/minilm/phrases-minilm.json "$RUNNER_TEMP/ref/_config.json" --config 2>&1 | grep CONFIG | sed -e 's/^/::notice title=config::/' || true
       - name: Encodeur Java (Tokenizer + MiniLmEncoder + OrtLocal) contre la référence
         run: |
           echo "::notice title=variables::ORT_JAR=${ORT_JAR:-VIDE} MINILM_DIR=${MINILM_DIR:-VIDE} RUNNER_TEMP=${RUNNER_TEMP:-VIDE}"
