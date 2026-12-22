@@ -93,8 +93,8 @@ jobs:
             "$MINILM_DIR/model.onnx" "$MINILM_DIR/tokenizer.json" "$RUNNER_TEMP/ref/reference.json" \
             "$RUNNER_TEMP/ref/rapport-minilm.txt" 0.9999 > "$RUNNER_TEMP/ref/java.log" 2>&1
           status=$?
-          echo "::notice title=java::sortie java code=$status"
-          emit "$RUNNER_TEMP/ref/java.log" java
+          echo "::error title=java-code::code=$status lignes=$(wc -l < "$RUNNER_TEMP/ref/java.log")"
+          echo "::error title=java-log::$(tail -n 40 "$RUNNER_TEMP/ref/java.log" | sed -e 's/%/%25/g' | awk 'BEGIN{ORS=""}{print $0 "%0A"}')"
           if [ -f "$RUNNER_TEMP/ref/rapport-minilm.txt" ]; then
             while IFS= read -r line; do echo "::notice title=Parité MiniLM::$line"; done < "$RUNNER_TEMP/ref/rapport-minilm.txt"
           fi
