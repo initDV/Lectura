@@ -17,6 +17,10 @@ on:
         description: 'Embarquer le Cerveau E5 (modèle et tokenizer vérifiés en CI, référence d’autocontrôle). Pré-version seulement.'
         type: boolean
         default: false
+      miroir_modele:
+        description: 'Miroir GitHub du modèle MiniLM du Processeur seulement (release modele-minilm-e8f8c211). Aucun build Android.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,7 +32,7 @@ concurrency:
 
 jobs:
   android:
-    if: github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    if: github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura' && !inputs.miroir_modele
     runs-on: ubuntu-24.04
     environment: android-signing
     steps:
@@ -683,6 +687,39 @@ jobs:
           name: Lectura-Android-API31+
           path: ${{ runner.temp }}/Lectura.apk
           if-no-files-found: error
+
+  miroir-modele:
+    # Miroir GitHub du modèle MiniLM (Processeur). Déclenché seulement par miroir_modele. Ne touche ni à « release » ni à la v1.1.6.
+    name: Miroir GitHub du modèle MiniLM (Processeur)
+    if: github.event_name == 'workflow_dispatch' && inputs.miroir_modele && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - name: Télécharger depuis Hugging Face (révision épinglée) et vérifier les SHA-256
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/modele"; mkdir -p "$d"
+          base="https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 10 -o "$d/model_qint8_arm64.onnx" "$base/onnx/model_qint8_arm64.onnx"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 10 -o "$d/tokenizer.json" "$base/tokenizer.json"
+          echo "783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672  $d/model_qint8_arm64.onnx" | sha256sum -c -
+          echo "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8  $d/tokenizer.json" | sha256sum -c -
+          ls -l "$d"
+          echo "MODELE_DIR=$d" >> "$GITHUB_ENV"
+      - name: Publier sur une release GitHub (tag épinglé)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=modele-minilm-e8f8c211
+          notes="Miroir du modèle de phrases paraphrase-multilingual-MiniLM-L12-v2 (Apache-2.0), révision e8f8c211226b894fcb81acc59f3b34ba3efd5f42 sur Hugging Face. SHA-256 : model_qint8_arm64.onnx 783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672 ; tokenizer.json 2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8. Utilisé par Lectura pour le Processeur, téléchargement explicite seulement."
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --prerelease --title "Modèle de phrases MiniLM (miroir e8f8c211)" --notes "$notes"
+          fi
+          gh release upload "$tag" "$MODELE_DIR/model_qint8_arm64.onnx" "$MODELE_DIR/tokenizer.json" --clobber
+          gh release view "$tag" --json assets -q '.assets[]|.name+" "+(.size|tostring)'
 
   mesures:
     # Les mesures d’émulateur sont versionnées sur la branche courante : docs/mesures/<sha7>/ (CSV et résumé).
