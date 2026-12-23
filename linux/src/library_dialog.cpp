@@ -12,6 +12,7 @@
 #include <QHBoxLayout>
 #include <QInputDialog>
 #include <QJsonObject>
+#include <QLocale>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -21,6 +22,7 @@
 #include <QUuid>
 #include <QVBoxLayout>
 
+#include <algorithm>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -57,6 +59,23 @@ QString ensureProjectsFolder() {
     return folder;
 }
 
+void deleteProject(const QString &path) {
+    const auto data = openProject(path);
+    const auto folder = QFileInfo(path).absolutePath();
+    const auto kept = data.value("audio").toObject().value("fichierLocal").toString();
+    if (!QFile::remove(path)) throw std::runtime_error("Suppression impossible : « " + QFileInfo(path).fileName() + " ».");
+    if (!kept.isEmpty()) QFile::remove(folder + "/" + kept);
+}
+
+namespace {
+// Date d’affichage comme Android (« dd MMM yyyy », français) ; texte brut si la date n’est pas lisible.
+QString dateLabel(const QString &iso) {
+    const auto when = QDateTime::fromString(iso, Qt::ISODateWithMs);
+    if (!when.isValid()) return iso;
+    return QLocale(QLocale::French).toString(when.toLocalTime().date(), QStringLiteral("dd MMM yyyy"));
+}
+}  // namespace
+
 QString duplicateProject(const QString &path) {
     auto data = openProject(path);
     const QString folder = QFileInfo(path).absolutePath();
@@ -72,7 +91,7 @@ QString duplicateProject(const QString &path) {
     QString copiedAudio;
     if (!kept.isEmpty() && audio.value("source").toString() == "fichier") {
         const QString original = folder + "/" + kept;
-        if (!QFileInfo(original).isFile()) throw std::runtime_error("L’audio de ce projet est absent : duplication annulée.");
+        if (!QFileInfo(original).isFile()) throw std::runtime_error("Audio manquant : réassocie le fichier au projet source avant de le dupliquer.");
         copiedAudio = qt(library::uniqueName(library::fileStem(title, "Lectura") + ".audio" + utf8(extensionOf(kept)),
                                              takenNames(folder)));
         if (!QFile::copy(original, folder + "/" + copiedAudio)) throw std::runtime_error("Copie de l’audio impossible.");
@@ -155,21 +174,31 @@ LibraryDialog::LibraryDialog(QWidget *parent, const QString &openPath) : QDialog
     rows_->setObjectName("libraryRows");
     rows_->setAccessibleName("Projets");
     root->addWidget(rows_, 1);
+    more_ = new QPushButton("Afficher plus de projets");
+    more_->setObjectName("libraryMore");
+    more_->setVisible(false);
+    root->addWidget(more_);
+    status_ = new QLabel;
+    status_->setObjectName("libraryStatus");
+    status_->setWordWrap(true);
+    root->addWidget(status_);
 
     auto *buttons = new QHBoxLayout;
     auto *open = new QPushButton("Ouvrir");
     auto *copy = new QPushButton("Dupliquer");
     auto *rename = new QPushButton("Renommer…");
+    auto *remove = new QPushButton("Supprimer…");
     auto *close = new QPushButton("Fermer");
     buttons->addWidget(open);
     buttons->addWidget(copy);
     buttons->addWidget(rename);
+    buttons->addWidget(remove);
     buttons->addStretch(1);
     buttons->addWidget(close);
     root->addLayout(buttons);
 
-    connect(search_, &QLineEdit::textChanged, this, [this] { showRows(); });
-    connect(order_, &QComboBox::currentIndexChanged, this, [this] { showRows(); });
+    connect(search_, &QLineEdit::textChanged, this, [this] { limit_ = 30; showRows(); });
+    connect(order_, &QComboBox::currentIndexChanged, this, [this] { limit_ = 30; showRows(); });
     connect(rows_, &QListWidget::itemDoubleClicked, this, [this] {
         chosen_ = currentPath();
         if (!chosen_.isEmpty()) accept();
@@ -186,11 +215,29 @@ LibraryDialog::LibraryDialog(QWidget *parent, const QString &openPath) : QDialog
         const auto path = currentPath();
         if (path.isEmpty()) return;
         try {
-            reload(duplicateProject(path));
+            const auto made = duplicateProject(path);
+            reload(made);
+            status_->setText("Copie enregistrée : « " + openProject(made).value("titre").toString() + " ».");
         } catch (const std::exception &e) {
             QMessageBox::warning(this, "Bibliothèque", QString::fromUtf8(e.what()));
         }
     });
+    connect(remove, &QPushButton::clicked, this, [this] {
+        const auto path = currentPath();
+        if (path.isEmpty()) return;
+        const int row = paths_.indexOf(path);
+        const auto title = row >= 0 && !titles_[row].isEmpty() ? titles_[row] : QString("Sans titre");
+        if (QMessageBox::question(this, "Bibliothèque", "Supprimer définitivement « " + title + " » ?",
+                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+        try {
+            deleteProject(path);
+            status_->clear();
+            reload();
+        } catch (const std::exception &e) {
+            QMessageBox::warning(this, "Bibliothèque", QString::fromUtf8(e.what()));
+        }
+    });
+    connect(more_, &QPushButton::clicked, this, [this] { limit_ += 30; showRows(); });
     connect(rename, &QPushButton::clicked, this, [this] {
         const auto path = currentPath();
         if (path.isEmpty()) return;
@@ -227,6 +274,7 @@ void LibraryDialog::reload(const QString &selectPath) {
     paths_.clear();
     titles_.clear();
     modified_.clear();
+    characters_.clear();
     for (const auto &name : QDir(folder).entryList({"*.lectura"}, QDir::Files, QDir::Name)) {
         const auto path = folder + "/" + name;
         try {
@@ -234,6 +282,7 @@ void LibraryDialog::reload(const QString &selectPath) {
             paths_.push_back(path);
             titles_.push_back(data.value("titre").toString());
             modified_.push_back(data.value("modifieLe").toString());
+            characters_.push_back(int(data.value("texte").toString().size()));
         } catch (const std::exception &) {
             // Fichier illisible : il est ignoré et n’est pas modifié.
         }
@@ -250,16 +299,19 @@ void LibraryDialog::showRows(const QString &selectPath) {
     const auto shown = library::arrange(entries, utf8(search_->text()), order, "Sans titre");
 
     rows_->clear();
-    for (const auto index : shown) {
-        const auto date = QDateTime::fromString(modified_[int(index)], Qt::ISODateWithMs).toLocalTime();
+    const auto visible = std::min<qsizetype>(limit_, qsizetype(shown.size()));
+    for (qsizetype n = 0; n < visible; ++n) {
+        const auto index = shown[n];
         const QString title = titles_[int(index)].isEmpty() ? QString("Sans titre") : titles_[int(index)];
-        rows_->addItem(title + "\n" + (date.isValid() ? date.toString("dd/MM/yyyy HH:mm") : QString()));
+        rows_->addItem(title + "\n" + dateLabel(modified_[int(index)]) + " · " + QString::number(characters_[int(index)]) + " caractères");
         auto *row = rows_->item(rows_->count() - 1);
         row->setData(Qt::UserRole, paths_[int(index)]);
         if (paths_[int(index)] == selectPath) rows_->setCurrentItem(row);
     }
+    more_->setVisible(qsizetype(shown.size()) > limit_);
     if (rows_->count() == 0) {
-        rows_->addItem(paths_.isEmpty() ? QString("Aucun projet dans ce dossier.")
+        // Textes Android : « Aucun projet pour l’instant » ou « Aucun projet ne correspond à cette recherche ».
+        rows_->addItem(paths_.isEmpty() ? QString("Aucun projet pour l’instant. Commence par « Nouveau projet » ou par l’exemple.")
                                         : QString("Aucun projet ne correspond à cette recherche."));
         rows_->item(0)->setFlags(Qt::NoItemFlags);
     }

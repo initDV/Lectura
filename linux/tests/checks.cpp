@@ -36,6 +36,7 @@
 #include <QAction>
 #include <QCryptographicHash>
 #include <QJsonArray>
+#include <QPushButton>
 #include <QJsonObject>
 #include <QMap>
 #include <QSysInfo>
@@ -145,6 +146,7 @@ private Q_SLOTS:
     void projectsAndSilent();
     void projectNormalisation();
     void draftAfterSave();
+    void libraryPagingAndDelete();
     void allRigs();
     void importedAudio();
     void offlineVoice();
@@ -273,6 +275,42 @@ void DesktopChecks::draftAfterSave() {
     QVERIFY(!QFile::exists(file));
     QVERIFY(!draft::store(file, draft::State{project, tmp.filePath("x.lectura"), {}, false}, key));
     QVERIFY(!QFile::exists(file));
+}
+
+// Partie 3 : bibliothèque paginée par 30 (Android), suppression du projet et de son audio voisine.
+void DesktopChecks::libraryPagingAndDelete() {
+    QTemporaryDir tmp;
+    QSettings settings;
+    const auto previous = settings.value("library/folder");
+    settings.setValue("library/folder", tmp.path());
+    for (int i = 0; i < 31; ++i) {
+        auto p = newProject("Texte " + QString::number(i));
+        p["titre"] = "Projet " + QString::number(100 + i);
+        saveProject(tmp.filePath(QString("p%1.lectura").arg(i)), p);
+    }
+    const auto audio = tmp.filePath("Lectura.audio.wav");
+    saveFile(audio, QByteArray("RIFF-audio-de-test"));
+    auto withAudio = newProject("Avec audio.");
+    withAudio["titre"] = "Avec audio";
+    withAudio["audio"] = QJsonObject{{"source", "fichier"}, {"fichierLocal", "Lectura.audio.wav"}};
+    saveProject(tmp.filePath("avec-audio.lectura"), withAudio);
+    {
+        LibraryDialog dialog;
+        auto *rows = dialog.findChild<QListWidget *>("libraryRows");
+        auto *more = dialog.findChild<QPushButton *>("libraryMore");
+        QVERIFY(rows && more);
+        QCOMPARE(rows->count(), 30);
+        QVERIFY(!more->isHidden());
+        more->click();
+        QCOMPARE(rows->count(), 32);
+        QVERIFY(more->isHidden());
+    }
+    deleteProject(tmp.filePath("avec-audio.lectura"));
+    QVERIFY(!QFile::exists(tmp.filePath("avec-audio.lectura")));
+    QVERIFY(!QFile::exists(audio));
+    QVERIFY(QFile::exists(tmp.filePath("p0.lectura")));
+    if (previous.isValid()) settings.setValue("library/folder", previous);
+    else settings.remove("library/folder");
 }
 
 void DesktopChecks::allRigs() {
