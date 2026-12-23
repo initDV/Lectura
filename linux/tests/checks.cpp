@@ -1888,6 +1888,18 @@ void DesktopChecks::interfaceText() {
     const auto tabs = rail->findChildren<QToolButton *>();
     for (auto *tab : tabs) names << tab->text();
     QCOMPARE(names, (QStringList{"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"}));
+    // Cerveau entre Réglages et Appli (ordre Android) : il ouvre le panneau HOLO/Cerveau ; Appli ouvre le menu Appli.
+    auto *pages = window.findChild<QStackedWidget *>("panel");
+    QVERIFY(pages);
+    auto pageHas = [pages](const QString &title) {
+        for (auto *label : pages->currentWidget()->findChildren<QLabel *>())
+            if (label->text() == title) return true;
+        return false;
+    };
+    for (auto *tab : tabs) {
+        if (tab->text() == "Cerveau") { tab->click(); QTest::qWait(20); QVERIFY(pageHas("09  /  HOLO")); }
+        if (tab->text() == "Appli") { tab->click(); QTest::qWait(20); QVERIFY(pageHas("Application")); QVERIFY(pageHas("Aide")); }
+    }
     bool keysShown = false, doubled = false;
     for (auto *label : window.findChildren<QLabel *>()) {
         if (!label->text().contains("Alt+")) continue;

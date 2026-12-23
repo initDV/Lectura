@@ -429,7 +429,10 @@ void Window::ui(const QString &assets) {
     main->addLayout(body, 1);
 
     // Colonne des sections, dans le même ordre que le studio Android.
-    const QStringList names = {"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"};
+    // Même ordre que la barre Android : … Réglages (Plus), Cerveau, Appli, HOLO.
+    const QStringList names = {"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Cerveau", "Appli", "HOLO"};
+    // Page affichée par onglet : Cerveau et HOLO partagent le panneau HOLO/Cerveau existant.
+    const QVector<int> pageFor = {0, 1, 2, 3, 4, 5, 6, 8, 7, 8};
     // Icônes de section (src/ui/icons.js) : nom complet en info-bulle et pour les lecteurs d’écran.
     const QStringList glyphs = {
         QStringLiteral("M3 6h6l2 2h10v11H3z"),
@@ -439,6 +442,8 @@ void Window::ui(const QString &assets) {
         QStringLiteral("M3 8h4l2-3h6l2 3h4v11H3z M12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"),
         QStringLiteral("M12 4v11 M7 11l5 5 5-5 M4 20h16"),
         QStringLiteral("M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M16 4v4 M10 10v4 M18 16v4"),
+        QStringLiteral("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.5"),
+        QStringLiteral("M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3 M15 4a3 3 0 0 1 3 3v1a3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3 M12 4v16"),
         QStringLiteral("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.5"),
         QStringLiteral("M12 3v6 M12 15v6 M3 12h6 M15 12h6"),
     };
@@ -459,7 +464,7 @@ void Window::ui(const QString &assets) {
         tab->setProperty("rail", true); tab->setFixedSize(tabWidth, 62); tab->setIconSize(QSize(24, 24));
         tab->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); tab->setText(names[i]);
         tab->setAccessibleName(names[i]);
-        tab->setToolTip(i < 8 ? QStringLiteral("%1 (Ctrl+%2)").arg(names[i]).arg(i + 1) : names[i]);
+        tab->setToolTip(i < 9 ? QStringLiteral("%1 (Ctrl+%2)").arg(names[i]).arg(i + 1) : names[i]);
         sections->addButton(tab, i);
         railLayout->addWidget(tab);
         railTabs.append(tab);
@@ -814,11 +819,6 @@ void Window::ui(const QString &assets) {
     application->addWidget(label("08  /  APPLI", "eyebrow"));
     application->addWidget(label("Application", "heading"));
     application->addWidget(note("Lectura " + packageVersion() + " · Linux natif. Tout le traitement se fait sur cet ordinateur."));
-    application->addWidget(label("Raccourcis", "caption"));
-    // Les flèches ne s’affichent pas avec toutes les polices : mots à la place.
-    const auto arrows = QFontMetrics(font()).inFontUcs4(0x2190) && QFontMetrics(font()).inFontUcs4(0x2192);
-    const QString keys = arrows ? QStringLiteral("Alt+← / Alt+→") : QStringLiteral("Alt+Gauche / Alt+Droite");
-    application->addWidget(note(QStringLiteral("Ctrl+1 à Ctrl+8 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\n") + keys + QStringLiteral(" : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran")));
     application->addWidget(label("Apparence", "caption"));
     auto *themeBox = new QComboBox;
     const auto themeKeys = themeIds(), themeNames = themeLabels();
@@ -832,6 +832,9 @@ void Window::ui(const QString &assets) {
         applyTheme(assetPath, id);
         paintRail(id);
     });
+    // Affichage : police, taille et lisibilité (menu Android « Affichage »). La qualité et la fréquence d’affichage
+    // d’Android n’ont pas d’équivalent sur PC : le rendu suit l’écran.
+    application->addWidget(label("Affichage", "caption"));
     // Police, taille et lisibilité de l’interface : aperçu en direct, préréglages Confort, Standard et Compact.
     application->addWidget(label("Police de l’interface", "caption"));
     interfaceFont = new QComboBox; interfaceFont->setObjectName("interfaceFont"); interfaceFont->setAccessibleName("Police de l’interface");
@@ -876,11 +879,42 @@ void Window::ui(const QString &assets) {
         if (name != QStringLiteral("Personnalisé")) choosePreset(name);
     });
     for (auto *slider : {readingLetter, readingWord, readingLine, readingMargin}) connect(slider, &QSlider::valueChanged, this, [this] { applyLook(); });
+    // Atlas HOLO : état et désactivation, comme la carte Atlas du menu Android.
+    application->addWidget(label("Atlas HOLO", "caption"));
+    const bool atlasOn = QSettings().value(QStringLiteral("modeAtlas"), false).toBool();
+    auto *atlasState = note(atlasOn ? QStringLiteral("Activé : les hologrammes téléchargés peuvent s’afficher pendant la lecture.")
+                                    : QStringLiteral("Désactivé : aucun hologramme téléchargé ne s’affiche."));
+    application->addWidget(atlasState);
+    auto *atlasOff = button("Désactiver l’Atlas");
+    atlasOff->setVisible(atlasOn);
+    application->addWidget(atlasOff);
+    connect(atlasOff, &QPushButton::clicked, this, [this, atlasState, atlasOff] {
+        holoSetMode(false);
+        atlasState->setText(QStringLiteral("Désactivé : aucun hologramme téléchargé ne s’affiche."));
+        atlasOff->hide();
+    });
     application->addWidget(label("Mises à jour", "caption"));
     application->addWidget(note("Lectura ne vérifie les mises à jour que si tu le demandes. Le téléchargement reprend après une interruption et la version est vérifiée (SHA-256) avant l’installation. Seul le répertoire HOLO se télécharge, quand tu le demandes."));
     auto *updates = button("Rechercher une mise à jour");
     updates->setObjectName("checkUpdate");
     application->addWidget(updates);
+    // Données d’usage : cette version PC n’envoie ni n’enregistre rien (aucune collecte de données d’usage).
+    application->addWidget(label("Données d’usage", "caption"));
+    application->addWidget(note("Désactivé par défaut. Cette version Linux n’envoie rien et n’enregistre aucune donnée d’usage : ni le texte, ni les noms de projets, ni les fichiers."));
+    // Aide : explication, tutoriel et raccourcis (menu Android « Aide »).
+    application->addWidget(label("Aide", "caption"));
+    application->addWidget(note("Clique sur une icône à gauche pour ouvrir son menu dans ce panneau. Appli (avant-dernière icône) regroupe le thème, les mises à jour, les données d’usage et À propos. Lire et Exporter la vidéo sont dans Projet et dans Export."));
+    auto *revoirTuto = button("Revoir le tutoriel");
+    application->addWidget(revoirTuto);
+    connect(revoirTuto, &QPushButton::clicked, this, [this] {
+        QSettings().setValue(kTutorialSeenKey, false);
+        showTutorial();
+    });
+    application->addWidget(label("Raccourcis", "caption"));
+    // Les flèches ne s’affichent pas avec toutes les polices : mots à la place.
+    const auto arrows = QFontMetrics(font()).inFontUcs4(0x2190) && QFontMetrics(font()).inFontUcs4(0x2192);
+    const QString keys = arrows ? QStringLiteral("Alt+← / Alt+→") : QStringLiteral("Alt+Gauche / Alt+Droite");
+    application->addWidget(note(QStringLiteral("Ctrl+1 à Ctrl+9 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\n") + keys + QStringLiteral(" : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran")));
     auto *aboutButton = button("À propos de Lectura");
     application->addWidget(aboutButton);
     application->addStretch();
@@ -929,19 +963,27 @@ void Window::ui(const QString &assets) {
     footer->addWidget(label("●  HORS LIGNE", "offline")); main->addLayout(footer);
 
     // Navigation entre sections : la colonne reste à gauche, seul le panneau change.
-    connect(sections, &QButtonGroup::idClicked, this, [this](int index) { pages->setCurrentIndex(index); });
+    connect(sections, &QButtonGroup::idClicked, this, [this, pageFor](int index) { pages->setCurrentIndex(pageFor[index]); });
     // Terminal visible sur la section Projet, et pendant la lecture.
     // Le terminal reste à droite sur toutes les pages (comme Android), sauf en présentation.
     auto showConsole = [this] { console->setVisible(true); };
-    connect(pages, &QStackedWidget::currentChanged, this, [sections, showConsole](int index) {
-        if (auto *tab = sections->button(index)) tab->setChecked(true);
+    connect(pages, &QStackedWidget::currentChanged, this, [sections, pageFor, showConsole](int index) {
+        // Un onglet qui mène déjà à cette page garde son état (Cerveau ou HOLO).
+        const int checked = sections->checkedId();
+        if (checked < 0 || pageFor[checked] != index) {
+            for (int tab = 0; tab < pageFor.size(); ++tab) {
+                if (pageFor[tab] != index) continue;
+                sections->button(tab)->setChecked(true);
+                break;
+            }
+        }
         showConsole();
     });
     connect(&player, &Transport::changed, this, showConsole);
     sections->button(0)->setChecked(true);
     pages->setCurrentIndex(0);
     showConsole();
-    for (int i = 0; i < names.size() && i < 8; ++i)
+    for (int i = 0; i < names.size() && i < 9; ++i)
         new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(i + 1)), this, [sections, i] { sections->button(i)->click(); });
     new QShortcut(QKeySequence("Ctrl+Space"), this, [this] { if (read->isEnabled()) playPause(); });
     new QShortcut(QKeySequence("Ctrl+M"), this, [this] { volume->setValue(volume->value() > 0 ? 0 : 100); });
