@@ -143,6 +143,8 @@ class DesktopChecks : public QObject {
 private Q_SLOTS:
     void initTestCase();
     void projectsAndSilent();
+    void projectNormalisation();
+    void draftAfterSave();
     void allRigs();
     void importedAudio();
     void offlineVoice();
@@ -224,6 +226,53 @@ void DesktopChecks::projectsAndSilent() {
     QVERIFY_EXCEPTION_THROWN(openProject(tmp.filePath("future.lectura")), std::runtime_error);
     const std::atomic_bool cancelled(true);
     QVERIFY_EXCEPTION_THROWN(prepare({newProject(text), Source::LocalVoice, {}}, &cancelled), std::runtime_error);
+}
+
+// Partie 2 de la parité : valeurs hors bornes et personnage vide normalisés comme Project.fromJson (Android).
+void DesktopChecks::projectNormalisation() {
+    QTemporaryDir tmp;
+    const auto path = tmp.filePath("ancien.lectura");
+    QJsonObject raw{{"version", 1}, {"texte", "Bonjour."}, {"personnageId", ""},
+        {"terminal", QJsonObject{{"taille", 99}, {"vitesseCps", 0}, {"prompt", "très très long prompt"}}},
+        {"reglages", QJsonObject{{"mouvements", "bizarre"}, {"fond", "#0b0f14"}, {"contexteHolo", "x"}}},
+        {"audio", QJsonObject{{"voix", QJsonObject{{"vitesse", 9}, {"hauteur", -1}}}}},
+        {"segments", QJsonArray{QJsonObject{{"texte", ""}}, QJsonObject{{"texte", "Bonjour."}, {"debutMs", "x"}, {"finMs", 500}}}}};
+    saveProject(path, raw);
+    const auto p = openProject(path);
+    QCOMPARE(p.value("personnageId").toString(), QString("robot_lectura"));
+    QCOMPARE(p.value("terminal").toObject().value("taille").toInt(), 40);
+    QCOMPARE(p.value("terminal").toObject().value("vitesseCps").toInt(), 5);
+    QCOMPARE(int(p.value("terminal").toObject().value("prompt").toString().size()), 12);
+    QCOMPARE(p.value("reglages").toObject().value("mouvements").toString(), QString("normal"));
+    QCOMPARE(p.value("reglages").toObject().value("fond").toString(), QString("#0d0d12"));
+    QCOMPARE(p.value("reglages").toObject().value("contexteHolo").toString(), QString("auto"));
+    const auto voix = p.value("audio").toObject().value("voix").toObject();
+    QCOMPARE(voix.value("vitesse").toDouble(), 2.0);
+    QCOMPARE(voix.value("hauteur").toDouble(), 0.0);
+    const auto segments = p.value("segments").toArray();
+    QCOMPARE(int(segments.size()), 1);
+    QCOMPARE(segments.at(0).toObject().value("id").toInt(), 1);
+    QCOMPARE(segments.at(0).toObject().value("debutMs").toInt(), 0);
+    QCOMPARE(segments.at(0).toObject().value("finMs").toInt(), 500);
+    QCOMPARE(segments.at(0).toObject().value("expression").toString(), QString("auto"));
+    // Projet d’une version plus récente : refusé, comme Android.
+    raw["version"] = 2;
+    saveProject(path, raw);
+    QVERIFY_EXCEPTION_THROWN(openProject(path), std::runtime_error);
+}
+
+// Partie 2 : après enregistrement, le brouillon disparaît et n’est pas réécrit tant que rien ne change (Android save()).
+void DesktopChecks::draftAfterSave() {
+    QTemporaryDir tmp;
+    const auto file = tmp.filePath("brouillon.json");
+    const auto project = newProject("Un brouillon.");
+    QString key;
+    QVERIFY(draft::store(file, draft::State{project, {}, {}, true}, key));
+    QVERIFY(QFile::exists(file));
+    draft::saved(file, draft::State{project, tmp.filePath("x.lectura"), {}, false}, key);
+    QVERIFY(!QFile::exists(file));
+    QVERIFY(!draft::store(file, draft::State{project, tmp.filePath("x.lectura"), {}, false}, key));
+    QVERIFY(!QFile::exists(file));
 }
 
 void DesktopChecks::allRigs() {

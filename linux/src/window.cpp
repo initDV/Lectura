@@ -199,8 +199,6 @@ void applyTheme(const QString &assets, const QString &id) {
 }
 
 namespace {
-const QString example = "Bonjour ! Bienvenue dans Lectura.\n\n# Démonstration locale\n$ lectura --bonjour\n\n"
-                        "Approche un peu… Est-ce que tu m’entends ?\nBravo, ta scène est prête !";
 constexpr int maxText = 12000;
 // Décor du studio : clés du projet, libellés et valeurs par défaut (comme src/modules/aicha/decor.js).
 const QStringList decorKeys = {"mur", "sol", "horizon", "neon"};
@@ -361,7 +359,7 @@ Window::Window(const QString &assets) : assetPath(assets), characters(catalogue(
         updateTitle();
         notify("Brouillon retrouvé : le projet est repris tel qu’il était.");
     } else {
-        readProject(newProject(example), {});
+        readProject(newProject(), {});  // Comme Android : éditeur vide sans brouillon (l’exemple vient du tutoriel)
     }
     connect(&draftTimer, &QTimer::timeout, this, &Window::autosave);
     draftTimer.start(5000);
@@ -1798,6 +1796,7 @@ bool Window::save(bool as) {
             project["audio"] = sound;
         }
         saveProject(path, project); projectPath = path; dirty = false; updateTitle();
+        draft::saved(draftFile, draft::State{project, projectPath, source() == Source::File ? audioPath : QString(), false}, draftKey);
         notify("Projet enregistré · " + QFileInfo(path).fileName()); return true;
     } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); return false; }
 }
