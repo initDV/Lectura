@@ -9,7 +9,20 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 | 2 | Modèle projet `.lectura` | Faite | `b2583ec` | Champs inconnus conservés (Linux) ; tutoriel sans exemple final (partie 29) |
 | 3 | Bibliothèque des projets | Faite | `b0d9039` | Renommer et choix de dossier gardés (Android n’a ni l’un ni l’autre ici) ; confirmation avant ouverture gardée (Android remplace le brouillon sans demander) : **décision à prendre** |
 | 4 | Navigation globale | Faite (sauf écarts listés) | `parity part 04` | Affichage : qualité et fréquence d’Android sans équivalent PC. Langue : français seul sur PC. « Réduire les animations » absent. Atlas : état et désactivation seulement (pas de téléchargement depuis ce menu, comme Android). Onglet Cerveau : partage le panneau HOLO/Cerveau existant (accord de Rak à obtenir pour l’interface) |
-| 5 à 18 | Réglages, scène, personnages, robots, mood, intro, lecture, script, voix, import, HD, Estelle, Atlas, planification, affichage HOLO, projection, export, médiathèque | Non commencées | — | — |
+| 5 | Réglages | Audit, non portée | — | Page Voix Linux (« Voix et son ») ≠ Android : pas de choix de voix, lecture progressive, volume Estelle, hauteur ni « Écouter ». Carte Cerveau déplacée dans l’onglet Cerveau (partie 4) |
+| 6 | Scène | Audit, non portée | — | Stage Linux (`stage.cpp`) vs `ScenePage.java` (studio, timeline, portrait) : non comparés ligne à ligne |
+| 7 | Personnages | Audit, non portée | — | Page Persos Linux présente ; liste et réglages Android (`Screens.java` personnages) non comparés |
+| 8 | Robots | Audit, non portée | — | `RobotStage.java`, `RobotChoreo.java` : absents côté Linux (quelques mentions seulement) |
+| 9 | Mood | Non portée, absent | — | `Mood.java`, `HoloMoodGate.java` : aucune trace côté Linux |
+| 10 | Intro | Audit, non portée | — | `Intro.java` ; Linux a un tutoriel (`tutorial_dialog.cpp`), pas l’intro Android |
+| 11 | Lecture | Audit, non portée | — | `Reading.java`, `ProgressivePlayback.java` vs `reading.cpp`, `transport.cpp` |
+| 12 | Script | Audit, non portée | — | `Script.java` vs `script.hpp` |
+| 13 | Voix | Audit, non portée | — | Sources différentes : Android TTS/HD/Estelle ; Linux Kokoro, Siwis, voix locale |
+| 14 | Import | Audit, non portée | — | Import texte et audio Linux présents (`importText`, `importAudio`), non comparés à Android |
+| 15 | HD | Audit, non portée | — | `Hd.java`, `HdPanel.java` vs `hd_voices.cpp`. Limite 12 000 caractères déjà faite (partie 2) |
+| 16 | Estelle | Non portée, absent | — | `EstelleGain.java`, `EstelleVariant.java` : aucune trace côté Linux |
+| 17 | Atlas | Audit, non portée | — | `Atlas*.java` (≈ 10 fichiers) vs `atlas*.cpp` (présents) |
+| 18 | Planification, affichage HOLO, projection, export, médiathèque | Audit, non portée | — | `FrameCadence.java`, `AtlasProjection.java`, `MediaExport.java`, `HoloPlan.java` vs `holo_*.cpp`, `media_dialog.cpp`. Non comparés ligne à ligne |
 
 ## Partie 1 — fichiers
 - Android lus : `MainActivity.java` (onCreate, onPause, onDestroy, onBackPressed), `ExportUi.java` (background/foreground), `Project.java` (`Library.draft`).
@@ -32,3 +45,8 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 ## Vérification
 - Compilation Qt et `lectura-tests` : **non exécutées en local** (pas de Qt dans le sandbox). Valider par la CI « Lectura Linux — paquet natif » et par `linux-desktop`.
 - `lectura-pure-tests` : passe en local (cœur sans Qt).
+
+## Statut parties 5 à 18 (audit)
+- Aucune de ces parties n’est portée dans ce tour : le code Android correspondant représente plusieurs milliers de lignes et plusieurs fonctions n’existent pas côté Linux (Estelle, humeur, projection).
+- Compilation Qt : validation CI uniquement (pas de Qt local). Chaque partie devrait être un commit « parity part NN » une fois portée.
+- Ordre proposé pour la suite : 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18.
