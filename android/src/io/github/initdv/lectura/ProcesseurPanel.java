@@ -41,17 +41,17 @@ final class ProcesseurPanel {
 
     /** Ajoute le bloc en tête de la page Cerveau. */
     static void ajouter(MainActivity a, LinearLayout root, Runnable rafraichir) {
-        // Cerveau éteint : rien n’est ajouté, la page reste strictement identique à aujourd’hui.
-        if (!a.db.settings.optBoolean(Cerveau.SETTING, Cerveau.DEFAULT_ENABLED)) return;
+        // Ancien planificateur actif (défaut) : rien n’est ajouté, la page reste celle d’aujourd’hui.
+        // Ce bloc ne dépend PAS de l’activation du Cerveau e5 : il suffit que l’ancien planificateur soit désactivé.
+        if (a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN)) return;
         refresh = rafraichir;
-        boolean ancien = a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN);
         Ui u = a.ui;
         u.add(root, u.heading("Hologrammes : options du Cerveau", 3), 18);
         Switch sw = new Switch(a);
         u.style(sw, 15, u.text, 500);
         sw.setMinimumHeight(u.d(48));
-        sw.setText("Ancien planificateur");
-        sw.setChecked(ancien);
+        sw.setText("Utiliser l’ancien planificateur");
+        sw.setChecked(false);
         sw.setEnabled(!busy);
         sw.setOnCheckedChangeListener((b, valeur) -> {
             if (busy) return;
@@ -59,10 +59,6 @@ final class ProcesseurPanel {
             refresh.run();
         });
         u.add(root, sw, 6);
-        if (ancien) {
-            u.add(root, u.small("Activé par défaut : Lectura génère comme avant. Désactive-le pour choisir les hologrammes phrase par phrase."), 4);
-            return;
-        }
         u.add(root, u.small("Les options se lancent sur le texte de la zone de texte habituelle. Rien n’est activé sans toi ; la vidéo n’utilise que les hologrammes que tu actives."), 4);
         if (paquetPret(a) == null) {
             u.add(root, u.p("Fiches : " + erreurPaquet), 8);

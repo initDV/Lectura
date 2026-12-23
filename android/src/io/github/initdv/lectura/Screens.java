@@ -237,7 +237,7 @@ final class Screens {
     void refresh(){if(embedded){body.removeAllViews();buildEmbedded();applied();return;}int y=scroll.getScrollY();a.render(a.route);if(a.screens!=null)a.screens.scroll.post(()->a.screens.scroll.scrollTo(0,y));}
     /** Page Cerveau du studio : même panneau que dans Réglages, rafraîchi dans la page. */
     private void cerveauCard(){
-        new CerveauPanel(a,card(t("cerveau.titre"),14),this::refresh);
+        new CerveauPanel(a,card(t("cerveau.titre","Cerveau (analyse locale)"),14),this::refresh);
     }
 
     private void settings(){
