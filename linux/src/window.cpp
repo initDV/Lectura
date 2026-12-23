@@ -203,6 +203,22 @@ constexpr int maxText = 12000;
 // Décor du studio : clés du projet, libellés et valeurs par défaut (comme src/modules/aicha/decor.js).
 const QStringList decorKeys = {"mur", "sol", "horizon", "neon"};
 const QStringList decorNames = {"Mur", "Sol", "Horizon", "Néon"};
+// Décor de scène : réglage de l’application, comme sur Android (db.settings.decor), pas du projet.
+// Seules les couleurs modifiées sont gardées ; le projet en reçoit une copie à l’ouverture et à chaque changement.
+QJsonObject appDecor() {
+    QSettings settings;
+    QJsonObject decor;
+    settings.beginGroup(QStringLiteral("decor"));
+    for (const auto &key : decorKeys)
+        if (settings.contains(key)) decor[key] = settings.value(key).toString();
+    settings.endGroup();
+    return decor;
+}
+void useAppDecor(QJsonObject &project) {
+    const auto decor = appDecor();
+    if (decor.isEmpty()) project.remove(QStringLiteral("decor"));
+    else project[QStringLiteral("decor")] = decor;
+}
 const QStringList decorDefaults = {"#28324d", "#211a33", "#5ba5c9", "#c67fa6"};
 // Fond du projet (reglages.fond) par défaut, comme Android (Project.java).
 const QString defaultFond = QStringLiteral("#0d0d12");
@@ -610,26 +626,25 @@ void Window::ui(const QString &assets) {
 
     auto *decorPage = new QWidget; auto *decor = column(decorPage);
     decor->addWidget(label("03  /  DÉCORS", "eyebrow"));
-    decor->addWidget(label("Couleurs du décor", "heading"));
+    decor->addWidget(label("Décor de scène", "heading"));
     for (int i = 0; i < 4; ++i) {
         decor->addWidget(label(decorNames[i], "caption"));
         decorButtons[i] = button(QString());
         decorButtons[i]->setAccessibleName("Couleur du décor : " + decorNames[i]);
         decor->addWidget(decorButtons[i]);
         connect(decorButtons[i], &QPushButton::clicked, this, [this, i] {
-            QColor current(project.value("decor").toObject().value(decorKeys[i]).toString());
+            QColor current(appDecor().value(decorKeys[i]).toString());
             if (!current.isValid()) current = QColor(decorDefaults[i]);
             const QColor picked = QColorDialog::getColor(current, this, "Couleur : " + decorNames[i]);
             if (!picked.isValid()) return;
-            auto decor = project.value("decor").toObject();
-            decor[decorKeys[i]] = picked.name();
-            project["decor"] = decor;
+            QSettings().setValue(QStringLiteral("decor/") + decorKeys[i], picked.name());
+            useAppDecor(project);
             changed(false); setScene(); looks();
         });
     }
-    auto *decorReset = button("Couleurs par défaut");
+    auto *decorReset = button("Réinitialiser");
     decor->addWidget(decorReset);
-    decor->addWidget(note("Les couleurs sont enregistrées dans le projet et utilisées pour l’aperçu, la capture et la vidéo."));
+    decor->addWidget(note("Les couleurs valent pour tous les projets et sont utilisées pour l’aperçu, la capture et la vidéo."));
     // Fond de la scène (Android : « Fond uni » et « Couleur de fond de la scène »). Le réglage est dans le projet (D32).
     decor->addWidget(label("Fond de la scène", "heading"));
     solidBackground = new QCheckBox("Fond uni, sans décor");
@@ -654,7 +669,11 @@ void Window::ui(const QString &assets) {
         changed(false); setScene(); looks();
     });
     decor->addStretch();
-    connect(decorReset, &QPushButton::clicked, this, [this] { project.remove("decor"); changed(false); setScene(); looks(); });
+    connect(decorReset, &QPushButton::clicked, this, [this] {
+        QSettings().remove(QStringLiteral("decor"));
+        useAppDecor(project);
+        changed(false); setScene(); looks();
+    });
     pages->addWidget(scrolled(decorPage));
 
     auto *textPage = new QWidget; auto *texte = column(textPage);
@@ -1346,6 +1365,16 @@ void Window::holoDecide(const QString &action, const QString &text, const QStrin
 
 void Window::readProject(QJsonObject data, const QString &path) {
     loading = true; project = std::move(data); projectPath = path; audioPath.clear();
+    // Anciens projets PC : leurs couleurs de décor deviennent le décor global, pour ne rien perdre à l’enregistrement.
+    if (appDecor().isEmpty()) {
+        const auto old = project.value(QStringLiteral("decor")).toObject();
+        QSettings settings;
+        settings.beginGroup(QStringLiteral("decor"));
+        for (const auto &key : decorKeys)
+            if (old.contains(key)) settings.setValue(key, old.value(key).toString());
+        settings.endGroup();
+    }
+    useAppDecor(project);  // décor global de l’application, comme Android
     title->setText(project.value("titre").toString()); script->setPlainText(project.value("texte").toString());
     setLineHeight(script->document(), savedReading().line);
     cast->setCurrentIndex(characterRow(project.value("personnageId").toString()));

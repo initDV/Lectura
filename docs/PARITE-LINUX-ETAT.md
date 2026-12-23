@@ -10,7 +10,7 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 | 3 | Bibliothèque des projets | Faite | `b0d9039` | Renommer et choix de dossier gardés (Android n’a ni l’un ni l’autre ici) ; confirmation avant ouverture gardée (Android remplace le brouillon sans demander) : **décision à prendre** |
 | 4 | Navigation globale | Faite (sauf écarts listés) | `parity part 04` | Affichage : qualité et fréquence d’Android sans équivalent PC. Langue : français seul sur PC. « Réduire les animations » absent. Atlas : état et désactivation seulement (pas de téléchargement depuis ce menu, comme Android). Onglet Cerveau : partage le panneau HOLO/Cerveau existant (accord de Rak à obtenir pour l’interface) |
 | 5 | Réglages | Faite (voix locale) | `parity part 05` | Carte HD et Cerveau : voir parties 15 et 4. Lecture progressive, volume Estelle, « Écouter un exemple », choix de voix système : absents (parties 11, 16) |
-| 6 | Scène | Audit, non portée | — | Stage Linux (`stage.cpp`) vs `ScenePage.java` (studio, timeline, portrait) : non comparés ligne à ligne |
+| 6 | Scène | Faite (décor) | `parity part 06` | Fond uni et couleur de fond : encore par projet (Android : réglage global). Décor appliqué tout de suite, pas au retour à la scène (Android). Aperçu de scène et lecture : pas comparés ligne à ligne |
 | 7 | Personnages | Audit, non portée | — | Page Persos Linux présente ; liste et réglages Android (`Screens.java` personnages) non comparés |
 | 8 | Robots | Audit, non portée | — | `RobotStage.java`, `RobotChoreo.java` : absents côté Linux (quelques mentions seulement) |
 | 9 | Mood | Non portée, absent | — | `Mood.java`, `HoloMoodGate.java` : aucune trace côté Linux |
@@ -51,6 +51,12 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 - Linux touchés : `linux/src/window.cpp` (curseur « Hauteur », `applyPitch`, `refreshPitch`), `linux/src/window.hpp`, `linux/src/model.cpp` (`-p` pour espeak-ng).
 - Hauteur 0 à 2 (1 par défaut), stockée dans `audio.voix.hauteur`. Désactivée avec la voix HD, comme Android.
 - Écart : la hauteur ne modifie que la voix locale espeak-ng ; le volume Estelle et la lecture progressive n’existent pas encore sur PC.
+
+## Partie 6 — fichiers
+- Android lus : `Decor.java`, `Screens.java` (`decorCard`), `FramingPanel.java`, `ScenePage.java` (`embedSettings(body,"decor")`), `src/i18n/fr.js` (`reglages.decor*`).
+- Linux touchés : `linux/src/window.cpp` (`appDecor`, `useAppDecor`, page Décors, `readProject`).
+- Décor de scène : couleurs mur, sol, horizon, néon stockées dans les réglages de l’application (groupe `decor`), comme Android. Le projet en reçoit une copie à l’ouverture ; un ancien projet avec couleurs les transmet au décor global si celui-ci est vide.
+- Titre « Décor de scène », bouton « Réinitialiser » (libellés Android).
 
 ## Statut parties 5 à 18 (audit)
 - Aucune de ces parties n’est portée dans ce tour : le code Android correspondant représente plusieurs milliers de lignes et plusieurs fonctions n’existent pas côté Linux (Estelle, humeur, projection).
