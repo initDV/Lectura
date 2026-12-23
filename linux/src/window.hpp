@@ -98,6 +98,8 @@ private:
     /** Vitesse de la voix : enregistrée dans le projet ; la piste est refaite. */
     void applySpeed();
     void refreshSpeed();
+    void applyPitch();
+    void refreshPitch();
     /** Lisibilité et polices : enregistrées, puis appliquées au thème, au terminal et au texte. */
     void applyLook();
     void updateReadingPreview();
@@ -202,7 +204,8 @@ private:
     // Lot 1 : projet, sortie audio, polices et lisibilité.
     QComboBox *projectFormat = nullptr, *interfaceFont = nullptr, *readingPresetBox = nullptr;
     QSpinBox *interfaceSizeBox = nullptr;
-    QSlider *projectSpeed = nullptr, *projectVolume = nullptr;
+    QSlider *projectSpeed = nullptr, *projectVolume = nullptr, *projectPitch = nullptr;
+    QLabel *projectPitchValue = nullptr, *pitchNote = nullptr;
     QSlider *readingLetter = nullptr, *readingWord = nullptr, *readingLine = nullptr, *readingMargin = nullptr;
     QLabel *projectSpeedValue = nullptr, *outputStatus = nullptr, *readingPreview = nullptr, *readingValues = nullptr;
     QPushButton *expandText = nullptr;

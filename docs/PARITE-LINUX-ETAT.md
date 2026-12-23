@@ -9,7 +9,7 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 | 2 | Modèle projet `.lectura` | Faite | `b2583ec` | Champs inconnus conservés (Linux) ; tutoriel sans exemple final (partie 29) |
 | 3 | Bibliothèque des projets | Faite | `b0d9039` | Renommer et choix de dossier gardés (Android n’a ni l’un ni l’autre ici) ; confirmation avant ouverture gardée (Android remplace le brouillon sans demander) : **décision à prendre** |
 | 4 | Navigation globale | Faite (sauf écarts listés) | `parity part 04` | Affichage : qualité et fréquence d’Android sans équivalent PC. Langue : français seul sur PC. « Réduire les animations » absent. Atlas : état et désactivation seulement (pas de téléchargement depuis ce menu, comme Android). Onglet Cerveau : partage le panneau HOLO/Cerveau existant (accord de Rak à obtenir pour l’interface) |
-| 5 | Réglages | Audit, non portée | — | Page Voix Linux (« Voix et son ») ≠ Android : pas de choix de voix, lecture progressive, volume Estelle, hauteur ni « Écouter ». Carte Cerveau déplacée dans l’onglet Cerveau (partie 4) |
+| 5 | Réglages | Faite (voix locale) | `parity part 05` | Carte HD et Cerveau : voir parties 15 et 4. Lecture progressive, volume Estelle, « Écouter un exemple », choix de voix système : absents (parties 11, 16) |
 | 6 | Scène | Audit, non portée | — | Stage Linux (`stage.cpp`) vs `ScenePage.java` (studio, timeline, portrait) : non comparés ligne à ligne |
 | 7 | Personnages | Audit, non portée | — | Page Persos Linux présente ; liste et réglages Android (`Screens.java` personnages) non comparés |
 | 8 | Robots | Audit, non portée | — | `RobotStage.java`, `RobotChoreo.java` : absents côté Linux (quelques mentions seulement) |
@@ -45,6 +45,12 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 ## Vérification
 - Compilation Qt et `lectura-tests` : **non exécutées en local** (pas de Qt dans le sandbox). Valider par la CI « Lectura Linux — paquet natif » et par `linux-desktop`.
 - `lectura-pure-tests` : passe en local (cœur sans Qt).
+
+## Partie 5 — fichiers
+- Android lus : `Screens.java` (`settings`, `voicePanel`), `src/ui/voix-panel.js` et `src/i18n/fr-reglages.js` (`voix.hauteur`, `voix.hauteurIndispo`).
+- Linux touchés : `linux/src/window.cpp` (curseur « Hauteur », `applyPitch`, `refreshPitch`), `linux/src/window.hpp`, `linux/src/model.cpp` (`-p` pour espeak-ng).
+- Hauteur 0 à 2 (1 par défaut), stockée dans `audio.voix.hauteur`. Désactivée avec la voix HD, comme Android.
+- Écart : la hauteur ne modifie que la voix locale espeak-ng ; le volume Estelle et la lecture progressive n’existent pas encore sur PC.
 
 ## Statut parties 5 à 18 (audit)
 - Aucune de ces parties n’est portée dans ce tour : le code Android correspondant représente plusieurs milliers de lignes et plusieurs fonctions n’existent pas côté Linux (Estelle, humeur, projection).

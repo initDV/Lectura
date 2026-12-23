@@ -337,13 +337,16 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
             const auto silence = [&](int ms) {
                 track.pcm.append(QByteArray(ms * (Track::rate/1000) * Track::frameBytes, '\0'));
             };
+            // Hauteur de la voix locale (0 à 2, 1 par défaut) : espeak-ng règle la hauteur de 0 à 99, 50 par défaut.
+            const double hauteur = r.project.value("audio").toObject().value("voix").toObject().value("hauteur").toDouble(1.0);
+            const QString espeakPitch = QString::number(std::clamp(int(std::lround(50 * hauteur)), 0, 99));
             int finished = 0;
             for (auto &s : track.cues) {
                 s.start = track.audioDuration();
                 if (s.spoken) {
                     const auto wav = tmp.filePath("voix.wav");
                     QFile::remove(wav);
-                    exec("espeak-ng", {"-v", "fr-fr", "-s", "152", "-w", wav, "--stdin"}, cancel, s.text.toUtf8());
+                    exec("espeak-ng", {"-v", "fr-fr", "-s", "152", "-p", espeakPitch, "-w", wav, "--stdin"}, cancel, s.text.toUtf8());
                     track.pcm.append(decode(wav, out, cancel));
                     s.speechEnd = track.audioDuration();
                     silence(s.text.endsWith('?') ? 230 : 150);

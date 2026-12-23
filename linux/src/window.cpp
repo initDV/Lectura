@@ -764,6 +764,19 @@ void Window::ui(const QString &assets) {
     audio->addItem("Voix Lectura HD · hors ligne", int(Source::Siwis));
     audio->addItem("Fichier audio", int(Source::File)); audio->addItem("Sans son", int(Source::Silent));
     voice->addWidget(audio);
+    // Hauteur de la voix : 0 à 2, 1 par défaut, comme Android. Seule la voix locale la règle ; les voix HD ne la modifient pas.
+    auto *pitchHead = new QHBoxLayout;
+    pitchHead->addWidget(label("Hauteur", "caption")); pitchHead->addStretch();
+    projectPitchValue = label(QString(), "hint"); pitchHead->addWidget(projectPitchValue);
+    voice->addLayout(pitchHead);
+    projectPitch = new QSlider(Qt::Horizontal); projectPitch->setObjectName("projectPitch"); projectPitch->setAccessibleName("Hauteur de la voix");
+    projectPitch->setRange(0, 200); projectPitch->setSingleStep(5); projectPitch->setPageStep(10); projectPitch->setValue(100);
+    projectPitch->setToolTip("De 0,00 à 2,00 ; 1,00 par défaut");
+    voice->addWidget(projectPitch);
+    pitchNote = label(QString(), "hint"); pitchNote->setWordWrap(true); voice->addWidget(pitchNote);
+    connect(projectPitch, &QSlider::valueChanged, this, [this] { refreshPitch(); if (!projectPitch->isSliderDown()) applyPitch(); });
+    connect(projectPitch, &QSlider::sliderReleased, this, [this] { applyPitch(); });
+    refreshPitch();
     // Sortie : « Suivre le système » par défaut ; la liste suit les périphériques branchés (écouteurs Bluetooth).
     voice->addWidget(label("Sortie audio", "caption"));
     output = new QComboBox; output->setObjectName("audioOutput"); output->setAccessibleName("Sortie audio");
@@ -1084,7 +1097,7 @@ void Window::ui(const QString &assets) {
         changed(true);
         if (text.size() > maxText) notify("Texte trop long (limite : 12 000 caractères).", true);
     });
-    connect(audio, &QComboBox::currentIndexChanged, this, [this] { changed(true); });
+    connect(audio, &QComboBox::currentIndexChanged, this, [this] { refreshPitch(); changed(true); });
     connect(motion, &QComboBox::currentIndexChanged, this, [this] { if (!loading) { changed(false); setScene(); } });
     connect(emotions, &QCheckBox::toggled, this, [this] { if (!loading) { changed(false); setScene(); } });
     connect(reduced, &QCheckBox::toggled, this, [this](bool yes) { QSettings().setValue("stage/reduced", yes); refresh(); });
@@ -1345,6 +1358,7 @@ void Window::readProject(QJsonObject data, const QString &path) {
     if (holoPanel) holoPanel->setContext(holoContext);
     const auto voice = input.value("voix").toObject();
     projectSpeed->setValue(std::clamp(int(std::lround(voice.value("vitesse").toDouble(1.15) * 100)), 50, 200));
+    projectPitch->setValue(std::clamp(int(std::lround(voice.value("hauteur").toDouble(1.0) * 100)), 0, 200));
     refreshSpeed();
     const auto mode = input.value("modeLinux").toString();
     const auto *projectVoice = voice.value("moteur").toString() == "piper" ? hdVoiceById(voice.value("id").toString()) : nullptr;
@@ -1982,6 +1996,29 @@ void Window::refreshOutputStatus() {
 
 void Window::refreshSpeed() {
     if (projectSpeedValue) projectSpeedValue->setText(QString::number(projectSpeed->value() / 100.0, 'f', 2) + QStringLiteral(" ×"));
+}
+
+void Window::refreshPitch() {
+    if (!projectPitch) return;
+    projectPitchValue->setText(QString::number(projectPitch->value() / 100.0, 'f', 2));
+    // Comme Android : réglable avec la voix locale ; avec une voix HD, la hauteur est indisponible.
+    const bool local = source() == Source::LocalVoice;
+    projectPitch->setEnabled(local);
+    if (source() == Source::Siwis) pitchNote->setText(QStringLiteral("Hauteur (non réglable avec la voix HD)"));
+    else if (!local) pitchNote->setText(QStringLiteral("Sans effet avec un fichier audio ou sans son."));
+    else pitchNote->setText(QString());
+}
+
+void Window::applyPitch() {
+    if (loading || !projectPitch) return;
+    const double pitch = projectPitch->value() / 100.0;
+    auto sound = project.value("audio").toObject();
+    auto voice = sound.value("voix").toObject();
+    if (std::fabs(voice.value("hauteur").toDouble(1.0) - pitch) < 1e-9) return;
+    voice["hauteur"] = pitch;
+    sound["voix"] = voice;
+    project["audio"] = sound;
+    changed(true);
 }
 
 void Window::applySpeed() {
