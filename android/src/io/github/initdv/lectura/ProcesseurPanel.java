@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 /**
- * Bloc « Hologrammes » du menu Cerveau (650 fiches). Le réglage « ancien planificateur » reste activé par défaut :
+ * Bloc « Hologrammes » du menu Cerveau (100 fiches Processeur ; le paquet 650 est prêt, voir ProcesseurPaquet.DOMAINE_ACTIF). Le réglage « ancien planificateur » reste activé par défaut :
  * dans ce cas le bloc n’affiche que ce réglage. Désactivé, les options du Cerveau apparaissent : elles se lancent sur
  * le texte de la zone de texte habituelle (pas de zone séparée). Rien n’est téléchargé sans confirmation.
  *
@@ -91,7 +91,7 @@ final class ProcesseurPanel {
 
     private static void chargerPaquet(MainActivity a) {
         try (InputStream in = a.getAssets().open(ProcesseurPaquet.ASSET)) {
-            paquet = ProcesseurPaquet.lire(ProcesseurPaquet.octets(in));
+            paquet = ProcesseurPaquet.lire(ProcesseurPaquet.octets(in)).restreint(ProcesseurPaquet.DOMAINE_ACTIF);
         } catch (IOException | RuntimeException e) {
             erreurPaquet = "paquet refusé : " + e.getMessage();
         }

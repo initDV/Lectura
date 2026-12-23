@@ -32,6 +32,11 @@ final class ProcesseurPaquet {
     static final String SCHEMA = "lectura-atlas-index-v1";
     static final int CARTES = 650;
     static final int DOMAINES = 10;
+    /**
+     * Domaine utilisé par l’application : « processor » = les 100 fiches Processeur d’origine (premier lancement).
+     * Passer à null pour utiliser les 650 fiches du paquet, sans autre changement (le parseur lit déjà les 650).
+     */
+    static final String DOMAINE_ACTIF = "processor";
     static final int MAX_ZIP = 4 * 1024 * 1024;
     private static final String RACINE = "atlas/";
     private static final Pattern ID = Pattern.compile("[a-z]{2,4}-[0-9]{3}-[a-z0-9-]+");
@@ -39,13 +44,14 @@ final class ProcesseurPaquet {
 
     /** Une fiche. {@code svgBytes} : image vérifiée ; le dessin est fait ailleurs (Android). */
     static final class Fiche {
-        final String id, domaine, titre, quoi, quand, image, imageSha256, passage;
+        final String id, domaineId, domaine, titre, quoi, quand, image, imageSha256, passage;
         final List<String> declencheurs, termes, precautions;
         final byte[] svgBytes;
 
-        Fiche(String id, String domaine, String titre, String quoi, String quand, String image, String imageSha256,
+        Fiche(String id, String domaineId, String domaine, String titre, String quoi, String quand, String image, String imageSha256,
               List<String> declencheurs, List<String> termes, List<String> precautions, String passage, byte[] svgBytes) {
             this.id = id;
+            this.domaineId = domaineId;
             this.domaine = domaine;
             this.titre = titre;
             this.quoi = quoi;
@@ -68,6 +74,15 @@ final class ProcesseurPaquet {
 
     List<Fiche> fiches() {
         return fiches;
+    }
+
+    /** Restreint le paquet à un domaine (ex. « processor » = 100 fiches). Refus si le domaine est absent. */
+    ProcesseurPaquet restreint(String domaineId) throws IOException {
+        if (domaineId == null) return this;
+        List<Fiche> out = new ArrayList<>();
+        for (Fiche f : fiches) if (domaineId.equals(f.domaineId)) out.add(f);
+        if (out.isEmpty()) throw new IOException("domaine absent du paquet : " + domaineId);
+        return new ProcesseurPaquet(out);
     }
 
     /** Lit le ZIP complet (paquet embarqué) et vérifie toutes les empreintes avant d’accepter les fiches. */
@@ -125,7 +140,7 @@ final class ProcesseurPaquet {
             List<String> decl = chaines(c.get("triggers"), "triggers");
             List<String> termes = chaines(c.get("search_terms"), "search_terms");
             List<String> prec = chaines(c.get("pitfalls"), "pitfalls");
-            out.add(new Fiche(id, titres.get(dom), titre, quoi, quand, image, imageSha, decl, termes, prec,
+            out.add(new Fiche(id, dom, titres.get(dom), titre, quoi, quand, image, imageSha, decl, termes, prec,
                 passage(titre, quoi, quand, decl, termes, prec), svg));
         }
         for (Map.Entry<String, Integer> e : comptes.entrySet()) {
