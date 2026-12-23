@@ -1887,7 +1887,7 @@ void DesktopChecks::interfaceText() {
     QStringList names;
     const auto tabs = rail->findChildren<QToolButton *>();
     for (auto *tab : tabs) names << tab->text();
-    QCOMPARE(names, (QStringList{"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"}));
+    QCOMPARE(names, (QStringList{"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Cerveau", "Appli", "HOLO"}));
     // Cerveau entre Réglages et Appli (ordre Android) : il ouvre le panneau HOLO/Cerveau ; Appli ouvre le menu Appli.
     auto *pages = window.findChild<QStackedWidget *>("panel");
     QVERIFY(pages);
