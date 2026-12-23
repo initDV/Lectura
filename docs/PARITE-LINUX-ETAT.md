@@ -12,7 +12,7 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 | 5 | Réglages | Faite (voix locale) | `parity part 05` | Carte HD et Cerveau : voir parties 15 et 4. Lecture progressive, volume Estelle, « Écouter un exemple », choix de voix système : absents (parties 11, 16) |
 | 6 | Scène | Faite (décor) | `parity part 06` | Fond uni et couleur de fond : encore par projet (Android : réglage global). Décor appliqué tout de suite, pas au retour à la scène (Android). Aperçu de scène et lecture : pas comparés ligne à ligne |
 | 7 | Personnages | Partielle | `parity part 07` | Expressions par phrase (liste « Expressions (N) », choix par segment) : absentes, dépendent de l’analyse d’humeur (partie 9) et du modèle de segments. Mouvements et émotions : libellés et textes Android |
-| 8 | Robots | Audit, non portée | — | `RobotStage.java`, `RobotChoreo.java` : absents côté Linux (quelques mentions seulement) |
+| 8 | Robots | Faite (vérifiée) | `parity part 08` | Révérence finale : Android prolonge la durée de lecture (`track.end`), Linux ne le fait pas encore (partie 12). Le moteur de chorégraphie est partagé avec le PWA (`planRobot`, `poseRobot`) |
 | 9 | Mood | Non portée, absent | — | `Mood.java`, `HoloMoodGate.java` : aucune trace côté Linux |
 | 10 | Intro | Audit, non portée | — | `Intro.java` ; Linux a un tutoriel (`tutorial_dialog.cpp`), pas l’intro Android |
 | 11 | Lecture | Audit, non portée | — | `Reading.java`, `ProgressivePlayback.java` vs `reading.cpp`, `transport.cpp` |
@@ -63,6 +63,13 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 - Linux touchés : `linux/src/window.cpp` (page Personnage : grille de cartes, aide, « Mouvements du personnage », « Émotions du robot »).
 - La liste déroulante « cast » reste la valeur réelle (cachée) : les tests et `personnageId` ne changent pas.
 - Écart : pas de liste d’expressions par phrase (Android « Expressions (N) ») ; à faire avec la partie 9 (humeur) et le modèle de segments.
+
+## Partie 8 — fichiers
+- Android lus : `RobotChoreo.java` (plan, sample), `RobotStage.java`, `MainActivity.java` (l. 406 : condition de planification), `Reading.java` (`choreograph`).
+- Linux lus : `linux/motion/runtime.js` (import de `planRobot`, `poseRobot`, `rigRobot`), `linux/src/stage.cpp` (`Motion::configure`, `frame`).
+- Constat : la chorégraphie robot tourne déjà sur Linux via le module JS partagé (`src/modules/robot-motion.js`), que les tests Android comparent au Java (`android/tests/fixtures.mjs`).
+- Condition identique à Android : robot `robot_lectura`, réglage « émotions » actif, rig présent, pas de mouvement réduit.
+- Écart : Android allonge la fin de la lecture jusqu’à la révérence (`track.end`) ; Linux ne le fait pas (partie 12).
 
 ## Statut parties 5 à 18
 - Portées : 5 (hauteur), 6 (décor global), 7 (personnages, partielle). Partie 4 : faite.
