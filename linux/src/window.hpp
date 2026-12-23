@@ -59,6 +59,8 @@ public:
     const journal::Journal &errorJournal() const { return errorLog; }
 protected:
     void closeEvent(QCloseEvent *event) override;
+    // Réduction de la fenêtre = « application en arrière-plan » (Android onPause) : pause et arrêt de l’export.
+    void changeEvent(QEvent *event) override;
     void showEvent(QShowEvent *event) override;
 private:
     struct Prepared { std::shared_ptr<const Track> track; QString error; };

@@ -950,7 +950,11 @@ void Window::ui(const QString &assets) {
     new QShortcut(QKeySequence("Ctrl+L"), this, [this] { openLibrary(); });
     new QShortcut(QKeySequence(Qt::Key_F11), this, [this] { setWindowState(windowState() ^ Qt::WindowFullScreen); });
     new QShortcut(QKeySequence(Qt::Key_F5), this, [this] { setPresenting(!presentingNow); });
-    new QShortcut(QKeySequence(Qt::Key_Escape), this, [this] { if (presentingNow) setPresenting(false); });
+    // Retour arrière Android : présentation d’abord, puis plein écran (le dialogue modal gère Échap lui-même).
+    new QShortcut(QKeySequence(Qt::Key_Escape), this, [this] {
+        if (presentingNow) setPresenting(false);
+        else if (isFullScreen()) showNormal();
+    });
     connect(presentButton, &QPushButton::clicked, this, [this] { setPresenting(!presentingNow); });
     connect(paste, &QPushButton::clicked, this, [this] { script->setFocus(); script->paste(); });
     connect(clear, &QPushButton::clicked, this, [this] { script->clear(); });
@@ -1907,11 +1911,21 @@ void Window::videoFinished() {
     else notify(result.error, true);
 }
 
+void Window::changeEvent(QEvent *event) {
+    QMainWindow::changeEvent(event);
+    if (event->type() == QEvent::WindowStateChange && isMinimized()) {
+        if (player.state() == Transport::State::Playing) player.pause();
+        if (cancelVideo) cancelVideo->store(true);
+        autosave();  // Android onPause : le brouillon est écrit tout de suite
+    }
+}
+
 void Window::closeEvent(QCloseEvent *event) {
     const bool unsaved = dirty;
     if (!confirmDiscard()) { event->ignore(); return; }
-    // « Ne pas enregistrer » : les modifications abandonnées ne reviennent pas au lancement suivant.
-    if (unsaved && dirty) draft::discard(draftFile);
+    // Comme sur Android : le brouillon reste (il est repris au lancement suivant), même sans enregistrer le fichier.
+    Q_UNUSED(unsaved);
+    autosave();  // Android onPause : brouillon écrit à la sortie
     QSettings().setValue("window/geometry", saveGeometry());
     if (cancel) cancel->store(true);
     if (cancelVideo) cancelVideo->store(true);
