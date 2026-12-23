@@ -64,7 +64,8 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 - La liste déroulante « cast » reste la valeur réelle (cachée) : les tests et `personnageId` ne changent pas.
 - Écart : pas de liste d’expressions par phrase (Android « Expressions (N) ») ; à faire avec la partie 9 (humeur) et le modèle de segments.
 
-## Statut parties 5 à 18 (audit)
-- Aucune de ces parties n’est portée dans ce tour : le code Android correspondant représente plusieurs milliers de lignes et plusieurs fonctions n’existent pas côté Linux (Estelle, humeur, projection).
-- Compilation Qt : validation CI uniquement (pas de Qt local). Chaque partie devrait être un commit « parity part NN » une fois portée.
-- Ordre proposé pour la suite : 5 → 6 → 7 → 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16 → 17 → 18.
+## Statut parties 5 à 18
+- Portées : 5 (hauteur), 6 (décor global), 7 (personnages, partielle). Partie 4 : faite.
+- Non portées : 8 à 18 (robots, mood, intro, lecture, script, voix, import, HD, Estelle, Atlas, planification, affichage HOLO, projection, export, médiathèque). Chacune demande un port de plusieurs milliers de lignes Android ; elles restent à faire.
+- Compilation Qt et tests : validés par la CI « Lectura Linux — paquet natif » (pas de Qt en local).
+- Ordre proposé pour la suite : 8 → 18, un commit « parity part NN » et une CI par partie.
