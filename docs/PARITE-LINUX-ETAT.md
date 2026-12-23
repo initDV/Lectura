@@ -11,7 +11,7 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 | 4 | Navigation globale | Faite (sauf écarts listés) | `parity part 04` | Affichage : qualité et fréquence d’Android sans équivalent PC. Langue : français seul sur PC. « Réduire les animations » absent. Atlas : état et désactivation seulement (pas de téléchargement depuis ce menu, comme Android). Onglet Cerveau : partage le panneau HOLO/Cerveau existant (accord de Rak à obtenir pour l’interface) |
 | 5 | Réglages | Faite (voix locale) | `parity part 05` | Carte HD et Cerveau : voir parties 15 et 4. Lecture progressive, volume Estelle, « Écouter un exemple », choix de voix système : absents (parties 11, 16) |
 | 6 | Scène | Faite (décor) | `parity part 06` | Fond uni et couleur de fond : encore par projet (Android : réglage global). Décor appliqué tout de suite, pas au retour à la scène (Android). Aperçu de scène et lecture : pas comparés ligne à ligne |
-| 7 | Personnages | Audit, non portée | — | Page Persos Linux présente ; liste et réglages Android (`Screens.java` personnages) non comparés |
+| 7 | Personnages | Partielle | `parity part 07` | Expressions par phrase (liste « Expressions (N) », choix par segment) : absentes, dépendent de l’analyse d’humeur (partie 9) et du modèle de segments. Mouvements et émotions : libellés et textes Android |
 | 8 | Robots | Audit, non portée | — | `RobotStage.java`, `RobotChoreo.java` : absents côté Linux (quelques mentions seulement) |
 | 9 | Mood | Non portée, absent | — | `Mood.java`, `HoloMoodGate.java` : aucune trace côté Linux |
 | 10 | Intro | Audit, non portée | — | `Intro.java` ; Linux a un tutoriel (`tutorial_dialog.cpp`), pas l’intro Android |
@@ -57,6 +57,12 @@ Pas de rapport intermédiaire : cette note suit le brief « parity part NN ».
 - Linux touchés : `linux/src/window.cpp` (`appDecor`, `useAppDecor`, page Décors, `readProject`).
 - Décor de scène : couleurs mur, sol, horizon, néon stockées dans les réglages de l’application (groupe `decor`), comme Android. Le projet en reçoit une copie à l’ouverture ; un ancien projet avec couleurs les transmet au décor global si celui-ci est vide.
 - Titre « Décor de scène », bouton « Réinitialiser » (libellés Android).
+
+## Partie 7 — fichiers
+- Android lus : `Screens.java` (`characters`, `movements`, `segments`, `expressions`), `src/i18n/fr.js` (`persos.*`), `src/i18n/fr-reglages.js` (`reglages.mouvements*`).
+- Linux touchés : `linux/src/window.cpp` (page Personnage : grille de cartes, aide, « Mouvements du personnage », « Émotions du robot »).
+- La liste déroulante « cast » reste la valeur réelle (cachée) : les tests et `personnageId` ne changent pas.
+- Écart : pas de liste d’expressions par phrase (Android « Expressions (N) ») ; à faire avec la partie 9 (humeur) et le modèle de segments.
 
 ## Statut parties 5 à 18 (audit)
 - Aucune de ces parties n’est portée dans ce tour : le code Android correspondant représente plusieurs milliers de lignes et plusieurs fonctions n’existent pas côté Linux (Estelle, humeur, projection).

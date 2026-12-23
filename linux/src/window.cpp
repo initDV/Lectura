@@ -29,6 +29,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QGridLayout>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -612,15 +613,42 @@ void Window::ui(const QString &assets) {
     auto *personPage = new QWidget; auto *perso = column(personPage);
     perso->addWidget(label("02  /  PERSOS", "eyebrow"));
     perso->addWidget(label("Personnage", "heading"));
+    perso->addWidget(note("Choisis le personnage qui lit ton texte. Le Robot Lectura peut aussi faire un pas de côté, montrer un horaire, s’incliner sur une question et saluer à la fin."));
+    // Cartes des personnages, comme sur Android. La liste reste la valeur réelle (cachée) : les autres réglages la lisent.
     cast = new QComboBox; cast->setObjectName("cast"); cast->setAccessibleName("Personnage"); cast->setIconSize(QSize(24,24));
     for (const auto &art : characters) cast->addItem(QPixmap::fromImage(art.icon), art.name, art.id);
+    auto *castGrid = new QGridLayout; castGrid->setSpacing(10);
+    auto *castCards = new QButtonGroup(personPage);
+    castCards->setExclusive(true);
+    constexpr int castColumns = 3;
+    for (int i = 0; i < characters.size(); ++i) {
+        const auto &art = characters.at(i);
+        auto *card = new QToolButton;
+        card->setCheckable(true); card->setCursor(Qt::PointingHandCursor); card->setObjectName("castCard");
+        card->setIcon(QIcon(QPixmap::fromImage(art.icon))); card->setIconSize(QSize(52, 52));
+        card->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); card->setText(art.name);
+        card->setAccessibleName(art.name); card->setMinimumSize(96, 92);
+        castCards->addButton(card, i);
+        castGrid->addWidget(card, i / castColumns, i % castColumns);
+    }
+    perso->addLayout(castGrid);
     perso->addWidget(cast);
-    perso->addWidget(label("Amplitude des mouvements", "caption"));
-    motion = new QComboBox; motion->setAccessibleName("Amplitude des mouvements");
-    motion->addItem("Mouvements normaux", "normal"); motion->addItem("Mouvements calmes", "calme"); motion->addItem("Mouvements vifs", "vif");
+    cast->hide();
+    connect(castCards, &QButtonGroup::idClicked, this, [this](int index) { cast->setCurrentIndex(index); });
+    connect(cast, &QComboBox::currentIndexChanged, this, [castCards](int index) {
+        if (auto *card = castCards->button(index)) card->setChecked(true);
+    });
+    if (auto *first = castCards->button(cast->currentIndex())) first->setChecked(true);
+    // Mouvements : libellés Android (« Mouvements du personnage » : Calmes, Normaux, Vifs).
+    perso->addWidget(label("Mouvements du personnage", "caption"));
+    motion = new QComboBox; motion->setAccessibleName("Mouvements du personnage");
+    motion->addItem("Normaux", "normal"); motion->addItem("Calmes", "calme"); motion->addItem("Vifs", "vif");
     perso->addWidget(motion);
-    emotions = new QCheckBox("Émotions automatiques");
+    // Émotions du robot : case « automatiques » et explication, comme la carte Android.
+    perso->addWidget(label("Émotions du robot", "caption"));
+    emotions = new QCheckBox("Émotions automatiques d’après les mots du texte");
     perso->addWidget(emotions);
+    perso->addWidget(note("Le robot réagit quand il prononce un mot chargé d’émotion : « bravo », « attention », « oups », « bonjour », « j’en ai marre »… Les yeux, les sourcils, la bouche, la tête et les bras bougent ensemble, et deux émotions proches se mélangent."));
     perso->addStretch();
     pages->addWidget(scrolled(personPage));
 
