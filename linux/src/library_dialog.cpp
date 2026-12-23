@@ -63,7 +63,8 @@ void deleteProject(const QString &path) {
     const auto data = openProject(path);
     const auto folder = QFileInfo(path).absolutePath();
     const auto kept = data.value("audio").toObject().value("fichierLocal").toString();
-    if (!QFile::remove(path)) throw std::runtime_error("Suppression impossible : « " + QFileInfo(path).fileName() + " ».");
+    if (!QFile::remove(path))
+        throw std::runtime_error(QStringLiteral("Suppression impossible : « %1 ».").arg(QFileInfo(path).fileName()).toUtf8().toStdString());
     if (!kept.isEmpty()) QFile::remove(folder + "/" + kept);
 }
 
