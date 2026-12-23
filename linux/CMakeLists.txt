@@ -77,8 +77,8 @@ if(BUILD_TESTING)
   target_link_libraries(lectura-holo-tests PRIVATE lectura-core ZLIB::ZLIB)
   add_test(NAME holo-planner COMMAND lectura-holo-tests)
   set_tests_properties(holo-planner PROPERTIES TIMEOUT 120)
-  # Logique sans Qt : bibliothèque de projets (recherche, tri, noms) et sous-titres SRT/VTT.
-  add_executable(lectura-pure-tests tests/pure_checks.cpp src/journal.cpp src/library_core.cpp src/subtitles.cpp)
+  # Logique sans Qt : bibliothèque de projets (recherche, tri, noms), sous-titres SRT/VTT, choix par phrase (SHA-256, perceptron, carnet).
+  add_executable(lectura-pure-tests tests/pure_checks.cpp src/journal.cpp src/library_core.cpp src/subtitles.cpp src/processeur_core.cpp)
   target_include_directories(lectura-pure-tests PRIVATE src)
   target_compile_features(lectura-pure-tests PRIVATE cxx_std_17)
   target_compile_options(lectura-pure-tests PRIVATE -Wall -Wextra)

@@ -2,10 +2,13 @@
 // Compilé et lancé par CMake (cible lectura-pure-tests) ; sort en code 1 au premier échec.
 
 #include "journal.hpp"
+#include "processeur_core.hpp"
 #include "library_core.hpp"
 #include "subtitles.hpp"
 
 #include <cstdio>
+#include <cmath>
+#include <random>
 #include <stdexcept>
 
 namespace lib = lectura::library;
@@ -186,6 +189,157 @@ static void checkRoundTrip() {
     }
 }
 
+
+// ----- Choix par phrase (cœur sans Qt, port des contrôles Android ApprentissageCheck) -----
+namespace pc = lectura::processeur;
+
+static pc::Vec unitaire(std::mt19937 &rng) {
+    std::normal_distribution<float> loi(0.0f, 1.0f);
+    pc::Vec v(pc::kDimension);
+    double s = 0;
+    for (auto &x : v) {
+        x = loi(rng);
+        s += static_cast<double>(x) * x;
+    }
+    const float n = static_cast<float>(std::sqrt(s));
+    for (auto &x : v) x /= n;
+    return v;
+}
+
+static void normaliserVec(pc::Vec &v) {
+    double s = 0;
+    for (float x : v) s += static_cast<double>(x) * x;
+    const float n = static_cast<float>(std::sqrt(s));
+    for (auto &x : v) x /= n;
+}
+
+// Six fiches déterministes ; la fiche f3 est égale à la requête, la fiche f1 lui est très proche.
+static std::vector<pc::Vec> fichesTest(const pc::Vec &requete) {
+    std::mt19937 rng(42);
+    std::vector<pc::Vec> v;
+    for (int i = 0; i < 6; ++i) v.push_back(unitaire(rng));
+    v[3] = requete;
+    normaliserVec(v[3]);
+    for (std::size_t k = 0; k < pc::kDimension; ++k) v[1][k] = 0.9f * requete[k] + 0.1f * v[1][k];
+    normaliserVec(v[1]);
+    return v;
+}
+
+static const std::vector<std::string> kIds = {"f0", "f1", "f2", "f3", "f4", "f5"};
+
+static void checkSha256() {
+    CHECK(pc::sha256Hex("") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+    CHECK(pc::sha256Hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    CHECK(pc::sha256Hex(std::string(56, 'b')) == "a5fc6e203a4c2b657d0d153885932414b2ffc6a93f0f8bf8b3183315e5a7212c");
+}
+
+static void checkDecoupe() {
+    const std::u32string texte = U"Bonjour. Ça va ? Oui!\nLe 3.5 kg, ok…  ";
+    const auto p = pc::phrases(texte);
+    CHECK(p.size() == 4);
+    if (p.size() == 4) {
+        CHECK(texte.substr(p[0].from, p[0].to - p[0].from) == U"Bonjour.");
+        CHECK(texte.substr(p[1].from, p[1].to - p[1].from) == U"Ça va ?");
+        CHECK(texte.substr(p[2].from, p[2].to - p[2].from) == U"Oui!");
+        CHECK(texte.substr(p[3].from, p[3].to - p[3].from) == U"Le 3.5 kg, ok…");
+    }
+}
+
+static void checkPerceptron() {
+    std::mt19937 rng(7);
+    pc::Vec q = unitaire(rng);
+    const auto v = fichesTest(q);
+
+    pc::PersonalRanker base;
+    CHECK(base.proposer(q, v, kIds, 6).front().id == "f3");
+
+    // Une proposition affichée sans geste n’apprend rien.
+    const pc::Vec avant = base.instantane();
+    base.proposer(q, v, kIds, 5);
+    base.predit(q, v, kIds);
+    CHECK(avant == base.instantane());
+
+    // Activation humaine : la fiche choisie passe en tête.
+    pc::PersonalRanker appris;
+    appris.apprendre(q, v, kIds, std::string("f1"));
+    CHECK(appris.proposer(q, v, kIds, 1).front().id == "f1");
+
+    // « none » appris : la classe none finit par battre les fiches.
+    pc::PersonalRanker sansAucune;
+    int tours = 0;
+    while (sansAucune.predit(q, v, kIds) != "none" && tours < 20) {
+        sansAucune.apprendre(q, v, kIds, std::nullopt);
+        ++tours;
+    }
+    CHECK(sansAucune.predit(q, v, kIds) == "none");
+
+    // Sans apprentissage, aucune sélection imposée.
+    CHECK(pc::PersonalRanker().predit(q, v, kIds) == "f3");
+
+    // Correction + rejeu = apprentissage propre (état exact).
+    pc::PersonalRanker rejoue;
+    rejoue.rejouer({pc::Exemple{q, std::string("f1")}}, v, kIds);
+    pc::PersonalRanker propre;
+    propre.apprendre(q, v, kIds, std::string("f1"));
+    CHECK(rejoue.instantane() == propre.instantane());
+
+    // Fiche inconnue : refusée, rien n’est appris.
+    bool leve = false;
+    try {
+        pc::PersonalRanker x;
+        x.apprendre(q, v, kIds, std::string("inconnue"));
+    } catch (const std::invalid_argument &) {
+        leve = true;
+    }
+    CHECK(leve);
+}
+
+static void checkCarnetChoix() {
+    // Phrase du jeu de test (SHA-256) : jamais une étiquette d’entraînement.
+    std::string test;
+    for (int i = 0; i < 10000 && test.empty(); ++i) {
+        const std::string candidate = "phrase d'essai numero " + std::to_string(i) + ".";
+        if (pc::estTest(candidate)) test = candidate;
+    }
+    CHECK(!test.empty());
+    const std::string entrainement = "une phrase d'entrainement.";
+    const std::string corrigee = "une phrase corrigee.";
+    const std::string desactivee = "une phrase desactivee.";
+
+    std::vector<pc::Choix> lignes;
+    lignes.push_back(pc::nouveauChoix("t1", entrainement, entrainement, "p", std::string("f1"), false, "choose"));
+    lignes.push_back(pc::nouveauChoix("t2", test, test, "p", std::string("f2"), false, "choose"));
+    lignes.push_back(pc::nouveauChoix("t3", corrigee, corrigee, "p", std::nullopt, true, "none"));
+    lignes.push_back(pc::nouveauChoix("t4", corrigee, corrigee, "p", std::nullopt, false, "choose"));
+    lignes.push_back(pc::nouveauChoix("t5", corrigee, corrigee, "p", std::string("f4"), false, "search"));
+    lignes.push_back(pc::nouveauChoix("t6", desactivee, desactivee, "p", std::string("f5"), false, "choose"));
+    lignes.push_back(pc::nouveauChoix("t7", desactivee, desactivee, "p", std::nullopt, false, "choose"));
+
+    const auto etiq = pc::etiquettes(lignes);
+    CHECK(etiq.size() == 2);
+    bool testExclu = true, desactiveeExclue = true, corrigeeOk = false;
+    for (const auto &e : etiq) {
+        if (e.phrase == test) testExclu = false;
+        if (e.phrase == desactivee) desactiveeExclue = false;
+        if (e.phrase == corrigee && e.fiche && *e.fiche == "f4") corrigeeOk = true;
+    }
+    CHECK(testExclu);
+    CHECK(desactiveeExclue);
+    CHECK(corrigeeOk);
+
+    const auto d = pc::derniers(lignes);
+    CHECK(pc::fichePour(d, pc::cle(corrigee, {})) == std::optional<std::string>("f4"));
+    CHECK(!pc::fichePour(d, pc::cle(desactivee, {})).has_value());
+    CHECK(!pc::aucunePour(d, pc::cle(corrigee, {})));
+
+    // Désactiver le choix retire la phrase de l’entraînement.
+    lignes.push_back(pc::nouveauChoix("t8", entrainement, entrainement, "p", std::nullopt, false, "choose"));
+    const auto sans = pc::etiquettes(lignes);
+    bool encore = false;
+    for (const auto &e : sans) if (e.phrase == entrainement) encore = true;
+    CHECK(!encore);
+}
+
 int main() {
     checkJournal();
     checkFold();
@@ -196,6 +350,10 @@ int main() {
     checkParse();
     checkFormat();
     checkRoundTrip();
+    checkSha256();
+    checkDecoupe();
+    checkPerceptron();
+    checkCarnetChoix();
     if (failures) {
         std::fprintf(stderr, "%d échec(s)\n", failures);
         return 1;
