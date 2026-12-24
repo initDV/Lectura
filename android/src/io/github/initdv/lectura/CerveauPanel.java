@@ -50,7 +50,6 @@ final class CerveauPanel {
         // Journal hors du dossier du modèle : « Supprimer » n’efface pas le journal.
         journal = new CerveauJournal(new File(a.getFilesDir(), "cerveau-journal"));
         render();
-        premierLancement();
     }
 
     /** Fichiers embarqués dans l’APK (le même paquet signé que la version installée). */
@@ -94,21 +93,6 @@ final class CerveauPanel {
         } catch (IllegalArgumentException e) {
             throw new IOException(e.getMessage());
         }
-    }
-
-    /**
-     * Premier lancement de cette version : installe le Cerveau embarqué (si besoin, avec vérification SHA-256) puis
-     * lance l’autocontrôle en diagnostic. N’active rien ; l’interrupteur reste éteint.
-     */
-    private void premierLancement() {
-        if (busy || !Cerveau.embarque(assets())) return;
-        String version = Updater.installed(a);
-        if (version.equals(a.db.settings.optString("cerveauVerifie"))) return;
-        // Une seule tentative par version. Sans ce repère, une installation ou un autocontrôle en échec
-        // reconstruisait la page Voix à chaque fin d’opération, et la relançait sans fin.
-        if (version.equals(a.db.settings.optString("cerveauEssai"))) return;
-        a.db.set("cerveauEssai", version);
-        installerEmbarque(true);
     }
 
     private void installerEmbarque(boolean puisAutocontrole) {
@@ -159,73 +143,8 @@ final class CerveauPanel {
     private boolean journalOn() { return a.db.settings.optBoolean(CerveauJournal.SETTING, CerveauJournal.DEFAULT_ENABLED); }
 
     private void render() {
-        boolean installed = cerveau.installed();
-        boolean partial = new File(cerveau.model().getPath() + ".part").isFile() || new File(cerveau.tokenizer().getPath() + ".part").isFile();
-
+        // Page Cerveau : Processeur (hologrammes), journal local et planificateur. L’ancien Cerveau e5 et son contrôle ne sont plus proposés.
         ProcesseurPanel.ajouter(a, root, refresh);
-        u.add(root, u.small(t("cerveau.aide", "Éteint par défaut. Rien n’est envoyé ni analysé tant que tu ne l’actives pas. Le texte reste sur ce téléphone.")), 0);
-        TextView state = u.p(stateText(installed, partial));
-        u.add(root, state, 10);
-        if (busy) {
-            progressView = state;
-            u.add(root, u.small(progress), 4);
-        } else {
-            progressView = null;
-        }
-
-        Switch sw = new Switch(a);
-        u.style(sw, 15, u.text, 500);
-        sw.setMinimumHeight(u.d(48));
-        sw.setText(t("cerveau.activer", "Activer le Cerveau"));
-        sw.setChecked(switchOn());
-        sw.setEnabled(!busy);
-        sw.setOnCheckedChangeListener((b, value) -> {
-            if (busy) return;
-            if (!value) {
-                a.db.set(Cerveau.SETTING, false);
-                log("activation", "eteint");
-                refresh.run();
-                return;
-            }
-            if (!cerveau.installed()) {
-                sw.setChecked(false);
-                a.note(t("cerveau.activer.avant", "Télécharge d’abord le modèle et le tokenizer."), "warn");
-                return;
-            }
-            String refus = cerveau.tokenizerRefusal();
-            if (refus != null) {
-                sw.setChecked(false);
-                a.note(t("cerveau.activer.refus", "Activation refusée : le tokenizer ne passe pas l’autocontrôle (") + refus + ").", "warn");
-                log("activation", "refusee");
-                return;
-            }
-            // Allumer exige l’autocontrôle des vecteurs. Il démarre d’abord : le retour à « éteint » ci-dessous est alors ignoré.
-            autocontrole(true);
-            sw.setChecked(false);
-        });
-        u.add(root, sw, 10);
-
-        if (!installed && !busy) {
-            String size = t("cerveau.taille", "113 Mo de modèle et 17 Mo de tokenizer");
-            if (!Cerveau.MODEL_URL.isEmpty()) {
-                u.add(root, u.button(partial ? t("cerveau.reprendre", "Reprendre le téléchargement") : t("cerveau.telecharger", "Télécharger le Cerveau"),
-                    "download", true, false, () -> a.confirm(size + ". Le Wi‑Fi est conseillé. Les fichiers sont vérifiés (SHA-256) avant installation.", this::download)), 8);
-            }
-            if (Cerveau.embarque(assets())) {
-                u.add(root, u.button(t("cerveau.installerEmbarque", "Installer le Cerveau embarqué"), "download", true, false, () -> installerEmbarque(true)), 8);
-            }
-            u.add(root, u.button(t("cerveau.importer", "Importer un fichier téléchargé…"), "upload", () -> a.pick("*/*", this::importFile)), 8);
-        }
-        if (installed && !busy) {
-            u.add(root, u.button(t("cerveau.mesurer", "Mesurer (diagnostic, n’active rien)"), "chevron", () -> autocontrole(false)), 8);
-            EditText essai = u.field("", t("cerveau.essai.indice", "Une phrase à essayer"), false, 300, s -> { });
-            u.add(root, essai, 8);
-            u.add(root, u.button(t("cerveau.essai", "Essayer une phrase"), "chevron", () -> essayer(essai.getText().toString())), 8);
-        }
-        if (installed || partial) {
-            u.add(root, u.button(t("cerveau.supprimer", "Supprimer le Cerveau"), "trash", () -> a.confirm(
-                t("cerveau.supprimer.confirmer", "Supprimer le modèle, le tokenizer et les téléchargements partiels ? Le journal est conservé."), this::remove)), 6);
-        }
         u.add(root, u.button(t("cerveau.journal", "Journal du Cerveau…"), "chevron", this::journalWindow), 8);
 
         Switch journalSwitch = new Switch(a);
@@ -244,8 +163,6 @@ final class CerveauPanel {
         ancien.setChecked(a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN));
         ancien.setOnCheckedChangeListener((b, value) -> a.db.set(ChoixHolo.SETTING, value));
         u.add(root, ancien, 10);
-        u.add(root, u.small(t("cerveau.attribution",
-            "Modèle : multilingual-e5-small (intfloat), licence MIT. Le texte de la licence et la révision sont affichés dans « À propos » avant toute activation.")), 10);
     }
 
     private String stateText(boolean installed, boolean partial) {

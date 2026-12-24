@@ -47,27 +47,15 @@ final class ProcesseurPanel {
         refresh = rafraichir;
         Ui u = a.ui;
         u.add(root, u.heading("Hologrammes : options du Cerveau", 3), 18);
-        Switch sw = new Switch(a);
-        u.style(sw, 15, u.text, 500);
-        sw.setMinimumHeight(u.d(48));
-        sw.setText("Utiliser l’ancien planificateur");
-        sw.setChecked(false);
-        sw.setEnabled(!busy);
-        sw.setOnCheckedChangeListener((b, valeur) -> {
-            if (busy) return;
-            a.db.set(ChoixHolo.SETTING, valeur);
-            refresh.run();
-        });
-        u.add(root, sw, 6);
         u.add(root, u.small("Les options se lancent sur le texte de la zone de texte habituelle. Rien n’est activé sans toi ; la vidéo n’utilise que les hologrammes que tu actives."), 4);
         if (paquetPret(a) == null) {
             u.add(root, u.p("Fiches : " + erreurPaquet), 8);
             return;
         }
-        u.add(root, u.p("Fiches : " + paquet.fiches().size() + " (" + ProcesseurPaquet.DOMAINES + " domaines), empreintes vérifiées."), 8);
+        u.add(root, u.p("Fiches : " + paquet.fiches().size() + "."), 8);
         ProcesseurModele modele = new ProcesseurModele(a.getFilesDir());
         boolean installe = modele.installe();
-        u.add(root, u.p(installe ? "Modèle : installé. Vérifié à chaque ouverture." : "Modèle : non installé."), 4);
+        u.add(root, u.p(installe ? "Modèle : installé." : "Modèle : non installé."), 4);
         if (preparation) {
             ProgressBar barre = new ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
             barre.setMax(Math.max(1, total));
