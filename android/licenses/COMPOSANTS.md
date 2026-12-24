@@ -1,6 +1,6 @@
 Lectura Android — composants distribués
 
-Lectura : MIT. Même code source de référence pour les dessins, lexiques, icônes et tables. JetBrains Mono : SIL OFL 1.1 (`OFL-JetBrainsMono.txt`).
+Lectura : © 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés. Même code source de référence pour les dessins, lexiques, icônes et tables. JetBrains Mono : SIL OFL 1.1 (`OFL-JetBrainsMono.txt`).
 
 ONNX Runtime Android 1.24.3 (Microsoft) : MIT. AAR officiel Maven Central `com.microsoft.onnxruntime:onnxruntime-android`. Sources et notices : https://github.com/microsoft/onnxruntime. Ce composant est présent dans l’APK CI ; les fichiers Piper sont téléchargés à la demande depuis le catalogue Pages. Ne pas confondre la licence du moteur avec celles des modèles et corpus.
 

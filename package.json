@@ -4,7 +4,7 @@
   "description": "PWA hors ligne : un personnage animé lit ton texte à côté d'un faux terminal.",
   "private": true,
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "scripts": {
     "start": "node tools/serve.mjs",
     "dev": "vite --host",

@@ -125,7 +125,7 @@ export default {
   'voix.hd.err.tropLong': 'Text too long for the HD voice ({n} characters, maximum {max}). Split the text into several projects or use the system voice.',
 
 
-  'apropos.description': 'Lectura turns a text into an animated scene: a robot speaks next to a terminal where the text appears. Free app, MIT licence.',
+  'apropos.description': 'Lectura turns a text into an animated scene: a robot speaks next to a terminal where the text appears. Free app. All rights reserved (© 2026 ROC W.K.A OUEDRAOGO).',
   'apropos.revoirTuto': 'Replay the tutorial',
   'apropos.confidentialite': 'Privacy',
   'apropos.confidentialite.texte': 'Everything stays on your device: no account, no server, no statistics, no tracker.',
@@ -134,10 +134,10 @@ export default {
   'apropos.raccourcis': 'Keyboard shortcuts (scene)',
   'apropos.licences': 'Licences',
   'apropos.licences.texte': 'Full details are in the project file THIRD_PARTY_LICENSES.md.',
-  'apropos.lic.code': 'Lectura: code, robots and icons drawn for the project, MIT licence.',
+  'apropos.lic.code': 'Lectura: code, robots and icons drawn for the project. All rights reserved (© 2026 ROC W.K.A OUEDRAOGO).',
   'apropos.lic.polices': 'JetBrains Mono font: SIL Open Font License 1.1.',
   'apropos.lic.voix': 'HD voice “fr_FR-siwis-medium” (Piper): CC BY 4.0, SIWIS corpus from the University of Edinburgh. Downloaded only if you ask for it.',
-  'apropos.lic.ort': 'onnxruntime-web engine: MIT licence. Loaded only with the HD voice.',
+  'apropos.lic.ort': 'onnxruntime-web engine: MIT licence (third party). Loaded only with the HD voice.',
   'apropos.journal': 'Error log',
   'apropos.journal.aide': 'The last 50 errors, kept only on this device. Copy the report to ask for help.',
   'apropos.journal.vide': 'No error recorded.',

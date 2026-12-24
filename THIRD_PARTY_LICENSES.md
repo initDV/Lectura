@@ -1,6 +1,6 @@
 # Licences des composants tiers
 
-Lectura est distribué sous licence MIT (fichier `LICENSE`). Ce document liste tout ce qui ne vient pas du projet.
+Lectura : © 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés. (fichier `LICENSE`). Ce document liste tout ce qui ne vient pas du projet.
 Règle du projet : uniquement des licences MIT, Apache-2.0, BSD, ISC, MPL, OFL ou domaine public pour le logiciel.
 
 ## 1. Livré avec l'application
@@ -10,7 +10,7 @@ Règle du projet : uniquement des licences MIT, Apache-2.0, BSD, ISC, MPL, OFL o
 | JetBrains Mono (variable, sous-ensemble latin) | Police de toute l'interface | SIL Open Font License 1.1 (`fonts/OFL-JetBrainsMono.txt`) | https://github.com/JetBrains/JetBrainsMono, paquet `@fontsource-variable/jetbrains-mono` 5.3.0 |
 
 Le code, les robots SVG, les icônes, les dictionnaires de mots-clés, les textes d’exemple et le
-convertisseur texte → phonèmes écrits pour Lectura restent sous licence MIT. Les données Atlas ci-dessous
+convertisseur texte → phonèmes écrits pour Lectura restent protégés par le droit d’auteur de Lectura (tous droits réservés, fichier `LICENSE`). Les données Atlas ci-dessous
 conservent leurs licences propres.
 Aucune bibliothèque JavaScript tierce n'est chargée au démarrage.
 
@@ -57,8 +57,8 @@ Lectura traduit les noms, limite l’inventaire aux numéros atomiques 1–118 e
 répartitions par couche de l’atome neutre. Aucun résumé, visuel ou modèle 3D amont n’est
 redistribué. Ces **fiches et illustrations** restent sous **CC BY-SA 3.0** : conserver le crédit,
 le lien de licence et signaler les adaptations ; redistribuer les adaptations sous la même licence
-ou une licence compatible. Cette licence ne remplace pas la licence MIT du code Lectura.
-Les dessins mathématiques et le pilote Animalier et Tech sont des créations Lectura sous MIT.
+ou une licence compatible. Cette licence ne remplace pas le droit d’auteur de Lectura (fichier `LICENSE`).
+Les dessins mathématiques et le pilote Animalier et Tech sont des créations Lectura, tous droits réservés.
 Le pilote ne redistribue ni photos, ni illustrations, ni jeux de données externes.
 
 ### Références de l’Atlas Atelier

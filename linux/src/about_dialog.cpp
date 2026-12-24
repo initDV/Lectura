@@ -71,7 +71,7 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, Updater *updates, QWidget *
 
     addSection(layout, QStringLiteral("Lectura %1 · Linux").arg(packageVersion()),
         QStringLiteral("Lectura transforme un texte en scène animée : un robot parle à côté d’un terminal où le texte s’affiche. "
-                       "Application gratuite, sous licence MIT.\nTout le traitement se fait sur cet ordinateur. "
+                       "Application gratuite. © 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés.\nTout le traitement se fait sur cet ordinateur. "
                        "Code et aide : github.com/initDV/Lectura"));
     addSection(layout, QStringLiteral("Confidentialité"),
         QStringLiteral("Tout reste sur ton ordinateur : aucun compte, aucune statistique, aucun traceur. Lectura ne fait aucune "
@@ -131,7 +131,7 @@ AboutDialog::AboutDialog(journal::Journal *errorLog, Updater *updates, QWidget *
     }
 
     addSection(layout, QStringLiteral("Licences"),
-        QStringLiteral("• Lectura : code sous licence MIT (Rakfyh-debug, 2026).\n"
+        QStringLiteral("• Lectura : © 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés. Versions antérieures publiées sous MIT (Rakfyh-debug, 2026).\n"
                        "• Moteur Piper (MIT). Voix Piper, chacune sous sa propre licence :\n"
                        "   – Siwis : CC BY 4.0 (corpus SIWIS, Université d’Édimbourg) ;\n"
                        "   – MLS 1 à 6 : CC BY 4.0 (OpenSLR 94) ;\n"

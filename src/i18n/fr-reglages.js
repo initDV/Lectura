@@ -125,7 +125,7 @@ export default {
   'voix.hd.err.tropLong': 'Texte trop long pour la voix HD ({n} caractères, maximum {max}). Coupe le texte en plusieurs projets ou utilise la voix du système.',
 
 
-  'apropos.description': 'Lectura transforme un texte en scène animée : un robot parle à côté d’un terminal où le texte s’affiche. Application gratuite, sous licence MIT.',
+  'apropos.description': 'Lectura transforme un texte en scène animée : un robot parle à côté d’un terminal où le texte s’affiche. Application gratuite. © 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés.',
   'apropos.revoirTuto': 'Revoir le tutoriel',
   'apropos.confidentialite': 'Confidentialité',
   'apropos.confidentialite.texte': 'Tout reste sur ton appareil : aucun compte, aucun serveur, aucune statistique, aucun traceur.',
@@ -134,10 +134,10 @@ export default {
   'apropos.raccourcis': 'Raccourcis clavier (scène)',
   'apropos.licences': 'Licences',
   'apropos.licences.texte': 'Le détail complet se trouve dans le fichier THIRD_PARTY_LICENSES.md du projet.',
-  'apropos.lic.code': 'Lectura : code, robots et icônes dessinés pour le projet, licence MIT.',
+  'apropos.lic.code': 'Lectura : code, robots et icônes dessinés pour le projet. © 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés.',
   'apropos.lic.polices': 'Police JetBrains Mono : SIL Open Font License 1.1.',
   'apropos.lic.voix': 'Voix HD « fr_FR-siwis-medium » (Piper) : CC BY 4.0, corpus SIWIS de l’Université d’Édimbourg. Téléchargée seulement si tu le demandes.',
-  'apropos.lic.ort': 'Moteur onnxruntime-web : licence MIT. Chargé seulement avec la voix HD.',
+  'apropos.lic.ort': 'Moteur onnxruntime-web : licence MIT (tiers). Chargé seulement avec la voix HD.',
   'apropos.journal': 'Journal d’erreurs',
   'apropos.journal.aide': 'Les 50 dernières erreurs, gardées uniquement sur cet appareil. Copie le rapport pour demander de l’aide.',
   'apropos.journal.vide': 'Aucune erreur enregistrée.',

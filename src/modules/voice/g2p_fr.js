@@ -1,5 +1,5 @@
 // @ts-check
-// g2p_fr.js : texte français → phonèmes API attendus par les voix Piper. Module pur, écrit pour Lectura (MIT).
+// g2p_fr.js : texte français → phonèmes API attendus par les voix Piper. Module pur, écrit pour Lectura (tous droits réservés, voir LICENSE).
 // Remplace espeak-ng (GPLv3, exclu par la règle de licences du projet). Voir docs/DECISIONS.md.
 import { LEXIQUE, LETTRES, SYMBOLES, CLITIQUES, TIRET, LIAISONS } from './g2p_lexique.js';
 import { nombresEnMots } from './nombres.js';
