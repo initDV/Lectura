@@ -25,6 +25,11 @@ on:
       - 'android/src/io/github/initdv/lectura/HoloPreplanner.java'
       - 'android/tests/host/HoloPreplannerCheck.java'
       - 'android/tests/host/HoloPlanCheck.java'
+      - 'android/tests/host/HoloChoixCheck.java'
+      - 'tools/controle_cles_i18n.py'
+      - 'src/i18n/fr-reglages.js'
+      - 'src/i18n/en-settings.js'
+      - 'android/src/io/github/initdv/lectura/ChoixHolo.java'
       - 'android/src/io/github/initdv/lectura/HoloPlan.java'
       - 'android/src/io/github/initdv/lectura/Script.java'
       - 'tests/fixtures/holo/atlas-declencheurs-400.json'
@@ -103,7 +108,16 @@ jobs:
             android/src/io/github/initdv/lectura/HoloPreplanner.java \
             android/tests/host/HoloPreplannerCheck.java \
             android/src/io/github/initdv/lectura/HoloPlan.java \
-            android/tests/host/HoloPlanCheck.java
+            android/tests/host/HoloPlanCheck.java \
+            android/tests/host/HoloChoixCheck.java
+
+      - name: Plan vidéo des hologrammes choisis (JVM, zéro activé = zéro image)
+        run: |
+          set -euo pipefail
+          java -cp "$RUNNER_TEMP/atlas-classes" io.github.initdv.lectura.HoloChoixCheck
+
+      - name: Clés i18n utilisées par l’application (aucune clé brute à l’écran)
+        run: python3 tools/controle_cles_i18n.py
 
       - name: Cadences de dessin et d’export (logique pure, JVM)
         run: |

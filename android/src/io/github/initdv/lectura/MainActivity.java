@@ -347,7 +347,7 @@ public final class MainActivity extends Activity {
     void hideKeyboard(){if(getCurrentFocus()!=null)getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getCurrentFocus().getWindowToken(),0);}
 
     boolean progressiveEnabled(){return db.settings.optBoolean(ProgressivePlayback.SETTING,false);}
-    private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps+"|"+progressiveEnabled()+"|"+project.holoContext+"|"+HoloPreplanner.decisionsKey(project.holoDecisions);}
+    private String signature(boolean silent){return project.text+"\u0001"+silent+"|"+project.fileAudio+"|"+project.fileName+"|"+project.engine+"|"+project.voice+"|"+hdId()+"|"+project.pitch+"|"+project.cps+"|"+progressiveEnabled()+"|"+project.holoContext+"|"+HoloPreplanner.decisionsKey(project.holoDecisions)+"|"+ChoixHolo.empreinte(this);}
     void launch(boolean silent){launch(silent,false);}
     private void launch(boolean silent,boolean video){
         if(scene==null||preparing)return;initTalk();if(!video&&reading!=null&&reading.playing&&!silent){reading.pause();playState();return;}
@@ -371,8 +371,8 @@ public final class MainActivity extends Activity {
             if(ticket!=generation||!preparing)return;
             loadingText.setText(t("voix.hd.synthesePhrase","i",Math.min(n+1,total),"n",total));bar.progress(n,total);
         });
-        boolean withAtlas=stage.atlasMode;
-        if(withAtlas)prefetchHolo(text,cfg.holoContext,cfg.holoDecisions);
+        // Les hologrammes se préparent dans toutes les scènes, pas seulement en mode Atlas.
+        prefetchHolo(text,cfg.holoContext,cfg.holoDecisions);
         boolean progressive=!video&&ProgressivePlayback.eligible(progressiveEnabled(),silent,cfg.fileAudio,choices.isEmpty()?"":choices.get(0),cfg.speed);
         ProgressivePlayback stream=progressive?new ProgressivePlayback(
             ()->handler.post(()->{if(ticket==generation&&reading!=null){reading.time();playState();}}),
@@ -380,7 +380,7 @@ public final class MainActivity extends Activity {
         preparingStream=stream;
         preparation=queue.submit(()->new AudioPreparation(refs,hd,talk).run(request,this::t,progress,
             prepared->{
-                AtlasPlan atlas=withAtlas?prepareAtlas(text,prepared.segments,cfg.holoContext,cfg.holoDecisions):null;
+                AtlasPlan atlas=prepareAtlas(text,prepared.segments,cfg.holoContext,cfg.holoDecisions);
                 return pcmDelivery.post(()->{
                     if(generation!=ticket||scene==null){prepared.close();return;}
                     boolean attached=false;
@@ -405,7 +405,7 @@ public final class MainActivity extends Activity {
                         if(!silent&&!cfg.fileAudio&&!choices.isEmpty()&&!choices.get(0).equals(voiceUsed)){
                             JSONObject fallback=hd.voice(voiceUsed);note(t("android.voice.fallback","nom",fallback==null?voiceUsed:fallback.optString("nom")),"warn",5000);
                         }
-                        reading.performance=prepared.performance;reading.aicha=prepared.aicha;reading.atlas=atlas;
+                        reading.performance=prepared.performance;reading.aicha=prepared.aicha;reading.atlas=atlas;avertirHolo(atlas);
                         if(stage.sprite!=null&&stage.sprite.robotStage!=null&&!stage.sprite.reduced&&cfg.emotions)
                             reading.choreograph(RobotChoreo.plan(prepared.segments,reading.mediaDuration));
                         preparing=false;preparingVideo=false;sig=signature;clearOverlay();applyVolume();reading.speed(project.speed);
@@ -421,7 +421,7 @@ public final class MainActivity extends Activity {
             },
             e->handler.post(()->{if(ticket==generation)sceneError(e);}),stream,
             (part,frames)->{
-                AtlasPlan atlas=withAtlas?prepareAtlas(text,part.segments,cfg.holoContext,cfg.holoDecisions):null;
+                AtlasPlan atlas=prepareAtlas(text,part.segments,cfg.holoContext,cfg.holoDecisions);
                 handler.post(()->{
                     if(generation!=ticket||preparingStream!=stream||scene==null)return;
                     try{
@@ -431,7 +431,7 @@ public final class MainActivity extends Activity {
                             synthesisVoice="estelle";preparing=false;stopped=false;sig=signature;clearOverlay();
                             applyVolume();
                         }else reading.installPrefix(part);
-                        reading.atlas=atlas;stream.expose(frames,false);
+                        reading.atlas=atlas;if(first)avertirHolo(atlas);stream.expose(frames,false);
                         if(first&&isForeground)startPlaying();else playState();
                     }catch(Exception e){sceneError(e);}
                 });
@@ -441,11 +441,14 @@ public final class MainActivity extends Activity {
         generation++;if(preparation!=null)preparation.cancel(true);preparation=null;preparing=false;preparingVideo=false;
         if(preparingStream!=null){preparingStream.close();preparingStream=null;}
     }
+    /**
+     * Hologrammes de la lecture. Aucune planche de repli : si l’Atlas manque, la vidéo n’en montre aucun et
+     * {@link AtlasPlan#manque} dit pourquoi (affiché à l’écran).
+     */
     AtlasPlan prepareAtlas(String text,List<Script.Segment> parts,String context,List<HoloPreplanner.Decision> decisions){
         try{
-            // Atlas téléchargeable activé : seuls les domaines installés, sans planches embarquées.
-            // Choix par phrase (ancien planificateur désactivé) : la vidéo montre exactement les hologrammes activés.
             if(ChoixHolo.actif(this)){
+                // Choix par phrase (défaut) : exactement les hologrammes activés dans le carnet.
                 ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(this);
                 AtlasPlan choix=new AtlasPlan(new java.util.ArrayList<>());
                 if(paquet!=null){
@@ -453,19 +456,25 @@ public final class MainActivity extends Activity {
                     // Délai 0 : deux phrases choisies avec la même fiche restent toutes les deux visibles.
                     choix.holo=HoloPlan.fromPlacements(holoPlacements(text,context,catalogue,decisions),parts,id->catalogue.item(id)!=null,catalogue,0);
                 }
+                int[] bilan=ChoixPhrases.bilan(this,paquet,text);
+                if(bilan[0]>0&&paquet==null)choix.manque="holo.manque.paquet";
+                else if(bilan[0]>bilan[1])choix.manque="holo.manque.fiche";
                 return choix;
             }
+            // Planificateur historique : Atlas téléchargé requis, sans planches embarquées.
             HoloAtlas holoAtlas=new HoloAtlas(getFilesDir());
-            if(holoAtlas.enabled()){
-                HoloCatalog catalog=HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex());
-                AtlasPlan plan=new AtlasPlan(new java.util.ArrayList<>());
-                plan.holo=HoloPlan.fromPlacements(holoPlacements(text,context,catalog,decisions),parts,id->catalog.item(id)!=null,catalog,holoDelayMs());
-                return plan;
-            }
-            return refs.atlas().compile(parts);
+            AtlasPlan plan=new AtlasPlan(new java.util.ArrayList<>());
+            if(!holoAtlas.enabled()){plan.manque="holo.manque.atlas";return plan;}
+            HoloCatalog catalog=HoloCatalog.load(holoAtlas,holoAtlas.cachedIndex());
+            plan.holo=HoloPlan.fromPlacements(holoPlacements(text,context,catalog,decisions),parts,id->catalog.item(id)!=null,catalog,holoDelayMs());
+            return plan;
         }
         catch(java.util.concurrent.CancellationException ignored){return null;}
         catch(RuntimeException e){handler.post(()->log("atlas",e));return null;} // A missing drawing never prevents reading.
+    }
+    /** Dit à l’écran pourquoi un hologramme activé ne peut pas s’afficher. */
+    void avertirHolo(AtlasPlan plan){
+        if(plan!=null&&plan.manque!=null)note(t(plan.manque),"warn",6500);
     }
     // Pré-planification du texte entier, calculée une fois : la lecture, chaque partie progressive et l’export la reprennent.
     // Elle tourne sur un fil dédié, lancé dès le début de la lecture : le premier son n’attend pas le planificateur.

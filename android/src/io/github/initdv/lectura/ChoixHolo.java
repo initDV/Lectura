@@ -18,12 +18,13 @@ import java.util.Map;
  * une proposition n’est jamais un choix ; « Aucun hologramme » est un choix explicite (none) ; un choix trouvé par
  * recherche est enregistré avec source « search ». Le carnet reste sur le téléphone (CarnetHolo, export explicite).
  *
- * Le réglage « ancien planificateur » reste activé par défaut : la génération ne change pas tant qu’il est actif.
+ * Le nouveau système (choix par phrase) est le défaut. Le réglage « Planificateur historique » le remplace par
+ * l’ancien planificateur automatique ; il ne change rien aux choix enregistrés.
  */
 final class ChoixHolo {
-    /** Réglage : vrai = ancien planificateur (comportement actuel). */
+    /** Réglage : vrai = Planificateur historique (automatique). Faux = choix par phrase (défaut). */
     static final String SETTING = "planificateurAncien";
-    static final boolean DEFAULT_ANCIEN = true;
+    static final boolean DEFAULT_ANCIEN = false;
 
     /** Dessins décodés une fois. */
     private static final Map<String, Svg> DESSINS = new HashMap<>();
@@ -31,9 +32,19 @@ final class ChoixHolo {
     private ChoixHolo() {
     }
 
-    /** Vrai seulement si l’ancien planificateur est désactivé : la vidéo suit alors uniquement les choix activés. */
+    /** Vrai si la vidéo suit les choix activés (défaut) : aucun choix activé = aucun hologramme. */
     static boolean actif(MainActivity a) {
         return !a.db.settings.optBoolean(SETTING, DEFAULT_ANCIEN);
+    }
+
+    /**
+     * Empreinte de tout ce qui change les hologrammes d’une vidéo : mode, carnet des choix, présence de l’Atlas.
+     * Ajoutée à la signature de lecture : un choix modifié relance la préparation, même pour le même texte.
+     */
+    static String empreinte(MainActivity a) {
+        File f = carnet(a);
+        boolean atlas = new HoloAtlas(a.getFilesDir()).enabled();
+        return (actif(a) ? "choix" : "historique") + "|" + f.length() + "|" + f.lastModified() + "|" + atlas;
     }
 
     static File carnet(MainActivity a) {

@@ -155,11 +155,11 @@ final class CerveauPanel {
         journalSwitch.setOnCheckedChangeListener((b, value) -> a.db.set(CerveauJournal.SETTING, value));
         u.add(root, journalSwitch, 10);
         u.add(root, u.small(CerveauJournal.WARNING), 2);
-        // Planificateur d’hologrammes : l’ancien reste actif par défaut. Le nouveau écran de choix reste caché tant que le moteur n’est pas prêt.
+        // Planificateur historique : désactivé par défaut. Désactivé, les hologrammes suivent les choix par phrase.
         Switch ancien = new Switch(a);
         u.style(ancien, 15, u.text, 500);
         ancien.setMinimumHeight(u.d(48));
-        ancien.setText(t("cerveau.planificateur.ancien", "Utiliser l’ancien planificateur d’hologrammes"));
+        ancien.setText(t("cerveau.planificateur.historique", "Planificateur historique"));
         ancien.setChecked(a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN));
         ancien.setOnCheckedChangeListener((b, value) -> a.db.set(ChoixHolo.SETTING, value));
         u.add(root, ancien, 10);
@@ -169,7 +169,7 @@ final class CerveauPanel {
         if (busy) return t("cerveau.etat.telechargement", "Téléchargement en cours…");
         if (installed) {
             return switchOn()
-                ? t("cerveau.etat.actif", "Activé. Fichiers vérifiés, mais aucune analyse n’est encore branchée.")
+                ? t("cerveau.etat.actif", "Activé. Fichiers vérifiés.")
                 : t("cerveau.etat.installe", "Installé et vérifié. Éteint.");
         }
         if (partial) return t("cerveau.etat.partiel", "Téléchargement partiel. Tu peux le reprendre.");
@@ -231,7 +231,7 @@ final class CerveauPanel {
             a.handler.post(() -> {
                 if (activer && ok) {
                     a.db.set(Cerveau.SETTING, true);
-                    a.note(t("cerveau.activer.sansMoteur", "Activé. Aucune analyse n’est encore branchée : les placements sont inchangés."), "info");
+                    a.note(t("cerveau.activer.sansMoteur", "Activé. Fichiers vérifiés."), "info");
                 } else if (activer) {
                     a.note(t("cerveau.activer.refusVecteurs", "Activation refusée : autocontrôle des vecteurs. ") + motif, "warn");
                 } else {

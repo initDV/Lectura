@@ -20,6 +20,8 @@ final class AtlasPlan {
     final List<Window> windows;
     /** Hologrammes de l’Atlas téléchargeable ; quand il est présent, les planches embarquées ne s’affichent pas. */
     HoloPlan holo;
+    /** Clé de message si un hologramme activé ne peut pas s’afficher (Atlas absent, fiche introuvable). */
+    String manque;
     AtlasPlan(List<Window> windows){this.windows=windows;}
     Window at(double ms){
         int a=-1,b=windows.size()-1;

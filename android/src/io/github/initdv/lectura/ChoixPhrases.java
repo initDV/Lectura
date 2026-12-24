@@ -184,6 +184,27 @@ final class ChoixPhrases {
         return out;
     }
 
+    /**
+     * Bilan pour l’écran de lecture : {activés dans le texte, activés dont la fiche est dans le paquet installé}.
+     * Sans paquet, la seconde valeur est 0. Ne lit que le carnet.
+     */
+    static int[] bilan(MainActivity a, ProcesseurPaquet paquet, String texte) {
+        int[] out = new int[2];
+        if (texte == null) return out;
+        try {
+            Map<String, CarnetHolo.Choix> derniers = ApprentissageChoix.derniers(new CarnetHolo(ChoixHolo.carnet(a)).lire());
+            for (int[] b : ApprentissageChoix.phrases(texte)) {
+                String fiche = ApprentissageChoix.fichePour(derniers, texte.substring(b[0], b[1]));
+                if (fiche == null) continue;
+                out[0]++;
+                if (paquet != null && trouver(paquet, fiche) != null) out[1]++;
+            }
+        } catch (IOException e) {
+            return new int[2];
+        }
+        return out;
+    }
+
     /** Catalogue des hologrammes du paquet, pour la vidéo quand les choix pilotent la génération. */
     static HoloCatalog catalogue(ProcesseurPaquet paquet) {
         List<HoloCatalog.Item> items = new ArrayList<>();
@@ -216,9 +237,8 @@ final class ChoixPhrases {
             if (l.fiche != null) activees++;
             else if (l.aucune) aucunes++;
         }
-        a.ui.add(liste, a.ui.p("Une proposition n’est jamais choisie à ta place. Un seul hologramme par phrase ; rien n’est activé sans toi."), 0);
         a.ui.add(liste, a.ui.small(lignes.size() + " phrase(s) : " + activees + " avec un hologramme activé, "
-            + aucunes + " sans hologramme, " + (lignes.size() - activees - aucunes) + " à décider."), 8);
+            + aucunes + " sans hologramme, " + (lignes.size() - activees - aucunes) + " à décider."), 0);
         if (lignes.isEmpty()) {
             a.ui.add(liste, a.ui.small("Le texte est vide : écris ou colle le texte dans la zone de texte, puis reviens ici."), 8);
             return;
@@ -257,7 +277,7 @@ final class ChoixPhrases {
             return c;
         }
         ProcesseurPaquet.Fiche premiere = l.propositions.get(0);
-        a.ui.add(c, a.ui.small("Proposition (pas encore choisie) :"), 10);
+        a.ui.add(c, a.ui.small("Proposition :"), 10);
         a.ui.add(c, a.ui.small(indicateur(l.phrase, premiere)), 4);
         a.ui.add(c, ChoixHolo.carte(a, premiere, "Activer cet hologramme",
             () -> geste(s, l.phrase, premiere.id, false, CarnetHolo.SOURCE_CHOIX), false), 8);
@@ -296,9 +316,7 @@ final class ChoixPhrases {
         MainActivity a = s.a;
         String cle = ApprentissageChoix.cle(l.phrase);
         LinearLayout r = a.sheet("Autres propositions", 16, true);
-        a.ui.add(r, a.ui.small("Phrase"), 0);
-        a.ui.add(r, a.ui.p("« " + l.phrase + " »"), 2);
-        a.ui.add(r, a.ui.small("Aucune proposition n’est choisie à ta place. Active celle qui convient, ou reviens à la phrase."), 8);
+        a.ui.add(r, a.ui.p("« " + l.phrase + " »"), 0);
         for (ProcesseurPaquet.Fiche f : l.propositions) {
             a.ui.add(r, a.ui.small(indicateur(l.phrase, f)), 14);
             a.ui.add(r, ChoixHolo.carte(a, f, "Activer cet hologramme", () -> {
