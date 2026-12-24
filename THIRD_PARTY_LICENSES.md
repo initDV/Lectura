@@ -96,7 +96,7 @@ Les voix se téléchargent à la demande dans Lectura (Android et PC) ; elles ne
 
 **Tom** (`tom`) : **retirée de l’application** (version 1.0.0, décision de Rak). Aucune voix Tom n’est proposée ni téléchargée ; sa licence AGPLv3 ne s’applique donc plus à Lectura.
 
-**Vérifications de licence pour la version 1.0.0** (faites le 2026-11-18 sur les sources publiques ; à relire avant commercialisation) :
+**Vérifications de licence pour la version 1.0.0** (faites le 2026-12-24 sur les sources publiques ; à relire avant commercialisation) :
 
 - **Kokoro-82M** (moteur et poids, `kokoro-siwis`) : Apache-2.0, déclaré dans les métadonnées du modèle hexgrad/Kokoro-82M. Le modèle a été entraîné en partie sur SIWIS (CC BY 4.0) : la mention SIWIS ci-dessous est donc requise. Aucun doute sur la licence du modèle.
 - **Voix `ff_siwis`** (Kokoro) : licence Apache-2.0 du pack de voix ; le corpus SIWIS reste CC BY 4.0 (crédit obligatoire). Doute mineur : les notices de voix Kokoro ne sont pas toujours cohérentes entre dépôts ; la mention SIWIS est conservée par prudence.
@@ -108,7 +108,7 @@ Décision de Rak (1.0.0) : les autres voix restent, avec ces mentions.
 
 **Gilles** (`gilles`) : **retiré du PC** et de l’index (demande 9, D43). La fiche annonce CC0, mais la voix de base Ryan est CC BY-NC-SA 4.0 (usage non commercial, partage à l’identique). Elle ne sera pas diffusée tant que la licence n’est pas vérifiée.
 
-Vérifications faites sur les fiches `MODEL_CARD` de `rhasspy/piper-voices` (révision lue le 2026-11-18) et sur le dépôt `ByBrawe/Okuvia-models`. Les fichiers eux-mêmes (`.onnx`, `.onnx.json`) ne sont pas recontrôlés ici.
+Vérifications faites sur les fiches `MODEL_CARD` de `rhasspy/piper-voices` (révision lue le 2026-12-24) et sur le dépôt `ByBrawe/Okuvia-models`. Les fichiers eux-mêmes (`.onnx`, `.onnx.json`) ne sont pas recontrôlés ici.
 
 ### Composants volontairement non utilisés
 

@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.asiwisic.AsiwisicReference;
+import java.util.concurrent.atomic.AtomicReference;
 import static io.github.initdv.lectura.DeviceChecks.named;
 import static io.github.initdv.lectura.DeviceChecks.require;
 
@@ -44,7 +44,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
             require(local.stream().mapToLong(s->s.installedBytes+s.partialBytes).sum()==expected,"Total dédupliqué des modèles et partiels");
             d.main(()->{a.hdChoice="siwis";a.go("reglages");
                 require(a.hdDownloading.isEmpty()&&named(a.content,a.t("voix.hd.stockageTotal","taille",Refs.size(expected)))!=null
-                    &&named(a.content,String.join(" / ",shared.names))!=null,"Inventaire local ou reprise ausiwisatique inattendue");});
+                    &&named(a.content,String.join(" / ",shared.names))!=null,"Inventaire local ou reprise automatique inattendue");});
             d.click(a,a.t("voix.hd.effacerPartiel"));d.click(a,a.t("commun.annuler"));
             require(siwis.exists()&&siwisCfg.exists(),"L’annulation efface un fichier");
             d.click(a,a.t("voix.hd.effacerPartiel"));d.click(a,a.t("commun.oui"));
@@ -75,7 +75,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
                 a.open(p);a.muted=true;a.launch(false);
             });
             d.waitFor("Lecture complète d’un texte neuf avec le modèle repris, hors ligne",()->a.reading!=null&&a.reading.ended,65000);
-            AsiwisicReference<Reading> played=new AsiwisicReference<>();
+            AtomicReference<Reading> played=new AtomicReference<>();
             d.main(()->{
                 require(a.reading.text.equals(text)&&a.reading.pcm!=null&&a.synthesisVoice.equals("upmc")
                     &&DeviceChecks.noNetwork(ctx),"Lecture hors ligne sans le modèle UPMC repris");
@@ -88,7 +88,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
                 int peak=DeviceChecks.pcmPeak(reading.pcm,span.from,span.speechEnd);
                 require(span.type==Script.SPOKEN&&peak>1000,"Phrase muette après reprise : "+span.text+" ; pic "+peak);
             }
-            return "Inventaire en avion : six locuteurs MLS, un modèle et un comptage ; annulation puis effacement du seul partiel ; retour en ligne sans reprise ausiwisatique ; UPMC repris sur confirmation ("+saved+" octets conservés), deux phrases vérifiées en PCM jusqu’au bout en avion";
+            return "Inventaire en avion : six locuteurs MLS, un modèle et un comptage ; annulation puis effacement du seul partiel ; retour en ligne sans reprise automatique ; UPMC repris sur confirmation ("+saved+" octets conservés), deux phrases vérifiées en PCM jusqu’au bout en avion";
         }finally{
             try{if(reconnected){radios(d,false);d.waitFor("Restaurer le mode avion",()->DeviceChecks.noNetwork(ctx),30000);}}
             finally{
@@ -109,7 +109,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
     }
     private static void radios(DeviceChecks d,boolean yes)throws IOException{
         for(String cmd:new String[]{"cmd connectivity airplane-mode "+(yes?"disable":"enable"),"svc wifi "+(yes?"enable":"disable"),"svc data "+(yes?"enable":"disable")}){
-            try(ParcelFileDescriptor.AutoCloseInputStream in=new ParcelFileDescriptor.AutoCloseInputStream(d.getUiAusiwisation().executeShellCommand(cmd))){
+            try(ParcelFileDescriptor.AutoCloseInputStream in=new ParcelFileDescriptor.AutoCloseInputStream(d.getUiAutomation().executeShellCommand(cmd))){
                 String output=new String(Refs.read(in,4096),java.nio.charset.StandardCharsets.UTF_8);
                 require(!output.contains("Exception"),cmd+" : "+output);
             }
