@@ -49,7 +49,7 @@ final class UpdatePrompt {
             Updater.Release release = null;
             boolean failed = false;
             try {
-                release = Updater.latest(Updater.installed(a), a.db.settings.optBoolean("majPrerelease", false));
+                release = Updater.latest(Updater.installedCode(a), a.db.settings.optBoolean("majPrerelease", false));
             } catch (IOException e) {
                 failed = true;
             }
@@ -92,7 +92,7 @@ final class UpdatePrompt {
         TextView size = u.small(a.t("app.maj.taille", "taille", Refs.size(r.size)));
         u.add(box, size, 4);
 
-        String notes = r.notes == null ? "" : r.notes.replaceAll("[#*`]", "").trim();
+        String notes = UpdateChoice.visibleNotes(r.notes).replaceAll("[#*`]", "").trim();
         if (!notes.isEmpty()) {
             TextView body = u.small(notes.length() > 260 ? notes.substring(0, 260) + "…" : notes);
             body.setMaxLines(5);

@@ -384,27 +384,32 @@ public final class CerveauCheck {
         };
     }
 
-    private static UpdateChoice.Candidate version(String tag, boolean draft, boolean pre, String url) {
-        return new UpdateChoice.Candidate(tag, "notes", draft, pre, url, 42L);
+    private static UpdateChoice.Candidate version(String tag, boolean draft, boolean pre, String url, long code) {
+        String body = code > 0 ? "Notes.\n<!-- versionCode: " + code + " -->" : "Notes sans marqueur.";
+        return new UpdateChoice.Candidate(tag, body, draft, pre, url, 42L);
     }
 
     private static void canalMiseAJour() {
         String apk = "https://github.com/initDV/Lectura/releases/download/x/Lectura.apk";
         java.util.List<UpdateChoice.Candidate> liste = java.util.List.of(
-            version("v1.2.3", false, false, apk),
-            version("v1.2.4-cerveau", false, true, apk),
-            version("v1.2.5-brouillon", true, true, apk),
-            version("v1.2.6-sans-apk", false, true, ""));
-        UpdateChoice.Candidate publique = UpdateChoice.pick(liste, "1.2.3", false);
-        require(publique == null, "Canal public : une pré-version n’est jamais proposée (releases/latest seulement).");
-        UpdateChoice.Candidate test = UpdateChoice.pick(liste, "1.2.3", true);
-        require(test != null && test.tag.equals("v1.2.4-cerveau"), "Canal de test : la pré-version plus récente est proposée.");
-        require(UpdateChoice.pick(liste, "1.2.4", true) == null, "Version installée identique : rien n’est proposé.");
-        require(UpdateChoice.pick(liste, "1.2.9", true) == null, "Version installée plus récente : rien n’est proposé.");
-        require(UpdateChoice.version("v1.2.4-cerveau").equals("1.2.4-cerveau"), "Étiquette sans « v » initial.");
-        require(UpdateChoice.compare("1.2.4-cerveau", "1.2.3") > 0, "1.2.4-cerveau est plus récent que 1.2.3.");
-        require(UpdateChoice.compare("1.2.4", "1.2.4-cerveau") == 0, "1.2.4 et 1.2.4-cerveau : même version (pas de boucle).");
-        require(UpdateChoice.compare("1.10.0", "1.9.0") > 0, "Comparaison numérique : 1.10 > 1.9.");
+            version("v1.2.3", false, false, apk, 1),
+            version("v1.2.12-cerveau", false, true, apk, 9),
+            version("v1.0.1-cerveau", false, true, apk, 12),
+            version("v1.0.2-brouillon", true, true, apk, 20),
+            version("v1.0.3-sans-apk", false, true, "", 30),
+            version("v1.0.4-sans-marqueur", false, true, apk, 0));
+        require(UpdateChoice.pick(liste, 10, false) == null, "Canal public : une pré-version n’est jamais proposée (releases/latest seulement).");
+        UpdateChoice.Candidate test = UpdateChoice.pick(liste, 10, true);
+        require(test != null && test.tag.equals("v1.0.1-cerveau"), "Canal de test : le code le plus élevé est proposé (brouillon, sans APK et sans marqueur exclus).");
+        require(UpdateChoice.pick(liste, 12, true) == null, "Code installé identique : rien n’est proposé.");
+        require(UpdateChoice.pick(liste, 20, true) == null, "Code installé plus élevé : rien n’est proposé.");
+        java.util.List<UpdateChoice.Candidate> cerveau = java.util.List.of(version("v1.2.12-cerveau", false, true, apk, 9));
+        require(UpdateChoice.pick(cerveau, 11, true) == null, "Une 1.0.0 (code 11) ne propose jamais la 1.2.12 (code 9).");
+        require(UpdateChoice.pick(cerveau, 10, true) == null, "Une version de code 10 ne propose jamais la 1.2.12 (code 9).");
+        require(UpdateChoice.code("x\n<!-- versionCode: 11 -->") == 11, "Marqueur versionCode lu dans le corps.");
+        require(UpdateChoice.code("versionCode: 99999999999") == 0 && UpdateChoice.code(null) == 0, "Marqueur absent ou hors limite : code 0.");
+        require(UpdateChoice.visibleNotes("Texte\n<!-- versionCode: 11 -->").equals("Texte"), "Le marqueur n’est pas affiché à l’utilisateur.");
+        require(UpdateChoice.version("v1.0.0-cerveau").equals("1.0.0-cerveau"), "Étiquette sans « v » initial.");
     }
 
     private static void importerRefuse(Path tmp) throws IOException {

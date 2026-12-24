@@ -48,26 +48,25 @@ final class Updater {
         }
     }
 
-    /** Comparaison numérique des versions « 1.2.3 » (voir UpdateChoice). Retourne > 0 si a est plus récente que b. */
-    static int compare(String a, String b) {
-        return UpdateChoice.compare(a, b);
-    }
-
-    /** Retourne la version publiée si elle est plus récente, sinon null. Lève une exception si GitHub est injoignable. */
-    static Release latest(String installed) throws IOException {
-        return latest(installed, false);
+    /** versionCode de l’application installée (comparé à celui des releases, jamais le versionName). 0 si illisible. */
+    static long installedCode(Context c) {
+        try {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
+            return 0;
+        }
     }
 
     /**
      * prereleases = false : release « latest » seulement (comportement public). true : canal de test (option
      * « Recevoir les pré-versions »), toute release non brouillon portant Lectura.apk et plus récente que installed.
      */
-    static Release latest(String installed, boolean prereleases) throws IOException {
+    static Release latest(long installed, boolean prereleases) throws IOException {
         if (prereleases) return latestOnChannel(installed);
         return latestPublic(installed);
     }
 
-    private static Release latestOnChannel(String installed) throws IOException {
+    private static Release latestOnChannel(long installed) throws IOException {
         HttpURLConnection c = open(LIST);
         c.setRequestProperty("Accept", "application/vnd.github+json");
         int code = c.getResponseCode();
@@ -100,7 +99,7 @@ final class Updater {
         return new Release(UpdateChoice.version(chosen.tag), chosen.body, chosen.url, chosen.size);
     }
 
-    private static Release latestPublic(String installed) throws IOException {
+    private static Release latestPublic(long installed) throws IOException {
         HttpURLConnection c = open(LATEST);
         c.setRequestProperty("Accept", "application/vnd.github+json");
         int code = c.getResponseCode();
@@ -113,7 +112,7 @@ final class Updater {
             throw new IOException("Réponse GitHub illisible");
         }
         String tag = json.optString("tag_name").replaceFirst("^v", "");
-        if (tag.isEmpty() || compare(tag, installed) <= 0) return null;
+        if (tag.isEmpty() || UpdateChoice.code(json.optString("body")) <= installed) return null;
         JSONArray assets = json.optJSONArray("assets");
         if (assets == null) return null;
         for (int i = 0; i < assets.length(); i++) {
