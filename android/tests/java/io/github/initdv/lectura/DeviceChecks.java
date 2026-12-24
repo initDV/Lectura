@@ -206,6 +206,15 @@ public final class DeviceChecks extends Instrumentation {
         runOnMainSync(()->{try{fn.run();}catch(Throwable e){error.set(e);}});
         Throwable e=error.get();if(e instanceof Exception)throw (Exception)e;if(e instanceof Error)throw (Error)e;
     }
+    /** Texte visible d’une vue, pour le diagnostic des échecs (ne fait aucun contrôle). */
+    static String visibleText(View v){
+        if(v==null)return "";
+        if(v instanceof TextView){CharSequence t=((TextView)v).getText();return t==null?"":t.toString();}
+        if(!(v instanceof ViewGroup))return "";
+        StringBuilder b=new StringBuilder();ViewGroup g=(ViewGroup)v;
+        for(int i=0;i<g.getChildCount()&&b.length()<300;i++){String t=visibleText(g.getChildAt(i));if(!t.isEmpty())b.append(t).append(" | ");}
+        return b.toString();
+    }
     static View named(View view,String label){return named(view,label,View.class);}
     static <T extends View> T named(View view,String label,Class<T> type){
         if(view==null||view.getVisibility()!=View.VISIBLE)return null;
@@ -280,7 +289,7 @@ public final class DeviceChecks extends Instrumentation {
                     detail.set("dessiné="+a.firstFrame+"/"+a.sceneDrawMs+" ms, focus="+a.hasWindowFocus()+", actif="+a.isForeground
                         +", stage="+a.stage.getWidth()+"×"+a.stage.getHeight()+", visible="+ok+":"+visible.toShortString()
                         +", fenêtre="+a.root.getWidth()+"×"+a.root.getHeight()+", viewport="+a.scene.scroll.getHeight()+"/"+a.scene.scroll.getScrollY()
-                        +", modal="+(a.modal!=null)+", tutorielVu="+a.db.settings.optBoolean("tutorielVu"));
+                        +", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")+", tutorielVu="+a.db.settings.optBoolean("tutorielVu"));
                 });
                 throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
             }
@@ -315,7 +324,7 @@ public final class DeviceChecks extends Instrumentation {
                 },10000);
             }catch(AssertionError e){
                 AtomicReference<String> detail=new AtomicReference<>();
-                main(()->detail.set("focus="+a.hasWindowFocus()+", premierPlan="+a.isForeground+", modal="+(a.modal!=null)
+                main(()->detail.set("focus="+a.hasWindowFocus()+", premierPlan="+a.isForeground+", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")
                     +", bouton="+(a.scene==null?"absent":a.scene.launch.getText())+", préparation="+a.preparing
                     +", lecture="+(a.reading==null?"absente":a.reading.playing+"/"+a.reading.ended+" chars="+a.reading.terminal.shown)));
                 throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
@@ -662,7 +671,7 @@ public final class DeviceChecks extends Instrumentation {
                     Reading r=a.reading;
                     android.graphics.Rect rect=new android.graphics.Rect();
                     boolean visible=a.stage.getGlobalVisibleRect(rect);
-                    detail.set("premierPlan="+a.isForeground+", focus="+a.hasWindowFocus()+", modal="+(a.modal!=null)
+                    detail.set("premierPlan="+a.isForeground+", focus="+a.hasWindowFocus()+", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")
                         +", capture="+a.exports.capturing()+", export="+a.exports.busy()+", scène="+visible+" "+rect.toShortString()
                         +", lecture="+(r==null?"absente":r.playing+"/"+r.ended+" "+r.time()+"/"+r.duration+" ms")
                         +", journal="+a.journal.peekLast());
