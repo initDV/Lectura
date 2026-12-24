@@ -1814,7 +1814,7 @@ public final class DeviceChecks extends Instrumentation {
     private String hd(Refs refs)throws Exception {
         try(Hd h=new Hd(refs)){
             require(Hd.supported(),"AAR ONNX absent");
-            require(h.voices.size()==11&&h.voice("tom")!=null&&h.voice("siwis")!=null&&h.voice("gilles")==null&&h.voice("upmc")!=null,"Catalogue des voix (11, sans Gilles, UPMC présent) et deux secours Piper");
+            require(h.voices.size()==10&&h.voice("tom")==null&&h.voice("gilles")==null&&h.voice("siwis")!=null&&h.voice("mls_f1")!=null&&h.voice("upmc")!=null,"Catalogue des voix (10, sans Tom ni Gilles, UPMC présent) et deux secours Piper");
             File partial=new File(refs.context.getFilesDir(),"models/upmc.onnx.part");
             h.remove("upmc");
             try{downloadWithRetry(h,"upmc",(a,b)->{if(a<b)throw new java.util.concurrent.CancellationException();});throw new AssertionError("Téléchargement Piper non interrompu");}

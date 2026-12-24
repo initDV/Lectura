@@ -93,7 +93,18 @@ Les voix se téléchargent à la demande dans Lectura (Android et PC) ; elles ne
 | **Siwis** (`siwis`) | Piper `fr_FR-siwis-medium`, corpus SIWIS | **CC BY 4.0** | Citer le corpus SIWIS, Université d’Édimbourg. Mention : « SIWIS French Speech Synthesis Database · University of Edinburgh · CC BY 4.0 ». |
 | **MLS 1 à 6** (`mls_f1` à `mls_f3`, `mls_m1` à `mls_m3`) | Piper `fr_FR-mls-medium`, 125 locuteurs ; corpus Multilingual LibriSpeech (OpenSLR 94) | **CC BY 4.0** | Citer le corpus MLS (OpenSLR 94). Les six voix partagent un seul modèle. |
 | **UPMC** (`upmc`) | Piper `fr_FR-upmc-medium` ; corpus UPMC (Jessica, Pierre) | **CC BY-SA 4.0** | Citer les auteurs du corpus. **Partage à l’identique** : une adaptation redistribuée doit rester en CC BY-SA 4.0. |
-| **Tom** (`tom`) | Piper `fr_FR-tom-medium` (44 100 Hz) ; corpus de `Tjiho/French-tts-model-piper` | **AGPLv3** (selon la fiche du modèle) | Décision du mainteneur (demande 8) : la voix reste disponible sur PC et Android, avec ces mentions. **Note AGPLv3** : une redistribution du modèle, ou un service qui le fait tourner pour d’autres personnes, doit fournir le code source correspondant et garder cette licence. Mention : « Tom · Piper fr_FR-tom-medium · corpus Tjiho/French-tts-model-piper · AGPLv3 ». |
+
+**Tom** (`tom`) : **retirée de l’application** (version 1.0.0, décision de Rak). Aucune voix Tom n’est proposée ni téléchargée ; sa licence AGPLv3 ne s’applique donc plus à Lectura.
+
+**Vérifications de licence pour la version 1.0.0** (faites le 2026-11-18 sur les sources publiques ; à relire avant commercialisation) :
+
+- **Kokoro-82M** (moteur et poids, `kokoro-siwis`) : Apache-2.0, déclaré dans les métadonnées du modèle hexgrad/Kokoro-82M. Le modèle a été entraîné en partie sur SIWIS (CC BY 4.0) : la mention SIWIS ci-dessous est donc requise. Aucun doute sur la licence du modèle.
+- **Voix `ff_siwis`** (Kokoro) : licence Apache-2.0 du pack de voix ; le corpus SIWIS reste CC BY 4.0 (crédit obligatoire). Doute mineur : les notices de voix Kokoro ne sont pas toujours cohérentes entre dépôts ; la mention SIWIS est conservée par prudence.
+- **Estelle** (Kyutai Pocket TTS, poids et voix) : les poids Pocket TTS sont annoncés CC BY 4.0 par Kyutai, avec un avis d’usage (pas de clonage ni d’usurpation sans consentement). La voix Estelle est un enregistrement de Kyutai déclaré CC0 pour l’usage libre. **Doute** : la fiche officielle est protégée par un formulaire d’accès (« gated ») et une source secondaire annonce MIT pour le code ; la mention Kyutai est à conserver, et la page de la fiche officielle doit être relue avant publication. Le texte « source de l’export : Apache-2.0 » ci-dessus concerne l’export ONNX d’un tiers : à vérifier.
+- **UPMC** (`upmc`) : la fiche `MODEL_CARD` de rhasspy/piper-voices indique **CC BY-SA 4.0** (corpus MaryTTS). **Doute** : un packageur tiers annonce « MIT » pour le même modèle. La fiche officielle prime : CC BY-SA 4.0 est retenu.
+- **Fiches Atlas** (les 100 fiches du Processeur, paquet `atlas-index-650-v1`, dépôt `initDV/atlas`) : **aucune licence déclarée** (pas de fichier LICENSE, pas de mention dans le README, licence GitHub vide). **Point bloquant** pour la distribution : une licence explicite de l’auteur est nécessaire avant de publier l’APK 1.0.0 au public, ou les fiches doivent être retirées de l’APK.
+
+Décision de Rak (1.0.0) : les autres voix restent, avec ces mentions.
 
 **Gilles** (`gilles`) : **retiré du PC** et de l’index (demande 9, D43). La fiche annonce CC0, mais la voix de base Ryan est CC BY-NC-SA 4.0 (usage non commercial, partage à l’identique). Elle ne sera pas diffusée tant que la licence n’est pas vérifiée.
 

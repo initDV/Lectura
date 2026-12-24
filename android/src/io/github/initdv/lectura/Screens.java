@@ -34,7 +34,7 @@ import static io.github.initdv.lectura.Refs.*;
 /** All non-scene routes share the original shell, typography and source translation keys. */
 final class Screens {
     private static final List<String> THEME_IDS=List.of("noir-rouge","actuel","eminence-clair","eminence-sombre","pastel","papier","minimaliste","ocean","foret","retro","safran");
-    private static final List<String> THEME_LABELS=List.of("Noir mat · rouge (par défaut)","1 · Actuel (violet)","2 · Eminence clair","3 · Eminence sombre","4 · Pastel","5 · Papier journal","6 · Minimaliste","7 · Océan","8 · Forêt","9 · Rétro","10 · Safran");
+    private static final List<String> THEME_LABELS=List.of("Noir mat · rouge (par défaut)","Actuel (violet)","Eminence clair","Eminence sombre","Pastel","Papier journal","Minimaliste","Océan","Forêt","Rétro","Safran");
     final MainActivity a;final Ui u;final JSONObject settings;final Project p;
     final LinearLayout body;
     final ScrollView scroll;

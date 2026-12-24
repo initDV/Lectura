@@ -1,12 +1,17 @@
 package io.github.initdv.lectura;
 
+import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import java.io.IOException;
+import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -24,9 +29,10 @@ final class ChoixPhrases {
 
     private static final Map<String, String> RECHERCHES = new HashMap<>();
     private static final Map<String, List<ProcesseurPaquet.Fiche>> TROUVEES = new HashMap<>();
-    private static final Set<String> OUVERTES = new HashSet<>();
+    /** Mots qui ne déclenchent jamais un indicateur, même s’ils figurent dans les deux textes. */
+    private static final Set<String> VIDES = new HashSet<>(Arrays.asList("des", "les", "une", "pour", "dans", "avec", "sans", "sur", "par", "qui", "que", "est", "pas", "aux", "une", "son", "ses", "leur"));
 
-    /** Session affichée (pour redessiner sans recalculer quand on ouvre « d’autres propositions »). */
+    /** Session affichée (pour redessiner sans recalculer quand on ouvre « Voir les autres » ou revient à la phrase). */
     private static Session session;
 
     private static final class Session {
@@ -34,8 +40,10 @@ final class ChoixPhrases {
         final ProcesseurPaquet paquet;
         final ProcesseurMoteur moteur;
         final String texte;
-        final LinearLayout liste;
+        LinearLayout liste;
         List<Ligne> lignes = Collections.emptyList();
+        /** Vrai une fois le calcul fait : les lignes sont alors fiables. */
+        boolean calcule;
 
         Session(MainActivity a, ProcesseurPaquet paquet, ProcesseurMoteur moteur, String texte, LinearLayout liste) {
             this.a = a;
@@ -66,12 +74,43 @@ final class ChoixPhrases {
 
     /** Ouvre la feuille d’options pour ce texte. Le calcul se fait hors fil principal. */
     static void ouvrir(MainActivity a, ProcesseurPaquet paquet, ProcesseurMoteur moteur, String texte) {
-        LinearLayout r = a.sheet("Options du Cerveau", 16, true);
-        LinearLayout liste = a.ui.col();
-        a.ui.add(r, liste, 8);
-        a.ui.add(liste, a.ui.small("Calcul des propositions…"), 0);
-        session = new Session(a, paquet, moteur, texte, liste);
-        recalculer(session);
+        Session s = new Session(a, paquet, moteur, texte, null);
+        session = s;
+        montrer(s, null);
+        recalculer(s);
+    }
+
+    /**
+     * Affiche la liste dans une feuille neuve. Si une clé de phrase est donnée, la liste défile jusqu’à cette phrase
+     * (retour depuis « Voir les autres »). Rien n’est recalculé ici : les lignes déjà calculées sont réutilisées.
+     */
+    private static void montrer(Session s, String cle) {
+        LinearLayout r = s.a.sheet("Options du Cerveau", 16, true);
+        LinearLayout liste = s.a.ui.col();
+        s.a.ui.add(r, liste, 8);
+        s.liste = liste;
+        if (s.calcule) {
+            afficher(s);
+        } else {
+            s.a.ui.add(liste, s.a.ui.small("Calcul des propositions…"), 0);
+        }
+        if (cle != null) liste.post(() -> defiler(liste, cle));
+    }
+
+    /** Fait défiler la feuille jusqu’à la carte de la phrase « cle ». */
+    private static void defiler(LinearLayout liste, String cle) {
+        for (int i = 0; i < liste.getChildCount(); i++) {
+            View v = liste.getChildAt(i);
+            if (!cle.equals(v.getTag())) continue;
+            int y = 0;
+            View x = v;
+            while (x != null && !(x instanceof ScrollView)) {
+                y += x.getTop();
+                x = x.getParent() instanceof View ? (View) x.getParent() : null;
+            }
+            if (x instanceof ScrollView) ((ScrollView) x).scrollTo(0, Math.max(0, y - 16));
+            return;
+        }
     }
 
     private static void recalculer(Session s) {
@@ -81,6 +120,7 @@ final class ChoixPhrases {
                 s.a.handler.post(() -> {
                     if (session != s) return;
                     s.lignes = lignes;
+                    s.calcule = true;
                     afficher(s);
                 });
             } catch (Exception | LinkageError e) {
@@ -194,6 +234,7 @@ final class ChoixPhrases {
         MainActivity a = s.a;
         LinearLayout c = a.ui.card();
         String cle = ApprentissageChoix.cle(l.phrase);
+        c.setTag(cle);
         a.ui.add(c, a.ui.small("Phrase " + n + " sur " + total), 0);
         a.ui.add(c, a.ui.p("« " + l.phrase + " »"), 4);
         if (l.fiche != null) {
@@ -215,25 +256,14 @@ final class ChoixPhrases {
             a.ui.add(c, a.ui.small("Aucune proposition pour cette phrase."), 10);
             return c;
         }
-        a.ui.add(c, a.ui.small("Proposition (pas encore choisie) :"), 10);
         ProcesseurPaquet.Fiche premiere = l.propositions.get(0);
+        a.ui.add(c, a.ui.small("Proposition (pas encore choisie) :"), 10);
+        a.ui.add(c, a.ui.small(indicateur(l.phrase, premiere)), 4);
         a.ui.add(c, ChoixHolo.carte(a, premiere, "Activer cet hologramme",
-            () -> geste(s, l.phrase, premiere.id, false, CarnetHolo.SOURCE_CHOIX)), 8);
+            () -> geste(s, l.phrase, premiere.id, false, CarnetHolo.SOURCE_CHOIX), false), 8);
+        a.ui.add(c, a.ui.button("Voir les autres", null, false, true, () -> voirLesAutres(s, l)), 6);
         a.ui.add(c, a.ui.button("Aucun hologramme pour cette phrase", null, false, true,
             () -> geste(s, l.phrase, null, true, CarnetHolo.SOURCE_AUCUNE)), 6);
-
-        boolean ouvert = OUVERTES.contains(cle);
-        a.ui.add(c, a.ui.button(ouvert ? "Masquer les autres propositions" : "Voir d’autres propositions", null, false, true, () -> {
-            if (!OUVERTES.remove(cle)) OUVERTES.add(cle);
-            afficher(s);
-        }), 6);
-        if (ouvert) {
-            for (int k = 1; k < l.propositions.size(); k++) {
-                ProcesseurPaquet.Fiche f = l.propositions.get(k);
-                a.ui.add(c, ChoixHolo.carte(a, f, "Activer cet hologramme",
-                    () -> geste(s, l.phrase, f.id, false, CarnetHolo.SOURCE_CHOIX)), 8);
-            }
-        }
 
         String saisie = RECHERCHES.containsKey(cle) ? RECHERCHES.get(cle) : "";
         LinearLayout barre = a.ui.row();
@@ -256,6 +286,69 @@ final class ChoixPhrases {
             }
         }
         return c;
+    }
+
+    /**
+     * Fenêtre séparée : toutes les propositions de la phrase, images et « C’est quoi ». Rien n’est présélectionné.
+     * Activer une fiche (ou revenir) ramène à la même phrase dans la liste.
+     */
+    private static void voirLesAutres(Session s, Ligne l) {
+        MainActivity a = s.a;
+        String cle = ApprentissageChoix.cle(l.phrase);
+        LinearLayout r = a.sheet("Autres propositions", 16, true);
+        a.ui.add(r, a.ui.small("Phrase"), 0);
+        a.ui.add(r, a.ui.p("« " + l.phrase + " »"), 2);
+        a.ui.add(r, a.ui.small("Aucune proposition n’est choisie à ta place. Active celle qui convient, ou reviens à la phrase."), 8);
+        for (ProcesseurPaquet.Fiche f : l.propositions) {
+            a.ui.add(r, a.ui.small(indicateur(l.phrase, f)), 14);
+            a.ui.add(r, ChoixHolo.carte(a, f, "Activer cet hologramme", () -> {
+                a.dismiss();
+                geste(s, l.phrase, f.id, false, CarnetHolo.SOURCE_CHOIX);
+                montrer(s, cle);
+            }), 6);
+        }
+        a.ui.add(r, a.ui.button("Retour à la phrase", null, false, true, () -> {
+            a.dismiss();
+            montrer(s, cle);
+        }), 14);
+    }
+
+    /**
+     * Indicateur sous une phrase : les mots déclencheurs de la fiche présents dans la phrase, et son domaine.
+     * Sans mot commun, il le dit : ressemblance de sens seulement. Aucune raison n’est inventée.
+     */
+    static String indicateur(String phrase, ProcesseurPaquet.Fiche f) {
+        String domaine = f.domaine == null ? "" : " Domaine : " + f.domaine + ".";
+        List<String> mots = motsDeclencheurs(phrase, f);
+        if (mots.isEmpty()) return "Ressemblance de sens seulement." + domaine;
+        return "Mots déclencheurs : " + String.join(", ", mots) + "." + domaine;
+    }
+
+    /** Mots de la fiche (déclencheurs) qui apparaissent aussi dans la phrase, sans accents ni casse, dans l’ordre des déclencheurs. */
+    static List<String> motsDeclencheurs(String phrase, ProcesseurPaquet.Fiche f) {
+        List<String> out = new ArrayList<>();
+        if (phrase == null || f == null || f.declencheurs == null) return out;
+        Set<String> dans = new HashSet<>();
+        for (String m : mots(phrase)) dans.add(pli(m));
+        Set<String> vus = new HashSet<>();
+        for (String decl : f.declencheurs) {
+            for (String m : mots(decl)) {
+                String k = pli(m);
+                if (dans.contains(k) && !VIDES.contains(k) && vus.add(k)) out.add(m);
+            }
+        }
+        return out;
+    }
+
+    private static List<String> mots(String texte) {
+        List<String> out = new ArrayList<>();
+        if (texte == null) return out;
+        for (String m : texte.split("[^\\p{L}\\p{N}]+")) if (m.length() >= 3) out.add(m);
+        return out;
+    }
+
+    private static String pli(String mot) {
+        return Normalizer.normalize(mot, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 
     /**

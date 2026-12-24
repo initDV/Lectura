@@ -3,6 +3,7 @@ package io.github.initdv.lectura;
 import android.graphics.Canvas;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
@@ -45,8 +46,13 @@ final class ChoixHolo {
         new CarnetHolo(carnet(a)).ajouter(CarnetHolo.nouveau(phrase, java.util.Collections.<String>emptyList(), projet, fiche, aucune, source));
     }
 
-    /** Une carte d’hologramme : image, titre, « C’est quoi », « Quand l’utiliser », et un bouton d’action. */
+    /** Une carte d’hologramme : image, titre, et un bouton d’action. Le détail (« C’est quoi », « Quand l’utiliser ») reste replié. */
     static LinearLayout carte(MainActivity a, ProcesseurPaquet.Fiche f, String libelle, Runnable action) {
+        return carte(a, f, libelle, action, true);
+    }
+
+    /** domaine faux quand l’indicateur sous la phrase l’affiche déjà. */
+    static LinearLayout carte(MainActivity a, ProcesseurPaquet.Fiche f, String libelle, Runnable action, boolean domaine) {
         LinearLayout c = a.ui.card();
         View image = new View(a) {
             @Override protected void onDraw(Canvas canvas) {
@@ -56,9 +62,19 @@ final class ChoixHolo {
         };
         c.addView(image, new LinearLayout.LayoutParams(-1, a.ui.d(150)));
         a.ui.add(c, a.ui.heading(f.titre, 3), 10);
-        a.ui.add(c, a.ui.p("C’est quoi : " + f.quoi), 6);
-        a.ui.add(c, a.ui.p("Quand l’utiliser : " + f.quand), 4);
-        a.ui.add(c, a.ui.small("Domaine : " + f.domaine), 4);
+        LinearLayout detail = a.ui.col();
+        detail.setVisibility(View.GONE);
+        a.ui.add(detail, a.ui.p("C’est quoi : " + f.quoi), 6);
+        a.ui.add(detail, a.ui.p("Quand l’utiliser : " + f.quand), 4);
+        TextView[] voir = new TextView[1];
+        voir[0] = a.ui.button("C’est quoi", null, false, true, () -> {
+            boolean ouvert = detail.getVisibility() == View.VISIBLE;
+            detail.setVisibility(ouvert ? View.GONE : View.VISIBLE);
+            voir[0].setText(ouvert ? "C’est quoi" : "Masquer le détail");
+        });
+        a.ui.add(c, voir[0], 6);
+        a.ui.add(c, detail, 0);
+        if (domaine) a.ui.add(c, a.ui.small("Domaine : " + f.domaine), 4);
         if (libelle != null && action != null) a.ui.add(c, a.ui.button(libelle, null, true, false, action), 10);
         return c;
     }

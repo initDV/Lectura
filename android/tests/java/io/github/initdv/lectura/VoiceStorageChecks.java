@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.asiwisic.AsiwisicReference;
 import static io.github.initdv.lectura.DeviceChecks.named;
 import static io.github.initdv.lectura.DeviceChecks.require;
 
@@ -25,10 +25,10 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
         String engine=a.db.settings.optString("moteurVoix"),voice=a.db.settings.optString("voixId");
         File models=new File(ctx.getFilesDir(),"models");
         File mls=new File(models,"mls.onnx"),mlsCfg=new File(models,"mls.onnx.json");
-        File tom=new File(models,"tom.onnx.part"),tomCfg=new File(models,"tom.onnx.json");
+        File siwis=new File(models,"siwis.onnx.part"),siwisCfg=new File(models,"siwis.onnx.json");
         File estelle=new VoicePacks(models).partial(VoicePacks.ESTELLE);
         File upmc=new File(models,"upmc.onnx"),upmcPart=new File(models,"upmc.onnx.part"),upmcCfg=new File(models,"upmc.onnx.json");
-        List<File> seeds=List.of(mls,mlsCfg,tom,tomCfg,estelle,upmc,upmcPart,upmcCfg);
+        List<File> seeds=List.of(mls,mlsCfg,siwis,siwisCfg,estelle,upmc,upmcPart,upmcCfg);
         File index=new File(models,"index.json");boolean hadIndex=index.exists(),reconnected=false,owns=false;
         try{
             for(File f:seeds)require(!f.exists(),"La recette ne doit pas remplacer un modèle existant : "+f.getName());
@@ -36,19 +36,19 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
             try(RandomAccessFile f=new RandomAccessFile(mls,"rw")){f.setLength(2L*1024*1024);}
             Files.write(mlsCfg.toPath(),new byte[]{'{','}'});
             byte[] keep=new byte[45*1024];Arrays.fill(keep,(byte)42);Files.write(estelle.toPath(),keep);
-            Files.write(tom.toPath(),new byte[33*1024]);Files.write(tomCfg.toPath(),new byte[]{'{','}'});
+            Files.write(siwis.toPath(),new byte[33*1024]);Files.write(siwisCfg.toPath(),new byte[]{'{','}'});
             List<Hd.VoiceStorage> local=a.hd.voiceStorage();
             Hd.VoiceStorage shared=local.stream().filter(s->s.ids.contains("mls_f1")).findFirst().orElseThrow(AssertionError::new);
             require(local.size()==3&&shared.ids.size()==6&&shared.installedBytes==mls.length()+mlsCfg.length(),"Le stockage MLS doit compter un seul modèle pour six voix");
-            long expected=mls.length()+mlsCfg.length()+tom.length()+tomCfg.length()+estelle.length();
+            long expected=mls.length()+mlsCfg.length()+siwis.length()+siwisCfg.length()+estelle.length();
             require(local.stream().mapToLong(s->s.installedBytes+s.partialBytes).sum()==expected,"Total dédupliqué des modèles et partiels");
-            d.main(()->{a.hdChoice="tom";a.go("reglages");
+            d.main(()->{a.hdChoice="siwis";a.go("reglages");
                 require(a.hdDownloading.isEmpty()&&named(a.content,a.t("voix.hd.stockageTotal","taille",Refs.size(expected)))!=null
-                    &&named(a.content,String.join(" / ",shared.names))!=null,"Inventaire local ou reprise automatique inattendue");});
+                    &&named(a.content,String.join(" / ",shared.names))!=null,"Inventaire local ou reprise ausiwisatique inattendue");});
             d.click(a,a.t("voix.hd.effacerPartiel"));d.click(a,a.t("commun.annuler"));
-            require(tom.exists()&&tomCfg.exists(),"L’annulation efface un fichier");
+            require(siwis.exists()&&siwisCfg.exists(),"L’annulation efface un fichier");
             d.click(a,a.t("voix.hd.effacerPartiel"));d.click(a,a.t("commun.oui"));
-            d.waitFor("Le seul téléchargement choisi est effacé",()->!tom.exists()&&!tomCfg.exists()
+            d.waitFor("Le seul téléchargement choisi est effacé",()->!siwis.exists()&&!siwisCfg.exists()
                 &&named(a.content,a.t("voix.hd.effacerPartiel"))==null,8000);
             require(DeviceChecks.noNetwork(ctx)&&Arrays.equals(Files.readAllBytes(estelle.toPath()),keep)
                 &&a.hd.installed(a.hd.voice("mls_m1")),"Un autre partiel ou un modèle prêt a été perdu");
@@ -75,7 +75,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
                 a.open(p);a.muted=true;a.launch(false);
             });
             d.waitFor("Lecture complète d’un texte neuf avec le modèle repris, hors ligne",()->a.reading!=null&&a.reading.ended,65000);
-            AtomicReference<Reading> played=new AtomicReference<>();
+            AsiwisicReference<Reading> played=new AsiwisicReference<>();
             d.main(()->{
                 require(a.reading.text.equals(text)&&a.reading.pcm!=null&&a.synthesisVoice.equals("upmc")
                     &&DeviceChecks.noNetwork(ctx),"Lecture hors ligne sans le modèle UPMC repris");
@@ -88,7 +88,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
                 int peak=DeviceChecks.pcmPeak(reading.pcm,span.from,span.speechEnd);
                 require(span.type==Script.SPOKEN&&peak>1000,"Phrase muette après reprise : "+span.text+" ; pic "+peak);
             }
-            return "Inventaire en avion : six locuteurs MLS, un modèle et un comptage ; annulation puis effacement du seul partiel ; retour en ligne sans reprise automatique ; UPMC repris sur confirmation ("+saved+" octets conservés), deux phrases vérifiées en PCM jusqu’au bout en avion";
+            return "Inventaire en avion : six locuteurs MLS, un modèle et un comptage ; annulation puis effacement du seul partiel ; retour en ligne sans reprise ausiwisatique ; UPMC repris sur confirmation ("+saved+" octets conservés), deux phrases vérifiées en PCM jusqu’au bout en avion";
         }finally{
             try{if(reconnected){radios(d,false);d.waitFor("Restaurer le mode avion",()->DeviceChecks.noNetwork(ctx),30000);}}
             finally{
@@ -109,7 +109,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
     }
     private static void radios(DeviceChecks d,boolean yes)throws IOException{
         for(String cmd:new String[]{"cmd connectivity airplane-mode "+(yes?"disable":"enable"),"svc wifi "+(yes?"enable":"disable"),"svc data "+(yes?"enable":"disable")}){
-            try(ParcelFileDescriptor.AutoCloseInputStream in=new ParcelFileDescriptor.AutoCloseInputStream(d.getUiAutomation().executeShellCommand(cmd))){
+            try(ParcelFileDescriptor.AutoCloseInputStream in=new ParcelFileDescriptor.AutoCloseInputStream(d.getUiAusiwisation().executeShellCommand(cmd))){
                 String output=new String(Refs.read(in,4096),java.nio.charset.StandardCharsets.UTF_8);
                 require(!output.contains("Exception"),cmd+" : "+output);
             }

@@ -65,7 +65,7 @@ final class ProcesseurPanel {
         if (etat.length() > 0) u.add(root, u.small(etat), 4);
         if (!installe) {
             u.add(root, u.button(busy ? "Téléchargement en cours…" : "Télécharger le modèle (≈ 118 Mo)", "download", true, false, () -> {
-                if (!busy) a.confirm("Télécharger le modèle de phrases (≈ 118 Mo) ? Le Wi-Fi est conseillé. Les fichiers sont vérifiés (SHA-256) avant d’être utilisés.", () -> telecharger(a));
+                if (!busy) a.confirm("Télécharger le modèle de phrases (≈ 118 Mo) ? Le Wi-Fi est conseillé. Les fichiers sont vérifiés avant d’être utilisés.", () -> telecharger(a));
             }), 8);
             return;
         }

@@ -7,7 +7,9 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.Editable;
 import android.text.InputFilter;
@@ -97,15 +99,17 @@ final class Ui {
     TextView button(String name,String icon,Runnable action){return button(name,icon,false,false,action);}
     TextView button(String name,String icon,boolean primary,boolean ghost,Runnable action){
         TextView b=new TextView(context){@Override public CharSequence getAccessibilityClassName(){return "android.widget.Button";}};
-        style(b,15,primary?0xffffffff:text,primary?700:550);b.setText(name);b.setGravity(Gravity.CENTER);b.setMinHeight(d(44));
+        style(b,15,primary?0xffffffff:text,primary?700:550);b.setText(name);b.setGravity(Gravity.CENTER);b.setMinHeight(d(48));
         b.setBackground(touch(primary?fill:ghost?0:surface2,12,primary?fill:border,1));pad(b,16,0);
-        if(icon!=null)setIcon(b,icon,20,primary?0xffffffff:text,8);
+        // « chevron » : flèche décorative retirée (1.0.0). Les autres icônes restent.
+        if(icon!=null&&!icon.equals("chevron"))setIcon(b,icon,20,primary?0xffffffff:text,8);
         click(b,action);return b;
     }
     void setIcon(TextView v,String id,float size,int color,float gap){v.setCompoundDrawablesRelativeWithIntrinsicBounds(id==null?null:iconDrawable(id,size,color),null,null,null);v.setCompoundDrawablePadding(d(gap));}
     View iconButton(String id,String desc,int ink,float size,Runnable action){
         android.widget.ImageView v=new android.widget.ImageView(context){@Override public CharSequence getAccessibilityClassName(){return "android.widget.Button";}};
-        v.setScaleType(android.widget.ImageView.ScaleType.CENTER);v.setImageDrawable(iconDrawable(id,size,ink));v.setContentDescription(desc);v.setBackground(touch(0,999,0,0));click(v,action);return v;
+        v.setScaleType(android.widget.ImageView.ScaleType.CENTER);v.setImageDrawable(iconDrawable(id,size,ink));v.setContentDescription(desc);v.setBackground(touch(0,999,0,0));
+        v.setMinimumWidth(d(48));v.setMinimumHeight(d(48));click(v,action);return v;
     }
     void click(View v,Runnable action){v.setFocusable(true);v.setOnClickListener(b->action.run());}
     void enable(View v,boolean b,float disabled){v.setEnabled(b);v.setAlpha(b?1:disabled);}
@@ -113,7 +117,7 @@ final class Ui {
         EditText e=new EditText(context);e.setInputType(InputType.TYPE_CLASS_TEXT|(multi?InputType.TYPE_TEXT_FLAG_MULTI_LINE:InputType.TYPE_TEXT_FLAG_CAP_SENTENCES));
         e.setSingleLine(!multi);e.setHorizontallyScrolling(!multi);style(e,15,text,400);e.setHintTextColor(mutedText);
         e.setGravity(multi?Gravity.TOP|Gravity.START:Gravity.CENTER_VERTICAL|Gravity.START);
-        e.setBackground(shape(bg,12,border,1));pad(e,12,10);e.setMinHeight(d(44));if(multi)e.setMinLines(2);
+        e.setBackground(shape(bg,12,border,1));pad(e,12,10);e.setMinHeight(d(48));if(multi)e.setMinLines(2);
         if(max>0)e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});
         e.setText(value);e.setHint(hint);line(e,22.5f);
         e.addTextChangedListener(new TextWatcher(){@Override public void beforeTextChanged(CharSequence s,int start,int c,int after){}
@@ -133,10 +137,16 @@ final class Ui {
             FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)inner.getLayoutParams();p.width=Math.min(MeasureSpec.getSize(w),d(maxWidth));super.onMeasure(w,h);
         }};v.addView(inner,new FrameLayout.LayoutParams(MATCH,WRAP,Gravity.TOP|Gravity.CENTER_HORIZONTAL));return v;
     }
-    LinearLayout card(){LinearLayout c=col();c.setBackground(shape(surface,radius,border,1));pad(c,16,16);return c;}
-    void group(LinearLayout p,String section,boolean first){TextView h=text(section.toUpperCase(java.util.Locale.ROOT),12.8f,mutedText,700);h.setLetterSpacing(.06f);add(p,h,first?6:14);gap(p,6);}
+    /** Section sans boîte : une fine ligne en haut et de l’espace (pas de carte, pas de carte dans une carte). */
+    LinearLayout card(){
+        LinearLayout c=col();
+        LayerDrawable rule=new LayerDrawable(new Drawable[]{new ColorDrawable(border)});
+        rule.setLayerGravity(0,Gravity.TOP|Gravity.FILL_HORIZONTAL);rule.setLayerHeight(0,d(1));
+        c.setBackground(rule);pad(c,0,14,0,14);return c;
+    }
+    void group(LinearLayout p,String section,boolean first){TextView h=text(section,13.6f,mutedText,600);add(p,h,first?6:14);gap(p,6);}
     void menuGroup(LinearLayout p,String section,float bottom){
-        TextView h=text(section.toUpperCase(java.util.Locale.ROOT),12.8f,mutedText,700);h.setLetterSpacing(.06f);
+        TextView h=text(section,13.6f,mutedText,600);
         LinearLayout.LayoutParams size=lp(MATCH,16);size.topMargin=d(14);size.bottomMargin=d(bottom);p.addView(h,size);
     }
     View choice(String name,String id,boolean selected,Runnable action){

@@ -333,7 +333,10 @@ public final class MainActivity extends Activity {
     void note(String m,String type,long duration){
         if(root==null)return;LinearLayout r=ui.row();r.setBackground(ui.shape(ui.surface2,12,ui.border,1));ui.pad(r,0,0,6,0);
         View bar=new View(this);bar.setBackgroundColor(type.equals("warn")?ui.warn:type.equals("error")?ui.danger:type.equals("ok")?ui.ok:ui.accent);r.addView(bar,ui.lp(4,44));ui.gap(r,12);
-        TextView p=ui.p(m);ui.pad(p,0,10);ui.grow(r,p);View x=ui.iconButton("x",t("commun.fermer"),ui.mutedText,16,()->toasts.removeView(r));r.addView(x,ui.lp(32,44));
+        TextView p=ui.p(m);ui.pad(p,0,10);ui.grow(r,p);
+        // Erreur ou alerte : un bouton « Copier » pour envoyer le message exact.
+        if(type.equals("error")||type.equals("warn")){TextView c=ui.button("Copier",null,false,true,()->copy("Lectura",m));ui.pad(c,8,0);r.addView(c,ui.lp(Ui.WRAP,48));}
+        View x=ui.iconButton("x",t("commun.fermer"),ui.mutedText,16,()->toasts.removeView(r));r.addView(x,ui.lp(48,48));
         if(toasts.getChildCount()>=3)toasts.removeViewAt(0);ui.add(toasts,r,0);p.announceForAccessibility(m);handler.postDelayed(()->toasts.removeView(r),duration);
     }
     void log(String where,Throwable e){String m=e.getMessage()!=null?e.getMessage():e.toString();journal.addLast(Instant.now()+" ["+where+"] "+m);

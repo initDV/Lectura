@@ -34,8 +34,8 @@ const piper = (await import(`data:text/javascript,${encodeURIComponent('export d
 const voices = [
   { id: 'estelle', nom: 'Estelle · F · Pocket TTS', moteur: 'pocket', modele: 'estelle' },
   { id: 'kokoro-siwis', nom: 'Siwis · F · Kokoro', moteur: 'kokoro', modele: 'kokoro-siwis' },
-  ...piper.filter((v) => ['siwis', 'tom'].includes(v.id)),
-  ...piper.filter((v) => !['siwis', 'tom'].includes(v.id)),
+  ...piper.filter((v) => v.id === 'siwis'),
+  ...piper.filter((v) => v.id !== 'siwis'),
 ];
 const version = (await read('android/AndroidManifest.xml')).match(/\bandroid:versionName="(\d+\.\d+\.\d+)"/)?.[1];
 if (!version) throw Error('Version Android absente du manifeste.');
@@ -259,7 +259,7 @@ await Promise.all([
     'android.cadrage.vertical': 'Position verticale',
     'android.cadrage.reset': 'Réinitialiser le cadrage',
     'android.voice.auto': 'Automatique · Estelle en priorité',
-    'android.voice.autoHelp': 'Sans Estelle : Siwis, Tom ou une voix système locale déjà installée.',
+    'android.voice.autoHelp': 'Sans Estelle : Siwis ou une voix système locale déjà installée.',
     'android.voice.progressive': 'Lecture progressive avec Estelle',
     'android.voice.progressive.help': 'À 1×, Estelle peut commencer avant la fin de la synthèse. Si elle prend du retard, la lecture attend la suite. La recherche et les exports attendent le rendu complet. Les autres voix et les audios importés ne changent pas.',
     'android.voice.progressive.render': 'La suite du texte est en préparation…',
@@ -487,7 +487,7 @@ await Promise.all([
     'android.cadrage.vertical': 'Vertical position',
     'android.cadrage.reset': 'Reset scene layout',
     'android.voice.auto': 'Automatic · Estelle first',
-    'android.voice.autoHelp': 'Without Estelle: Siwis, Tom or an already installed local system voice.',
+    'android.voice.autoHelp': 'Without Estelle: Siwis or an already installed local system voice.',
     'android.voice.progressive': 'Progressive playback with Estelle',
     'android.voice.progressive.help': 'At 1×, Estelle can start before synthesis finishes. Playback waits if it falls behind. Seeking and exports wait for the complete render. Other voices and imported audio are unaffected.',
     'android.voice.progressive.render': 'Preparing the rest of the text…',

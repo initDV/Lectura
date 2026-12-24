@@ -417,7 +417,7 @@ final class ScenePage {
     }
 
     private TextView cardHeading(String name){
-        return u.text(name.toUpperCase(),10.4f,u.mutedText,700);
+        return u.text(name,13.6f,u.mutedText,600);
     }
 
     /** Écrit le texte de la scène dans le projet et dans les deux champs (Projet et Texte), sans boucle. */
