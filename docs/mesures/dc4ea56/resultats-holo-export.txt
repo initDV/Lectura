@@ -1,9 +1,9 @@
 LECTURA_OK holo-export : 20 s, 720p, terminal à gauche, hologramme 640 × 720 à droite, hologrammes [cpu-013, cpu-020, cpu-062]
-LECTURA_OK holo-export 60 i/s, ancien chemin (dans le Picture) : images encodées 616 (30.8 i/s réels) · images sautées 584 · images prises 616
-LECTURA_OK holo-export 60 i/s, N = 1 (chaque image) : images encodées 774 (38.7 i/s réels) · images sautées 426 · images prises 774
-LECTURA_OK holo-export 60 i/s, N = 2 : images encodées 829 (41.5 i/s réels) · images sautées 371 · images prises 829
-LECTURA_OK holo-export 60 i/s, N = 3 : images encodées 851 (42.6 i/s réels) · images sautées 349 · images prises 851
-LECTURA_OK holo-export 60 i/s, valeur validée (N = 2 par défaut) : images encodées 833 (41.7 i/s réels) · images sautées 367 · images prises 833
-LECTURA_OK holo-export 30 i/s, N = 1 : images encodées 596 (29.8 i/s réels) · images sautées 4 · images prises 596
+LECTURA_OK holo-export 60 i/s, ancien chemin (dans le Picture) : images encodées 501 (25.1 i/s réels) · images sautées 697 · images prises 501
+LECTURA_OK holo-export 60 i/s, N = 1 (chaque image) : images encodées 645 (32.3 i/s réels) · images sautées 555 · images prises 645
+LECTURA_OK holo-export 60 i/s, N = 2 : images encodées 688 (34.4 i/s réels) · images sautées 512 · images prises 688
+LECTURA_OK holo-export 60 i/s, N = 3 : images encodées 694 (34.7 i/s réels) · images sautées 504 · images prises 694
+LECTURA_OK holo-export 60 i/s, valeur validée (N = 2 par défaut) : images encodées 680 (34.0 i/s réels) · images sautées 518 · images prises 680
+LECTURA_OK holo-export 30 i/s, N = 1 : images encodées 570 (28.5 i/s réels) · images sautées 30 · images prises 570
 LECTURA_OK holo-export : fin des mesures
 LECTURA_COMPLETE
