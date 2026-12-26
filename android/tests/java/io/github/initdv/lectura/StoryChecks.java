@@ -112,7 +112,7 @@ final class StoryChecks {
                     double moment=(w.from+w.to)*.5;
                     seek(a,moment);require(w.id.equals(a.stage.holoId()),"Hologramme activé invisible : "+w.id+" (affiché : "+a.stage.holoId()+")");
                     AtlasChecks.compareOutputs(a.stage);
-                    png(a.stage,dir,w.id);
+                    png(a.stage,dir,"recit-hologramme-"+(i+1));
                     seek(a,w.to+1);require(a.stage.holoId()==null&&r.terminal.shown>=r.chars(moment),"Retour au texte après "+w.id);
                 }
                 a.stage.aicha.reduced=true;a.forced="neutre"; // Isolate the articulation from emotion for the proof.
