@@ -17,6 +17,10 @@ on:
         description: 'Taille annoncée par GitHub (octets)'
         required: true
         default: '132371493'
+      publier_miroir:
+        description: 'Copier l’archive vérifiée dans une release prerelease du dépôt (modèle, pas une version de l’application)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -46,8 +50,8 @@ jobs:
       - name: Contrôler l’archive, son contenu, sa licence et la synthèse
         env:
           ARCHIVE: ${{ env.KOKORO_DIR }}/kokoro-int8-multi-lang-v1_0.tar.bz2
-          SHA_ATTENDU: ${{ inputs.sha256_annonce }}
-          OCTETS_ATTENDUS: ${{ inputs.octets_annonces }}
+          SHA_ATTENDU: ${{ inputs.sha256_annonce || '986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7' }}
+          OCTETS_ATTENDUS: ${{ inputs.octets_annonces || '132371493' }}
           RAPPORT: ${{ env.KOKORO_DIR }}/rapport.json
           WAV_DIR: ${{ env.KOKORO_DIR }}/wav
         run: python tools/kokoro/verifier_archive.py
@@ -61,3 +65,37 @@ jobs:
             ${{ env.KOKORO_DIR }}/wav/*.wav
           if-no-files-found: warn
           retention-days: 30
+
+  miroir:
+    # Copie de l’archive vérifiée, sur demande seulement. Release prerelease du modèle : ce n’est pas une version de l’application.
+    name: Miroir du modèle Kokoro (release prerelease, pas une version de l’application)
+    needs: verifier
+    if: github.event_name == 'workflow_dispatch' && inputs.publier_miroir && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Télécharger et vérifier l’archive amont
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/miroir"; mkdir -p "$d"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 10 -o "$d/kokoro-int8-multi-lang-v1_0.tar.bz2" \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2"
+          test "$(stat -c %s "$d/kokoro-int8-multi-lang-v1_0.tar.bz2")" = "132371493"
+          echo "986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7  $d/kokoro-int8-multi-lang-v1_0.tar.bz2" | sha256sum -c -
+          echo "MIROIR_DIR=$d" >> "$GITHUB_ENV"
+      - name: Publier sur une release prerelease épinglée
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=modele-kokoro-986f8279
+          notes="Copie du modèle Kokoro int8 multilingue v1.0 (sherpa-onnx), archive kokoro-int8-multi-lang-v1_0.tar.bz2 de la release tts-models de k2-fsa/sherpa-onnx, téléversée le 2026-12-26. 132371493 octets, SHA-256 986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7. Contenu vérifié : model.int8.onnx 114260535 octets (correction des tonalités 4,8 et 9,6 kHz, issue k2-fsa/sherpa-onnx#4590, PR #4603). Licence du modèle : Apache-2.0 ; espeak-ng-data : GPL-3.0. Ceci n’est pas une version de l’application Lectura."
+          if ! out=$(gh release view "$tag" 2>&1); then
+            if ! out=$(gh release create "$tag" --prerelease --title "Modèle Kokoro int8 v1.0 (copie 986f8279, non applicatif)" --notes "$notes" 2>&1); then
+              echo "::error title=Miroir Kokoro::création refusée : $(printf '%s' "$out" | tail -c 400 | tr '\n' ' ')"; exit 1
+            fi
+          fi
+          gh release upload "$tag" "$MIROIR_DIR/kokoro-int8-multi-lang-v1_0.tar.bz2" --clobber
+          gh release view "$tag" --json assets -q '.assets[]|.name+" "+(.size|tostring)'
