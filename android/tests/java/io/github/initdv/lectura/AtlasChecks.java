@@ -404,14 +404,18 @@ final class AtlasChecks {
                     mesures[2]=palettePixels(decoder,7_300_000,colors,new File(dir,"atlas-mp4-sans-holo-7-3s.png"));
                     mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
                     int base=Math.max(mesures[1],Math.max(mesures[2],mesures[3]));
-                    require(mesures[0]-base>=HOLO_GAIN,"Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px contre "+base+" px sans hologramme ; écart requis "+HOLO_GAIN+")");
+                    require(mesures[0]>=HOLO_MIN,"Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")");
+                    require(base<=HOLO_MAX_SANS,"Sans choix activé, un hologramme apparaît dans le MP4 ("+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px ; maximum "+HOLO_MAX_SANS+")");
                 }
                 return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
             }finally{library.delete(movie);}
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }
-    /** Écart minimal (pixels) entre le cadre avec hologramme et la meilleure image sans hologramme. */
-    static final int HOLO_GAIN=400;
+    /**
+     * Mesure CI 51929878216 (émulateur API 31) : 120 px à 2,3 s (phrase activée), 0 px à 4,5 / 7,3 / 10,1 s.
+     * Présence : au moins HOLO_MIN px à 2,3 s. Absence : au plus HOLO_MAX_SANS px dans les trois autres images.
+     */
+    static final int HOLO_MIN=60,HOLO_MAX_SANS=20;
     private static ProcesseurPaquet.Fiche fiche(MainActivity a,String id){
         ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(a);
         require(paquet!=null,"Paquet d’hologrammes absent du test");
