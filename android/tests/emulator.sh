@@ -247,7 +247,7 @@ for ((i=0;i<150;i++)); do
                 ! check_atlas_mp4; then
                 failures=1
             fi
-            for image in atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png; do
+            for image in atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
                 if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image" ||
                     ! test -s "$LECTURA_REPORT/atlas/$image"; then
                     failures=1
@@ -257,7 +257,7 @@ for ((i=0;i<150;i++)); do
             failures=1
             # Retain decoded evidence of a failing comparison before clearing the app.
             mkdir -p "$LECTURA_REPORT/atlas-echec"
-            for media in lectura-atlas.mp4 atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png; do
+            for media in lectura-atlas.mp4 atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
                 if adb shell test -f "$verification/$media"; then
                     pull_proof "$verification/$media" "$LECTURA_REPORT/atlas-echec/$media" || true
                 fi

@@ -135,8 +135,8 @@ Le workflow produit, séparément de l’APK distribué, un APK d’instrumentat
 avec la même clé. Il installe puis exerce l’APK réel sur une image Android API 31
 KVM. Le rapport `Lectura-comparaison` contient les résultats, les certificats publics,
 l’empreinte de l’APK et `atlas/lectura-atlas.mp4`, contrôlé par SHA-256 après transfert.
-Les images `atlas/atlas-mp4-prisme.png` et `atlas/atlas-mp4-texte.png` sont extraites
-sur l’émulateur. La recette `atlas-en-avion` doit rendre les 10 117 fiches du candidat (10 000 historiques et 117 Atelier), retrouver le
+Les images `atlas/atlas-mp4-hologramme-2-3s.png` (phrase activée) et `atlas/atlas-mp4-sans-holo-*.png`
+(sans choix) sont extraites sur l’émulateur. La recette `atlas-en-avion` doit rendre les 10 117 fiches du candidat (10 000 historiques et 117 Atelier), retrouver le
 texte après la planche et décoder une piste audio non muette du MP4. Seule
 l’instrumentation écrit ses preuves dans `Android/media`, lisible par ADB sans root.
 Le [format par paquets](../docs/ATLAS-PAQUETS.md) sépare les données du répertoire
