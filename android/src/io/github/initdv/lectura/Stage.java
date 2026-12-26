@@ -211,6 +211,8 @@ final class Stage extends FrameLayout {
         holo.show(svg,atlasReduced);
         holoSvg=svg;if(holoExport!=null)holoExport.show(svg,atlasReduced);
     }
+    /** Couleurs du décor appliquées tout de suite, sans attendre le prochain retour à la scène. */
+    void decorChanged(){decor.update(Refs.object(a.db.settings,"decor"));refresh();}
     private void exportHolo(Canvas c,float[] p){
         if(holoSvg==null||holoShown==null)return;
         int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);

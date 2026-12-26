@@ -41,12 +41,15 @@ final class ProcesseurPanel {
 
     /** Ajoute le bloc en tête de la page Cerveau. */
     static void ajouter(MainActivity a, LinearLayout root, Runnable rafraichir) {
+        ajouter(a, root, rafraichir, root);
+    }
+
+    /** avance : conteneur fermé par défaut (suppression du modèle). */
+    static void ajouter(MainActivity a, LinearLayout root, Runnable rafraichir, LinearLayout avance) {
         // Planificateur historique actif : rien n’est ajouté, la page reste celle de l’ancien planificateur.
         if (!ChoixHolo.actif(a)) return;
         refresh = rafraichir;
         Ui u = a.ui;
-        u.add(root, u.heading("Hologrammes : options du Cerveau", 3), 18);
-        u.add(root, u.small("Les options se lancent sur le texte de la zone de texte habituelle."), 4);
         if (paquetPret(a) == null) {
             u.add(root, u.p("Fiches : " + erreurPaquet), 8);
             return;
@@ -68,10 +71,10 @@ final class ProcesseurPanel {
             }), 8);
             return;
         }
-        u.add(root, u.button(busy ? "Préparation en cours…" : "Options du Cerveau pour ce texte", null, true, false, () -> {
+        u.add(root, u.button(busy ? "Préparation en cours…" : "Choisir les hologrammes pour ce texte", null, true, false, () -> {
             if (!busy) options(a);
         }), 14);
-        u.add(root, u.button("Supprimer le modèle", "trash", false, true, () -> {
+        u.add(avance, u.button("Supprimer le modèle", "trash", false, true, () -> {
             if (!busy) a.confirm("Supprimer le modèle de phrases ? Le carnet des choix est conservé.", () -> supprimer(a));
         }), 6);
     }

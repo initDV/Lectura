@@ -25,6 +25,9 @@ final class ChoixHolo {
     /** Réglage : vrai = Planificateur historique (automatique). Faux = choix par phrase (défaut). */
     static final String SETTING = "planificateurAncien";
     static final boolean DEFAULT_ANCIEN = false;
+    /** Réglage : vrai = les hologrammes activés s’affichent (aperçu, lecture, export). Faux = aucun hologramme. */
+    static final String AFFICHES = "hologrammesAffiches";
+    static boolean affiches(MainActivity a) { return a.db.settings.optBoolean(AFFICHES, true); }
 
     /** Dessins décodés une fois. */
     private static final Map<String, Svg> DESSINS = new HashMap<>();
@@ -44,7 +47,7 @@ final class ChoixHolo {
     static String empreinte(MainActivity a) {
         File f = carnet(a);
         boolean atlas = new HoloAtlas(a.getFilesDir()).enabled();
-        return (actif(a) ? "choix" : "historique") + "|" + f.length() + "|" + f.lastModified() + "|" + atlas;
+        return (actif(a) ? "choix" : "historique") + "|" + f.length() + "|" + f.lastModified() + "|" + atlas + "|" + affiches(a);
     }
 
     static File carnet(MainActivity a) {

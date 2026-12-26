@@ -10,10 +10,12 @@ import org.json.JSONObject;
 
 /** Perspective layer from scene-decor.js, including object-bounding-box gradients. */
 final class Decor {
-    final int wall,floor,horizon,neon;
+    int wall,floor,horizon,neon;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Shader wallFill,floorFill,halo,horizonFill,neonFill;
-    Decor(JSONObject palette){
+    private Shader wallFill,floorFill,halo,horizonFill,neonFill;
+    Decor(JSONObject palette){update(palette);}
+    /** Applique la palette sur place : les dessins qui tiennent cet objet la voient tout de suite. */
+    void update(JSONObject palette){
         wall=Refs.color(palette.optString("mur","#28324d"));floor=Refs.color(palette.optString("sol","#211a33"));
         horizon=Refs.color(palette.optString("horizon","#5ba5c9"));neon=Refs.color(palette.optString("neon","#c67fa6"));
         wallFill=grad(0,360,new int[]{tint(wall,.12),wall,tint(wall,-.30)},new float[]{0,.45f,1});

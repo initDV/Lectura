@@ -36,7 +36,7 @@ final class ProcesseurPaquet {
      * Domaine utilisé par l’application : « processor » = les 100 fiches Processeur d’origine (premier lancement).
      * Passer à null pour utiliser les 650 fiches du paquet, sans autre changement (le parseur lit déjà les 650).
      */
-    static final String DOMAINE_ACTIF = "processor";
+    static final String DOMAINE_ACTIF = null;
     static final int MAX_ZIP = 4 * 1024 * 1024;
     private static final String RACINE = "atlas/";
     private static final Pattern ID = Pattern.compile("[a-z]{2,4}-[0-9]{3}-[a-z0-9-]+");

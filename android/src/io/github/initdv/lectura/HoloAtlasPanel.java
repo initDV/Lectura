@@ -43,6 +43,8 @@ final class HoloAtlasPanel {
     private FrameLayout overlay;
     private LinearLayout panel, indicator, list, footer;
     private List<HoloAtlas.Pack> packs = new ArrayList<>();
+    /** Résultat de la dernière recherche de mises à jour (vide tant que rien n’a été cherché, ou en cas d’erreur). */
+    private String checkResult = "";
     private List<HoloAtlas.Hologram> holograms = new ArrayList<>();
     private Map<String, Bitmap> thumbs = new HashMap<>();
     /** Domaine dont le catalogue est ouvert ; null : liste des domaines. */
@@ -124,6 +126,12 @@ final class HoloAtlasPanel {
                 renderList();
             });
             u.add(content, search, 0);
+            if (openPack == null) {
+                u.add(content, u.button(t("holo.atlas.check"), "sparkle", false, true, () -> {
+                    checkResult = "";
+                    refresh();
+                }), 8);
+            }
             indicator = u.col();
             u.add(content, indicator, 8);
         } else {
@@ -159,6 +167,7 @@ final class HoloAtlasPanel {
         }
         if (loading) addSpinner(t("holo.atlas.loading"));
         else if (!notice.isEmpty()) showNotice(notice, this::refresh);
+        else if (!checkResult.isEmpty()) u.add(indicator, u.small(checkResult), 0);
     }
 
     private void addSpinner(String text) {
@@ -284,7 +293,6 @@ final class HoloAtlasPanel {
         if (footer == null) return;
         footer.removeAllViews();
         if (!atlas.enabled() || openPack != null) return;
-        u.add(footer, u.small(t("holo.atlas.delay", "s", a.holoDelayMs() / 1000)), 16);
         LinearLayout delays = u.row();
         for (int seconds : new int[] {10, 20, 40}) {
             TextView choice = u.button(seconds + " s", null, seconds * 1000L == a.holoDelayMs(), false, () -> setDelay(seconds));
@@ -363,6 +371,7 @@ final class HoloAtlasPanel {
         if (loading || !alive() || !atlas.enabled()) return;
         loading = true;
         notice = "";
+        checkResult = "";
         renderIndicator();
         renderList();
         a.queue.execute(() -> {
@@ -381,6 +390,7 @@ final class HoloAtlasPanel {
                 loading = false;
                 packs = ready;
                 notice = text;
+                if (text.isEmpty()) checkResult = t("holo.atlas.checked", "n", ready.size());
                 renderIndicator();
                 renderList();
                 loadIcons(ready);

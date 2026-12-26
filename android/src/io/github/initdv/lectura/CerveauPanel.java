@@ -39,8 +39,15 @@ final class CerveauPanel {
     private final Runnable refresh;
     private final Cerveau cerveau;
     private final CerveauJournal journal;
+    /** Réglages avancés (journal, planificateur, suppression) : même conteneur que root hors de l’onglet Hologrammes. */
+    private final LinearLayout avance;
 
     CerveauPanel(MainActivity a, LinearLayout root, Runnable refresh) {
+        this(a, root, refresh, root);
+    }
+
+    CerveauPanel(MainActivity a, LinearLayout root, Runnable refresh, LinearLayout avance) {
+        this.avance = avance;
         this.a = a;
         this.u = a.ui;
         this.root = root;
@@ -144,8 +151,8 @@ final class CerveauPanel {
 
     private void render() {
         // Page Cerveau : Processeur (hologrammes), journal local et planificateur. L’ancien Cerveau e5 et son contrôle ne sont plus proposés.
-        ProcesseurPanel.ajouter(a, root, refresh);
-        u.add(root, u.button(t("cerveau.journal", "Journal du Cerveau…"), "chevron", this::journalWindow), 8);
+        ProcesseurPanel.ajouter(a, root, refresh, avance);
+        u.add(avance, u.button(t("cerveau.journal", "Journal du Cerveau…"), "chevron", this::journalWindow), 8);
 
         Switch journalSwitch = new Switch(a);
         u.style(journalSwitch, 15, u.text, 500);
@@ -153,8 +160,8 @@ final class CerveauPanel {
         journalSwitch.setText(t("cerveau.journal.activer", "Garder un journal local"));
         journalSwitch.setChecked(journalOn());
         journalSwitch.setOnCheckedChangeListener((b, value) -> a.db.set(CerveauJournal.SETTING, value));
-        u.add(root, journalSwitch, 10);
-        u.add(root, u.small(CerveauJournal.WARNING), 2);
+        u.add(avance, journalSwitch, 10);
+        u.add(avance, u.small(CerveauJournal.WARNING), 2);
         // Planificateur historique : désactivé par défaut. Désactivé, les hologrammes suivent les choix par phrase.
         Switch ancien = new Switch(a);
         u.style(ancien, 15, u.text, 500);
@@ -162,7 +169,7 @@ final class CerveauPanel {
         ancien.setText(t("cerveau.planificateur.historique", "Planificateur historique"));
         ancien.setChecked(a.db.settings.optBoolean(ChoixHolo.SETTING, ChoixHolo.DEFAULT_ANCIEN));
         ancien.setOnCheckedChangeListener((b, value) -> a.db.set(ChoixHolo.SETTING, value));
-        u.add(root, ancien, 10);
+        u.add(avance, ancien, 10);
     }
 
     private String stateText(boolean installed, boolean partial) {

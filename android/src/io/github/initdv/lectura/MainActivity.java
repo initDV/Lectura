@@ -47,6 +47,8 @@ public final class MainActivity extends Activity {
     Refs refs;Ui ui;Library db;Project project;
     FrameLayout root,content,modal;
     LinearLayout toasts;
+    /** Boîte « Avancé » de l’onglet Hologrammes, remplie par ScenePage une fois la page construite. */
+    LinearLayout holoAdvancedBox;
     ScenePage scene;Stage stage;FramingPanel framingPanel;Screens screens;Reading reading;Talk talk;Hd hd;ExportUi exports;
     String settingsSection="voix";
     String route="scene",forced="",sig="",lastDraft="";
@@ -447,6 +449,7 @@ public final class MainActivity extends Activity {
      */
     AtlasPlan prepareAtlas(String text,List<Script.Segment> parts,String context,List<HoloPreplanner.Decision> decisions){
         try{
+            if(!ChoixHolo.affiches(this))return new AtlasPlan(new java.util.ArrayList<>());
             if(ChoixHolo.actif(this)){
                 // Choix par phrase (défaut) : exactement les hologrammes activés dans le carnet.
                 ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(this);
@@ -581,7 +584,6 @@ public final class MainActivity extends Activity {
         initTalk();
         LinearLayout r=sheet(t("scene.voix.choisir"));ui.group(r,t("android.voice.sources"),true);
         choice(r,t("android.voice.auto"),"sparkle",!project.fileAudio&&project.engine.equals("auto"),()->{dismiss();selectVoice("auto","");});
-        ui.add(r,ui.small(t("android.voice.autoHelp")),3);
         for(JSONObject v:installedHd()){
             String id=v.optString("id"),engine=Hd.engine(v);
             choice(r,"Lectura HD · "+v.optString("nom"),"sparkle",!project.fileAudio&&project.engine.equals(engine)&&project.voice.equals(id),()->{dismiss();selectVoice(engine,id);});

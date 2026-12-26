@@ -29,6 +29,9 @@ public final class ProcesseurPaquetCheck {
         List<ProcesseurPaquet.Fiche> fiches = paquet.fiches();
         verifier(fiches.size() == 650, "650 fiches lues (" + fiches.size() + ")");
         verifier(paquet.fiches().stream().map(f -> f.domaine).distinct().count() == 10, "10 domaines");
+        // Chemin de l’application (ProcesseurPanel.chargerPaquet) : aucun domaine restreint, donc 650 fiches visibles.
+        verifier(ProcesseurPaquet.DOMAINE_ACTIF == null, "domaine actif : aucun (toutes les fiches)");
+        verifier(paquet.restreint(ProcesseurPaquet.DOMAINE_ACTIF).fiches().size() == 650, "chemin de l’application : 650 fiches (pas 100)");
 
         Object racine = MiniJson.parse(new String(Files.readAllBytes(new File(args[1]).toPath()), "UTF-8"));
         @SuppressWarnings("unchecked")

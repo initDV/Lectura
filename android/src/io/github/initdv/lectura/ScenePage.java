@@ -28,7 +28,7 @@ final class ScenePage {
     /** Largeur de la colonne d’icônes en dp : chaque cible fait 48 dp de haut et de large, libellé sous l’icône. */
     private static final int RAIL_DP=62;
     /** Ordre visuel de la colonne ; Plus est ajouté en bas à part. */
-    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_CERVEAU,TAB_APP,TAB_HOLO};
+    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_CERVEAU,TAB_APP};
     private static final int TIMELINE_HEIGHT=56,TIMELINE_GAP=4;
     private static final String[] TAB_KEYS={"text","person","camera","decor","holo","project","settings","export","cerveau","app"};
     private static final String[] TAB_ICONS={"captions","smile","camera","image","hologram","folder","settings","download","cerveau","sparkle"};
@@ -118,8 +118,7 @@ final class ScenePage {
         TextView editClear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(editClear);editClear.setMinimumHeight(u.d(48));
         editRow.addView(editPaste,u.lp(Ui.WRAP,48));u.gap(editRow,6);editRow.addView(editClear,u.lp(Ui.WRAP,48));
         u.add(textCard,editRow,6);
-        u.add(textCard,u.small(a.t("android.studio.sceneTextHelp")),6);
-        editCount.setText(a.project.text.length()+" "+a.t("android.studio.characters"));
+                editCount.setText(a.project.text.length()+" "+a.t("android.studio.characters"));
         panel.addView(disabled(a.t("android.studio.replySoon"),"plus"),u.lp(Ui.MATCH,48));
 
         LinearLayout tools=u.col();portraitTools=tools;tools.setVisibility(View.GONE);
@@ -271,9 +270,9 @@ final class ScenePage {
         bar.addView(skipForwardButton,u.lp(Ui.WRAP,48));u.gap(bar,6);
         detach(mute);bar.addView(mute,u.lp(48,48));u.gap(bar,4);  // Muet : en paysage, il est dans la barre de lecture (plus de page Son).
         projectExportButton=u.button(a.t("android.studio.exportShort"),"download",true,false,a::record);
-        u.style((TextView)projectExportButton,12.2f,0xffffffff,700);u.pad((TextView)projectExportButton,10,0);u.one((TextView)projectExportButton);
+        u.style((TextView)projectExportButton,12.2f,0xffffffff,700);u.pad((TextView)projectExportButton,10,0);
         projectExportButton.setMinimumHeight(u.d(48));projectExportButton.setContentDescription(a.t("android.studio.export"));
-        bar.addView(projectExportButton,u.lp(Ui.WRAP,48));
+        bar.addView(projectExportButton,u.lp(Ui.WRAP,Ui.WRAP));
         return bar;
     }
 
@@ -300,7 +299,6 @@ final class ScenePage {
         studioPages[TAB_PERSON]=buildPersonPage();
         studioPages[TAB_CAMERA]=buildCameraPage();
         studioPages[TAB_DECOR]=buildDecorPage();
-        studioPages[TAB_HOLO]=buildHoloPage();
         studioPages[TAB_MORE]=buildMorePage();
         studioPages[TAB_EXPORT]=buildExportPage();
         studioPages[TAB_CERVEAU]=buildCerveauPage();
@@ -381,8 +379,8 @@ final class ScenePage {
         projectSpeedSeek.setContentDescription(a.t("voix.vitesse"));
         addRow(body,barRow("gauge",projectSpeedSeek,projectSpeedValue),36,6);
         LinearLayout actions=u.row();
-        TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));u.one(read);read.setMinimumHeight(u.d(44));
-        TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(44));
+        TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));read.setMinimumHeight(u.d(44));
+        TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);record.setMinimumHeight(u.d(44));
         actions.addView(read,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(actions,6);
         actions.addView(record,new LinearLayout.LayoutParams(0,u.d(44),1));
         addRow(body,actions,44,6);
@@ -507,14 +505,14 @@ final class ScenePage {
         body.addView(zoomControls,u.lp(Ui.MATCH,48));
         addRow(body,pageButton(a.t("scene.pleinEcran"),"fullscreen",a::fullscreen),48,6);
         addRow(body,pageButton(a.t("scene.apercuSansSon"),"eye",()->a.launch(true)),48,6);
-        u.add(body,u.small(a.t("android.studio.cameraHelp")),7);
-        return pageScroll(body);
+                return pageScroll(body);
     }
 
     /** Page Cerveau du studio : le même panneau que dans Réglages (état, installation, activation, journal). */
     private View buildCerveauPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.cerveau"));
-        embedSettings(body,"cerveau");
+        embedSettings(body,"hologrammes");
+        if(a.holoAdvancedBox!=null)addHoloAdvanced(a.holoAdvancedBox);
         return pageScroll(body);
     }
 
@@ -531,27 +529,21 @@ final class ScenePage {
         lightingLabel=u.text(a.t("scene.eclairage")+" · "+level+" %",13.2f,u.mutedText,500);u.add(body,lightingLabel,8);
         lightingSeek=u.range(70,130,level,u.accent,value->{a.sceneSetting("lumiereScene",value);lightingLabel.setText(a.t("scene.eclairage")+" · "+value+" %");stage.refresh();});
         lightingSeek.setContentDescription(a.t("scene.eclairage"));body.addView(lightingSeek,u.lp(Ui.MATCH,48));
-        u.add(body,u.small(a.t("android.studio.decorHelp")),7);
-        embedSettings(body,"decor");
+                embedSettings(body,"decor");
         return pageScroll(body);
     }
 
-    private View buildHoloPage(){
-        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.holo"));
-        TextView holoAtlasButton=u.button(a.t("holo.atlas.open"),"sparkle",true,false,this::openHoloAtlas);holoAtlasButton.setMinimumHeight(u.d(48));u.add(body,holoAtlasButton,4);
-        holoPageButton=u.button("","sparkle",false,true,this::toggleAtlas);holoPageButton.setMinimumHeight(u.d(48));u.add(body,holoPageButton,4);
-        u.add(body,u.small(a.t("android.studio.holoHelp")),8);
-        // Contexte des hologrammes : automatique par défaut, jamais obligatoire.
+    /** Section « Avancé » de l’onglet Hologrammes : contexte et diagnostic (fermés par défaut, voir Screens.holoCard). */
+    void addHoloAdvanced(LinearLayout avance){
         String[] contexts={HoloPreplanner.CONTEXT_AUTO,HoloPreplanner.CONTEXT_TECHNIQUE,HoloPreplanner.CONTEXT_RECIT};
-        TextView context=u.button(contextName(a.project.holoContext),"sparkle",false,true,()->{});context.setMinimumHeight(u.d(48));
+        TextView context=u.button(contextName(a.project.holoContext),null,false,true,()->{});context.setMinimumHeight(u.d(48));
         u.click(context,()->{
             List<String> names=new ArrayList<>();int selected=0;
             for(int i=0;i<contexts.length;i++){names.add(contextName(contexts[i]));if(contexts[i].equals(a.project.holoContext))selected=i;}
             a.choose(a.t("holo.contexte"),names,selected,i->{a.project.holoContext=contexts[i];context.setText(names.get(i));});
         });
-        u.add(body,context,10);u.add(body,u.small(a.t("holo.contexte.aide")),6);
-        TextView diagnosis=u.button(a.t("holo.diagnostic"),"captions",false,true,this::holoDiagnosis);diagnosis.setMinimumHeight(u.d(48));u.add(body,diagnosis,10);
-        return pageScroll(body);
+        u.add(avance,context,8);
+        TextView diagnosis=u.button(a.t("holo.diagnostic"),"captions",false,true,this::holoDiagnosis);diagnosis.setMinimumHeight(u.d(48));u.add(avance,diagnosis,8);
     }
     private String contextName(String id){
         return a.t(HoloPreplanner.CONTEXT_TECHNIQUE.equals(id)?"holo.contexte.technique":HoloPreplanner.CONTEXT_RECIT.equals(id)?"holo.contexte.recit":"holo.contexte.auto");
@@ -603,20 +595,19 @@ final class ScenePage {
     /** Export : le format se choisit dans Projet ; le bouton lance le même enregistrement que la barre de lecture. */
     private View buildExportPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.export"));
-        TextView record=u.button(a.t("android.studio.recordVideo"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(48));
+        TextView record=u.button(a.t("android.studio.recordVideo"),"download",true,false,a::record);record.setMinimumHeight(u.d(48));
         addRow(body,record,48,6);
         addRow(body,pageButton(a.t("editeur.exporter"),"download",a::exportProject),48,6);
         LinearLayout subs=u.row();
-        TextView importSrt=pageButton(a.t("editeur.importerSrt"),"upload",a::importSubtitles);u.one(importSrt);
-        TextView srt=pageButton(a.t("menu.exporterSrt"),"download",()->a.exportSubtitles("srt"));u.one(srt);
-        TextView vtt=pageButton(a.t("menu.exporterVtt"),"download",()->a.exportSubtitles("vtt"));u.one(vtt);
+        TextView importSrt=pageButton(a.t("editeur.importerSrt"),"upload",a::importSubtitles);
+        TextView srt=pageButton(a.t("menu.exporterSrt"),"download",()->a.exportSubtitles("srt"));
+        TextView vtt=pageButton(a.t("menu.exporterVtt"),"download",()->a.exportSubtitles("vtt"));
         subs.addView(importSrt,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(subs,6);
         subs.addView(srt,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(subs,6);subs.addView(vtt,new LinearLayout.LayoutParams(0,u.d(48),1));
         addRow(body,subs,48,6);
         addRow(body,pageButton(a.t("scene.capture"),"camera",a::capturePng),48,6);
         addRow(body,pageButton(a.t("menu.mesVideos"),"video",a::movies),48,6);
-        u.add(body,u.small(a.t("android.studio.exportHelp")),4);
-        return pageScroll(body);
+                return pageScroll(body);
     }
 
 

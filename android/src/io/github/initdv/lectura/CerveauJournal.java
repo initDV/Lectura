@@ -18,7 +18,7 @@ import java.time.Instant;
 final class CerveauJournal {
     static final String SETTING = "cerveauJournal";
     static final boolean DEFAULT_ENABLED = false;
-    static final String WARNING = "Le journal contient le texte analysé, en clair. Il reste sur ce téléphone : ne le partage qu’en connaissance de cause.";
+    static final String WARNING = "Contient ton texte, reste sur ce téléphone";
     static final String NAME = "cerveau-journal.jsonl";
 
     private final File file;
