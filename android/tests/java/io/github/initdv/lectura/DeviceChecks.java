@@ -926,6 +926,7 @@ public final class DeviceChecks extends Instrumentation {
     void studioClick(MainActivity a,String label)throws Exception{
         for(int tab=0;tab<a.scene.studioTabs.length;tab++){
             final int index=tab;boolean[] hit={false};
+            if(a.scene.studioTabs[index]==null)continue;
             main(()->{a.scene.studioTabs[index].performClick();View v=action(a.scene.studioPages[index],label);
                 if(v!=null&&v.isEnabled()){hit[0]=true;v.performClick();}});
             if(hit[0])return;

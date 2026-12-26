@@ -210,7 +210,8 @@ public final class CerveauCheck {
         j.clear();
         require(!j.file().exists() && j.read().isEmpty(), "Effacer le journal doit le supprimer.");
         require(!j.export(new File(dir, "vide.jsonl")), "Pas d’export sans journal.");
-        require(CerveauJournal.WARNING.contains("texte analysé"), "L’avertissement sur le texte doit être présent.");
+        require(CerveauJournal.WARNING.equals("Contient ton texte, reste sur ce téléphone"), "Le paragraphe du journal doit dire que le texte reste sur le téléphone.");
+        require(!CerveauJournal.DEFAULT_ENABLED, "Le journal doit être désactivé par défaut.");
     }
 
     private static void rankingTop3() {

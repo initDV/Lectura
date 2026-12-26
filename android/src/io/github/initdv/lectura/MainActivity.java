@@ -449,7 +449,6 @@ public final class MainActivity extends Activity {
      */
     AtlasPlan prepareAtlas(String text,List<Script.Segment> parts,String context,List<HoloPreplanner.Decision> decisions){
         try{
-            if(!ChoixHolo.affiches(this))return new AtlasPlan(new java.util.ArrayList<>());
             if(ChoixHolo.actif(this)){
                 // Choix par phrase (défaut) : exactement les hologrammes activés dans le carnet.
                 ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(this);

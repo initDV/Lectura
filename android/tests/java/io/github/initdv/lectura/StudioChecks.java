@@ -262,10 +262,12 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 boolean mutedBefore=a.muted;a.scene.mute.performClick();require(a.muted!=mutedBefore,"Commande de silence accessible dans la barre de lecture");
                 a.scene.mute.performClick();require(a.muted==mutedBefore,"Son réactivable");
                 require(a.scene.mute.getParent()==a.scene.timelineBar,"Muet placé dans la barre de lecture");
-                require(a.scene.studioTabs[4].performClick()&&a.scene.holoPageButton!=null,
-                    "Onglet HOLO distinct et accessible");
-                require(a.scene.holoPageButton.performClick()&&a.stage.atlasMode,"Activation HOLO depuis son onglet");
-                require(a.scene.holoPageButton.performClick()&&!a.stage.atlasMode,"Désactivation HOLO depuis son onglet");
+                require(a.scene.studioTabs[4].performClick()&&DeviceChecks.named(a.scene.studioPages[4],a.t("holo.afficher"))!=null,
+                    "Onglet Hologrammes unique et accessible");
+                require(((android.widget.CheckBox)DeviceChecks.named(a.scene.studioPages[4],a.t("holo.afficher"))).performClick()&&a.stage.atlasMode,
+                    "Affichage des hologrammes activé depuis son onglet");
+                require(((android.widget.CheckBox)DeviceChecks.named(a.scene.studioPages[4],a.t("holo.afficher"))).performClick()&&!a.stage.atlasMode,
+                    "Affichage des hologrammes désactivé depuis son onglet");
             });
             d.main(()->require(a.scene.studioTabs[6].performClick(),"Retour à Plus pour les réglages vocaux"));
             ScrollView more=(ScrollView)a.scene.studioPages[6];

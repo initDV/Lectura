@@ -28,7 +28,7 @@ final class ScenePage {
     /** Largeur de la colonne d’icônes en dp : chaque cible fait 48 dp de haut et de large, libellé sous l’icône. */
     private static final int RAIL_DP=62;
     /** Ordre visuel de la colonne ; Plus est ajouté en bas à part. */
-    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_CERVEAU,TAB_APP};
+    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_HOLO,TAB_APP};
     private static final int TIMELINE_HEIGHT=56,TIMELINE_GAP=4;
     private static final String[] TAB_KEYS={"text","person","camera","decor","holo","project","settings","export","cerveau","app"};
     private static final String[] TAB_ICONS={"captions","smile","camera","image","hologram","folder","settings","download","cerveau","sparkle"};
@@ -301,7 +301,7 @@ final class ScenePage {
         studioPages[TAB_DECOR]=buildDecorPage();
         studioPages[TAB_MORE]=buildMorePage();
         studioPages[TAB_EXPORT]=buildExportPage();
-        studioPages[TAB_CERVEAU]=buildCerveauPage();
+        studioPages[TAB_HOLO]=buildHoloPage();
     }
 
     /** Colonne d’icônes étroite : une icône par rubrique, sans texte visible ; Plus reste en bas. */
@@ -509,8 +509,9 @@ final class ScenePage {
     }
 
     /** Page Cerveau du studio : le même panneau que dans Réglages (état, installation, activation, journal). */
-    private View buildCerveauPage(){
-        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.cerveau"));
+    /** Onglet unique Hologrammes (fusion de Cerveau et HOLO). */
+    private View buildHoloPage(){
+        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.holo"));
         embedSettings(body,"hologrammes");
         if(a.holoAdvancedBox!=null)addHoloAdvanced(a.holoAdvancedBox);
         return pageScroll(body);

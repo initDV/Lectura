@@ -321,7 +321,7 @@ final class Screens {
     /** Onglet Hologrammes (fusion de Cerveau et HOLO) : l’essentiel dessus, « Avancé » fermé par défaut. */
     private void holoCard(){
         LinearLayout c=card(t("android.studio.holo"),14);
-        checkBox(c,t("holo.afficher"),ChoixHolo.affiches(a),on->{a.db.set(ChoixHolo.AFFICHES,on);if(a.stage!=null)a.stage.refresh();});
+        checkBox(c,t("holo.afficher"),a.stage!=null&&a.stage.atlasMode,on->a.setAtlas(on));
         checkBox(c,t("holo.atlas.activer"),new HoloAtlas(a.getFilesDir()).enabled(),on->{try{new HoloAtlas(a.getFilesDir()).setEnabled(on);}catch(IOException e){/* stockage indisponible : l’état reste affiché */}refresh();});
         LinearLayout main=u.col();u.add(c,main,8);
         LinearLayout avance=u.col();avance.setVisibility(android.view.View.GONE);
