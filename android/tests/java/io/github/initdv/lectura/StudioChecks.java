@@ -266,10 +266,11 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                 require(a.scene.mute.getParent()==a.scene.timelineBar,"Muet placé dans la barre de lecture");
                 require(a.scene.studioTabs[4].performClick()&&DeviceChecks.named(a.scene.studioPages[4],a.t("holo.afficher"))!=null,
                     "Onglet Hologrammes unique et accessible");
-                require(((android.widget.CheckBox)DeviceChecks.named(a.scene.studioPages[4],a.t("holo.afficher"))).performClick()&&a.stage.atlasMode,
-                    "Affichage des hologrammes activé depuis son onglet");
-                require(((android.widget.CheckBox)DeviceChecks.named(a.scene.studioPages[4],a.t("holo.afficher"))).performClick()&&!a.stage.atlasMode,
-                    "Affichage des hologrammes désactivé depuis son onglet");
+                // Une case n’a pas de OnClickListener : toggle() déclenche le même changement que le doigt.
+                android.widget.CheckBox afficher=(android.widget.CheckBox)DeviceChecks.named(a.scene.studioPages[4],a.t("holo.afficher"));
+                afficher.toggle();require(a.stage.atlasMode,"Affichage des hologrammes activé depuis son onglet");
+                afficher=(android.widget.CheckBox)DeviceChecks.named(a.scene.studioPages[4],a.t("holo.afficher"));
+                afficher.toggle();require(!a.stage.atlasMode,"Affichage des hologrammes désactivé depuis son onglet");
             });
             d.main(()->require(a.scene.studioTabs[6].performClick(),"Retour à Plus pour les réglages vocaux"));
             ScrollView more=(ScrollView)a.scene.studioPages[6];
