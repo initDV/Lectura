@@ -23,7 +23,9 @@ final class StoryChecks {
         try(InputStream in=d.getContext().getAssets().open("train-minuit.txt")){
             source=new String(Refs.read(in,16_000),StandardCharsets.UTF_8);
         }
-        List<String> expected=List.of("recit-honte","recit-tendresse","recit-peur","recit-nostalgie");
+        // Aucune planche sans choix : les fiches attendues sont celles que le test active dans le carnet, une par émotion, en ordre de texte.
+        List<String> expected=new java.util.ArrayList<>();
+        List<String> emotionKeys=List.of("vint la **honte**","avec une **tendresse**","J’avais **peur**","je ressens surtout");
         List<String> excerpts=List.of("Voici une histoire", "contre cette question trop juste", "vint la **honte**", "avec une **tendresse**",
             "J’avais **peur**", "je ressens surtout", "Ce son lui arracha une **compassion**", "un **soulagement** immense", "Quand le train s’arrêta enfin", "Un vrai sourire");
         MainActivity a=d.openResumed(ctx);File dir=DeviceChecks.proofDirectory(ctx);
@@ -35,7 +37,20 @@ final class StoryChecks {
                 a.db.set(SceneLayout.ATLAS_PREFERENCE,Library.PrefsJson("{\"echelle\":400,\"largeur\":60,\"cotePersonnage\":\"droite\"}"));
                 require(!a.hd.int8Installed(),"Utiliser le pack Estelle standard pour le récit");
                 Project p=new Project(a.db.settings);p.character="aicha";p.engine="pocket";p.voice="estelle";p.speed=1;p.emotions=true;p.text=source;
-                a.open(p);a.estelleVolume(38);a.scene.launch.performClick();
+                a.open(p);a.estelleVolume(38);
+                ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(a);
+                require(paquet!=null&&paquet.fiches().size()>=emotionKeys.size(),"Paquet de choix absent");
+                require(ChoixPhrases.placements(a,paquet,"Une phrase sans choix.").isEmpty(),"Hologramme sans choix");
+                for(String cle:emotionKeys){
+                    String phrase=null;
+                    for(int[] b:ApprentissageChoix.phrases(source)){String texte=source.substring(b[0],b[1]);if(phrase==null&&texte.contains(cle))phrase=texte;}
+                    require(phrase!=null,"Phrase du récit introuvable : "+cle);
+                    String fiche=paquet.fiches().get(expected.size()).id;
+                    ChoixHolo.enregistrer(a,phrase,fiche,false,"choose");
+                    expected.add(fiche);
+                }
+                require(ChoixPhrases.placements(a,paquet,source).size()==expected.size(),"Choix activés non lus dans le récit");
+                a.scene.launch.performClick();
             });
             d.waitFor("Estelle n’a pas lancé le récit complet",()->a.reading!=null&&a.reading.pcm!=null&&a.reading.playing&&a.reading.time()>200,245_000);
             Reading r=a.reading;

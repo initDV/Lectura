@@ -391,8 +391,11 @@ public final class MainActivity extends Activity {
                     try{
                         boolean continued=stream!=null&&reading!=null&&reading.stream==stream;
                         if(continued){
+                            // La finalisation garde l’état choisi par l’utilisateur : une lecture en pause reste en pause.
+                            boolean wasPlaying=reading.playing;
                             reading.installPrefix(prepared);attached=true;
                             stream.expose(prepared.pcm.frames,true);
+                            if(!wasPlaying&&!reading.playing)stream.pause();
                         }else{
                             if(stream!=null)stream.close();
                             if(prepared.voiceUsed.equals("estelle")&&prepared.pcm!=null&&!silent&&!cfg.fileAudio){
