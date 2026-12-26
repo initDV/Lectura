@@ -138,8 +138,9 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
                     &&a.scene.timelineSeek.getParent()==a.scene.timelineBar&&a.scene.projectExportButton.getParent()==a.scene.timelineBar
                     &&a.scene.mute.getParent()==a.scene.timelineBar,
                     "Lecture, arrêt, libellés de saut, recherche et export compact dans la chronologie");
-                for(TextView tab:a.scene.studioTabs)require(tab!=null&&FramingChecks.onScreen(tab)&&tab.getHeight()/density>=42,
-                    "Icône visible dans la colonne : "+(tab==null?"absente":tab.getContentDescription()));
+                require(a.scene.studioTabs[8]==null,"Un seul onglet Hologrammes : l’onglet Cerveau a disparu de la colonne");
+                for(TextView tab:a.scene.studioTabs)if(tab!=null)require(FramingChecks.onScreen(tab)&&tab.getHeight()/density>=42,
+                    "Icône visible dans la colonne : "+tab.getContentDescription());
                 require(a.scene.formatButton.getText().toString().equals("9:16"),"Le format choisi reste indépendant de l’orientation paysage");
                 String originalTitle=a.project.title;((EditText)a.scene.projectTitle).setText("Titre natif");
                 require(a.project.title.equals("Titre natif"),"Titre éditable directement dans Projet");((EditText)a.scene.projectTitle).setText(originalTitle);
@@ -156,6 +157,7 @@ final class StudioChecks implements DeviceChecks.FeatureCheck {
             // Each icon replaces the side panel with its own page; every page scrolls vertically.
             d.main(()->{
                 for(int i=0;i<a.scene.studioTabs.length-1;i++){
+                    if(a.scene.studioTabs[i]==null)continue;
                     require(a.scene.studioTabs[i].performClick()&&a.scene.studioTabs[i].isSelected(),"Icône active : "+i);
                     require((i==5?!(a.scene.studioPages[i] instanceof ScrollView):a.scene.studioPages[i] instanceof ScrollView)&&a.scene.panelContent.getChildAt(0)==a.scene.studioPages[i],
                         "L’icône "+i+" remplace le panneau"+(i==5?" sans défiler":" et défile"));
