@@ -294,6 +294,8 @@ final class Stage extends FrameLayout {
         holoUpdate(r==null||r.atlas==null?null:r.atlas.holo,ms);
     }
     AtlasPlan.Card atlasCard(){return atlasMode?projection.card():null;}
+    /** Identifiant de l’hologramme affiché à cet instant (aperçu ou lecture), ou null. Lecture seule, pour les tests. */
+    String holoId(){return holoShown==null?null:holoShown.id;}
     private boolean forceTerminal,terminalWasShown;
     /** Le terminal n’apparaît qu’à la lecture et à l’export ; le mode Atlas le garde affiché. */
     private boolean terminalShown(){
