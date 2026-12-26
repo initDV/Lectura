@@ -49,6 +49,8 @@ public final class MainActivity extends Activity {
     LinearLayout toasts;
     /** Boîte « Avancé » de l’onglet Hologrammes, remplie par ScenePage une fois la page construite. */
     LinearLayout holoAdvancedBox;
+    /** Case « Afficher les hologrammes » de l’onglet Hologrammes, resynchronisée avec le mode Atlas. */
+    android.widget.CheckBox holoCheck;
     ScenePage scene;Stage stage;FramingPanel framingPanel;Screens screens;Reading reading;Talk talk;Hd hd;ExportUi exports;
     String settingsSection="voix";
     String route="scene",forced="",sig="",lastDraft="";

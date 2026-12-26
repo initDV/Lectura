@@ -321,7 +321,7 @@ final class Screens {
     /** Onglet Hologrammes (fusion de Cerveau et HOLO) : l’essentiel dessus, « Avancé » fermé par défaut. */
     private void holoCard(){
         LinearLayout c=card(t("android.studio.holo"),14);
-        checkBox(c,t("holo.afficher"),a.stage!=null&&a.stage.atlasMode,on->a.setAtlas(on));
+        a.holoCheck=checkBox(c,t("holo.afficher"),a.stage!=null&&a.stage.atlasMode,on->a.setAtlas(on));
         checkBox(c,t("holo.atlas.activer"),new HoloAtlas(a.getFilesDir()).enabled(),on->{try{new HoloAtlas(a.getFilesDir()).setEnabled(on);}catch(IOException e){/* stockage indisponible : l’état reste affiché */}refresh();});
         LinearLayout main=u.col();u.add(c,main,8);
         LinearLayout avance=u.col();avance.setVisibility(android.view.View.GONE);
@@ -331,10 +331,11 @@ final class Screens {
         a.holoAdvancedBox=avance;
         u.add(c,avance,6);
     }
-    private void checkBox(LinearLayout c,String label,boolean on,java.util.function.Consumer<Boolean> change){
+    private android.widget.CheckBox checkBox(LinearLayout c,String label,boolean on,java.util.function.Consumer<Boolean> change){
         android.widget.CheckBox box=new android.widget.CheckBox(a);u.style(box,15,u.text,500);box.setText(label);box.setChecked(on);
         box.setMinimumHeight(u.d(48));box.setButtonTintList(android.content.res.ColorStateList.valueOf(u.accent));
         box.setOnCheckedChangeListener((b,v)->change.accept(v));u.add(c,box,6);
+        return box;
     }
 
     private void atlasCard(){

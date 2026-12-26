@@ -961,6 +961,8 @@ syncVolume();updateChrome();
 
     void update(){
         if(a.reading!=null&&a.reading.playing)resumeClock();
+        // La case « Afficher les hologrammes » suit le mode réel (Atlas changé ailleurs) ; idempotent : pas de boucle.
+        if(a.holoCheck!=null&&stage!=null&&a.holoCheck.isChecked()!=stage.atlasMode)a.holoCheck.setChecked(stage.atlasMode);
         boolean rendering=a.reading!=null&&a.reading.rendering();
         syncProjectBars(rendering);
         if(rendering){String label=a.t(a.reading.buffering()?"android.voice.progressive.wait":"android.voice.progressive.render");
