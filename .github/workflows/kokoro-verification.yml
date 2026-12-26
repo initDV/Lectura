@@ -1,0 +1,58 @@
+name: Vérification de l’archive Kokoro (sherpa-onnx)
+
+# Lancement manuel seulement. Ne publie rien : contrôle le fichier amont avant toute épinglage.
+on:
+  workflow_dispatch:
+    inputs:
+      sha256_annonce:
+        description: 'SHA-256 annoncé par GitHub pour kokoro-int8-multi-lang-v1_0.tar.bz2'
+        required: true
+        default: '986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7'
+      octets_annonces:
+        description: 'Taille annoncée par GitHub (octets)'
+        required: true
+        default: '132371493'
+
+permissions:
+  contents: read
+
+jobs:
+  verifier:
+    name: Vérifier l’archive Kokoro int8 v1.0 (amont)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installer sherpa-onnx (version testée par la PR #4603) et numpy
+        run: python -m pip install --quiet "sherpa-onnx==2.0.4" numpy
+      - name: Télécharger l’archive amont
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/kokoro"; mkdir -p "$d"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 10 \
+            -o "$d/kokoro-int8-multi-lang-v1_0.tar.bz2" \
+            "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2"
+          echo "KOKORO_DIR=$d" >> "$GITHUB_ENV"
+      - name: Contrôler l’archive, son contenu, sa licence et la synthèse
+        env:
+          ARCHIVE: ${{ env.KOKORO_DIR }}/kokoro-int8-multi-lang-v1_0.tar.bz2
+          SHA_ATTENDU: ${{ inputs.sha256_annonce }}
+          OCTETS_ATTENDUS: ${{ inputs.octets_annonces }}
+          RAPPORT: ${{ env.KOKORO_DIR }}/rapport.json
+          WAV_DIR: ${{ env.KOKORO_DIR }}/wav
+        run: python tools/kokoro/verifier_archive.py
+      - name: Publier le rapport et les échantillons
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kokoro-verification-amont
+          path: |
+            ${{ env.KOKORO_DIR }}/rapport.json
+            ${{ env.KOKORO_DIR }}/wav/*.wav
+          if-no-files-found: warn
+          retention-days: 30
