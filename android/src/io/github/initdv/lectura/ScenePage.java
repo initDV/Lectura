@@ -512,6 +512,8 @@ final class ScenePage {
     /** Onglet unique Hologrammes (fusion de Cerveau et HOLO). */
     private View buildHoloPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.holo"));
+        // La carte Hologrammes crée la section « Avancé » ; on la remet à zéro avant pour ne jamais ajouter les boutons deux fois.
+        a.holoAdvancedBox=null;
         embedSettings(body,"hologrammes");
         if(a.holoAdvancedBox!=null)addHoloAdvanced(a.holoAdvancedBox);
         return pageScroll(body);

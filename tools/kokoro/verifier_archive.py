@@ -35,6 +35,12 @@ PHRASE = ("Hello. This is a short test of the voice. The last train left at midn
           "and nobody noticed the light in the window.")
 
 
+def annoter(niveau, message):
+    """Annotation GitHub lisible par l’API (les journaux et artefacts ne sont pas toujours accessibles)."""
+    message = str(message).replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    print(f"::{niveau} title=Vérification Kokoro::{message}")
+
+
 def sha256(chemin):
     h = hashlib.sha256()
     with open(chemin, "rb") as f:
@@ -82,12 +88,16 @@ def main():
 
     dossier = os.path.join(os.path.dirname(archive), "extrait")
     os.makedirs(dossier, exist_ok=True)
-    with tarfile.open(archive, "r:bz2") as tar:
-        membres = tar.getmembers()
-        for m in membres:
-            if m.issym() or m.islnk() or m.name.startswith("/") or ".." in m.name.split("/"):
-                rapport["erreurs"].append(f"membre refusé : {m.name}")
-        tar.extractall(dossier, members=[m for m in membres if not (m.issym() or m.islnk())])
+    try:
+        with tarfile.open(archive, "r:bz2") as tar:
+            membres = tar.getmembers()
+            for m in membres:
+                if m.issym() or m.islnk() or m.name.startswith("/") or ".." in m.name.split("/"):
+                    rapport["erreurs"].append(f"membre refusé : {m.name}")
+            tar.extractall(dossier, members=[m for m in membres if not (m.issym() or m.islnk())])
+            rapport["membres"] = len(membres)
+    except Exception as e:
+        rapport["erreurs"].append(f"extraction : {type(e).__name__} : {e}")
 
     racine = os.path.join(dossier, "kokoro-int8-multi-lang-v1_0")
     for base, _, noms in os.walk(racine):
@@ -170,12 +180,21 @@ def main():
 
     with open(os.environ["RAPPORT"], "w", encoding="utf-8") as f:
         json.dump(rapport, f, ensure_ascii=False, indent=2)
-    print(json.dumps({k: rapport[k] for k in ("archive", "modele", "licence", "erreurs") if k in rapport},
-                     ensure_ascii=False, indent=2))
+    annoter("notice", "archive " + json.dumps(rapport.get("archive")) + " ; modèle " + json.dumps(rapport.get("modele")))
+    annoter("notice", "licence " + json.dumps(rapport.get("licence")) + " ; membres " + str(rapport.get("membres")))
+    annoter("notice", "fichiers " + json.dumps({k: v["octets"] for k, v in rapport["fichiers"].items()}))
     if "synthese" in rapport:
-        print(json.dumps(rapport["synthese"], ensure_ascii=False, indent=2))
+        annoter("notice", "synthèse " + json.dumps(rapport["synthese"], ensure_ascii=False))
+    for erreur in rapport["erreurs"]:
+        annoter("error", erreur)
+    if not rapport["erreurs"]:
+        annoter("notice", "Contrôles conformes : archive, fichiers annexes, licence, taille du modèle et synthèse.")
     return 1 if rapport["erreurs"] else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as e:
+        annoter("error", f"script : {type(e).__name__} : {e}")
+        sys.exit(1)
