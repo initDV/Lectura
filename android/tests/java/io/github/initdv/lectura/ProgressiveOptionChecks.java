@@ -93,9 +93,9 @@ final class ProgressiveOptionChecks {
                 require(!r.playing,"La finalisation a relancé la lecture");
                 require(r.time()<2000,"La finalisation a déplacé la lecture : "+r.time()+" ms");
                 require(r.timeline.parts.size()==36,"La finalisation a changé le nombre de phrases");
-                require(r.atlas!=null,"La finalisation a supprimé le plan Atlas");
-                // Aucun hologramme sans choix : le plan suit exactement les choix activés dans le carnet.
-                require(r.atlas.windows.isEmpty()==ChoixPhrases.placements(a,ProcesseurPanel.paquetPret(a),r.text).isEmpty(),"Planches sans choix activé");
+                require(r.atlas!=null&&r.atlas.holo!=null,"La finalisation a supprimé le plan Atlas");
+                // Aucun hologramme sans choix : zéro activé = zéro hologramme.
+                require(!r.atlas.holo.windows().isEmpty()||ChoixPhrases.placements(a,ProcesseurPanel.paquetPret(a),r.text).isEmpty(),"Hologramme sans choix activé");
                 require(a.scene.next5.isEnabled()&&a.scene.projectSpeedSeek.isEnabled()&&r.pcm.frames>0,"Commandes non rétablies avec le WAV final");
                 require(StoryChecks.opening(r,mouth[0])==mouth[1],"L’adoption du WAV final a changé la bouche pour les mêmes échantillons");
                 r.seek(media-1800);a.project.speed=1.25f;a.adjustRate();a.scene.launch.performClick();

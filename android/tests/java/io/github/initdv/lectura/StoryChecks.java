@@ -58,14 +58,14 @@ final class StoryChecks {
                 require(a.synthesisVoice.equals("estelle")&&r.mediaDuration>120_000&&r.stream.complete()&&r.stream.estelleGain()==.38f,"Voix, durée ou gain différents de la recette");
                 require(r.text.equals(source),"Texte préparé différent du récit original");
                 a.scene.launch.performClick();require(!r.playing,"Pause réelle du récit");
-                require(r.atlas!=null&&a.stage.screenLayout().actorOnRight,"Côté et plan Atlas du récit");
-                require(r.atlas.windows.stream().map(w->w.card.id).collect(java.util.stream.Collectors.toList()).equals(expected),
-                    "Plan du récit : "+r.atlas.windows.stream().map(w->w.card.id).collect(java.util.stream.Collectors.joining(", ")));
+                require(r.atlas!=null&&r.atlas.holo!=null&&a.stage.screenLayout().actorOnRight,"Côté et plan Atlas du récit");
+                require(r.atlas.holo.windows().stream().map(w->w.id).collect(java.util.stream.Collectors.toList()).equals(expected),
+                    "Plan du récit : "+r.atlas.holo.windows().stream().map(w->w.id).collect(java.util.stream.Collectors.joining(", ")));
             });
             JSONObject report=new JSONObject().put("voice","estelle (standard)").put("gain",38).put("durationMs",r.mediaDuration)
                 .put("wavSha256",VoicePacks.sha256(r.pcm.file)).put("story", "Le dernier train de minuit — texte intégral, mode avion");
             JSONArray measurements=new JSONArray(),projections=new JSONArray();double[] openAt={0},pauseAt={0},lateFrom={0};StringBuilder trace=new StringBuilder();
-            for(AtlasPlan.Window w:r.atlas.windows)projections.put(new JSONObject().put("id",w.card.id).put("fromMs",w.from).put("toMs",w.to));
+            for(HoloPlan.Window w:r.atlas.holo.windows())projections.put(new JSONObject().put("id",w.id).put("fromMs",w.from).put("toMs",w.to));
             try(Pcm samples=new Pcm(r.pcm.file,r.pcm.channels,r.pcm.rate,r.pcm.frames,false)){
                 Lip before=new Lip(samples);
                 int tested=0;int win=samples.rate*20/1000;short[] data=new short[win];
@@ -106,14 +106,14 @@ final class StoryChecks {
             d.progress("LECTURA_OK recit-pcm : "+trace);
             d.main(()->{
                 for(int i=0;i<expected.size();i++){
-                    AtlasPlan.Window w=r.atlas.windows.get(i);
-                    require(w.card.id.equals(expected.get(i)),"Planche associée à la mauvaise émotion");
-                    seek(a,w.from-1);require(a.stage.atlasCard()==null,"Projection avant la locution");
+                    HoloPlan.Window w=r.atlas.holo.windows().get(i);
+                    require(w.id.equals(expected.get(i)),"Hologramme associé à la mauvaise émotion");
+                    seek(a,w.from-1);require(a.stage.holoId()==null,"Hologramme avant la locution");
                     double moment=(w.from+w.to)*.5;
-                    seek(a,moment);require(a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals(w.card.id),"Planche invisible : "+w.card.id);
+                    seek(a,moment);require(w.id.equals(a.stage.holoId()),"Hologramme activé invisible : "+w.id+" (affiché : "+a.stage.holoId()+")");
                     AtlasChecks.compareOutputs(a.stage);
-                    png(a.stage,dir,w.card.id);
-                    seek(a,w.to+1);require(a.stage.atlasCard()==null&&r.terminal.shown>=r.chars(moment),"Retour au texte après "+w.card.id);
+                    png(a.stage,dir,w.id);
+                    seek(a,w.to+1);require(a.stage.holoId()==null&&r.terminal.shown>=r.chars(moment),"Retour au texte après "+w.id);
                 }
                 a.stage.aicha.reduced=true;a.forced="neutre"; // Isolate the articulation from emotion for the proof.
                 seek(a,openAt[0]);double height=aperture(a.stage),opening=opening(r,openAt[0]);
