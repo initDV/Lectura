@@ -363,15 +363,15 @@ final class AtlasChecks {
             // Let the real WAV reach EOF and the recorder finish naturally. Polling for
             // a particular drawing concurrently with a narrow playback window can
             // miss it on a loaded emulator. The decoded video is the assertion.
-            double[] last={0};boolean[] ended={false};
+            double[] last={0};boolean[] ended={false};String[] diag={""};
             String download=a.t("dl.bouton.telecharger");
             try{
                 d.waitFor("Dialogue d’export Atlas absent après la fin du WAV",()->{
                     Reading reading=a.reading;
-                    if(reading!=null){last[0]=reading.time();ended[0]=reading.ended;}
+                    if(reading!=null){last[0]=reading.time();ended[0]=reading.ended;diag[0]=" ; lecture : "+reading.playing+", seek en attente : "+reading.seeking()+", attente tampon : "+reading.buffering();}
                     return DeviceChecks.named(a.modal,download)!=null;
                 },30_000);
-            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0],e);}
+            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0],e);}
             require(ended[0]&&last[0]>=11_800,"La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]);
             d.click(a,download);
             Movies library=new Movies(ctx);Movies.Entry movie=null;

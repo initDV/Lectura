@@ -113,6 +113,8 @@ final class Reading implements AutoCloseable {
     private void playMedia(){
         if(queue!=null)queue.play();else if(player!=null){player.start();applyRate();}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
     }
+    /** Diagnostic : un seek demandé n’est pas encore confirmé par le lecteur. */
+    boolean seeking(){return pendingSeek>=0;}
     void pause(){
         if(!playing)return;position=time();playing=false;
         if(!outro)pauseMedia();
