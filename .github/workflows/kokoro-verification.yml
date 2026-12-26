@@ -2,6 +2,11 @@ name: Vérification de l’archive Kokoro (sherpa-onnx)
 
 # Lancement manuel seulement. Ne publie rien : contrôle le fichier amont avant toute épinglage.
 on:
+  push:
+    branches: ['arena/d2229c4f-lectura']
+    paths:
+      - '.github/workflows/kokoro-verification.yml'
+      - 'tools/kokoro/**'
   workflow_dispatch:
     inputs:
       sha256_annonce:
