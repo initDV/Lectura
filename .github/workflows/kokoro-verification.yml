@@ -76,6 +76,9 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Télécharger et vérifier l’archive amont
         run: |
           set -euo pipefail
