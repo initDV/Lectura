@@ -396,10 +396,40 @@ final class HoloAtlas {
             temp.delete();
             throw new IOException("Empreinte incorrecte : pack refusé.");
         }
+        // Avant le ZIP : un échec d’écriture n’installe rien. Sans index lu, rien à enregistrer : pas d’empreinte.
+        if (new File(root, "index.json").isFile()) saveInstalledIndex();
         File target = new File(dir, p.version + ".zip");
         if (!temp.renameTo(target)) throw new IOException("Installation impossible.");
         File[] others = dir.listFiles();
         if (others != null) for (File other : others) if (!other.equals(target)) other.delete();
+    }
+
+    /**
+     * Index sur lequel repose l’installation : copie de l’index affiché (cache), écrite à chaque installation
+     * réussie. Le cache est réécrit à chaque lecture de l’index ; cette copie, non.
+     */
+    void saveInstalledIndex() throws IOException {
+        File cache = new File(root, "index.json");
+        if (!cache.isFile()) throw new IOException("Index HOLO absent : rien n’est enregistré.");
+        byte[] bytes = readFile(cache);
+        File temp = new File(root, AtlasEmpreinte.INDEX_NAME + ".part");
+        try (OutputStream out = new FileOutputStream(temp)) { out.write(bytes); }
+        File target = new File(root, AtlasEmpreinte.INDEX_NAME);
+        if (target.isFile() && !target.delete()) throw new IOException("Index HOLO : installation impossible.");
+        if (!temp.renameTo(target)) throw new IOException("Index HOLO : installation impossible.");
+    }
+
+    /**
+     * Empreinte de l’Atlas installé, règle partagée avec le PC : slug/nom des JSON + packs-index.json installé.
+     * Vide si aucun index n’est installé, ou si l’empreinte ne peut pas être calculée.
+     */
+    String installedFingerprint() throws IOException {
+        File index = new File(root, AtlasEmpreinte.INDEX_NAME);
+        if (!index.isFile()) return "";
+        byte[] bytes = readFile(index);
+        List<String> slugs = new ArrayList<>();
+        for (Pack p : parseIndex(bytes)) slugs.add(p.slug);
+        return AtlasEmpreinte.installee(root, slugs, bytes);
     }
 
     void remove(Pack p) {

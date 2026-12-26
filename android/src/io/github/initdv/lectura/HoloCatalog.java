@@ -27,13 +27,32 @@ final class HoloCatalog {
         final String id, title;
         final File zip;
         final HoloTriggers.Entry entry;
+        /** SVG déjà en mémoire (paquet Processeur) ; null pour un hologramme lu dans un ZIP d’Atlas. */
+        final byte[] svg;
 
         Item(String id, String title, File zip, HoloTriggers.Entry entry) {
             this.id = id;
             this.title = title;
             this.zip = zip;
             this.entry = entry;
+            this.svg = null;
         }
+
+        Item(String id, String title, byte[] svg, HoloTriggers.Entry entry) {
+            this.id = id;
+            this.title = title;
+            this.zip = null;
+            this.entry = entry;
+            this.svg = svg;
+        }
+    }
+
+    /**
+     * Catalogue construit par l’appelant (paquet Processeur : dessins déjà en mémoire, sans déclencheur). Ce fichier
+     * ne dépend pas du paquet : il reste compilable seul dans les contrôles hôte.
+     */
+    static HoloCatalog depuisItems(List<Item> items) {
+        return new HoloCatalog(new ArrayList<>(items));
     }
 
     private final List<Item> items;
@@ -90,6 +109,7 @@ final class HoloCatalog {
     byte[] svg(String id) {
         Item item = byId.get(id);
         if (item == null) return null;
+        if (item.svg != null) return item.svg;
         try (ZipFile z = new ZipFile(item.zip)) {
             ZipEntry entry = z.getEntry("holograms/" + id + ".svg");
             if (entry == null) return null;

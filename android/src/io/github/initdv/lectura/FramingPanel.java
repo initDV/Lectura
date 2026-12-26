@@ -64,7 +64,6 @@ final class FramingPanel {
             a.db.set(preference,new JSONObject());
             stage.updateFraming();sync();scroll.smoothScrollTo(0,0);
         }),8);
-        u.add(body,u.small(a.t(stage.atlasMode?"android.atlas.fitHelp":"scene.echelleAide")),8);
         u.add(body,u.heading(a.t("android.video.settings"),3),12);
         a.exports.videoSettings(body);
         u.add(body,u.heading(a.t("reglages.decor"),3),12);

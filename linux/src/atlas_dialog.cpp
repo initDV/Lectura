@@ -1,8 +1,10 @@
 #include "atlas_dialog.hpp"
 
+#include <QDebug>
 #include <QDir>
 #include <QFile>
 #include <QScrollArea>
+#include <QTimer>
 #include <QFileInfo>
 #include <QFrame>
 #include <QHBoxLayout>
@@ -22,6 +24,8 @@ constexpr qint64 kIndexLimit = 256 * 1024;
 
 void followRedirects(QNetworkRequest &request) {
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+    // HTTP/1.1 : sur HTTP/2, les flux de GitHub se coupent (« Connection closed ») pendant les gros ZIP.
+    request.setAttribute(QNetworkRequest::Http2AllowedAttribute, false);
     request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("Lectura"));
 }
 }
@@ -113,6 +117,7 @@ void AtlasDialog::showIndex(const QByteArray &bytes) {
         say(error, true);
         return;
     }
+    indexBytes = bytes;
     for (int i = 0; i < packs.size(); ++i) {
         const auto &pack = packs.at(i);
         const auto have = installedAtlasVersion(root, pack.domainId);
@@ -123,8 +128,11 @@ void AtlasDialog::showIndex(const QByteArray &bytes) {
         const QString change = have.isEmpty()
             ? QStringLiteral("disponible (non installé)")
             : QStringLiteral("mise à jour : %1 → %2").arg(have, pack.version);
-        line->addWidget(new QLabel(QStringLiteral("%1 · %2 · %3 dessins · %4 Mo")
-            .arg(pack.title, change).arg(pack.count).arg(QString::number(pack.size / 1048576.0, 'f', 1))), 1);
+        // Le titre passe à la ligne au lieu d’être coupé.
+        auto *text = new QLabel(QStringLiteral("%1 · %2 · %3 dessins · %4 Mo")
+            .arg(pack.title, change).arg(pack.count).arg(QString::number(pack.size / 1048576.0, 'f', 1)));
+        text->setWordWrap(true);
+        line->addWidget(text, 1);
         auto *installButton = new QPushButton(QStringLiteral("Installer")); installButton->setObjectName("atlasInstall");
         auto *laterButton = new QPushButton(QStringLiteral("Plus tard")); laterButton->setObjectName("atlasLater");
         line->addWidget(installButton);
@@ -171,7 +179,13 @@ void AtlasDialog::install(int index) {
         if (code >= 300 && code < 400) return;
         *decided = true;
         const auto action = resumeAction(code, have, pack.size, QString::fromLatin1(reply->rawHeader("Content-Range")));
-        if (action == ResumeAction::Fail) { *failed = true; reply->abort(); return; }
+        if (action == ResumeAction::Fail) {
+            qWarning().noquote() << "Atlas : réponse refusée pour" << pack.slug << "HTTP" << code << "reprise depuis" << have
+                                 << "Content-Range" << QString::fromLatin1(reply->rawHeader("Content-Range"));
+            // Pas d’abort() ici : Qt a déjà signalé l’erreur HTTP (4xx) et un second error() provoque
+            // « must only be called once ». Le corps (court pour un refus) est lu et jeté ; finished décide.
+            *failed = true; return;
+        }
         if (action == ResumeAction::Complete) { *complete = true; return; }
         if (action == ResumeAction::Replace) file->open(QIODevice::WriteOnly | QIODevice::Truncate);
         else if (action == ResumeAction::Append) file->open(QIODevice::WriteOnly | QIODevice::Append);
@@ -189,14 +203,19 @@ void AtlasDialog::install(int index) {
         checkButton->setEnabled(true);
         if (*failed) {
             QFile::remove(part);
+            // Reprise refusée : une seule nouvelle tentative, depuis zéro (sans plage).
+            if (have > 0) { QTimer::singleShot(0, this, [this, index] { install(index); }); return; }
             say(QStringLiteral("Téléchargement refusé par le serveur : relance depuis « Installer »."), true);
             return;
         }
         if (reply->error() != QNetworkReply::NoError && !*complete) {
+            qWarning().noquote() << "Atlas : téléchargement de" << pack.slug << "interrompu :" << reply->errorString() << "reçus" << file->size();
             say(QStringLiteral("Téléchargement interrompu. « Installer » reprendra là où il s’est arrêté."), true);
             return;
         }
         QString error;
+        // L’index est enregistré avant le pack : un échec d’écriture n’installe rien.
+        if (!saveAtlasIndex(root, indexBytes)) { say(QStringLiteral("Index de l’Atlas non enregistré : rien n’est installé."), true); return; }
         if (!installAtlasPack(root, pack, part, &error)) { say(error, true); return; }
         pending[index] = false;
         rows[index]->hide();

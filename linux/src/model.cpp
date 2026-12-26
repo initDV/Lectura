@@ -43,23 +43,89 @@ QJsonObject newProject(const QString &text) {
     const auto date = QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs);
     return {{"version", 1}, {"id", QUuid::createUuid().toString(QUuid::WithoutBraces)}, {"titre", ""},
         {"creeLe", date}, {"modifieLe", date}, {"texte", text}, {"personnageId", "robot_lectura"},
-        {"audio", QJsonObject{{"source", "voix"}, {"voix", QJsonObject{{"moteur", "webspeech"}, {"vitesse", 1.15}, {"hauteur", 1}}}}},
+        {"audio", QJsonObject{{"source", "voix"}, {"voix", QJsonObject{{"moteur", "webspeech"}, {"vitesse", 1}, {"hauteur", 1}}}}},
         {"timing", "auto"}, {"segments", QJsonArray{}}, {"terminal", QJsonObject{{"theme", "sombre"}, {"vitesseCps", 28}}},
         {"reglages", QJsonObject{{"mouvements", "normal"}, {"emotions", true}}}};
 }
+
+namespace {
+// Valeur numérique bornée, comme Android (optDouble + bornes) : absente ou non numérique = défaut.
+double bornes(const QJsonValue &v, double def, double min, double max) {
+    if (!v.isDouble()) return def;
+    const double x = v.toDouble();
+    return std::isfinite(x) ? std::clamp(x, min, max) : def;
+}
+
+// Normalise seulement les champs présents (les absents restent absents) : même règle que Project.fromJson d’Android.
+void normaliser(QJsonObject &project) {
+    if (project.value("titre").isString()) project["titre"] = project.value("titre").toString().left(200);
+    // Personnage absent ou vide = Robot Lectura ; anciens identifiants Android repris.
+    const auto personnage = project.value("personnageId").toString();
+    if (personnage.isEmpty() || personnage == "professor_1") project["personnageId"] = "robot_lectura";
+    else if (personnage == "robot") project["personnageId"] = "robot_rouge";
+    if (project.value("terminal").isObject()) {
+        auto t = project.value("terminal").toObject();
+        if (t.contains("taille")) t["taille"] = bornes(t.value("taille"), 18, 12, 40);
+        if (t.contains("vitesseCps")) t["vitesseCps"] = bornes(t.value("vitesseCps"), 28, 5, 120);
+        if (t.contains("prompt")) t["prompt"] = t.value("prompt").toString("$ ").left(12);
+        project["terminal"] = t;
+    }
+    if (project.value("reglages").isObject()) {
+        auto r = project.value("reglages").toObject();
+        if (r.contains("mouvements")) {
+            const auto m = r.value("mouvements").toString();
+            if (m != "calme" && m != "normal" && m != "vif") r["mouvements"] = "normal";
+        }
+        if (r.contains("fond")) {
+            static const QRegularExpression hex(QStringLiteral("^#[0-9a-fA-F]{6}$"));
+            const auto f = r.value("fond").toString();
+            if (!hex.match(f).hasMatch() || f == "#0b0f14") r["fond"] = "#0d0d12";
+        }
+        if (r.contains("contexteHolo")) {
+            const auto c = r.value("contexteHolo").toString();
+            if (c != "auto" && c != "technique" && c != "recit") r["contexteHolo"] = "auto";
+        }
+        project["reglages"] = r;
+    }
+    if (project.value("audio").isObject()) {
+        auto a = project.value("audio").toObject();
+        if (a.contains("dureeMs")) a["dureeMs"] = bornes(a.value("dureeMs"), 0, 0, 1e9);
+        if (a.value("voix").isObject()) {
+            auto v = a.value("voix").toObject();
+            if (v.contains("vitesse")) v["vitesse"] = bornes(v.value("vitesse"), 1, .5, 2);
+            if (v.contains("hauteur")) v["hauteur"] = bornes(v.value("hauteur"), 1, 0, 2);
+            a["voix"] = v;
+        }
+        project["audio"] = a;
+    }
+    if (project.value("segments").isArray()) {
+        // Segment sans texte ignoré ; identifiant renuméroté, temps bornés, expression par défaut « auto ».
+        QJsonArray out;
+        for (const auto &item : project.value("segments").toArray()) {
+            const auto seg = item.toObject();
+            const auto texte = seg.value("texte").toString();
+            if (texte.isEmpty()) continue;
+            out.append(QJsonObject{{"id", int(out.size()) + 1}, {"texte", texte},
+                {"debutMs", bornes(seg.value("debutMs"), 0, 0, 1e9)}, {"finMs", bornes(seg.value("finMs"), 0, 0, 1e9)},
+                {"expression", seg.value("expression").toString("auto")}});
+        }
+        project["segments"] = out;
+    }
+}
+}  // namespace
 
 QJsonObject openProject(const QString &path) {
     const auto data = QJsonDocument::fromJson(readFile(path, 2 * 1024 * 1024));
     if (!data.isObject()) fail("Ce fichier n’est pas un projet Lectura lisible.");
     auto project = data.object();
-    if (project.value("version").toVariant().toDouble() > 1) fail("Ce projet utilise une version plus récente du format Lectura.");
+    // Même message qu’Android : un projet plus récent n’est pas ouvert à moitié.
+    if (project.value("version").toVariant().toDouble() > 1)
+        fail("Ce projet vient d'une version plus récente de Lectura (format " + project.value("version").toVariant().toString() + "). Mets l'application à jour.");
     if (!project.value("texte").isString()) fail("Le texte du projet est absent.");
     project["texte"] = project.value("texte").toString().replace("\r\n", "\n").replace('\r', '\n');
-    if (project.value("texte").toString().size() > 12000) fail("Le texte dépasse 12 000 caractères.");
     if (project.value("id").toString().isEmpty()) project["id"] = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    const auto id = project.value("personnageId").toString();
-    if (id == "professor_1" || id == "robot") project["personnageId"] = id == "robot" ? "robot_rouge" : "robot_lectura";
-    // Preserve unknown fields, character IDs, subtitle timings and audio metadata.
+    normaliser(project);
+    // Champs inconnus conservés (projets d’autres versions), audio référencé par nom seulement.
     return project;
 }
 
@@ -237,7 +303,7 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
     checkCancel(cancel);
     Track track;
     track.text = r.project.value("texte").toString();
-    if (track.text.size() > 12000) fail("La limite est de 12 000 caractères par projet.");
+    if (r.source == Source::Siwis && track.text.size() > 12000) fail("Texte trop long pour une voix HD : 12 000 caractères maximum.");
     track.cues = splitText(track.text);
     if (track.cues.isEmpty()) fail("Écris ou colle du texte avant de lancer la scène.");
     if (r.source == Source::Silent) {
@@ -271,13 +337,16 @@ Track prepare(const Request &r, const std::atomic_bool *cancel) {
             const auto silence = [&](int ms) {
                 track.pcm.append(QByteArray(ms * (Track::rate/1000) * Track::frameBytes, '\0'));
             };
+            // Hauteur de la voix locale (0 à 2, 1 par défaut) : espeak-ng règle la hauteur de 0 à 99, 50 par défaut.
+            const double hauteur = r.project.value("audio").toObject().value("voix").toObject().value("hauteur").toDouble(1.0);
+            const QString espeakPitch = QString::number(std::clamp(int(std::lround(50 * hauteur)), 0, 99));
             int finished = 0;
             for (auto &s : track.cues) {
                 s.start = track.audioDuration();
                 if (s.spoken) {
                     const auto wav = tmp.filePath("voix.wav");
                     QFile::remove(wav);
-                    exec("espeak-ng", {"-v", "fr-fr", "-s", "152", "-w", wav, "--stdin"}, cancel, s.text.toUtf8());
+                    exec("espeak-ng", {"-v", "fr-fr", "-s", "152", "-p", espeakPitch, "-w", wav, "--stdin"}, cancel, s.text.toUtf8());
                     track.pcm.append(decode(wav, out, cancel));
                     s.speechEnd = track.audioDuration();
                     silence(s.text.endsWith('?') ? 230 : 150);

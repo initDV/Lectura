@@ -1,0 +1,64 @@
+name: Android Cerveau (contrôles hôte)
+
+# Étape 1 et journal du Cerveau sur Android : téléchargement épinglé, reprise, SHA-256, interrupteur éteint,
+# journal local. Compilé et lancé sur le JDK seul (pas d’Android). Aucune release ni signature ici.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - 'android/src/io/github/initdv/lectura/Cerveau.java'
+      - 'android/src/io/github/initdv/lectura/CerveauJournal.java'
+      - 'android/src/io/github/initdv/lectura/Tokenizer.java'
+      - 'android/src/io/github/initdv/lectura/TokenizerAutocontrole.java'
+      - 'android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java'
+      - 'android/src/io/github/initdv/lectura/MiniJson.java'
+      - 'android/src/io/github/initdv/lectura/Top3.java'
+      - 'android/src/io/github/initdv/lectura/VecteursAutocontrole.java'
+      - 'android/src/io/github/initdv/lectura/VecteursAutocontroleData.java'
+      - 'android/src/io/github/initdv/lectura/CerveauMesure.java'
+      - 'android/src/io/github/initdv/lectura/IndexFiches.java'
+      - 'android/src/io/github/initdv/lectura/UpdateChoice.java'
+      - 'android/src/io/github/initdv/lectura/Updater.java'
+      - 'android/tests/host/CerveauCheck.java'
+      - '.github/workflows/android-cerveau.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-cerveau-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cerveau:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compiler et lancer les contrôles du Cerveau (Android, hôte)
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/src/io/github/initdv/lectura/TokenizerAutocontrole.java \
+            android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java \
+            android/src/io/github/initdv/lectura/Cerveau.java \
+            android/src/io/github/initdv/lectura/CerveauJournal.java \
+            android/src/io/github/initdv/lectura/Top3.java \
+            android/src/io/github/initdv/lectura/VecteursAutocontrole.java \
+            android/src/io/github/initdv/lectura/VecteursAutocontroleData.java \
+            android/src/io/github/initdv/lectura/CerveauMesure.java \
+            android/src/io/github/initdv/lectura/IndexFiches.java \
+            android/src/io/github/initdv/lectura/UpdateChoice.java \
+            android/tests/host/CerveauCheck.java
+          java -cp "$d" io.github.initdv.lectura.CerveauCheck

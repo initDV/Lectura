@@ -1,6 +1,9 @@
 #include "window.hpp"
 #include "atlas.hpp"
 #include "siwis.hpp"
+#include "kokoro.hpp"
+#include "cerveau.hpp"
+#include "atlas_fingerprint.hpp"
 
 #include <stdexcept>
 #include "transcript.hpp"
@@ -26,6 +29,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QButtonGroup>
+#include <QGridLayout>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -196,12 +200,26 @@ void applyTheme(const QString &assets, const QString &id) {
 }
 
 namespace {
-const QString example = "Bonjour ! Bienvenue dans Lectura.\n\n# Démonstration locale\n$ lectura --bonjour\n\n"
-                        "Approche un peu… Est-ce que tu m’entends ?\nBravo, ta scène est prête !";
 constexpr int maxText = 12000;
 // Décor du studio : clés du projet, libellés et valeurs par défaut (comme src/modules/aicha/decor.js).
 const QStringList decorKeys = {"mur", "sol", "horizon", "neon"};
 const QStringList decorNames = {"Mur", "Sol", "Horizon", "Néon"};
+// Décor de scène : réglage de l’application, comme sur Android (db.settings.decor), pas du projet.
+// Seules les couleurs modifiées sont gardées ; le projet en reçoit une copie à l’ouverture et à chaque changement.
+QJsonObject appDecor() {
+    QSettings settings;
+    QJsonObject decor;
+    settings.beginGroup(QStringLiteral("decor"));
+    for (const auto &key : decorKeys)
+        if (settings.contains(key)) decor[key] = settings.value(key).toString();
+    settings.endGroup();
+    return decor;
+}
+void useAppDecor(QJsonObject &project) {
+    const auto decor = appDecor();
+    if (decor.isEmpty()) project.remove(QStringLiteral("decor"));
+    else project[QStringLiteral("decor")] = decor;
+}
 const QStringList decorDefaults = {"#28324d", "#211a33", "#5ba5c9", "#c67fa6"};
 // Fond du projet (reglages.fond) par défaut, comme Android (Project.java).
 const QString defaultFond = QStringLiteral("#0d0d12");
@@ -358,7 +376,7 @@ Window::Window(const QString &assets) : assetPath(assets), characters(catalogue(
         updateTitle();
         notify("Brouillon retrouvé : le projet est repris tel qu’il était.");
     } else {
-        readProject(newProject(example), {});
+        readProject(newProject(), {});  // Comme Android : éditeur vide sans brouillon (l’exemple vient du tutoriel)
     }
     connect(&draftTimer, &QTimer::timeout, this, &Window::autosave);
     draftTimer.start(5000);
@@ -428,7 +446,10 @@ void Window::ui(const QString &assets) {
     main->addLayout(body, 1);
 
     // Colonne des sections, dans le même ordre que le studio Android.
-    const QStringList names = {"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"};
+    // Même ordre que la barre Android : … Réglages (Plus), Cerveau, Appli, HOLO.
+    const QStringList names = {"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Cerveau", "Appli", "HOLO"};
+    // Page affichée par onglet : Cerveau et HOLO partagent le panneau HOLO/Cerveau existant.
+    const QVector<int> pageFor = {0, 1, 2, 3, 4, 5, 6, 8, 7, 8};
     // Icônes de section (src/ui/icons.js) : nom complet en info-bulle et pour les lecteurs d’écran.
     const QStringList glyphs = {
         QStringLiteral("M3 6h6l2 2h10v11H3z"),
@@ -439,9 +460,15 @@ void Window::ui(const QString &assets) {
         QStringLiteral("M12 4v11 M7 11l5 5 5-5 M4 20h16"),
         QStringLiteral("M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M16 4v4 M10 10v4 M18 16v4"),
         QStringLiteral("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.5"),
+        QStringLiteral("M9 4a3 3 0 0 0-3 3v1a3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3 M15 4a3 3 0 0 1 3 3v1a3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3 M12 4v16"),
+        QStringLiteral("M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v6 M12 7.5v.5"),
         QStringLiteral("M12 3v6 M12 15v6 M3 12h6 M15 12h6"),
     };
-    auto *rail = new QFrame; rail->setObjectName("rail"); rail->setFixedWidth(82);
+    auto *rail = new QFrame; rail->setObjectName("rail");
+    // Largeur d’entrée d’après le plus long nom dans la police réelle : un libellé n’est plus coupé (74 px au minimum).
+    int tabWidth = 74;
+    for (const auto &name : names) tabWidth = std::max(tabWidth, rail->fontMetrics().horizontalAdvance(name) + 22);
+    rail->setFixedWidth(tabWidth + 16);
     chrome << rail;
     auto *railLayout = new QVBoxLayout(rail);
     railLayout->setContentsMargins(8, 10, 8, 10); railLayout->setSpacing(6);
@@ -451,10 +478,10 @@ void Window::ui(const QString &assets) {
         // Icône avec le nom dessous, comme la barre Android.
         auto *tab = new QToolButton;
         tab->setCheckable(true); tab->setCursor(Qt::PointingHandCursor);
-        tab->setProperty("rail", true); tab->setFixedSize(74, 62); tab->setIconSize(QSize(24, 24));
+        tab->setProperty("rail", true); tab->setFixedSize(tabWidth, 62); tab->setIconSize(QSize(24, 24));
         tab->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); tab->setText(names[i]);
         tab->setAccessibleName(names[i]);
-        tab->setToolTip(i < 8 ? QStringLiteral("%1 (Ctrl+%2)").arg(names[i]).arg(i + 1) : names[i]);
+        tab->setToolTip(i < 9 ? QStringLiteral("%1 (Ctrl+%2)").arg(names[i]).arg(i + 1) : names[i]);
         sections->addButton(tab, i);
         railLayout->addWidget(tab);
         railTabs.append(tab);
@@ -586,40 +613,66 @@ void Window::ui(const QString &assets) {
     auto *personPage = new QWidget; auto *perso = column(personPage);
     perso->addWidget(label("02  /  PERSOS", "eyebrow"));
     perso->addWidget(label("Personnage", "heading"));
+    perso->addWidget(note("Choisis le personnage qui lit ton texte. Le Robot Lectura peut aussi faire un pas de côté, montrer un horaire, s’incliner sur une question et saluer à la fin."));
+    // Cartes des personnages, comme sur Android. La liste reste la valeur réelle (cachée) : les autres réglages la lisent.
     cast = new QComboBox; cast->setObjectName("cast"); cast->setAccessibleName("Personnage"); cast->setIconSize(QSize(24,24));
     for (const auto &art : characters) cast->addItem(QPixmap::fromImage(art.icon), art.name, art.id);
+    auto *castGrid = new QGridLayout; castGrid->setSpacing(10);
+    auto *castCards = new QButtonGroup(personPage);
+    castCards->setExclusive(true);
+    constexpr int castColumns = 3;
+    for (int i = 0; i < characters.size(); ++i) {
+        const auto &art = characters.at(i);
+        auto *card = new QToolButton;
+        card->setCheckable(true); card->setCursor(Qt::PointingHandCursor); card->setObjectName("castCard");
+        card->setIcon(QIcon(QPixmap::fromImage(art.icon))); card->setIconSize(QSize(52, 52));
+        card->setToolButtonStyle(Qt::ToolButtonTextUnderIcon); card->setText(art.name);
+        card->setAccessibleName(art.name); card->setMinimumSize(96, 92);
+        castCards->addButton(card, i);
+        castGrid->addWidget(card, i / castColumns, i % castColumns);
+    }
+    perso->addLayout(castGrid);
     perso->addWidget(cast);
-    perso->addWidget(label("Amplitude des mouvements", "caption"));
-    motion = new QComboBox; motion->setAccessibleName("Amplitude des mouvements");
-    motion->addItem("Mouvements normaux", "normal"); motion->addItem("Mouvements calmes", "calme"); motion->addItem("Mouvements vifs", "vif");
+    cast->hide();
+    connect(castCards, &QButtonGroup::idClicked, this, [this](int index) { cast->setCurrentIndex(index); });
+    connect(cast, &QComboBox::currentIndexChanged, this, [castCards](int index) {
+        if (auto *card = castCards->button(index)) card->setChecked(true);
+    });
+    if (auto *first = castCards->button(cast->currentIndex())) first->setChecked(true);
+    // Mouvements : libellés Android (« Mouvements du personnage » : Calmes, Normaux, Vifs).
+    perso->addWidget(label("Mouvements du personnage", "caption"));
+    motion = new QComboBox; motion->setAccessibleName("Mouvements du personnage");
+    motion->addItem("Normaux", "normal"); motion->addItem("Calmes", "calme"); motion->addItem("Vifs", "vif");
     perso->addWidget(motion);
-    emotions = new QCheckBox("Émotions automatiques");
+    // Émotions du robot : case « automatiques » et explication, comme la carte Android.
+    perso->addWidget(label("Émotions du robot", "caption"));
+    emotions = new QCheckBox("Émotions automatiques d’après les mots du texte");
     perso->addWidget(emotions);
+    perso->addWidget(note("Le robot réagit quand il prononce un mot chargé d’émotion : « bravo », « attention », « oups », « bonjour », « j’en ai marre »… Les yeux, les sourcils, la bouche, la tête et les bras bougent ensemble, et deux émotions proches se mélangent."));
     perso->addStretch();
     pages->addWidget(scrolled(personPage));
 
     auto *decorPage = new QWidget; auto *decor = column(decorPage);
     decor->addWidget(label("03  /  DÉCORS", "eyebrow"));
-    decor->addWidget(label("Couleurs du décor", "heading"));
+    decor->addWidget(label("Décor de scène", "heading"));
     for (int i = 0; i < 4; ++i) {
         decor->addWidget(label(decorNames[i], "caption"));
         decorButtons[i] = button(QString());
         decorButtons[i]->setAccessibleName("Couleur du décor : " + decorNames[i]);
         decor->addWidget(decorButtons[i]);
         connect(decorButtons[i], &QPushButton::clicked, this, [this, i] {
-            QColor current(project.value("decor").toObject().value(decorKeys[i]).toString());
+            QColor current(appDecor().value(decorKeys[i]).toString());
             if (!current.isValid()) current = QColor(decorDefaults[i]);
             const QColor picked = QColorDialog::getColor(current, this, "Couleur : " + decorNames[i]);
             if (!picked.isValid()) return;
-            auto decor = project.value("decor").toObject();
-            decor[decorKeys[i]] = picked.name();
-            project["decor"] = decor;
+            QSettings().setValue(QStringLiteral("decor/") + decorKeys[i], picked.name());
+            useAppDecor(project);
             changed(false); setScene(); looks();
         });
     }
-    auto *decorReset = button("Couleurs par défaut");
+    auto *decorReset = button("Réinitialiser");
     decor->addWidget(decorReset);
-    decor->addWidget(note("Les couleurs sont enregistrées dans le projet et utilisées pour l’aperçu, la capture et la vidéo."));
+    decor->addWidget(note("Les couleurs valent pour tous les projets et sont utilisées pour l’aperçu, la capture et la vidéo."));
     // Fond de la scène (Android : « Fond uni » et « Couleur de fond de la scène »). Le réglage est dans le projet (D32).
     decor->addWidget(label("Fond de la scène", "heading"));
     solidBackground = new QCheckBox("Fond uni, sans décor");
@@ -644,7 +697,11 @@ void Window::ui(const QString &assets) {
         changed(false); setScene(); looks();
     });
     decor->addStretch();
-    connect(decorReset, &QPushButton::clicked, this, [this] { project.remove("decor"); changed(false); setScene(); looks(); });
+    connect(decorReset, &QPushButton::clicked, this, [this] {
+        QSettings().remove(QStringLiteral("decor"));
+        useAppDecor(project);
+        changed(false); setScene(); looks();
+    });
     pages->addWidget(scrolled(decorPage));
 
     auto *textPage = new QWidget; auto *texte = column(textPage);
@@ -754,6 +811,19 @@ void Window::ui(const QString &assets) {
     audio->addItem("Voix Lectura HD · hors ligne", int(Source::Siwis));
     audio->addItem("Fichier audio", int(Source::File)); audio->addItem("Sans son", int(Source::Silent));
     voice->addWidget(audio);
+    // Hauteur de la voix : 0 à 2, 1 par défaut, comme Android. Seule la voix locale la règle ; les voix HD ne la modifient pas.
+    auto *pitchHead = new QHBoxLayout;
+    pitchHead->addWidget(label("Hauteur", "caption")); pitchHead->addStretch();
+    projectPitchValue = label(QString(), "hint"); pitchHead->addWidget(projectPitchValue);
+    voice->addLayout(pitchHead);
+    projectPitch = new QSlider(Qt::Horizontal); projectPitch->setObjectName("projectPitch"); projectPitch->setAccessibleName("Hauteur de la voix");
+    projectPitch->setRange(0, 200); projectPitch->setSingleStep(5); projectPitch->setPageStep(10); projectPitch->setValue(100);
+    projectPitch->setToolTip("De 0,00 à 2,00 ; 1,00 par défaut");
+    voice->addWidget(projectPitch);
+    pitchNote = label(QString(), "hint"); pitchNote->setWordWrap(true); voice->addWidget(pitchNote);
+    connect(projectPitch, &QSlider::valueChanged, this, [this] { refreshPitch(); if (!projectPitch->isSliderDown()) applyPitch(); });
+    connect(projectPitch, &QSlider::sliderReleased, this, [this] { applyPitch(); });
+    refreshPitch();
     // Sortie : « Suivre le système » par défaut ; la liste suit les périphériques branchés (écouteurs Bluetooth).
     voice->addWidget(label("Sortie audio", "caption"));
     output = new QComboBox; output->setObjectName("audioOutput"); output->setAccessibleName("Sortie audio");
@@ -809,11 +879,6 @@ void Window::ui(const QString &assets) {
     application->addWidget(label("08  /  APPLI", "eyebrow"));
     application->addWidget(label("Application", "heading"));
     application->addWidget(note("Lectura " + packageVersion() + " · Linux natif. Tout le traitement se fait sur cet ordinateur."));
-    application->addWidget(label("Raccourcis", "caption"));
-    // Les flèches ne s’affichent pas avec toutes les polices : mots à la place.
-    const auto arrows = QFontMetrics(font()).inFontUcs4(0x2190) && QFontMetrics(font()).inFontUcs4(0x2192);
-    const QString keys = arrows ? QStringLiteral("Alt+← / Alt+→") : QStringLiteral("Alt+Gauche / Alt+Droite");
-    application->addWidget(note(QStringLiteral("Ctrl+1 à Ctrl+8 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\n") + keys + QStringLiteral(" : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran")));
     application->addWidget(label("Apparence", "caption"));
     auto *themeBox = new QComboBox;
     const auto themeKeys = themeIds(), themeNames = themeLabels();
@@ -827,6 +892,9 @@ void Window::ui(const QString &assets) {
         applyTheme(assetPath, id);
         paintRail(id);
     });
+    // Affichage : police, taille et lisibilité (menu Android « Affichage »). La qualité et la fréquence d’affichage
+    // d’Android n’ont pas d’équivalent sur PC : le rendu suit l’écran.
+    application->addWidget(label("Affichage", "caption"));
     // Police, taille et lisibilité de l’interface : aperçu en direct, préréglages Confort, Standard et Compact.
     application->addWidget(label("Police de l’interface", "caption"));
     interfaceFont = new QComboBox; interfaceFont->setObjectName("interfaceFont"); interfaceFont->setAccessibleName("Police de l’interface");
@@ -871,11 +939,42 @@ void Window::ui(const QString &assets) {
         if (name != QStringLiteral("Personnalisé")) choosePreset(name);
     });
     for (auto *slider : {readingLetter, readingWord, readingLine, readingMargin}) connect(slider, &QSlider::valueChanged, this, [this] { applyLook(); });
+    // Atlas HOLO : état et désactivation, comme la carte Atlas du menu Android.
+    application->addWidget(label("Atlas HOLO", "caption"));
+    const bool atlasOn = QSettings().value(QStringLiteral("modeAtlas"), false).toBool();
+    auto *atlasState = note(atlasOn ? QStringLiteral("Activé : les hologrammes téléchargés peuvent s’afficher pendant la lecture.")
+                                    : QStringLiteral("Désactivé : aucun hologramme téléchargé ne s’affiche."));
+    application->addWidget(atlasState);
+    auto *atlasOff = button("Désactiver l’Atlas");
+    atlasOff->setVisible(atlasOn);
+    application->addWidget(atlasOff);
+    connect(atlasOff, &QPushButton::clicked, this, [this, atlasState, atlasOff] {
+        holoSetMode(false);
+        atlasState->setText(QStringLiteral("Désactivé : aucun hologramme téléchargé ne s’affiche."));
+        atlasOff->hide();
+    });
     application->addWidget(label("Mises à jour", "caption"));
     application->addWidget(note("Lectura ne vérifie les mises à jour que si tu le demandes. Le téléchargement reprend après une interruption et la version est vérifiée (SHA-256) avant l’installation. Seul le répertoire HOLO se télécharge, quand tu le demandes."));
     auto *updates = button("Rechercher une mise à jour");
     updates->setObjectName("checkUpdate");
     application->addWidget(updates);
+    // Données d’usage : cette version PC n’envoie ni n’enregistre rien (aucune collecte de données d’usage).
+    application->addWidget(label("Données d’usage", "caption"));
+    application->addWidget(note("Désactivé par défaut. Cette version Linux n’envoie rien et n’enregistre aucune donnée d’usage : ni le texte, ni les noms de projets, ni les fichiers."));
+    // Aide : explication, tutoriel et raccourcis (menu Android « Aide »).
+    application->addWidget(label("Aide", "caption"));
+    application->addWidget(note("Clique sur une icône à gauche pour ouvrir son menu dans ce panneau. Appli (avant-dernière icône) regroupe le thème, les mises à jour, les données d’usage et À propos. Lire et Exporter la vidéo sont dans Projet et dans Export."));
+    auto *revoirTuto = button("Revoir le tutoriel");
+    application->addWidget(revoirTuto);
+    connect(revoirTuto, &QPushButton::clicked, this, [this] {
+        QSettings().setValue(kTutorialSeenKey, false);
+        showTutorial();
+    });
+    application->addWidget(label("Raccourcis", "caption"));
+    // Les flèches ne s’affichent pas avec toutes les polices : mots à la place.
+    const auto arrows = QFontMetrics(font()).inFontUcs4(0x2190) && QFontMetrics(font()).inFontUcs4(0x2192);
+    const QString keys = arrows ? QStringLiteral("Alt+← / Alt+→") : QStringLiteral("Alt+Gauche / Alt+Droite");
+    application->addWidget(note(QStringLiteral("Ctrl+1 à Ctrl+9 : changer de section\nCtrl+Entrée ou Ctrl+Espace : lire ou pause\nCtrl+M : couper le son\n") + keys + QStringLiteral(" : reculer ou avancer de 5 s\nCtrl+Maj+E : exporter la vidéo\nF11 : plein écran")));
     auto *aboutButton = button("À propos de Lectura");
     application->addWidget(aboutButton);
     application->addStretch();
@@ -897,6 +996,17 @@ void Window::ui(const QString &assets) {
         holoContext = context; changed(false); holoRefresh();
     });
     connect(holoPanel, &HoloPanel::decide, this, &Window::holoDecide);
+    connect(holoPanel, &HoloPanel::cerveauChanged, this, [this](bool on) {
+        cerveau::setEnabled(on);
+        holoRefresh();
+    });
+    holoPanel->setCerveauState(cerveau::enabledSetting(), QString());
+    holoPanel->setJournalState(cerveau::journalEnabled());
+    cerveauClient = new cerveau::LocalClient(this);
+    connect(cerveauClient, &cerveau::LocalClient::finished, this, &Window::holoCerveauDone);
+    connect(holoPanel, &HoloPanel::journalChanged, this, [this](bool on) {
+        cerveau::setJournalEnabled(on);
+    });
     connect(holoPanel, &HoloPanel::activated, this, [this] { holoLoadCatalogue(); holoRefresh(); });
     holo->addWidget(holoPanel);
     holo->addWidget(new AtlasPanel(holoPage), 1);
@@ -913,26 +1023,38 @@ void Window::ui(const QString &assets) {
     footer->addWidget(label("●  HORS LIGNE", "offline")); main->addLayout(footer);
 
     // Navigation entre sections : la colonne reste à gauche, seul le panneau change.
-    connect(sections, &QButtonGroup::idClicked, this, [this](int index) { pages->setCurrentIndex(index); });
+    connect(sections, &QButtonGroup::idClicked, this, [this, pageFor](int index) { pages->setCurrentIndex(pageFor[index]); });
     // Terminal visible sur la section Projet, et pendant la lecture.
     // Le terminal reste à droite sur toutes les pages (comme Android), sauf en présentation.
     auto showConsole = [this] { console->setVisible(true); };
-    connect(pages, &QStackedWidget::currentChanged, this, [sections, showConsole](int index) {
-        if (auto *tab = sections->button(index)) tab->setChecked(true);
+    connect(pages, &QStackedWidget::currentChanged, this, [sections, pageFor, showConsole](int index) {
+        // Un onglet qui mène déjà à cette page garde son état (Cerveau ou HOLO).
+        const int checked = sections->checkedId();
+        if (checked < 0 || pageFor[checked] != index) {
+            for (int tab = 0; tab < pageFor.size(); ++tab) {
+                if (pageFor[tab] != index) continue;
+                sections->button(tab)->setChecked(true);
+                break;
+            }
+        }
         showConsole();
     });
     connect(&player, &Transport::changed, this, showConsole);
     sections->button(0)->setChecked(true);
     pages->setCurrentIndex(0);
     showConsole();
-    for (int i = 0; i < names.size() && i < 8; ++i)
+    for (int i = 0; i < names.size() && i < 9; ++i)
         new QShortcut(QKeySequence(QStringLiteral("Ctrl+%1").arg(i + 1)), this, [sections, i] { sections->button(i)->click(); });
     new QShortcut(QKeySequence("Ctrl+Space"), this, [this] { if (read->isEnabled()) playPause(); });
     new QShortcut(QKeySequence("Ctrl+M"), this, [this] { volume->setValue(volume->value() > 0 ? 0 : 100); });
     new QShortcut(QKeySequence("Ctrl+L"), this, [this] { openLibrary(); });
     new QShortcut(QKeySequence(Qt::Key_F11), this, [this] { setWindowState(windowState() ^ Qt::WindowFullScreen); });
     new QShortcut(QKeySequence(Qt::Key_F5), this, [this] { setPresenting(!presentingNow); });
-    new QShortcut(QKeySequence(Qt::Key_Escape), this, [this] { if (presentingNow) setPresenting(false); });
+    // Retour arrière Android : présentation d’abord, puis plein écran (le dialogue modal gère Échap lui-même).
+    new QShortcut(QKeySequence(Qt::Key_Escape), this, [this] {
+        if (presentingNow) setPresenting(false);
+        else if (isFullScreen()) showNormal();
+    });
     connect(presentButton, &QPushButton::clicked, this, [this] { setPresenting(!presentingNow); });
     connect(paste, &QPushButton::clicked, this, [this] { script->setFocus(); script->paste(); });
     connect(clear, &QPushButton::clicked, this, [this] { script->clear(); });
@@ -1022,7 +1144,7 @@ void Window::ui(const QString &assets) {
         changed(true);
         if (text.size() > maxText) notify("Texte trop long (limite : 12 000 caractères).", true);
     });
-    connect(audio, &QComboBox::currentIndexChanged, this, [this] { changed(true); });
+    connect(audio, &QComboBox::currentIndexChanged, this, [this] { refreshPitch(); changed(true); });
     connect(motion, &QComboBox::currentIndexChanged, this, [this] { if (!loading) { changed(false); setScene(); } });
     connect(emotions, &QCheckBox::toggled, this, [this] { if (!loading) { changed(false); setScene(); } });
     connect(reduced, &QCheckBox::toggled, this, [this](bool yes) { QSettings().setValue("stage/reduced", yes); refresh(); });
@@ -1162,6 +1284,7 @@ void Window::holoSetDelay(int seconds) {
 
 void Window::holoLoadCatalogue() {
     holoEntries = installedHolograms(atlasRoot());
+    holoAtlasSha = atlasid::installedSha256(atlasRoot());
     holoShowsKey.clear();
     holoArts.clear();
 }
@@ -1183,17 +1306,51 @@ void Window::holoRefresh() {
 void Window::holoUpdatePanel() {
     const QString shown = script->toPlainText();
     holoEnsureGate();
+    const bool cerveauOn = cerveau::enabledSetting();
     if (!holoOn) {
         holoPanel->setPlan(shown, {}, false, QStringLiteral("Hologrammes désactivés (Non)."));
+        holoCerveauRefresh(shown, false);
         return;
     }
     if (holoEntries.empty()) {
         holoPanel->setPlan(shown, {}, false,
                            QStringLiteral("Aucun hologramme installé. Clique sur « Installer des packs Atlas… » ci-dessus."));
+        holoCerveauRefresh(shown, false);
         return;
     }
     const auto plan = holo::plan(shown, holoEntries, holoGate, holoContext, holoDecisions);
     holoPanel->setPlan(shown, plan, true, QString());
+    // Point d’appel unique du Cerveau : après le planificateur. Seul le panneau reçoit la réponse ; les placements ne changent pas.
+    holoCerveauRefresh(shown, cerveauOn);
+}
+
+void Window::holoCerveauRefresh(const QString &shown, bool cerveauOn) {
+    if (!cerveauClient) return;
+    if (!cerveauOn) {
+        cerveauClient->cancel();
+        holoCerveauKey.clear();
+        holoPanel->setCerveauState(false, QString());
+        return;
+    }
+    const QString key = cerveau::requestKey(shown, holoContext, holoAtlasSha);
+    if (key == holoCerveauKey) return;  // déjà demandé : la réponse est déjà affichée ou en route
+    holoCerveauKey = key;
+    holoPanel->setCerveauState(true, QStringLiteral("Cerveau : interrogation du serveur local…"));
+    cerveauClient->analyze(shown, holoContext, holoAtlasSha);
+}
+
+void Window::holoCerveauDone(const QString &key, const QString &reason) {
+    if (key != holoCerveauKey) return;  // réponse d’une phrase déjà remplacée
+    const QString shown = script->toPlainText();
+    const auto &lines = cerveauClient->lines();
+    holoPanel->setCerveauState(true, cerveau::summarize(lines, reason));
+    // Journal local : une ligne par phrase (top-3, scores, versions, décision), jamais dans le dépôt.
+    if (!cerveau::journalEnabled()) return;
+    if (!reason.isEmpty()) {
+        cerveau::appendJournal(shown, holoContext, holoAtlasSha, cerveau::abstain(reason));
+        return;
+    }
+    for (const auto &row : lines) cerveau::appendJournal(row.text, holoContext, holoAtlasSha, row.advice);
 }
 
 const std::vector<holo::Show> &Window::holoTimeline(const Track &track) {
@@ -1236,6 +1393,16 @@ void Window::holoDecide(const QString &action, const QString &text, const QStrin
 
 void Window::readProject(QJsonObject data, const QString &path) {
     loading = true; project = std::move(data); projectPath = path; audioPath.clear();
+    // Anciens projets PC : leurs couleurs de décor deviennent le décor global, pour ne rien perdre à l’enregistrement.
+    if (appDecor().isEmpty()) {
+        const auto old = project.value(QStringLiteral("decor")).toObject();
+        QSettings settings;
+        settings.beginGroup(QStringLiteral("decor"));
+        for (const auto &key : decorKeys)
+            if (old.contains(key)) settings.setValue(key, old.value(key).toString());
+        settings.endGroup();
+    }
+    useAppDecor(project);  // décor global de l’application, comme Android
     title->setText(project.value("titre").toString()); script->setPlainText(project.value("texte").toString());
     setLineHeight(script->document(), savedReading().line);
     cast->setCurrentIndex(characterRow(project.value("personnageId").toString()));
@@ -1248,6 +1415,7 @@ void Window::readProject(QJsonObject data, const QString &path) {
     if (holoPanel) holoPanel->setContext(holoContext);
     const auto voice = input.value("voix").toObject();
     projectSpeed->setValue(std::clamp(int(std::lround(voice.value("vitesse").toDouble(1.15) * 100)), 50, 200));
+    projectPitch->setValue(std::clamp(int(std::lround(voice.value("hauteur").toDouble(1.0) * 100)), 0, 200));
     refreshSpeed();
     const auto mode = input.value("modeLinux").toString();
     const auto *projectVoice = voice.value("moteur").toString() == "piper" ? hdVoiceById(voice.value("id").toString()) : nullptr;
@@ -1257,6 +1425,7 @@ void Window::readProject(QJsonObject data, const QString &path) {
         // La voix du projet s’affiche sans changer le choix mémorisé pour les autres projets.
         QSignalBlocker blocker(hdVoiceBox);
         hdVoiceBox->setCurrentIndex(hdVoiceBox->findData(projectVoice->id));
+        refreshSiwis();
     }
     audio->setCurrentIndex(audio->findData(int(inputSource)));
     // Copie de l’audio gardée à côté du projet (audio.fichierLocal) : reprise automatique si elle existe.
@@ -1550,12 +1719,13 @@ void Window::chooseAudio() {
 Request Window::request() const {
     const auto &voice = currentHdVoice();
     Request r{project, source(), audioPath, assetPath, hdModelFile(voice.model), {}};
-    if (voice.model != QStringLiteral("siwis")) {
+    if (voice.model != QStringLiteral("siwis") && !hdVoiceIsKokoro(voice)) {
         // Configuration lue ici : une voix Piper sans configuration lisible échoue à la préparation (ensureSource).
         try { r.hdConfig = readHdConfigFile(voice.model); } catch (const std::exception &) {}
     }
     r.hdSpeaker = voice.speaker;
     r.hdRate = hdSampleRate(voice);
+    if (hdVoiceIsKokoro(voice)) r.kokoroDirectory = kokoroDirectory();
     return r;
 }
 
@@ -1585,6 +1755,12 @@ void Window::refreshSiwis() {
         : running ? QStringLiteral("Téléchargement en cours. Il reprend là où il s’est arrêté après une interruption.")
         : QStringLiteral("Non installée. Lectura la télécharge ici, avec vérification. Rien ne s’ouvre dans le navigateur."));
     siwisBar->setVisible(running);
+    // Kokoro : vitesse fixe à 1,00 comme sur Android ; le curseur de vitesse ne s’applique donc pas.
+    if (projectSpeed) {
+        const bool fixed = hdVoiceIsKokoro(voice);
+        projectSpeed->setEnabled(!fixed);
+        projectSpeed->setToolTip(fixed ? QStringLiteral("Kokoro : vitesse fixe à 1,00, comme sur Android.") : QStringLiteral("De 0,50 à 2,00 ; 1,15 par défaut"));
+    }
 }
 
 void Window::downloadHd() {
@@ -1650,7 +1826,11 @@ void Window::removeSiwis() {
     // Modèle et configuration : fichiers téléchargés par Lectura, rien de ce que tu as écrit.
     bool removed = false;
     if (voice.model == QStringLiteral("siwis")) removed = QFile::remove(siwisModelPath());
-    else {
+    else if (hdVoiceIsKokoro(voice)) {
+        // Archive extraite : modèle, voix, symboles et notes de la voix Kokoro.
+        removed = true;
+        for (const auto &file : kokoroFiles()) removed = QFile::remove(QDir(kokoroDirectory()).filePath(file.name)) && removed;
+    } else {
         removed = QFile::remove(hdModelFile(voice.model));
         QFile::remove(hdConfigFile(voice.model));  // la configuration partagée se retélécharge avec le modèle
     }
@@ -1729,6 +1909,7 @@ bool Window::save(bool as) {
             project["audio"] = sound;
         }
         saveProject(path, project); projectPath = path; dirty = false; updateTitle();
+        draft::saved(draftFile, draft::State{project, projectPath, source() == Source::File ? audioPath : QString(), false}, draftKey);
         notify("Projet enregistré · " + QFileInfo(path).fileName()); return true;
     } catch (const std::exception &e) { notify(QString::fromUtf8(e.what()), true); return false; }
 }
@@ -1842,11 +2023,21 @@ void Window::videoFinished() {
     else notify(result.error, true);
 }
 
+void Window::changeEvent(QEvent *event) {
+    QMainWindow::changeEvent(event);
+    if (event->type() == QEvent::WindowStateChange && isMinimized()) {
+        if (player.state() == Transport::State::Playing) player.pause();
+        if (cancelVideo) cancelVideo->store(true);
+        autosave();  // Android onPause : le brouillon est écrit tout de suite
+    }
+}
+
 void Window::closeEvent(QCloseEvent *event) {
     const bool unsaved = dirty;
     if (!confirmDiscard()) { event->ignore(); return; }
-    // « Ne pas enregistrer » : les modifications abandonnées ne reviennent pas au lancement suivant.
-    if (unsaved && dirty) draft::discard(draftFile);
+    // Comme sur Android : le brouillon reste (il est repris au lancement suivant), même sans enregistrer le fichier.
+    Q_UNUSED(unsaved);
+    autosave();  // Android onPause : brouillon écrit à la sortie
     QSettings().setValue("window/geometry", saveGeometry());
     if (cancel) cancel->store(true);
     if (cancelVideo) cancelVideo->store(true);
@@ -1862,6 +2053,29 @@ void Window::refreshOutputStatus() {
 
 void Window::refreshSpeed() {
     if (projectSpeedValue) projectSpeedValue->setText(QString::number(projectSpeed->value() / 100.0, 'f', 2) + QStringLiteral(" ×"));
+}
+
+void Window::refreshPitch() {
+    if (!projectPitch) return;
+    projectPitchValue->setText(QString::number(projectPitch->value() / 100.0, 'f', 2));
+    // Comme Android : réglable avec la voix locale ; avec une voix HD, la hauteur est indisponible.
+    const bool local = source() == Source::LocalVoice;
+    projectPitch->setEnabled(local);
+    if (source() == Source::Siwis) pitchNote->setText(QStringLiteral("Hauteur (non réglable avec la voix HD)"));
+    else if (!local) pitchNote->setText(QStringLiteral("Sans effet avec un fichier audio ou sans son."));
+    else pitchNote->setText(QString());
+}
+
+void Window::applyPitch() {
+    if (loading || !projectPitch) return;
+    const double pitch = projectPitch->value() / 100.0;
+    auto sound = project.value("audio").toObject();
+    auto voice = sound.value("voix").toObject();
+    if (std::fabs(voice.value("hauteur").toDouble(1.0) - pitch) < 1e-9) return;
+    voice["hauteur"] = pitch;
+    sound["voix"] = voice;
+    project["audio"] = sound;
+    changed(true);
 }
 
 void Window::applySpeed() {

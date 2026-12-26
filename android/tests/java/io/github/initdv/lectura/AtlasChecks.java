@@ -270,7 +270,7 @@ final class AtlasChecks {
         }finally{d.main(a::finish);}
     }
     private static String stage(DeviceChecks d,Context ctx)throws Exception{
-        MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};String[] format={null};
+        MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};String[] format={null};String[] phrase={null};String[] ficheId={null};
         try{
             d.main(()->{
                 a.dismiss();format[0]=a.db.settings.optString("formatVideo","9:16");a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
@@ -281,6 +281,15 @@ final class AtlasChecks {
                     +"3\n00:00:06,200 --> 00:00:08,500\nLa lecture reprend et le texte continue dans le même cadre.\n\n"
                     +"4\n00:00:08,600 --> 00:00:11,800\nLa commande grep garde les deux lignes de thé.\n",p);
                 source[0]=a.db.audio(p);wave(source[0]);a.open(p);original[0]=a.stage;
+                // Choix réel : seule la première phrase est activée, avec la première fiche du paquet embarqué.
+                // Aucune autre phrase n’a de choix : elles ne doivent produire aucun hologramme.
+                ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(a);
+                require(paquet!=null&&!paquet.fiches().isEmpty(),"Paquet d’hologrammes absent du test");
+                ficheId[0]=paquet.fiches().get(0).id;
+                List<int[]> phrases=ApprentissageChoix.phrases(a.project.text);
+                phrase[0]=a.project.text.substring(phrases.get(0)[0],phrases.get(0)[1]);
+                require(phrase[0].startsWith("Dans un prisme"),"Première phrase de l’essai inattendue : "+phrase[0]);
+                ChoixHolo.enregistrer(a,phrase[0],ficheId[0],false,CarnetHolo.SOURCE_CHOIX);
             });
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->{require(a.stage==original[0]&&a.db.settings.optBoolean("modeAtlas"),"Atlas a changé de scène");a.launch(false);});
@@ -291,11 +300,12 @@ final class AtlasChecks {
                 // La colonne de côté n’existe qu’en 16:9 ; le mode Atlas en 9:16 a ses propres vérifications.
                 a.db.set("formatVideo","16:9");a.stage.formatChanged();
                 bounds[0]=a.stage.screenLayout();require(bounds[0].width>0&&bounds[0].atlas,"Cadre Atlas absent");
-                require(bounds[0].termWidth/bounds[0].width>.65&&a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("physique-prisme-optique"),"Prisme dans le cadre de droite");
-                require(a.stage.atlasCard().name.contains("Prisme"),"Texte de description Atlas");
+                require(bounds[0].termWidth/bounds[0].width>.65,"Terminal dans le cadre de droite");
+                require(ficheId[0].equals(a.stage.holoId()),"Phrase activée : son hologramme doit être affiché à 2,3 s (affiché : "+a.stage.holoId()+")");
+                require(a.stage.atlasCard()==null,"Sans choix, aucune planche embarquée ne s’affiche dans le cadre Atlas");
                 compareOutputs(a.stage);
                 r.seek(10_100);a.stage.updatePose(100);
-                require(a.stage.atlasCard()!=null&&a.stage.atlasCard().id.equals("atelier-linux-grep"),"Grep dans le cadre de droite");
+                require(a.stage.holoId()==null&&a.stage.atlasCard()==null,"Phrase non activée : aucun hologramme à 10,1 s (affiché : "+a.stage.holoId()+")");
                 compareOutputs(a.stage);
                 r.seek(2300);a.stage.updatePose(100);
             });
@@ -335,15 +345,15 @@ final class AtlasChecks {
                 require(text!=null&&text.createAccessibilityNodeInfo().getText().toString().contains("La lecture"),"Texte accessible à la position courante");
             });
             d.click(a,a.t("android.atlas.recul"));
-            d.waitFor("Le saut arrière ne retrouve pas la planche",()->a.stage.atlasCard()!=null,3000);
-            String video=record(d,a,ctx,bounds[0]);
+            d.waitFor("Le saut arrière ne retrouve pas l’hologramme activé",()->ficheId[0].equals(a.stage.holoId()),3000);
+            String video=record(d,a,ctx,bounds[0],ficheId[0]);
             d.main(()->{a.reading.seek(2300);a.stage.updatePose(100);});
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture"));
             return video;
-        }finally{d.main(()->{a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());if(format[0]!=null)a.db.set("formatVideo",format[0]);a.finish();if(source[0]!=null)source[0].delete();});}
+        }finally{d.main(()->{if(phrase[0]!=null)ChoixHolo.enregistrer(a,phrase[0],null,false,CarnetHolo.SOURCE_CHOIX);a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());if(format[0]!=null)a.db.set("formatVideo",format[0]);a.finish();if(source[0]!=null)source[0].delete();});}
     }
-    private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds)throws Exception{
+    private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds,String ficheId)throws Exception{
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");
         try{
             SceneLayout[] frame={null};
@@ -374,8 +384,8 @@ final class AtlasChecks {
                 require(movie.format.equals("mp4"),"Export Atlas attendu en MP4");
                 MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
                 File dir=DeviceChecks.proofDirectory(ctx);
-                int peak=0,projected,text;
-                int[] grep;
+                int peak=0;
+                int[] mesures=new int[4];
                 File proof=new File(dir,"lectura-atlas.mp4");
                 Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
                 try(Pcm audio=Pcm.decode(movie.file,dir)){
@@ -385,44 +395,66 @@ final class AtlasChecks {
                 }
                 try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
                     decoder.setDataSource(movie.file.getPath());
-                    projected=pixels(decoder,frame[0],4_500_000,new File(dir,"atlas-mp4-prisme.png"))[0];
-                    int[] fond=pixels(decoder,frame[0],7_300_000,new File(dir,"atlas-mp4-texte.png"));text=fond[0];
                     long duration=Long.parseLong(decoder.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
                     require(duration>10_200,"Le MP4 ne couvre pas la dernière image demandée : "+duration+" ms");
-                    grep=pixels(decoder,frame[0],10_100_000,new File(dir,"atlas-mp4-grep.png"));
-                    require(projected>12&&text*3<projected,"Le spectre du prisme doit disparaître au retour du texte dans le MP4 : "+projected+" / "+text);
-                    require(grep[1]+grep[2]>=18&&grep[1]>=2*fond[1]+4&&grep[2]>=2*fond[2]+4,
-                        "Deux lignes dans la sortie grep du MP4 : fond "+fond[1]+"/"+fond[2]+" ; planche "+grep[1]+"/"+grep[2]);
+                    // Couleurs du dessin de la fiche activée, mesurées sur le cadre entier du MP4.
+                    int[] colors=palette(fiche(a,ficheId));
+                    mesures[0]=palettePixels(decoder,2_300_000,colors,new File(dir,"atlas-mp4-hologramme-2-3s.png"));
+                    mesures[1]=palettePixels(decoder,4_500_000,colors,new File(dir,"atlas-mp4-sans-holo-4-5s.png"));
+                    mesures[2]=palettePixels(decoder,7_300_000,colors,new File(dir,"atlas-mp4-sans-holo-7-3s.png"));
+                    mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
+                    int base=Math.max(mesures[1],Math.max(mesures[2],mesures[3]));
+                    require(mesures[0]>=HOLO_MIN,"Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")");
+                    require(base<=HOLO_MAX_SANS,"Sans choix activé, un hologramme apparaît dans le MP4 ("+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px ; maximum "+HOLO_MAX_SANS+")");
                 }
-                return "Aïcha à 400 % ; prisme → texte : "+projected+" → "+text+" pixels rouges ; grep : "+grep[1]+"/"+grep[2]+" pixels menthe (deux lignes), crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
+                return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
             }finally{library.delete(movie);}
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }
-    private static int[] pixels(MediaMetadataRetriever decoder,SceneLayout bounds,long micros,File image)throws IOException{
+    /**
+     * Mesure CI 51929878216 (émulateur API 31) : 120 px à 2,3 s (phrase activée), 0 px à 4,5 / 7,3 / 10,1 s.
+     * Présence : au moins HOLO_MIN px à 2,3 s. Absence : au plus HOLO_MAX_SANS px dans les trois autres images.
+     */
+    static final int HOLO_MIN=60,HOLO_MAX_SANS=20;
+    private static ProcesseurPaquet.Fiche fiche(MainActivity a,String id){
+        ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(a);
+        require(paquet!=null,"Paquet d’hologrammes absent du test");
+        for(ProcesseurPaquet.Fiche f:paquet.fiches())if(f.id.equals(id))return f;
+        throw new AssertionError("Fiche absente du paquet : "+id);
+    }
+    /** Couleurs saturées les plus fréquentes du dessin de la fiche (blanc, gris et noir exclus). */
+    private static int[] palette(ProcesseurPaquet.Fiche f){
+        require(f.svgBytes!=null&&f.svgBytes.length>0,"Dessin de la fiche absent : "+f.id);
+        java.util.Map<Integer,Integer> n=new java.util.HashMap<>();
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("#([0-9a-fA-F]{6})").matcher(new String(f.svgBytes,java.nio.charset.StandardCharsets.UTF_8));
+        while(m.find()){
+            int c=Integer.parseInt(m.group(1),16),r=c>>16&255,g=c>>8&255,b=c&255;
+            if(Math.max(r,Math.max(g,b))-Math.min(r,Math.min(g,b))<60)continue;
+            n.merge(c,1,Integer::sum);
+        }
+        List<java.util.Map.Entry<Integer,Integer>> e=new ArrayList<>(n.entrySet());
+        e.sort((x,y)->y.getValue()-x.getValue());
+        int[] out=new int[Math.min(3,e.size())];
+        for(int i=0;i<out.length;i++)out[i]=e.get(i).getKey();
+        require(out.length>0,"Aucune couleur saturée dans le dessin de la fiche : "+f.id);
+        return out;
+    }
+    /** Pixels du cadre MP4 (360×640) dont la couleur est proche d’une couleur du dessin ; capture écrite pour la preuve. */
+    private static int palettePixels(MediaMetadataRetriever decoder,long micros,int[] colors,File image)throws IOException{
         Bitmap frame=decoder.getScaledFrameAtTime(micros,MediaMetadataRetriever.OPTION_CLOSEST,360,640);
-        require(frame!=null,"Image MP4 Atlas indécodable à "+micros+" µs");
+        require(frame!=null,"Image MP4 indécodable à "+micros+" µs");
         try{
             try(FileOutputStream out=new FileOutputStream(image)){
                 require(frame.compress(Bitmap.CompressFormat.PNG,100,out),"Capture du MP4 à "+micros+" µs");
             }
-            float s=Math.min(frame.getWidth()/bounds.width,frame.getHeight()/bounds.height);
-            int left=Math.round(frame.getWidth()/2f+(bounds.termX+bounds.termWidth*.54f-bounds.width/2)*s);
-            int right=Math.round(frame.getWidth()/2f+(bounds.bodyRight()-bounds.width/2)*s);
-            int red=0;
-            // Bande centrale du terminal de la composition (en 9:16, le texte est en bas du cadre).
-            int rowTop=Math.round((frame.getHeight()-s*bounds.height)/2+s*(bounds.termY+bounds.termHeight*.3f));
-            int rowBottom=Math.round((frame.getHeight()-s*bounds.height)/2+s*(bounds.termY+bounds.termHeight*.7f));
-            for(int y=rowTop;y<rowBottom;y++)for(int x=left;x<right;x++){
+            int n=0;
+            for(int y=0;y<frame.getHeight();y++)for(int x=0;x<frame.getWidth();x++){
                 int rgb=frame.getPixel(x,y),r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
-                if(r>126&&r>g+24&&r>b+24)red++;
+                for(int c:colors){
+                    if(Math.abs(r-(c>>16&255))<=20&&Math.abs(g-(c>>8&255))<=20&&Math.abs(b-(c&255))<=20){n++;break;}
+                }
             }
-            // Map the two lines on the right of the filter, not the surrounding frame or halo.
-            // Two scales: containment of the stage in the export, then of the SVG in the body.
-            float x=bounds.bodyLeft()+(bounds.actorOnRight?0:1),y=bounds.bodyTop(),w=bounds.bodyRight()-bounds.bodyLeft()-1,h=bounds.bodyBottom()-y;
-            float k=Math.min(w*.96f/420,h*.95f/332),ink=s*k*402f/420;
-            float X=(frame.getWidth()-bounds.width*s)/2+(x+(w-420*k)/2+9*k)*s;
-            float Y=(frame.getHeight()-bounds.height*s)/2+(y+(h-332*k)/2+11*k)*s;
-            return new int[]{red,mint(frame,X,Y,ink,141,162),mint(frame,X,Y,ink,165,186)};
+            return n;
         }finally{frame.recycle();}
     }
     private static int mint(Bitmap image,float x,float y,float k,int top,int bottom){

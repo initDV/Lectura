@@ -1,0 +1,235 @@
+name: Cerveau — comparaison top-3 et images Atlas (CI)
+
+# Lancement manuel uniquement. Trois jobs :
+# 1. comparaison : même index (dix ZIP v0.7.5, empreinte b70974…), mêmes vecteurs PC, classement par le code Android
+#    (IndexFiches + Top3) sur l’hôte JDK, et bruit numérique PC (threads, optimisation ONNX). L’encodage du téléphone
+#    (tokenizer Java, ONNX Runtime Android) n’est PAS exécuté ici.
+# 2. miniatures : dimensions réelles et poids des images des dix packs, pour juger un affichage en grand.
+# 3. publier : rapports versionnés dans docs/mesures/cerveau-comparaison/<sha7>/ (bot), sur cette branche seulement.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - '.github/workflows/cerveau-comparaison.yml'
+      - 'android/tests/comparaison/**'
+      - 'android/tests/host/ComparaisonTop3Check.java'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cerveau-comparaison-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  comparaison:
+    name: Comparaison top-3 PC contre code Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Python avec ONNX Runtime 1.24.3 (même version que l’APK)
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv-cerveau"
+          "$RUNNER_TEMP/venv-cerveau/bin/pip" install --quiet "onnxruntime==1.24.3" "tokenizers>=0.20,<1" "numpy<3" "onnx<2"
+          echo "CERVEAU_PY=$RUNNER_TEMP/venv-cerveau/bin/python" >> "$GITHUB_ENV"
+      - name: Dépôt Cerveau-de-lectura au commit de l’index (c42c117)
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/Cerveau-de-lectura
+          ref: c42c1177f2cd8338759d1e783e4863673e82012d
+          path: cerveau-index-src
+          persist-credentials: false
+      - name: Dépôt Cerveau-de-lectura au commit des phrases publiques (fa50123)
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/Cerveau-de-lectura
+          ref: fa50123d46c34c4cbd8fbe897583bc6e3d7fdc27
+          path: cerveau-src
+          persist-credentials: false
+      - name: Modèle et tokenizer épinglés (SHA-256 vérifiés avant tout usage)
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/cerveau-embarque"; mkdir -p "$d"
+          base="https://huggingface.co/intfloat/multilingual-e5-small/resolve/6a0d452a575215f80b8f66276dd4ee5d504942c6"
+          curl --fail --location --retry 3 --silent --show-error "$base/onnx/model_qint8_avx512_vnni.onnx" -o "$d/model.onnx"
+          curl --fail --location --retry 3 --silent --show-error "$base/tokenizer.json" -o "$d/tokenizer.json"
+          echo "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88  $d/model.onnx" | sha256sum -c -
+          echo "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  $d/tokenizer.json" | sha256sum -c -
+          echo "LECTURA_CERVEAU_DIR=$d" >> "$GITHUB_ENV"
+      - name: Dix ZIP v0.7.5 vérifiés (empreinte Atlas b70974…)
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          base='https://github.com/initDV/atlas/releases/download/v0.7.5'
+          a="$d/atlas"; z="$d/atlas-zip"; mkdir -p "$a" "$z"
+          curl --fail --location --retry 3 --silent --show-error "$base/packs-index.json" -o "$a/packs-index.json"
+          jq -e '.schema_version == 1 and (.packs | length) == 10' "$a/packs-index.json" > /dev/null
+          jq -r '.packs[] | [.slug, .file, .sha256] | @tsv' "$a/packs-index.json" > "$z/liste.tsv"
+          while IFS=$'\t' read -r slug file sha; do
+            curl --fail --location --retry 3 --silent --show-error "$base/$file" -o "$z/$file"
+            got=$(sha256sum "$z/$file" | cut -d' ' -f1)
+            if [ "$got" != "$sha" ]; then
+              echo "::error title=ZIP Atlas::$file : SHA-256 $got, index $sha"; exit 1
+            fi
+            mkdir -p "$a/$slug"
+            unzip -q "$z/$file" -d "$a/$slug"
+          done < "$z/liste.tsv"
+          test "$(wc -l < "$z/liste.tsv")" -eq 10
+      - name: Construction de l’index (même commande que l’APK)
+        env:
+          PYTHONPATH: ${{ github.workspace }}/cerveau-index-src/src
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          export CERVEAU_E5_MODEL_PATH="$d/model.onnx" CERVEAU_E5_TOKENIZER_PATH="$d/tokenizer.json"
+          "$CERVEAU_PY" -m cerveau.cli index-build --atlas-dir "$d/atlas" --index "$d/cerveau-atlas-index.json" \
+            --representation titre_declencheurs_description
+          "$CERVEAU_PY" - "$d/cerveau-atlas-index.json" <<'PY'
+          import json, sys
+          idx = json.load(open(sys.argv[1], encoding='utf-8'))
+          assert idx['format'] == 'cerveau-atlas-index-v2', idx['format']
+          assert idx['atlas_sha256'] == 'b70974e75e01691a0ae667e283d73665d3df07e0205795fd8df5a9c1d6c1d27e', idx['atlas_sha256']
+          assert idx['model_sha256'] == 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88', idx['model_sha256']
+          assert idx['tokenizer_sha256'] == '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39', idx['tokenizer_sha256']
+          assert all(len(c['vector']) == 384 for c in idx['cards']), 'dimension de vecteur inattendue'
+          print(f"::notice title=Index des fiches::{len(idx['cards'])} fiches")
+          PY
+      - name: Vecteurs et top-3 PC, variantes ONNX
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"; out="$RUNNER_TEMP/comparaison"; mkdir -p "$out"
+          head -n 20 cerveau-src/tests/tokenizer-reference/phrases-public.jsonl > "$out/phrases-20.jsonl"
+          test "$(wc -l < "$out/phrases-20.jsonl")" -eq 20
+          PYTHONPATH=cerveau-index-src/src "$CERVEAU_PY" android/tests/comparaison/top3_pc.py \
+            "$d/model.onnx" "$d/tokenizer.json" "$d/atlas" "$d/cerveau-atlas-index.json" "$out/phrases-20.jsonl" "$out/pc.json"
+      - name: Classement par le code Android (hôte JDK)
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          out="$RUNNER_TEMP/comparaison"
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/src/io/github/initdv/lectura/TokenizerAutocontrole.java \
+            android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java \
+            android/src/io/github/initdv/lectura/Cerveau.java \
+            android/src/io/github/initdv/lectura/CerveauJournal.java \
+            android/src/io/github/initdv/lectura/Top3.java \
+            android/src/io/github/initdv/lectura/VecteursAutocontrole.java \
+            android/src/io/github/initdv/lectura/VecteursAutocontroleData.java \
+            android/src/io/github/initdv/lectura/CerveauMesure.java \
+            android/src/io/github/initdv/lectura/IndexFiches.java \
+            android/src/io/github/initdv/lectura/UpdateChoice.java \
+            android/tests/host/ComparaisonTop3Check.java
+          java -cp "$d" io.github.initdv.lectura.ComparaisonTop3Check \
+            "$LECTURA_CERVEAU_DIR/cerveau-atlas-index.json" "$out/pc.json" "$out/java.json"
+      - name: Rapport de comparaison
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/comparaison"
+          "$CERVEAU_PY" android/tests/comparaison/comparaison_rapport.py "$out/pc.json" "$out/java.json" \
+            "$out/rapport.md" "$out/rapport.json"
+          cat "$out/rapport.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Conserver le rapport
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-comparaison-top3
+          path: ${{ runner.temp }}/comparaison/rapport.*
+          retention-days: 14
+          if-no-files-found: error
+
+  miniatures:
+    name: Images des packs Atlas (dimensions et poids)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Dix ZIP v0.7.5 et miniatures, vérifiés par SHA-256
+        run: |
+          set -euo pipefail
+          base='https://github.com/initDV/atlas/releases/download/v0.7.5'
+          z="$RUNNER_TEMP/packs"; mkdir -p "$z"
+          curl --fail --location --retry 3 --silent --show-error "$base/packs-index.json" -o "$z/packs-index.json"
+          jq -e '.schema_version == 1 and (.packs | length) == 10' "$z/packs-index.json" > /dev/null
+          jq -r '.packs[] | [.url, .sha256, (.size_bytes|tostring)] , [.miniatures.url, .miniatures.sha256, (.miniatures.size_bytes|tostring)] | @tsv' \
+            "$z/packs-index.json" > "$z/liste.tsv"
+          while IFS=$'\t' read -r url sha size; do
+            name=$(basename "$url")
+            curl --fail --location --retry 3 --silent --show-error "$url" -o "$z/$name"
+            got=$(sha256sum "$z/$name" | cut -d' ' -f1)
+            if [ "$got" != "$sha" ]; then echo "::error title=Atlas::$name : SHA-256 $got, index $sha"; exit 1; fi
+            if [ "$(stat -c %s "$z/$name")" != "$size" ]; then echo "::error title=Atlas::$name : taille inattendue"; exit 1; fi
+          done < "$z/liste.tsv"
+          echo "$(wc -l < "$z/liste.tsv") fichiers vérifiés"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Mesurer les images (dimensions lues dans l’en-tête)
+        run: |
+          set -euo pipefail
+          z="$RUNNER_TEMP/packs"; out="$RUNNER_TEMP/miniatures"; mkdir -p "$out"
+          python3 android/tests/comparaison/atlas_miniatures.py "$z/packs-index.json" "$z" \
+            "$out/miniatures.md" "$out/miniatures.json"
+          cat "$out/miniatures.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Conserver le rapport
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-miniatures-atlas
+          path: ${{ runner.temp }}/miniatures/*
+          retention-days: 14
+          if-no-files-found: error
+
+  publier:
+    name: Versionner les rapports sur cette branche
+    needs: [comparaison, miniatures]
+    if: always() && github.ref == 'refs/heads/arena/d2229c4f-lectura' && needs.comparaison.result != 'skipped' && needs.miniatures.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: Lectura-comparaison-top3
+          path: rapports/comparaison
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: Lectura-miniatures-atlas
+          path: rapports/miniatures
+      - name: Versionner
+        run: |
+          set -euo pipefail
+          sha=${GITHUB_SHA::7}
+          dest="docs/mesures/cerveau-comparaison/$sha"
+          mkdir -p "$dest"
+          cp -r rapports/comparaison/. "$dest/" 2>/dev/null || true
+          cp -r rapports/miniatures/. "$dest/" 2>/dev/null || true
+          ls -l "$dest"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$dest"
+          if git diff --cached --quiet; then
+            echo "Aucun rapport nouveau."
+            exit 0
+          fi
+          git commit -m "Comparaison top-3 et images Atlas du commit $sha (run $GITHUB_RUN_ID)"
+          git pull --rebase origin "$GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

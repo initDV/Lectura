@@ -37,6 +37,7 @@ private:
 
     QString root;
     QVector<AtlasPack> packs;
+    QByteArray indexBytes;  // index dont viennent les packs affichés
     QVector<QFrame *> rows;
     QVector<bool> pending;
     QLabel *installed = nullptr, *status = nullptr;

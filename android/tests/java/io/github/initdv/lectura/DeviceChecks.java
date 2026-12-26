@@ -206,6 +206,15 @@ public final class DeviceChecks extends Instrumentation {
         runOnMainSync(()->{try{fn.run();}catch(Throwable e){error.set(e);}});
         Throwable e=error.get();if(e instanceof Exception)throw (Exception)e;if(e instanceof Error)throw (Error)e;
     }
+    /** Texte visible d’une vue, pour le diagnostic des échecs (ne fait aucun contrôle). */
+    static String visibleText(View v){
+        if(v==null)return "";
+        if(v instanceof TextView){CharSequence t=((TextView)v).getText();return t==null?"":t.toString();}
+        if(!(v instanceof ViewGroup))return "";
+        StringBuilder b=new StringBuilder();ViewGroup g=(ViewGroup)v;
+        for(int i=0;i<g.getChildCount()&&b.length()<300;i++){String t=visibleText(g.getChildAt(i));if(!t.isEmpty())b.append(t).append(" | ");}
+        return b.toString();
+    }
     static View named(View view,String label){return named(view,label,View.class);}
     static <T extends View> T named(View view,String label,Class<T> type){
         if(view==null||view.getVisibility()!=View.VISIBLE)return null;
@@ -280,7 +289,7 @@ public final class DeviceChecks extends Instrumentation {
                     detail.set("dessiné="+a.firstFrame+"/"+a.sceneDrawMs+" ms, focus="+a.hasWindowFocus()+", actif="+a.isForeground
                         +", stage="+a.stage.getWidth()+"×"+a.stage.getHeight()+", visible="+ok+":"+visible.toShortString()
                         +", fenêtre="+a.root.getWidth()+"×"+a.root.getHeight()+", viewport="+a.scene.scroll.getHeight()+"/"+a.scene.scroll.getScrollY()
-                        +", modal="+(a.modal!=null)+", tutorielVu="+a.db.settings.optBoolean("tutorielVu"));
+                        +", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")+", tutorielVu="+a.db.settings.optBoolean("tutorielVu"));
                 });
                 throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
             }
@@ -315,7 +324,7 @@ public final class DeviceChecks extends Instrumentation {
                 },10000);
             }catch(AssertionError e){
                 AtomicReference<String> detail=new AtomicReference<>();
-                main(()->detail.set("focus="+a.hasWindowFocus()+", premierPlan="+a.isForeground+", modal="+(a.modal!=null)
+                main(()->detail.set("focus="+a.hasWindowFocus()+", premierPlan="+a.isForeground+", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")
                     +", bouton="+(a.scene==null?"absent":a.scene.launch.getText())+", préparation="+a.preparing
                     +", lecture="+(a.reading==null?"absente":a.reading.playing+"/"+a.reading.ended+" chars="+a.reading.terminal.shown)));
                 throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
@@ -662,7 +671,7 @@ public final class DeviceChecks extends Instrumentation {
                     Reading r=a.reading;
                     android.graphics.Rect rect=new android.graphics.Rect();
                     boolean visible=a.stage.getGlobalVisibleRect(rect);
-                    detail.set("premierPlan="+a.isForeground+", focus="+a.hasWindowFocus()+", modal="+(a.modal!=null)
+                    detail.set("premierPlan="+a.isForeground+", focus="+a.hasWindowFocus()+", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")
                         +", capture="+a.exports.capturing()+", export="+a.exports.busy()+", scène="+visible+" "+rect.toShortString()
                         +", lecture="+(r==null?"absente":r.playing+"/"+r.ended+" "+r.time()+"/"+r.duration+" ms")
                         +", journal="+a.journal.peekLast());
@@ -917,6 +926,7 @@ public final class DeviceChecks extends Instrumentation {
     void studioClick(MainActivity a,String label)throws Exception{
         for(int tab=0;tab<a.scene.studioTabs.length;tab++){
             final int index=tab;boolean[] hit={false};
+            if(a.scene.studioTabs[index]==null)continue;
             main(()->{a.scene.studioTabs[index].performClick();View v=action(a.scene.studioPages[index],label);
                 if(v!=null&&v.isEnabled()){hit[0]=true;v.performClick();}});
             if(hit[0])return;
@@ -1510,10 +1520,10 @@ public final class DeviceChecks extends Instrumentation {
         try {
             waitFor("Fenêtre de lecture hors ligne",()->a.isForeground&&a.hasWindowFocus(),15000);
             main(()->{
-                require(a.hd.installed(a.hd.voice("gilles")),"Modèle téléchargé absent après relance");
+                require(a.hd.installed(a.hd.voice("upmc")),"Modèle téléchargé absent après relance");
                 Project p=new Project(a.db.settings);p.text="Ce matin, la lumière traverse la fenêtre. Nous lisons ensemble.";a.open(p);
             });
-            click(a,a.t("scene.voix.choisir"));click(a,"Lectura HD · "+a.hd.voice("gilles").optString("nom"));
+            click(a,a.t("scene.voix.choisir"));click(a,"Lectura HD · "+a.hd.voice("upmc").optString("nom"));
             long start=android.os.SystemClock.uptimeMillis();
             click(a,a.t("scene.lancer"));
             // A cold ONNX session and two uncached phrases can take longer than the
@@ -1530,12 +1540,12 @@ public final class DeviceChecks extends Instrumentation {
             int frames=sampleReading(a,dir,"piper-avion",20000).length();
             AtomicReference<Integer> signal=new AtomicReference<>(0);
             main(()->{
-                require(noNetwork(ctx)&&a.project.engine.equals("piper")&&a.project.voice.equals("gilles")
+                require(noNetwork(ctx)&&a.project.engine.equals("piper")&&a.project.voice.equals("upmc")
                     &&a.reading.pcm!=null&&a.reading.ended,"La lecture n’a pas utilisé le modèle local");
                 signal.set(pcmPeak(a.reading.pcm,0,Math.round(a.reading.duration)));
             });
             require(signal.get()>1000,"Piper muet en mode avion");
-            return "Nouvelle scène après arrêt du processus, Gilles sélectionné dans l’interface ; réseau absent, démarrage après "
+            return "Nouvelle scène après arrêt du processus, UPMC sélectionné dans l’interface ; réseau absent, démarrage après "
                 +startup+" ms, pic PCM "+signal.get()+", "+frames+" observations";
         }finally{main(a::finish);}
     }
@@ -1805,17 +1815,17 @@ public final class DeviceChecks extends Instrumentation {
     private String hd(Refs refs)throws Exception {
         try(Hd h=new Hd(refs)){
             require(Hd.supported(),"AAR ONNX absent");
-            require(h.voices.size()==12&&h.voice("tom")!=null&&h.voice("siwis")!=null,"Catalogue des voix et deux secours Piper");
-            File partial=new File(refs.context.getFilesDir(),"models/gilles.onnx.part");
-            h.remove("gilles");
-            try{downloadWithRetry(h,"gilles",(a,b)->{if(a<b)throw new java.util.concurrent.CancellationException();});throw new AssertionError("Téléchargement Piper non interrompu");}
+            require(h.voices.size()==10&&h.voice("tom")==null&&h.voice("gilles")==null&&h.voice("siwis")!=null&&h.voice("mls_f1")!=null&&h.voice("upmc")!=null,"Catalogue des voix (10, sans Tom ni Gilles, UPMC présent) et deux secours Piper");
+            File partial=new File(refs.context.getFilesDir(),"models/upmc.onnx.part");
+            h.remove("upmc");
+            try{downloadWithRetry(h,"upmc",(a,b)->{if(a<b)throw new java.util.concurrent.CancellationException();});throw new AssertionError("Téléchargement Piper non interrompu");}
             catch(java.util.concurrent.CancellationException expected){require(partial.length()>0,"Reprise Piper sans segment partiel");}
-            int retries=downloadWithRetry(h,"gilles",(a,b)->{});
-            require(!partial.exists()&&h.installed(h.voice("gilles")),"Reprise du téléchargement Piper");
+            int retries=downloadWithRetry(h,"upmc",(a,b)->{});
+            require(!partial.exists()&&h.installed(h.voice("upmc")),"Reprise du téléchargement Piper");
             String text="Bonjour Lectura.\n$ echo\nTrès bien !";
             File synthesis;
             int head,first,last,command;
-            Hd.Synthesis reading=h.synth(text,"gilles",28,(a,b)->{});
+            Hd.Synthesis reading=h.synth(text,"upmc",28,(a,b)->{});
             try(Pcm f=reading.pcm){
                 require(f.frames>f.rate,"Synthèse ONNX vide");synthesis=f.file;
                 List<Script.Segment> parts=reading.segments;
@@ -1824,12 +1834,12 @@ public final class DeviceChecks extends Instrumentation {
                 Script.Segment a=parts.get(0),b=parts.get(1),c=parts.get(2);
                 // Piper can vary its timing. Use each entire spoken interval, not just the first second.
                 head=pcmPeak(f,0,1000);first=pcmPeak(f,a.from,a.to);last=pcmPeak(f,c.from,c.to);
-                require(first>1000&&last>1000,"Phrase Gilles muette : pics "+first+"/"+last+" (première seconde "+head+")");
+                require(first>1000&&last>1000,"Phrase UPMC muette : pics "+first+"/"+last+" (première seconde "+head+")");
                 command=pcmPeak(f,b.from+1,b.to-1); // Skip boundaries rounded to milliseconds.
-                require(command==0,"Commande Gilles non muette : pic "+command);
+                require(command==0,"Commande UPMC non muette : pic "+command);
             }
-            try(Pcm cached=h.synth(text,"gilles",28,(a,b)->require(b==1,"Cache non réutilisé")).pcm){require(synthesis.equals(cached.file),"Cache Piper");}
-            return "Gilles : téléchargement interrompu/repris, pics PCM des phrases "+first+"/"+last
+            try(Pcm cached=h.synth(text,"upmc",28,(a,b)->require(b==1,"Cache non réutilisé")).pcm){require(synthesis.equals(cached.file),"Cache Piper");}
+            return "UPMC : téléchargement interrompu/repris, pics PCM des phrases "+first+"/"+last
                 +" (première seconde "+head+", commande "+command+", reprises après délai réseau : "+retries+"), cache ; modèle conservé pour le redémarrage en mode avion";
         }
     }

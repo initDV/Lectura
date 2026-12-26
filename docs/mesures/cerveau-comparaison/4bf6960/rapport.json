@@ -1,0 +1,51 @@
+{
+  "phrases": 20,
+  "modele_sha256": "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88",
+  "index_sha256": "22d67423e687fc169c9990bd1c60c103803c0c1cca9859eaf9cd78f880a72b3a",
+  "controle_session_pc": 0.0,
+  "android_contre_pc": {
+    "top1_different": 0,
+    "top3_ordre_different": 0,
+    "top3_ensemble_different": 0,
+    "ecart_score_max": 8.591202960150923e-08,
+    "ecart_gap_max": 7.23890748455247e-08,
+    "ecart_near_max": 0
+  },
+  "variantes_pc": {
+    "threads1": {
+      "cos_min": 0.9999998211860657,
+      "ecart_composante_max": 0.0,
+      "top3_ordre_different": 0,
+      "top3_ensemble_different": 0,
+      "ecart_score_top1_max": 0.0
+    },
+    "threads4": {
+      "cos_min": 0.9999998211860657,
+      "ecart_composante_max": 0.0,
+      "top3_ordre_different": 0,
+      "top3_ensemble_different": 0,
+      "ecart_score_top1_max": 0.0
+    },
+    "opt-basic": {
+      "cos_min": 0.9965132474899292,
+      "ecart_composante_max": 0.01457880437374115,
+      "top3_ordre_different": 9,
+      "top3_ensemble_different": 3,
+      "ecart_score_top1_max": 0.01101359942358382
+    },
+    "opt-off": {
+      "cos_min": 0.9965132474899292,
+      "ecart_composante_max": 0.01457880437374115,
+      "top3_ordre_different": 9,
+      "top3_ensemble_different": 3,
+      "ecart_score_top1_max": 0.01101359942358382
+    },
+    "config-telephone": {
+      "cos_min": 0.9999998211860657,
+      "ecart_composante_max": 0.0,
+      "top3_ordre_different": 0,
+      "top3_ensemble_different": 0,
+      "ecart_score_top1_max": 0.0
+    }
+  }
+}

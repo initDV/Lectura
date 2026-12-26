@@ -24,6 +24,7 @@ import org.json.JSONObject;
 final class Updater {
     static final String LATEST = "https://api.github.com/repos/initDV/Lectura/releases/latest";
     static final String ASSET = "Lectura.apk";
+    static final String LIST = "https://api.github.com/repos/initDV/Lectura/releases?per_page=30";
     static final String PAGE = "https://github.com/initDV/Lectura/releases/latest";
 
     interface Progress { void update(long done, long total); }
@@ -47,26 +48,58 @@ final class Updater {
         }
     }
 
-    /** Comparaison numérique des versions « 1.2.3 ». Retourne > 0 si a est plus récente que b. */
-    static int compare(String a, String b) {
-        String[] x = a.split("\\."), y = b.split("\\.");
-        for (int i = 0; i < Math.max(x.length, y.length); i++) {
-            int p = i < x.length ? number(x[i]) : 0, q = i < y.length ? number(y[i]) : 0;
-            if (p != q) return Integer.compare(p, q);
-        }
-        return 0;
-    }
-
-    private static int number(String s) {
+    /** versionCode de l’application installée (comparé à celui des releases, jamais le versionName). 0 si illisible. */
+    static long installedCode(Context c) {
         try {
-            return Integer.parseInt(s.replaceAll("\\D.*$", ""));
-        } catch (NumberFormatException e) {
+            return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).getLongVersionCode();
+        } catch (Exception e) {
             return 0;
         }
     }
 
-    /** Retourne la version publiée si elle est plus récente, sinon null. Lève une exception si GitHub est injoignable. */
-    static Release latest(String installed) throws IOException {
+    /**
+     * prereleases = false : release « latest » seulement (comportement public). true : canal de test (option
+     * « Recevoir les pré-versions »), toute release non brouillon portant Lectura.apk et plus récente que installed.
+     */
+    static Release latest(long installed, boolean prereleases) throws IOException {
+        if (prereleases) return latestOnChannel(installed);
+        return latestPublic(installed);
+    }
+
+    private static Release latestOnChannel(long installed) throws IOException {
+        HttpURLConnection c = open(LIST);
+        c.setRequestProperty("Accept", "application/vnd.github+json");
+        int code = c.getResponseCode();
+        if (code != 200) throw new IOException("GitHub " + code);
+        JSONArray releases;
+        try {
+            releases = new JSONArray(read(c.getInputStream()));
+        } catch (JSONException e) {
+            throw new IOException("Réponse GitHub illisible");
+        }
+        java.util.List<UpdateChoice.Candidate> candidates = new java.util.ArrayList<>();
+        for (int i = 0; i < releases.length(); i++) {
+            JSONObject r = releases.optJSONObject(i);
+            if (r == null) continue;
+            String url = "";
+            long size = 0;
+            JSONArray assets = r.optJSONArray("assets");
+            for (int k = 0; assets != null && k < assets.length(); k++) {
+                JSONObject asset = assets.optJSONObject(k);
+                if (asset != null && ASSET.equals(asset.optString("name"))) {
+                    url = asset.optString("browser_download_url");
+                    size = asset.optLong("size");
+                }
+            }
+            candidates.add(new UpdateChoice.Candidate(r.optString("tag_name"), r.optString("body"),
+                r.optBoolean("draft", false), r.optBoolean("prerelease", false), url, size));
+        }
+        UpdateChoice.Candidate chosen = UpdateChoice.pick(candidates, installed, true);
+        if (chosen == null) return null;
+        return new Release(UpdateChoice.version(chosen.tag), chosen.body, chosen.url, chosen.size);
+    }
+
+    private static Release latestPublic(long installed) throws IOException {
         HttpURLConnection c = open(LATEST);
         c.setRequestProperty("Accept", "application/vnd.github+json");
         int code = c.getResponseCode();
@@ -79,7 +112,7 @@ final class Updater {
             throw new IOException("Réponse GitHub illisible");
         }
         String tag = json.optString("tag_name").replaceFirst("^v", "");
-        if (tag.isEmpty() || compare(tag, installed) <= 0) return null;
+        if (tag.isEmpty() || UpdateChoice.code(json.optString("body")) <= installed) return null;
         JSONArray assets = json.optJSONArray("assets");
         if (assets == null) return null;
         for (int i = 0; i < assets.length(); i++) {

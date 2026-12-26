@@ -90,7 +90,12 @@ final class ProgressiveOptionChecks {
             String srt=Script.subtitles(Script.spokenSubtitleTimings(active[0].timeline.parts,1),false);
             checks.main(()->{
                 Reading r=a.reading;
-                require(!r.playing&&r.time()<2000&&r.timeline.parts.size()==36&&r.atlas!=null&&!r.atlas.windows.isEmpty(),"La finalisation a relancé la lecture ou abîmé les repères");
+                require(!r.playing,"La finalisation a relancé la lecture");
+                require(r.time()<2000,"La finalisation a déplacé la lecture : "+r.time()+" ms");
+                require(r.timeline.parts.size()==36,"La finalisation a changé le nombre de phrases");
+                require(r.atlas!=null&&r.atlas.holo!=null,"La finalisation a supprimé le plan Atlas");
+                // Aucun hologramme sans choix : zéro activé = zéro hologramme.
+                require(!r.atlas.holo.windows().isEmpty()||ChoixPhrases.placements(a,ProcesseurPanel.paquetPret(a),r.text).isEmpty(),"Hologramme sans choix activé");
                 require(a.scene.next5.isEnabled()&&a.scene.projectSpeedSeek.isEnabled()&&r.pcm.frames>0,"Commandes non rétablies avec le WAV final");
                 require(StoryChecks.opening(r,mouth[0])==mouth[1],"L’adoption du WAV final a changé la bouche pour les mêmes échantillons");
                 r.seek(media-1800);a.project.speed=1.25f;a.adjustRate();a.scene.launch.performClick();

@@ -139,7 +139,7 @@ final class Stage extends FrameLayout {
         if(yes==atlasMode)return;
         atlasMode=yes;
         if(yes&&projection==null)projection=new AtlasProjection(a.refs);
-        if(!yes){cancelAtlasPlan();projection.update(null,0,atlasReduced);}
+        if(!yes)projection.update(null,0,atlasReduced);
         updateChrome();screenText.reset();updateFraming();
         face.setContentDescription(a.t(yes?"scene.texte.label":"scene.terminal"));
     }
@@ -200,7 +200,7 @@ final class Stage extends FrameLayout {
     void holoReset(){holoSet(HoloPlacement.SIZE_DEFAULT,0,0,true);}
     private int holoL=-1,holoT=-1,holoW=-1,holoH=-1;
     private void holoUpdate(HoloPlan plan,double ms){
-        HoloPlan.Window w=atlasMode&&plan!=null?plan.at(ms):null;
+        HoloPlan.Window w=plan!=null?plan.at(ms):null;
         if(w==holoShown)return;
         holoShown=w;
         if(holoCache!=null)holoCache.invalidate();
@@ -211,6 +211,8 @@ final class Stage extends FrameLayout {
         holo.show(svg,atlasReduced);
         holoSvg=svg;if(holoExport!=null)holoExport.show(svg,atlasReduced);
     }
+    /** Couleurs du décor appliquées tout de suite, sans attendre le prochain retour à la scène. */
+    void decorChanged(){decor.update(Refs.object(a.db.settings,"decor"));refresh();}
     private void exportHolo(Canvas c,float[] p){
         if(holoSvg==null||holoShown==null)return;
         int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);
@@ -277,7 +279,6 @@ final class Stage extends FrameLayout {
     }
     private void releaseHolo(){if(holo!=null){holo.clear();holo.setVisibility(GONE);}if(holoExport!=null)holoExport.clear();}
     private void atlasPose(Reading r,double ms){
-        if(!atlasMode){holoUpdate(null,0);return;}
         if(atlasRequested!=null&&atlasRequested!=r)cancelAtlasPlan();
         if(r!=null&&!r.rendering()&&r.atlas==null&&atlasRequested==null){
             atlasRequested=r;
@@ -285,16 +286,18 @@ final class Stage extends FrameLayout {
             atlasTask=a.queue.submit(()->{
                 AtlasPlan plan=a.prepareAtlas(r.timeline.text,r.timeline.parts,a.project.holoContext,a.project.holoDecisions);
                 a.handler.post(()->{
-                    if(a.stage!=this||a.reading!=r||!atlasMode)return;
-                    if(r.atlas==null)r.atlas=plan;
+                    if(a.stage!=this||a.reading!=r)return;
+                    if(r.atlas==null){r.atlas=plan;a.avertirHolo(plan);}
                     refresh();
                 });
             });
         }
-        projection.update(r==null?null:r.atlas,ms,atlasReduced);
+        if(atlasMode)projection.update(r==null?null:r.atlas,ms,atlasReduced);
         holoUpdate(r==null||r.atlas==null?null:r.atlas.holo,ms);
     }
     AtlasPlan.Card atlasCard(){return atlasMode?projection.card():null;}
+    /** Identifiant de l’hologramme affiché à cet instant (aperçu ou lecture), ou null. Lecture seule, pour les tests. */
+    String holoId(){return holoShown==null?null:holoShown.id;}
     private boolean forceTerminal,terminalWasShown;
     /** Le terminal n’apparaît qu’à la lecture et à l’export ; le mode Atlas le garde affiché. */
     private boolean terminalShown(){
@@ -428,7 +431,9 @@ final class Stage extends FrameLayout {
         int light=Math.max(70,Math.min(130,a.db.settings.optInt("lumiereScene",100)))-100;
         if(light!=0)rect(c,0,0,frame.backdropWidth,frame.backdropHeight,
             (Math.round(Math.abs(light)*2.55f)<<24)|(light>0?0xffffff:0));
-        if(!frame.atlas&&terminalShown())drawWindow(c,frame.termX,frame.termY,frame.termWidth,frame.termHeight,now);
+        // Scène classique : un hologramme activé occupe la zone du terminal, qui n’est pas dessiné dessous.
+        boolean holoClassique=!frame.atlas&&holoShown!=null&&terminalShown();
+        if(!frame.atlas&&terminalShown()&&!holoClassique)drawWindow(c,frame.termX,frame.termY,frame.termWidth,frame.termHeight,now);
         if(frame.actorScale>0){
             c.save();
             if(frame.atlas)c.clipRect(frame.actorLaneLeft(),0,frame.actorLaneRight(),frame.actorLaneBottom());
@@ -436,7 +441,17 @@ final class Stage extends FrameLayout {
             c.restore();
         }
         if(frame.atlas)drawAtlasWindow(c,frame,now);
+        else if(holoClassique){
+            placeHoloIn(c,frame.termX,frame.termY,frame.termX+frame.termWidth,frame.termY+frame.termHeight);
+            c.restore();return;
+        }
         c.restore();
+    }
+    /** Hologramme dans la zone (l, t, r, b) : à l’écran, ou dessiné dans l’image de l’export. */
+    private void placeHoloIn(Canvas c,float l,float t,float r,float b){
+        float[] p=HoloPlacement.rect(l+2,t+2,r-2,b-2,holoTaille(),holoX(),holoY());
+        if(!exporting){holoZw=r-l-4;holoZh=b-t-4;placeHolo(p[0],p[1],p[2],p[3]);}
+        else exportHolo(c,p);
     }
     private void drawAtlasWindow(Canvas c,SceneLayout frame,double now){
         float l=frame.bodyLeft(),t=frame.bodyTop(),r=frame.bodyRight(),b=frame.bodyBottom();
@@ -444,9 +459,7 @@ final class Stage extends FrameLayout {
         if(frame.actorOnRight){rect(c,r-1,t,r,b,AtlasProjection.RULE);r-=1;}
         else{rect(c,l,t,l+1,b,AtlasProjection.RULE);l+=1;}
         // Zone libre : à l’intérieur de la règle, avec 2 px de retrait ; l’hologramme n’y touche jamais.
-        float[] p=HoloPlacement.rect(l+2,t+2,r-2,b-2,holoTaille(),holoX(),holoY());
-        if(!exporting){holoZw=r-l-4;holoZh=b-t-4;placeHolo(p[0],p[1],p[2],p[3]);}
-        else exportHolo(c,p);
+        placeHoloIn(c,l,t,r,b);
         // Un hologramme occupe la zone entière : le texte n’est pas dessiné dessous.
         if(holoShown!=null){c.restore();return;}
         // Exactly one content rectangle: no texture or overlay remains on top of the text.

@@ -1,5 +1,6 @@
 #include "holo_panel.hpp"
 
+#include <QCheckBox>
 #include <QComboBox>
 #include <QSpinBox>
 #include <QMap>
@@ -78,6 +79,21 @@ HoloPanel::HoloPanel(QWidget *parent) : QWidget(parent) {
     summary->setWordWrap(true);
     layout->addWidget(summary);
 
+    // Cerveau : conseil optionnel, éteint par défaut. Il n’agit pas sur le placement.
+    cerveauBox = new QCheckBox(QStringLiteral("Cerveau (conseil, désactivé par défaut)"));
+    cerveauBox->setToolTip(QStringLiteral("Propose des fiches Atlas et un triage. Le placement des hologrammes reste celui de Lectura."));
+    connect(cerveauBox, &QCheckBox::toggled, this, [this](bool on) { Q_EMIT cerveauChanged(on); });
+    layout->addWidget(cerveauBox);
+    cerveauLine = new QLabel;
+    cerveauLine->setWordWrap(true);
+    cerveauLine->setObjectName(QStringLiteral("cerveauLine"));
+    cerveauLine->setVisible(false);
+    layout->addWidget(cerveauLine);
+    journalBox = new QCheckBox(QStringLiteral("Journal local du Cerveau (pour les tests, hors dépôt)"));
+    journalBox->setToolTip(QStringLiteral("Écrit les phrases, les scores et les versions dans le dossier de données de Lectura. Rien n’est envoyé."));
+    connect(journalBox, &QCheckBox::toggled, this, [this](bool on) { Q_EMIT journalChanged(on); });
+    layout->addWidget(journalBox);
+
     install = new QPushButton(QStringLiteral("Installer des packs Atlas…"));
     install->setCursor(Qt::PointingHandCursor);
     connect(install, &QPushButton::clicked, this, [this] { Q_EMIT installRequested(); });
@@ -121,6 +137,22 @@ void HoloPanel::setMode(bool on) {
     QSignalBlocker a(yes), b(no);
     yes->setChecked(on);
     no->setChecked(!on);
+}
+
+void HoloPanel::setCerveauState(bool on, const QString &line) {
+    {
+        QSignalBlocker blocker(cerveauBox);
+        cerveauBox->setChecked(on);
+    }
+    cerveauLine->setText(on ? line : QString());
+    cerveauLine->setVisible(on && !line.isEmpty());
+    // Éteint : seule la case « Cerveau » est visible ; le journal n’apparaît qu’avec le Cerveau allumé.
+    journalBox->setVisible(on);
+}
+
+void HoloPanel::setJournalState(bool on) {
+    QSignalBlocker blocker(journalBox);
+    journalBox->setChecked(on);
 }
 
 void HoloPanel::setDelay(int seconds) {

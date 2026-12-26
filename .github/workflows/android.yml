@@ -11,8 +11,16 @@ on:
         description: 'Run candidat à tester en plus de la v1.1.6 publique (facultatif)'
         type: string
       release_tag:
-        description: 'Tag de release à publier avec Lectura.apk (ex. v1.1.7). Vide = aucune release.'
+        description: 'Tag de release à publier avec Lectura.apk (ex. v1.1.7). Vide = aucune release. Pré-version Cerveau : v<versionName>-cerveau.'
         type: string
+      cerveau_integre:
+        description: 'Embarquer le Cerveau E5 (modèle et tokenizer vérifiés en CI, référence d’autocontrôle). Pré-version seulement.'
+        type: boolean
+        default: false
+      miroir_modele:
+        description: 'Miroir GitHub du modèle MiniLM du Processeur seulement (release modele-minilm-e8f8c211). Aucun build Android.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,7 +32,7 @@ concurrency:
 
 jobs:
   android:
-    if: github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    if: github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura' && !inputs.miroir_modele
     runs-on: ubuntu-24.04
     environment: android-signing
     steps:
@@ -93,6 +101,135 @@ jobs:
           await writeFile(`${out}/lips-spoken.wav`, synth.FS.readFile('fixture.wav'));
           JS
           echo "LECTURA_TEST_SPEECH_WAV=$RUNNER_TEMP/lips-spoken.wav" >> "$GITHUB_ENV"
+      - name: Cerveau embarqué — Python avec ONNX Runtime 1.24.3 (même version que l’APK)
+        if: inputs.cerveau_integre
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv-cerveau"
+          "$RUNNER_TEMP/venv-cerveau/bin/pip" install --quiet "onnxruntime==1.24.3" "tokenizers>=0.20,<1" "numpy<3" "onnx<2"
+          echo "CERVEAU_PY=$RUNNER_TEMP/venv-cerveau/bin/python" >> "$GITHUB_ENV"
+      - name: Cerveau embarqué — dépôt Cerveau-de-lectura au commit épinglé
+        if: inputs.cerveau_integre
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/Cerveau-de-lectura
+          ref: fa50123d46c34c4cbd8fbe897583bc6e3d7fdc27
+          path: cerveau-src
+          persist-credentials: false
+      - name: Cerveau embarqué — modèle et tokenizer épinglés (SHA-256 vérifiés avant tout usage)
+        if: inputs.cerveau_integre
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/cerveau-embarque"; mkdir -p "$d"
+          base="https://huggingface.co/intfloat/multilingual-e5-small/resolve/6a0d452a575215f80b8f66276dd4ee5d504942c6"
+          curl --fail --location --retry 3 --silent --show-error "$base/onnx/model_qint8_avx512_vnni.onnx" -o "$d/model.onnx"
+          curl --fail --location --retry 3 --silent --show-error "$base/tokenizer.json" -o "$d/tokenizer.json"
+          echo "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88  $d/model.onnx" | sha256sum -c -
+          echo "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39  $d/tokenizer.json" | sha256sum -c -
+          echo "LECTURA_CERVEAU_DIR=$d" >> "$GITHUB_ENV"
+      - name: Cerveau embarqué — référence d’autocontrôle (10 phrases publiques, rôles query et passage)
+        if: inputs.cerveau_integre
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          python3 - "$d/phrases-autocontrole.jsonl" <<'PY'
+          import json, sys
+          ids = {'ref-001', 'ref-021', 'ref-241', 'ref-242', 'ref-246', 'ref-247', 'ref-255', 'ref-256', 'ref-301', 'ref-302'}
+          seen = set()
+          with open(sys.argv[1], 'w', encoding='utf-8') as out:
+              for line in open('cerveau-src/tests/tokenizer-reference/phrases-public.jsonl', encoding='utf-8'):
+                  if not line.strip():
+                      continue
+                  item = json.loads(line)
+                  if item['id'] in ids:
+                      seen.add(item['id'])
+                      out.write(json.dumps(item, ensure_ascii=False) + '\n')
+          missing = ids - seen
+          assert not missing, f'phrases publiques absentes : {sorted(missing)}'
+          PY
+          PYTHONPATH=cerveau-src/src "$CERVEAU_PY" android/tests/tokenizer/e5_vecteurs.py \
+            "$d/model.onnx" "$d/tokenizer.json" "$d/autocontrole-e5.json" "$d/phrases-autocontrole.jsonl"
+          python3 - "$d/autocontrole-e5.json" <<'PY'
+          import json, sys
+          ref = json.load(open(sys.argv[1], encoding='utf-8'))
+          assert ref['model_sha256'] == 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88', ref['model_sha256']
+          assert len(ref['records']) == 20, len(ref['records'])
+          assert all(len(r['vector']) == 384 for r in ref['records'])
+          print('::notice title=Référence d’autocontrôle::20 vecteurs (10 phrases × query/passage), modèle ' + ref['model_sha256'][:8])
+          PY
+      - name: Cerveau embarqué — dépôt Cerveau-de-lectura au commit de l’index (c42c117, CLI index-build)
+        if: inputs.cerveau_integre
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/Cerveau-de-lectura
+          ref: c42c1177f2cd8338759d1e783e4863673e82012d
+          path: cerveau-index-src
+          persist-credentials: false
+      - name: Cerveau embarqué — index des fiches (dix ZIP v0.7.5 vérifiés, empreinte Atlas b70974…)
+        if: inputs.cerveau_integre
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          base='https://github.com/initDV/atlas/releases/download/v0.7.5'
+          a="$d/atlas"; z="$d/atlas-zip"; mkdir -p "$a" "$z"
+          curl --fail --location --retry 3 --silent --show-error "$base/packs-index.json" -o "$a/packs-index.json"
+          jq -e '.schema_version == 1 and (.packs | length) == 10' "$a/packs-index.json" > /dev/null
+          jq -r '.packs[] | [.slug, .file, .sha256] | @tsv' "$a/packs-index.json" > "$z/liste.tsv"
+          while IFS=$'\t' read -r slug file sha; do
+            curl --fail --location --retry 3 --silent --show-error "$base/$file" -o "$z/$file"
+            got=$(sha256sum "$z/$file" | cut -d' ' -f1)
+            if [ "$got" != "$sha" ]; then
+              echo "::error title=ZIP Atlas::$file : SHA-256 $got, index $sha"; exit 1
+            fi
+            mkdir -p "$a/$slug"
+            unzip -q "$z/$file" -d "$a/$slug"
+          done < "$z/liste.tsv"
+          test "$(wc -l < "$z/liste.tsv")" -eq 10
+      - name: Cerveau embarqué — construction de l’index (modèle et tokenizer épinglés, titre_declencheurs_description)
+        if: inputs.cerveau_integre
+        env:
+          PYTHONPATH: ${{ github.workspace }}/cerveau-index-src/src
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          export CERVEAU_E5_MODEL_PATH="$d/model.onnx" CERVEAU_E5_TOKENIZER_PATH="$d/tokenizer.json"
+          "$CERVEAU_PY" -m cerveau.cli index-build --atlas-dir "$d/atlas" --index "$d/cerveau-atlas-index.json" \
+            --representation titre_declencheurs_description
+          "$CERVEAU_PY" - "$d/cerveau-atlas-index.json" <<'PY'
+          import json, sys
+          idx = json.load(open(sys.argv[1], encoding='utf-8'))
+          assert idx['format'] == 'cerveau-atlas-index-v2', idx['format']
+          assert idx['representation'] == 'titre_declencheurs_description', idx['representation']
+          assert idx['atlas_sha256'] == 'b70974e75e01691a0ae667e283d73665d3df07e0205795fd8df5a9c1d6c1d27e', idx['atlas_sha256']
+          assert idx['model_sha256'] == 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88', idx['model_sha256']
+          assert idx['tokenizer_sha256'] == '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39', idx['tokenizer_sha256']
+          cards = idx['cards']
+          assert len(cards) > 0 and len({c['id'] for c in cards}) == len(cards), 'fiches vides ou dupliquées'
+          assert all(len(c['vector']) == 384 for c in cards), 'dimension de vecteur inattendue'
+          print(f"::notice title=Index des fiches::{len(cards)} fiches, empreinte Atlas {idx['atlas_sha256'][:8]}…")
+          PY
+          sha256sum "$d/cerveau-atlas-index.json" | cut -c1-64 > "$d/cerveau-atlas-index.sha256"
+          cat "$d/cerveau-atlas-index.sha256"
+      - name: Cerveau embarqué — échantillon d’autocontrôle du tokenizer (généré en CI, jamais committé)
+        if: inputs.cerveau_integre
+        run: |
+          set -euo pipefail
+          d="$LECTURA_CERVEAU_DIR"
+          g="$RUNNER_TEMP/tokenizer-ref"; mkdir -p "$g"
+          PYTHONPATH=cerveau-src/src "$CERVEAU_PY" -m cerveau.cli tokens-reference \
+            --tokenizer "$d/tokenizer.json" --phrases cerveau-src/tests/tokenizer-reference/phrases-public.jsonl \
+            --sortie "$g/encodings-public.jsonl"
+          PYTHONPATH=cerveau-src/src "$CERVEAU_PY" -m cerveau.cli tokens-reference \
+            --tokenizer "$d/tokenizer.json" --phrases android/tests/tokenizer/cas-difficiles.jsonl \
+            --sortie "$g/encodings-cas.jsonl"
+          "$CERVEAU_PY" android/tests/tokenizer/genere_autocontrole.py "$g/encodings-public.jsonl" "$g/encodings-cas.jsonl" \
+            --json "$d/autocontrole-tokenizer.json" > "$g/TokenizerAutocontroleData.java"
+          # Le fichier versionné est un placeholder vide (refus) : seule la copie générée ici est compilée dans l’APK.
+          cp "$g/TokenizerAutocontroleData.java" android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java
+          grep -n 'SAMPLE_SHA256 = ' android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java
+          grep -q 'SAMPLE_SHA256 = "16911fc3bddce9d5ce8c8a058be0e2cd371277027a00f76261709cecdc7d8ec1"' android/src/io/github/initdv/lectura/TokenizerAutocontroleData.java || {
+            echo "::error title=Échantillon tokenizer::SAMPLE_SHA256 généré différent de l’empreinte épinglée (Cerveau.java)."; exit 1; }
+          echo "::notice title=Échantillon tokenizer::généré en CI, empreinte 16911fc3… conforme à l’application."
       - name: Compiler et signer avec le certificat permanent
         env:
           LECTURA_KEYSTORE_B64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -268,7 +405,8 @@ jobs:
                           header = fd.read(20)
                       if header[:6] != b'\x7fELF\x02\x01' or struct.unpack_from('<H', header, 18)[0] != machine:
                           raise SystemExit(f'Bibliothèque invalide : {path}')
-              if any(n.endswith(('.onnx', '.preset')) for n in apk.namelist()):
+              # Seul le Cerveau E5 (assets/cerveau/model.onnx, vérifié plus bas) peut être incorporé.
+              if any(n.endswith(('.onnx', '.preset')) and n != 'assets/cerveau/model.onnx' for n in apk.namelist()):
                   raise SystemExit('Des poids vocaux sont incorporés à l’APK.')
           print('::notice title=ABI et poids::ONNX et Sherpa présents en ARM64 et x86_64 ; aucun modèle vocal incorporé.')
           PY
@@ -333,6 +471,49 @@ jobs:
             check_reference "$candidate" "Candidat du run $REFERENCE_RUN"
             echo "LECTURA_CANDIDATE_APK=$candidate" >> "$GITHUB_ENV"
           fi
+      - name: Cerveau embarqué — contrôle de l’APK signé et de la mise à jour par-dessus v1.2.3
+        if: inputs.cerveau_integre
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/Lectura.apk" "$LECTURA_CERVEAU_DIR/cerveau-atlas-index.sha256" <<'PY'
+          import hashlib, json, sys, zipfile
+          apk = zipfile.ZipFile(sys.argv[1])
+          want = {
+              'assets/cerveau/model.onnx': 'dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88',
+              'assets/cerveau/tokenizer.json': '0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39',
+              'assets/cerveau/cerveau-atlas-index.json': open(sys.argv[2], encoding='ascii').read().split()[0],
+          }
+          for name, sha in want.items():
+              info = apk.getinfo(name)
+              assert info.compress_type == zipfile.ZIP_STORED or name.endswith(('tokenizer.json', 'cerveau-atlas-index.json')), f'{name} : compression inattendue'
+              data = apk.read(name)
+              digest = hashlib.sha256(data).hexdigest()
+              assert digest == sha, f'{name} : SHA-256 {digest}'
+              print(f'::notice title=Cerveau dans l’APK::{name} · {info.file_size} octets · SHA-256 {digest[:12]}…')
+          ref = json.loads(apk.read('assets/cerveau/autocontrole-e5.json'))
+          assert ref['model_sha256'] == want['assets/cerveau/model.onnx'], 'référence liée à un autre modèle'
+          assert len(ref['records']) == 20
+          PY
+          aapt="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          v123="$RUNNER_TEMP/Lectura-public-v1.2.3.apk"
+          curl -fsSL --retry 3 --retry-all-errors --connect-timeout 10 --max-time 170 \
+            'https://github.com/initDV/Lectura/releases/download/v1.2.3/Lectura.apk' -o "$v123"
+          cert() { "$apksigner" verify --print-certs "$1" | awk '/certificate SHA-256 digest:/ {print $NF}'; }
+          vc() { "$aapt" dump badging "$1" | sed -n "s/.*versionCode='\([0-9][0-9]*\)'.*/\1/p" | head -1; }
+          [[ "$(cert "$v123")" == "$(cert "$RUNNER_TEMP/Lectura.apk")" ]] || { echo '::error title=Pas une mise à jour::certificat différent de v1.2.3.'; exit 1; }
+          old=$(vc "$v123"); new=$(vc "$RUNNER_TEMP/Lectura.apk")
+          [[ -n $old && -n $new ]] || { echo '::error title=versionCode illisible::'; exit 1; }
+          (( new > old )) || { echo "::error title=Pas une mise à jour::versionCode $new ≤ $old (v1.2.3). Android refuserait l’installation par-dessus."; exit 1; }
+          echo "::notice title=Mise à jour par-dessus v1.2.3::même certificat, versionCode $old → $new."
+      - name: Cerveau embarqué — APK signé téléversé avant les tests émulateur
+        if: inputs.cerveau_integre && steps.certificates.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-Cerveau-APK
+          path: ${{ runner.temp }}/Lectura.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Sources correspondantes et notices Android
         run: |
           mkdir -p "$RUNNER_TEMP/lectura-sources"
@@ -507,6 +688,47 @@ jobs:
           path: ${{ runner.temp }}/Lectura.apk
           if-no-files-found: error
 
+  miroir-modele:
+    # Miroir GitHub du modèle MiniLM (Processeur). Déclenché seulement par miroir_modele. Ne touche ni à « release » ni à la v1.1.6.
+    name: Miroir GitHub du modèle MiniLM (Processeur)
+    if: github.event_name == 'workflow_dispatch' && inputs.miroir_modele && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Télécharger depuis Hugging Face (révision épinglée) et vérifier les SHA-256
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/modele"; mkdir -p "$d"
+          base="https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2/resolve/e8f8c211226b894fcb81acc59f3b34ba3efd5f42"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 10 -o "$d/model_qint8_arm64.onnx" "$base/onnx/model_qint8_arm64.onnx"
+          curl --fail --location --retry 5 --retry-all-errors --retry-delay 10 -o "$d/tokenizer.json" "$base/tokenizer.json"
+          echo "783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672  $d/model_qint8_arm64.onnx" | sha256sum -c -
+          echo "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8  $d/tokenizer.json" | sha256sum -c -
+          ls -l "$d"
+          echo "MODELE_DIR=$d" >> "$GITHUB_ENV"
+      - name: Publier sur une release GitHub (tag épinglé)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=modele-minilm-e8f8c211
+          notes="Miroir du modèle de phrases paraphrase-multilingual-MiniLM-L12-v2 (Apache-2.0), révision e8f8c211226b894fcb81acc59f3b34ba3efd5f42 sur Hugging Face. SHA-256 : model_qint8_arm64.onnx 783fea82d71a58179b830a4dbd2d58447e640609e98eedf9ffa12622d375a672 ; tokenizer.json 2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8. Utilisé par Lectura pour le Processeur, téléchargement explicite seulement."
+          if ! out=$(gh release view "$tag" 2>&1); then
+            echo "release absente ($(printf '%s' "$out" | head -c 200))"
+            if ! out=$(gh release create "$tag" --prerelease --title "Modèle de phrases MiniLM (miroir e8f8c211)" --notes "$notes" 2>&1); then
+              echo "::error title=Miroir modèle::création de la release refusée : $(printf '%s' "$out" | tail -c 600 | tr '\n' ' ')"; exit 1
+            fi
+          fi
+          if ! out=$(gh release upload "$tag" "$MODELE_DIR/model_qint8_arm64.onnx" "$MODELE_DIR/tokenizer.json" --clobber 2>&1); then
+            echo "::error title=Miroir modèle::envoi refusé : $(printf '%s' "$out" | tail -c 600 | tr '\n' ' ')"; exit 1
+          fi
+          gh release view "$tag" --json assets -q '.assets[]|.name+" "+(.size|tostring)'
+
   mesures:
     # Les mesures d’émulateur sont versionnées sur la branche courante : docs/mesures/<sha7>/ (CSV et résumé).
     name: Publier les mesures d’hologramme
@@ -562,6 +784,13 @@ jobs:
           TAG: ${{ inputs.release_tag }}
         run: |
           version=$(sed -n 's/.*android:versionName="\([0-9][0-9.]*\)".*/\1/p' android/AndroidManifest.xml | head -1)
+          if [[ "$TAG" == "v$version-cerveau" ]]; then
+            # Pré-version Cerveau : jamais « latest » (la mise à jour publique lit releases/latest).
+            # Proposée seulement aux appareils dont l’option « Recevoir les pré-versions » est active.
+            echo "VERSION=$version" >> "$GITHUB_ENV"
+            echo "PRERELEASE=--prerelease" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [[ "$TAG" == atlas-test-* ]]; then
             # APK de test : prerelease, jamais « latest » (la mise à jour lit releases/latest).
             echo "VERSION=test-atlas" >> "$GITHUB_ENV"
@@ -588,8 +817,71 @@ jobs:
             echo "::error title=Release existante::La release $TAG existe déjà. Aucune release n'est écrasée."
             exit 1
           fi
+          notes="Lectura $VERSION · Android 12 ou plus. Téléchargez Lectura.apk et installez-le.
+          <!-- versionCode: $GITHUB_RUN_NUMBER -->"
+          if [[ -n ${PRERELEASE:-} ]]; then
+            notes="Pré-version de test · Lectura $VERSION avec le Cerveau E5 embarqué, éteint par défaut (Réglages > Cerveau).
+          Reçue seulement si « Recevoir les pré-versions » est activé dans Réglages > Application > Mise à jour.
+          Taille : $(stat -c '%s' release-apk/Lectura.apk) octets · SHA-256 $(sha256sum release-apk/Lectura.apk | cut -c1-64) · commit $GITHUB_SHA
+          <!-- versionCode: $GITHUB_RUN_NUMBER -->"
+          fi
           gh release create "$TAG" release-apk/Lectura.apk \
             --target "$GITHUB_SHA" \
-            --title "Lectura $VERSION" \
+            --title "Lectura $VERSION${PRERELEASE:+ · pré-version Cerveau}" \
             ${PRERELEASE:-} \
-            --notes "Lectura $VERSION · Android 12 ou plus. Téléchargez Lectura.apk et installez-le."
+            --notes "$notes"
+
+  release-cerveau:
+    # Pré-version Cerveau : indépendante des tests émulateur (qui peuvent être rouges). Ne remplace pas le job « release ».
+    name: Publier la pré-version Cerveau
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.cerveau_integre && inputs.release_tag != '' && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    needs: android
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Vérifier que le tag correspond à versionName
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          version=$(sed -n 's/.*android:versionName="\([0-9][0-9.]*\)".*/\1/p' android/AndroidManifest.xml | head -1)
+          if [[ "$TAG" != "v$version-cerveau" ]]; then
+            echo "::error title=Tag de pré-version::Le tag $TAG doit être v$version-cerveau (versionName $version)."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          name: Lectura-Cerveau-APK
+          path: release-apk
+      - name: Créer la pré-version avec Lectura.apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          test -s release-apk/Lectura.apk
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error title=Release existante::La release $TAG existe déjà. Aucune release n'est écrasée."
+            exit 1
+          fi
+          size=$(stat -c '%s' release-apk/Lectura.apk)
+          sha=$(sha256sum release-apk/Lectura.apk | cut -c1-64)
+          notes="Pré-version de test · Lectura $VERSION avec le Cerveau E5 embarqué, éteint par défaut (Réglages > Cerveau).
+          Reçue seulement si « Recevoir les pré-versions » est activé dans Réglages > Application > Mise à jour.
+          Taille : $size octets · SHA-256 $sha · commit $GITHUB_SHA
+          <!-- versionCode: $GITHUB_RUN_NUMBER -->"
+          gh release create "$TAG" release-apk/Lectura.apk \
+            --target "$GITHUB_SHA" \
+            --title "Lectura $VERSION · pré-version Cerveau" \
+            --prerelease \
+            --notes "$notes"
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" \
+            --jq '{tag: .tag_name, prerelease: .prerelease, draft: .draft, target: .target_commitish, assets: [.assets[] | {name, size, state}]}'
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name')
+          echo "Dernière release publique : $latest (la pré-version n’est pas la dernière)"
+          test "$latest" != "$TAG"

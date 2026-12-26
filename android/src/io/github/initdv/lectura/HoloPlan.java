@@ -62,6 +62,11 @@ final class HoloPlan {
     }
 
     /** Fenêtre active à {@code ms}, ou null. */
+    /** Hologrammes de la lecture, en ordre de texte (lecture seule). */
+    List<Window> windows() {
+        return windows;
+    }
+
     Window at(double ms) {
         int a = -1, b = windows.size() - 1;
         while (a < b) {

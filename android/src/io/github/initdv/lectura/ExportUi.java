@@ -200,7 +200,6 @@ final class ExportUi implements AutoCloseable {
         File file=mediaToOffer;if(file==null)return;
         String base=offerName,ext=SharedMedia.extension(file.getName());MediaExport.VideoInfo info=offerInfo;boolean sound=!info.audio.isEmpty();
         LinearLayout body=a.sheet(t("dl.titre"));
-        u.add(body,u.small(a.db.locale().equals("en")?"Choose the format. Formats not available on this device are greyed out.":"Choisis le format. Les formats indisponibles sur cet appareil sont grisés."),0);
         u.add(body,u.text(a.db.locale().equals("en")?"Videos are saved to Movies/Lectura. Use Share to send the file.":"Les vidéos sont enregistrées dans Movies/Lectura. Utilise Partager pour envoyer le fichier.",13.6f,0xff7fdfff,400),8);
         CheckBox keep=new CheckBox(a);u.style(keep,15,u.text,500);keep.setChecked(true);keep.setText(t("dl.garder"));keep.setButtonTintList(android.content.res.ColorStateList.valueOf(u.accent));u.add(body,keep,8);
         for(String option:new String[]{"mp4","webm","mp3"}){

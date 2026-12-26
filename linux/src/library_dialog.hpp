@@ -11,6 +11,7 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QPushButton;
 
 namespace lectura {
 
@@ -27,6 +28,9 @@ QString duplicateProject(const QString &path);
 
 // Change le titre du projet (le nom de fichier reste inchangé : aucun fichier de l’utilisateur n’est déplacé).
 void renameProject(const QString &path, const QString &newTitle);
+
+// Supprime le projet et sa copie audio voisine (comme Android : projet et audio effacés ensemble). Lève std::runtime_error si impossible.
+void deleteProject(const QString &path);
 
 // Garde une copie de l’audio importé à côté du projet. Renvoie le nom du fichier voisin (à stocker dans le projet).
 // Un fichier voisin déjà présent et de même taille est réutilisé ; un autre n’est jamais écrasé.
@@ -48,7 +52,11 @@ private:
     QComboBox *order_ = nullptr;
     QListWidget *rows_ = nullptr;
     QLabel *folder_ = nullptr;
+    QLabel *status_ = nullptr;
+    QPushButton *more_ = nullptr;
     QVector<QString> paths_, titles_, modified_;
+    QVector<int> characters_;
+    int limit_ = 30;  // pages de 30 projets, comme Android (« Afficher plus de projets »)
     QString chosen_, openPath_;
 };
 
