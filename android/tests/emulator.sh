@@ -63,6 +63,46 @@ instrument() {
         return 1
     fi
 }
+repete_atlas() {
+    # Diagnostic : N essais de la recette Atlas en avion dans la session courante.
+    # $1 = étiquette (tôt ou tard), $2 = nombre. Chaque essai garde son journal ; un échec garde la ligne d’erreur et la fin du journal.
+    local tag=$1 n=$2 repdir="$LECTURA_REPORT/atlas-repetitions" essai statut ligne fin reussis=0 echecs=0 avant
+    local resume="$LECTURA_REPORT/atlas-repetitions-resume.txt"
+    mkdir -p "$repdir"
+    avant="$repdir/$tag-principal.txt"
+    cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$avant" 2>/dev/null || true
+    printf '== %s (%s essais) ==\n' "$tag" "$n" >> "$resume"
+    for ((essai=1;essai<=n;essai++)); do
+        no_radios
+        adb shell pm clear "$package" >/dev/null 2>&1 || true
+        statut=oui
+        if ! instrument atlas-en-avion DeviceChecks -e mode atlas >/dev/null 2>&1; then statut=non; fi
+        cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$repdir/$tag-essai-$essai.txt" 2>/dev/null || true
+        if [[ $statut == oui ]] && ! grep -q '^LECTURA_OK atlas-natif' "$repdir/$tag-essai-$essai.txt"; then statut=non; fi
+        ligne=''; fin=''
+        if [[ $statut == non ]]; then
+            ligne=$(grep -m1 -E 'LECTURA_ERROR|AssertionError|Exception|crash|Code de retour' "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tr -d '\r' | cut -c1-260 || true)
+            fin=$(tr -d '\r' < "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tail -c 220 | tr '\n' ' ' || true)
+            echecs=$((echecs+1))
+        else
+            reussis=$((reussis+1))
+        fi
+        printf 'essai %s : %s | %s | fin : %s\n' "$essai" "$statut" "$ligne" "$fin" >> "$resume"
+    done
+    cp "$avant" "$LECTURA_REPORT/android-atlas-en-avion.txt" 2>/dev/null || true
+    printf '%s : %s essais, %s réussis, %s échecs\n' "$tag" "$n" "$reussis" "$echecs" >> "$resume"
+}
+repete_atlas_tard() {
+    [[ -n ${LECTURA_REPETE_ATLAS:-} ]] || return 0
+    if ! [[ $LECTURA_REPETE_ATLAS =~ ^[1-9][0-9]?$ ]]; then
+        echo '::error title=Répétition Atlas::Nombre d’essais invalide (1 à 99).'; failures=1; return 0
+    fi
+    repete_atlas tard "$LECTURA_REPETE_ATLAS"
+    local resume="$LECTURA_REPORT/atlas-repetitions-resume.txt" ligne
+    ligne=$(grep -E '^(tôt|tard) :' "$resume" | paste -sd' ' | tr -d '\r')
+    printf '::notice title=Répétition Atlas en avion::%s\n' "${ligne//%/%25}"
+    if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then { echo '### Répétition de la recette Atlas en avion'; echo '```'; cat "$resume"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
+}
 no_radios() {
     adb shell cmd connectivity airplane-mode enable
     adb shell svc wifi disable
@@ -194,6 +234,11 @@ for ((i=0;i<150;i++)); do
             adb install "$1" | tee -a "$log"
             adb install "$2" | tee -a "$log"
         fi
+        if [[ -n ${LECTURA_REPETE_ATLAS:-} && $LECTURA_REPETE_ATLAS =~ ^[1-9][0-9]?$ ]]; then
+            phase=atlas-repetitions-tot
+            repete_atlas tôt "$LECTURA_REPETE_ATLAS"
+            phase=mise-a-jour
+        fi
         verification="/storage/emulated/0/Android/media/$package/verification"
         phase=studio-paysage
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
@@ -306,36 +351,7 @@ for ((i=0;i<150;i++)); do
         else
             failures=1
         fi
-        if [[ -n ${LECTURA_REPETE_ATLAS:-} ]]; then
-            # Diagnostic : N répétitions de la recette Atlas en avion après la suite complète.
-            # Même préparation que la phase atlas-en-avion ; le résultat officiel reste celui de la première passe.
-            if ! [[ $LECTURA_REPETE_ATLAS =~ ^[1-9][0-9]?$ ]]; then
-                echo '::error title=Répétition Atlas::Nombre d’essais invalide (1 à 99).'
-                failures=1
-            else
-                repdir="$LECTURA_REPORT/atlas-repetitions"; mkdir -p "$repdir"
-                resume="$repdir/resume.txt"; : > "$resume"
-                cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$repdir/essai-principal.txt" 2>/dev/null || true
-                reussis=0; echecs=0
-                for ((essai=1;essai<=LECTURA_REPETE_ATLAS;essai++)); do
-                    no_radios
-                    adb shell pm clear "$package" >/dev/null 2>&1 || true
-                    statut=oui
-                    if ! instrument atlas-en-avion DeviceChecks -e mode atlas >/dev/null 2>&1; then statut=non; fi
-                    cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$repdir/essai-$essai.txt" 2>/dev/null || true
-                    if [[ $statut == oui ]] && ! grep -q '^LECTURA_OK atlas-natif' "$repdir/essai-$essai.txt"; then statut=non; fi
-                    diag=$(grep -o 'dernière position.*' "$repdir/essai-$essai.txt" 2>/dev/null | head -1 | cut -c1-200 || true)
-                    if [[ $statut == oui ]]; then reussis=$((reussis+1)); else echecs=$((echecs+1)); fi
-                    printf 'essai %s : %s %s\n' "$essai" "$statut" "$diag" >> "$resume"
-                done
-                cp "$repdir/essai-principal.txt" "$LECTURA_REPORT/android-atlas-en-avion.txt" 2>/dev/null || true
-                printf '%s essais : %s réussis, %s échecs\n' "$LECTURA_REPETE_ATLAS" "$reussis" "$echecs" >> "$resume"
-                resume_ligne=$(paste -sd '|' "$resume")
-                cp "$resume" "$LECTURA_REPORT/atlas-repetitions-resume.txt"
-                printf '::notice title=Répétition Atlas en avion::%s\n' "${resume_ligne//%/%25}"
-                if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then { echo '### Répétition de la recette Atlas en avion'; echo '```'; cat "$resume"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
-            fi
-        fi
+        repete_atlas_tard
         phase=recuperation-du-rapport
         adb logcat -d -s AndroidRuntime:E Lectura:E > "$LECTURA_REPORT/android-errors.txt"
         if ! pull_proof "$verification" "$LECTURA_REPORT/device"; then
