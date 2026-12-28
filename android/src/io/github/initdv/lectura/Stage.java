@@ -61,6 +61,9 @@ final class Stage extends FrameLayout {
     private AtlasProjection projection;
     private Reading atlasRequested;
     private Future<?> atlasTask;
+    /** Horloge du dernier dessin (ms de lecture) et hologramme exporté dans la dernière image (diagnostic de l’export). */
+    private double poseMs=-1;
+    private String exportedHolo;
     private final boolean atlasReduced;
 
     Stage(MainActivity a,JSONObject def){
@@ -228,6 +231,7 @@ final class Stage extends FrameLayout {
         }
         if(holoCache==null||holoCache.view()!=holoExport||holoCache.width()!=W||holoCache.height()!=H)holoCache=new HoloExportCache(holoExport,W,H);
         holoCache.draw(c,p[0],p[1],1/exportScale,1000.0/Math.max(1,recordingFps));
+        exportedHolo=holoShown.id;
     }
     // Accès du diagnostic : régime de la mesure en cours, son âge, et la dernière mesure de lecture.
     String drawRegime(){return drawRegime;}
@@ -298,6 +302,12 @@ final class Stage extends FrameLayout {
     AtlasPlan.Card atlasCard(){return atlasMode?projection.card():null;}
     /** Identifiant de l’hologramme affiché à cet instant (aperçu ou lecture), ou null. Lecture seule, pour les tests. */
     String holoId(){return holoShown==null?null:holoShown.id;}
+    /** Horloge de lecture utilisée pour le dernier dessin, en ms (-1 avant le premier dessin). Diagnostic seulement. */
+    double poseMs(){return poseMs;}
+    /** Hologramme effectivement dessiné dans la dernière image exportée, ou null. Diagnostic seulement. */
+    String exportedHolo(){return exportedHolo;}
+    /** Vrai tant que le plan d’hologrammes de la lecture courante se prépare. */
+    boolean atlasPreparing(){return atlasTask!=null&&!atlasTask.isDone();}
     private boolean forceTerminal,terminalWasShown;
     /** Le terminal n’apparaît qu’à la lecture et à l’export ; le mode Atlas le garde affiché. */
     private boolean terminalShown(){
@@ -316,7 +326,7 @@ final class Stage extends FrameLayout {
         Reading r=a.reading;
         if(r!=lastReading){lastReading=r;screenText.reset();}
         if(r!=null&&!a.preparing){
-            double ms=r.time(),cursor=r.chars(ms);r.terminal.shown=(int)cursor;
+            double ms=r.time(),cursor=r.chars(ms);r.terminal.shown=(int)cursor;poseMs=ms;
             atlasPose(a.stopped||r.ended?null:r,ms);
             if(aicha!=null){
                 boolean idle=a.stopped&&!r.ended;
@@ -487,7 +497,7 @@ final class Stage extends FrameLayout {
         c.restore();
     }
     void recordVideoFrame(Picture picture,int w,int h,double now){
-        long t0=System.nanoTime();
+        long t0=System.nanoTime();exportedHolo=null;
         Canvas commands=picture.beginRecording(w,h);
         try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
         // La part de la scène (sans l’hologramme) sert au choix de N : voir HoloExportCache.frameDone.

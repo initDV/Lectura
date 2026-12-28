@@ -571,6 +571,14 @@ jobs:
           curl -fsSL --retry 2 --max-time 25 'https://github.com/espeak-ng/espeak-ng/releases/download/1.52.0/espeak-1.52.0-signed.apk' -o "$RUNNER_TEMP/espeak.apk"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$RUNNER_TEMP/espeak.apk"
           echo "LECTURA_TEST_TTS_APK=$RUNNER_TEMP/espeak.apk" >> "$GITHUB_ENV"
+      - name: APK non validé, envoyé avant les essais
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-APK-non-valide
+          path: ${{ runner.temp }}/Lectura.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Test Android 12
         id: android_checks
         timeout-minutes: 90

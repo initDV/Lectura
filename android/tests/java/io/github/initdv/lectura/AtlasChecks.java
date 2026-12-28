@@ -360,10 +360,15 @@ final class AtlasChecks {
             d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");a.stage.formatChanged();frame[0]=a.stage.screenLayout();});
             d.click(a,a.t("scene.reglages"));d.click(a,a.t("scene.enregistrer"));
             d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
+            // Rien ne doit se préparer pendant l’enregistrement : voix, plan et images des hologrammes validés sont prêts.
+            require(!a.preparingVideo&&!a.stage.atlasPreparing()&&a.reading.atlas!=null&&a.reading.atlas.holo!=null&&a.reading.atlas.holo.preload(),
+                "Préparation encore en cours au démarrage de l’enregistrement");
             // Let the real WAV reach EOF and the recorder finish naturally. Polling for
             // a particular drawing concurrently with a narrow playback window can
             // miss it on a loaded emulator. The decoded video is the assertion.
             double[] last={0};boolean[] ended={false};String[] diag={""};
+            // Horloge unique : elle ne doit jamais reculer pendant l’enregistrement (aucun seek n’est fait ici).
+            double[] prev={-1};int[] recules={0};double[] pire={0};
             // Diagnostic seulement (aucune assertion) : état à l’export et trace de la lecture pendant l’enregistrement.
             String etat=etatExport(a);
             StringBuilder trace=new StringBuilder();long[] sampled={0};long debut=SystemClock.uptimeMillis();
@@ -371,15 +376,20 @@ final class AtlasChecks {
             try{
                 d.waitFor("Dialogue d’export Atlas absent après la fin du WAV",()->{
                     Reading reading=a.reading;
-                    if(reading!=null){last[0]=reading.time();ended[0]=reading.ended;diag[0]=" ; lecture : "+reading.playing+", seek en attente : "+reading.seeking()+", attente tampon : "+reading.buffering();}
+                    if(reading!=null){
+                        last[0]=reading.time();ended[0]=reading.ended;diag[0]=" ; lecture : "+reading.playing+", attente tampon : "+reading.buffering();
+                        if(prev[0]>=0&&last[0]<prev[0]-60){recules[0]++;pire[0]=Math.max(pire[0],prev[0]-last[0]);}
+                        prev[0]=last[0];
+                    }
                     if(SystemClock.uptimeMillis()-sampled[0]>=500&&trace.length()<6000){
                         sampled[0]=SystemClock.uptimeMillis();
                         trace.append(String.format(Locale.ROOT,"[%d ms : pos %.0f, lecture %s, holo %s] ",SystemClock.uptimeMillis()-debut,last[0],reading!=null&&reading.playing,a.stage.holoId()));
                     }
                     return DeviceChecks.named(a.modal,download)!=null;
                 },30_000);
-            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0]+" ; "+etat+" ; trace : "+trace+" ; blocage détecté par l’app : "+a.exports.stallReport(),e);}
-            require(ended[0]&&last[0]>=11_800,"La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]);
+            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0]+" ; "+etat+" ; trace : "+trace+" ; blocage détecté par l’app : "+a.exports.stallReport()+" ; "+a.exports.frameReport(),e);}
+            require(recules[0]==0,"L’horloge de lecture a reculé "+recules[0]+" fois (pire : "+pire[0]+" ms) sans seek"+" ; "+a.exports.frameReport());
+            require(ended[0]&&last[0]>=11_800,"La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]+" ; "+a.exports.frameReport());
             d.click(a,download);
             Movies library=new Movies(ctx);Movies.Entry movie=null;
             for(int i=0;i<100&&movie==null;i++){
@@ -400,6 +410,7 @@ final class AtlasChecks {
                     for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)values[i]));
                     require(peak>500,"La piste du WAV est muette dans la vidéo Atlas : "+peak);
                 }
+                StringBuilder fenetres=new StringBuilder();
                 try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
                     decoder.setDataSource(movie.file.getPath());
                     long duration=Long.parseLong(decoder.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
@@ -411,11 +422,19 @@ final class AtlasChecks {
                     mesures[2]=palettePixels(decoder,7_300_000,colors,new File(dir,"atlas-mp4-sans-holo-7-3s.png"));
                     mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
                     int base=Math.max(mesures[1],Math.max(mesures[2],mesures[3]));
-                    String contexte=" ; "+etat+" ; trace : "+trace;
+                    String contexte=" ; "+etat+" ; trace : "+trace+" ; "+a.exports.frameReport();
+                    // Chaque hologramme validé du plan doit apparaître dans le MP4, au milieu de sa fenêtre.
+                    HoloPlan plan=a.reading.atlas.holo;
+                    for(HoloPlan.Window w:plan.windows()){
+                        double milieu=(w.from+w.to)/2;
+                        int px=palettePixels(decoder,Math.round(milieu*1000),palette(fiche(a,w.id)),new File(dir,"atlas-mp4-"+w.id+".png"));
+                        fenetres.append(String.format(Locale.ROOT," %s %.0f ms : %d px ;",w.id,milieu,px));
+                        require(px>=HOLO_MIN,"Hologramme validé absent du MP4 : "+w.id+" à "+Math.round(milieu)+" ms ("+px+" px ; minimum "+HOLO_MIN+")"+contexte);
+                    }
                     require(mesures[0]>=HOLO_MIN,"Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")"+contexte);
                     require(base<=HOLO_MAX_SANS,"Sans choix activé, un hologramme apparaît dans le MP4 ("+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px ; maximum "+HOLO_MAX_SANS+")"+contexte);
                 }
-                return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
+                return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; hologrammes validés :"+fenetres+" ; horloge sans recul ; crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
             }finally{library.delete(movie);}
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }

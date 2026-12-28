@@ -103,6 +103,9 @@ final class ExportUi implements AutoCloseable {
         if(recording!=null){stop();return;}
         if(a.reading==null||a.stage==null||a.preparing){a.note(t("scene.err.rienACapturer"),"info");return;}
         if(a.reading.rendering()){a.note(t("android.voice.progressive.export"),"info");return;}
+        // Rien ne doit encore se préparer : voix en cours de chargement, plan ou images des hologrammes incomplets.
+        boolean holoReady=a.reading.atlas==null||a.reading.atlas.holo==null||a.reading.atlas.holo.preload();
+        if(a.preparingVideo||a.reading.buffering()||a.stage.atlasPreparing()||!holoReady){a.note(t("android.video.attentePreparation"),"info");return;}
         Reading reading=a.reading;Stage stage=a.stage;String ratio=ratio();MediaExport.Quality quality=quality();
         String title=a.project.base();
         try{
@@ -114,6 +117,7 @@ final class ExportUi implements AutoCloseable {
             recording=session;origin=0;markedRate=0;markedPlaying=false;syncControls();
             // La boucle d’écran suit la cadence de l’export pendant l’enregistrement.
             if(a.stage!=null)a.stage.recordingFps=session.fps;
+            resetLog();
             task=executor.submit(()->{try{
                 File file=session.run(null,()->a.handler.post(()->{
                     if(closed||recording!=session||a.stage!=stage)return;
@@ -180,11 +184,66 @@ final class ExportUi implements AutoCloseable {
         LinearLayout r=a.sheet(t("android.video.uhdTitle"));u.add(r,u.p(message),4);
         u.add(r,u.button(t("android.video.useHd"),null,()->{a.db.set(MediaExport.Quality.KEY,MediaExport.Quality.HD.id);a.dismiss();}),10);
     }
+    // Journal de l’export, image par image : horloge de lecture utilisée pour le dessin, temps réel, hologramme attendu
+    // (fenêtre de l’horloge), hologramme dessiné dans l’aperçu, hologramme réellement exporté. Diagnostic seulement.
+    private static final int LOG_LINES=2000,NOTABLE_LINES=60;
+    private final java.util.ArrayDeque<String> frameLog=new java.util.ArrayDeque<>();
+    private final java.util.ArrayList<String> notable=new java.util.ArrayList<>();
+    private final java.util.Map<String,Integer> entriesByHolo=new java.util.HashMap<>();
+    private final java.util.Map<String,Long> firstByHolo=new java.util.HashMap<>();
+    private int exportedFrames,backwards;
+    private double logClock=-1;private long logUs=-1;private String logExported,logExpected;private boolean logPlaying;
+    private synchronized void resetLog(){
+        frameLog.clear();notable.clear();entriesByHolo.clear();firstByHolo.clear();
+        exportedFrames=0;backwards=0;logClock=-1;logUs=-1;logExported=null;logExpected=null;logPlaying=false;
+    }
+    private synchronized void event(String text){
+        notable.add(String.format(Locale.ROOT,"événement à %.0f ms réel : %s",nowUs()/1000.0,text));
+        if(notable.size()>NOTABLE_LINES)notable.remove(0);
+    }
+    private synchronized void logFrame(long us){
+        Reading p=a.reading;Stage s=a.stage;
+        double clock=s.poseMs();
+        HoloPlan plan=p==null||p.atlas==null?null:p.atlas.holo;
+        HoloPlan.Window expected=plan==null||clock<0?null:plan.at(clock);
+        String expectedId=expected==null?null:expected.id,exported=s.exportedHolo(),shown=s.holoId();
+        double dClock=logClock<0?0:clock-logClock,dWall=logUs<0?0:(us-logUs)/1000.0;
+        boolean back=logClock>=0&&dClock<-60;
+        exportedFrames++;
+        if(back)backwards++;
+        if(exported!=null&&!exported.equals(logExported)){
+            entriesByHolo.merge(exported,1,Integer::sum);
+            firstByHolo.putIfAbsent(exported,us);
+        }
+        boolean playing=p!=null&&p.playing;
+        String line=String.format(Locale.ROOT,"image %d · réel %.0f ms (Δ %.0f) · horloge %.0f ms (Δ %+.0f) · lecture %s · attendu %s · affiché %s · exporté %s",
+            exportedFrames,us/1000.0,dWall,clock,dClock,playing,expectedId==null?"-":expectedId,shown==null?"-":shown,exported==null?"-":exported);
+        frameLog.addLast(line);
+        if(frameLog.size()>LOG_LINES)frameLog.removeFirst();
+        boolean changed=back||!java.util.Objects.equals(exported,logExported)||!java.util.Objects.equals(expectedId,logExpected)||playing!=logPlaying;
+        if(back)line=line+" · RECUL DE L’HORLOGE";
+        if(changed){notable.add(line);if(notable.size()>NOTABLE_LINES)notable.remove(0);}
+        logClock=clock;logUs=us;logExported=exported;logExpected=expectedId;logPlaying=playing;
+    }
+    /** Diagnostic du test : images exportées, reculs, entrées par hologramme, événements, dernières images. */
+    synchronized String frameReport(){
+        StringBuilder b=new StringBuilder("journal d’export : "+exportedFrames+" images ; reculs d’horloge : "+backwards+" ; entrées par hologramme : "+entriesByHolo);
+        for(String n:notable)b.append("\n    ").append(n);
+        int skip=Math.max(0,frameLog.size()-12),i=0;
+        for(String f:frameLog){if(i++>=skip)b.append("\n    ").append(f);}
+        return b.toString();
+    }
+    int exportedFrames(){return exportedFrames;}
+    int backwards(){return backwards;}
+    int holoEntries(String id){Integer n=entriesByHolo.get(id);return n==null?0:n;}
+    long holoFirstUs(String id){Long u=firstByHolo.get(id);return u==null?-1:u;}
     void mark(boolean force){
         MediaExport.Recording r=recording;Reading p=a.reading;if(r==null||p==null||origin==0||finishing||r.sound==null)return;
         if(force||markedPlaying!=p.playing||markedRate!=p.rate){
             // Read the current rendered clock only once; time() can trigger the end callback.
-            boolean nowPlaying=p.playing;markedPlaying=nowPlaying;markedRate=p.rate;
+            boolean nowPlaying=p.playing;
+            if(nowPlaying!=markedPlaying)event("lecture "+(nowPlaying?"reprise":"pause"));
+            markedPlaying=nowPlaying;markedRate=p.rate;
             r.mark(new MediaExport.Mark(nowUs(),p.time(),p.rate,nowPlaying));
         }
     }
@@ -193,7 +252,8 @@ final class ExportUi implements AutoCloseable {
         MediaExport.Recording r=recording;if(r==null||origin==0||finishing||a.stage==null)return;
         try{
             // Grille de la cadence d’export : le compte des images sautées est fait dans Recording.submit.
-            r.submit(nowUs(),picture->a.stage.recordVideoFrame(picture,r.w,r.h,sceneTime));
+            long us=nowUs();
+            if(r.submit(us,picture->a.stage.recordVideoFrame(picture,r.w,r.h,sceneTime)))logFrame(us);
             // Mode automatique : évaluation une fois par seconde ; la scène suit la nouvelle cadence.
             r.evaluate(nowUs(),a::thermal);
             if(r.fps!=a.stage.recordingFps)a.stage.recordingFps=r.fps;

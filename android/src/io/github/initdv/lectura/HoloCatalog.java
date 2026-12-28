@@ -106,14 +106,21 @@ final class HoloCatalog {
     int size() { return items.size(); }
 
     /** SVG d’un hologramme installé, lu dans son ZIP. Null si absent. */
+    /** SVG lus dans les ZIP, gardés une fois lus : l’entrée d’un hologramme ne rouvre plus le ZIP. */
+    private final Map<String, byte[]> zipSvg = new java.util.concurrent.ConcurrentHashMap<>();
+
     byte[] svg(String id) {
         Item item = byId.get(id);
         if (item == null) return null;
         if (item.svg != null) return item.svg;
+        byte[] cached = zipSvg.get(id);
+        if (cached != null) return cached;
         try (ZipFile z = new ZipFile(item.zip)) {
             ZipEntry entry = z.getEntry("holograms/" + id + ".svg");
             if (entry == null) return null;
-            return readBytes(z.getInputStream(entry), SVG_LIMIT);
+            byte[] bytes = readBytes(z.getInputStream(entry), SVG_LIMIT);
+            zipSvg.put(id, bytes);
+            return bytes;
         } catch (IOException e) {
             return null;
         }

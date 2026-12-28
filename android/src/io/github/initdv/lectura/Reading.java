@@ -1,10 +1,7 @@
 package io.github.initdv.lectura;
 
-import android.media.MediaPlayer;
-import android.media.PlaybackParams;
 import android.os.SystemClock;
 import android.speech.tts.Voice;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.List;
 import java.util.function.Consumer;
@@ -28,7 +25,8 @@ final class Reading implements AutoCloseable {
     private final Pcm samples;
     private AichaMouth.PcmLevel mouthEnergy;
     final ProgressivePlayback stream;
-    private final MediaPlayer player;
+    /** Horloge unique du WAV : la tête de la sortie audio (aperçu et export). Null pour les autres sources. */
+    private final PcmPlayback clock;
     private final Talk.Queue queue;
     private final Runnable finish;
     boolean playing,ended;
@@ -37,29 +35,22 @@ final class Reading implements AutoCloseable {
     boolean mute;
     private double position;
     private long mark;
-    private int pendingSeek=-1;
-    private float appliedRate=1;
     Reading(String text,List<Script.Segment> parts,Script.Terminal terminal,boolean silent,Pcm pcm,Talk talk,Voice voice,
             Project p,float baseRate,Runnable finish,Consumer<String> fail)throws IOException{
         this.stream=null;this.text=text;this.silent=silent;this.pcm=pcm;this.samples=pcm;this.baseRate=baseRate;this.finish=finish;this.terminal=terminal;
         timeline=new Script.Timeline(text,parts);
         if(pcm!=null){
-            mediaDuration=pcm.duration();lip=new Lip(pcm);queue=null;player=new MediaPlayer();
-            try(FileInputStream in=new FileInputStream(pcm.file)){
-                player.setDataSource(in.getFD());player.prepare();
-            } catch(IOException|RuntimeException e){player.release();throw e;}
-            player.setOnCompletionListener(ignored->mediaFinished());
-            player.setOnSeekCompleteListener(ignored->pendingSeek=-1);
-            player.setOnErrorListener((ignored,w,e)->{playing=false;fail.accept("audio "+w+"/"+e);return true;});
+            mediaDuration=pcm.duration();lip=new Lip(pcm);queue=null;
+            clock=new PcmPlayback(pcm,this::mediaFinished);
         }else{
-            player=null;lip=null;mediaDuration=Math.max(1,silent?text.length()*1000./p.cps:timeline.duration);
+            clock=null;lip=null;mediaDuration=Math.max(1,silent?text.length()*1000./p.cps:timeline.duration);
             queue=silent?null:new Talk.Queue(talk,voice,text,p.cps,p.speed,p.pitch,this::mediaFinished,code->{playing=false;fail.accept(code);});
         }
         duration=mediaDuration;rate=p.speed/baseRate;
     }
     Reading(String text,AudioPreparation.Result first,ProgressivePlayback stream,Runnable finish){
         this.text=text;this.stream=stream;this.finish=finish;terminal=first.terminal;
-        silent=false;player=null;queue=null;baseRate=1;
+        silent=false;clock=null;queue=null;baseRate=1;
         samples=stream.samples();lip=new Lip(samples);
         installPrefix(first);
     }
@@ -82,7 +73,7 @@ final class Reading implements AutoCloseable {
         if(ended)return duration;
         if(!outro){
             if(queue!=null)return queue.position()*mediaDuration/Math.max(1,text.length());
-            if(player!=null)return pendingSeek>=0?pendingSeek:player.getCurrentPosition();
+            if(clock!=null){if(clock.finished()&&playing){mediaFinished();return ended?duration:mediaDuration;}return clock.ms();}
             if(stream!=null){
                 if(stream.ended()&&playing){mediaFinished();return ended?duration:mediaDuration;}
                 return stream.time();
@@ -111,15 +102,15 @@ final class Reading implements AutoCloseable {
         if(outro)mark=SystemClock.uptimeMillis();else playMedia();
     }
     private void playMedia(){
-        if(queue!=null)queue.play();else if(player!=null){player.start();applyRate();}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
+        if(queue!=null)queue.play();else if(clock!=null){clock.speed(rate);clock.play();}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
     }
-    /** Diagnostic : un seek demandé n’est pas encore confirmé par le lecteur. */
-    boolean seeking(){return pendingSeek>=0;}
+    /** Diagnostic : la sortie audio ne diffère pas un seek, qui est immédiat (la tête est repositionnée). */
+    boolean seeking(){return false;}
     void pause(){
         if(!playing)return;position=time();playing=false;
         if(!outro)pauseMedia();
     }
-    private void pauseMedia(){if(queue!=null)queue.pause();if(player!=null)player.pause();if(stream!=null)stream.pause();if(lip!=null)lip.reset();}
+    private void pauseMedia(){if(queue!=null)queue.pause();if(clock!=null)clock.pause();if(stream!=null)stream.pause();if(lip!=null)lip.reset();}
     void seek(double ms){
         if(rendering())return;
         boolean wasOutro=outro;
@@ -128,11 +119,7 @@ final class Reading implements AutoCloseable {
         if(outro){if(playing&&!wasOutro)pauseMedia();return;}
         if(queue!=null)queue.seek((int)(position/mediaDuration*text.length()));
         if(lip!=null)lip.reset();
-        if(player!=null){
-            int target=(int)position;
-            if(pendingSeek>=0||player.getCurrentPosition()!=target){pendingSeek=target;player.seekTo(target,MediaPlayer.SEEK_CLOSEST);}
-            else pendingSeek=-1; // A no-op seek (notably 0 → 0) need not wait for a callback Android may omit.
-        }
+        if(clock!=null)clock.seek(position);
         if(stream!=null)stream.seek(position);
         if(wasOutro&&playing)playMedia();
     }
@@ -141,22 +128,18 @@ final class Reading implements AutoCloseable {
         if(queue!=null)queue.setRate(speed);
         if(queue==null||outro){position=time();mark=SystemClock.uptimeMillis();}
         rate=speed/baseRate;
-        if(player!=null&&playing&&!outro)applyRate();
+        if(clock!=null&&!outro)clock.speed(rate);
         if(stream!=null)stream.speed(rate);
-    }
-    private void applyRate(){
-        if(appliedRate==rate)return; // Leave the default, unmodified 1× mixer path on first playback.
-        player.setPlaybackParams(new PlaybackParams().allowDefaults().setSpeed(rate).setPitch(1));appliedRate=rate;
     }
     void volume(float v,boolean muted){volume=Float.isFinite(v)?Math.max(0,Math.min(1,v)):1;
         if(stream!=null)stream.volume(muted?0:volume);
-        if(player!=null)player.setVolume(muted?0:volume,muted?0:volume);
+        if(clock!=null)clock.volume(muted?0:volume);
         if(queue!=null){queue.volume=volume;if(mute!=muted)queue.mute(muted);}mute=muted;}
     int viseme(double time,double frame,double chars){
         if(!playing||outro||buffering())return 0;
         // The requested seek position isn't yet playing. Don't analyse its future samples.
         if(lip!=null){Script.Segment span=timeline.at(time);
-            if(pendingSeek>=0||span!=null&&span.speechEnd>=0&&(span.type!=Script.SPOKEN||time>=span.speechEnd)){lip.reset();return 0;}
+            if(span!=null&&span.speechEnd>=0&&(span.type!=Script.SPOKEN||time>=span.speechEnd)){lip.reset();return 0;}
             return lip.read(time);
         }
         if(queue!=null)return speechViseme(frame,queue.speaking(),text,chars);
@@ -185,5 +168,5 @@ final class Reading implements AutoCloseable {
         return aichaMs==ms?aichaLevel:0;
     }
     int shape(){return lip==null?48:lip.shape;}
-    @Override public void close(){playing=false;if(queue!=null)queue.stop();if(player!=null)player.release();if(stream!=null)stream.close();if(pcm!=null)pcm.close();}
+    @Override public void close(){playing=false;if(queue!=null)queue.stop();if(clock!=null)clock.close();if(stream!=null)stream.close();if(pcm!=null)pcm.close();}
 }

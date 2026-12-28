@@ -80,11 +80,12 @@ preuve_mp4() {
 repete_atlas() {
     # Diagnostic : N essais de la recette Atlas en avion dans la session courante.
     # $1 = étiquette (tôt ou tard), $2 = nombre. Chaque essai : remise à zéro, empreinte du MP4, et trace complète en cas d’échec.
-    local tag=$1 n=$2 repdir="$LECTURA_REPORT/atlas-repetitions" essai statut ligne bloc reussis=0 echecs=0 avant
+    local tag=$1 n=$2 repdir="$LECTURA_REPORT/atlas-repetitions" essai statut ligne bloc reussis=0 echecs=0 avant principal
     local resume="$LECTURA_REPORT/atlas-repetitions-resume.txt" preuves debut pmclear mp4 sha_test
     mkdir -p "$repdir"
-    avant="$repdir/$tag-principal.txt"
-    cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$avant" 2>/dev/null || true
+    # Rapport de la suite complète (principal) : copié ici, puis restauré à la fin. La boucle réutilise « avant ».
+    principal="$repdir/$tag-principal.txt"
+    cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$principal" 2>/dev/null || true
     printf '== %s (%s essais) ==\n' "$tag" "$n" >> "$resume"
     for ((essai=1;essai<=n;essai++)); do
         no_radios
@@ -116,7 +117,7 @@ repete_atlas() {
             printf '%s\n' "$bloc" | sed 's/^/    /' >> "$resume"
         fi
     done
-    cp "$avant" "$LECTURA_REPORT/android-atlas-en-avion.txt" 2>/dev/null || true
+    cp "$principal" "$LECTURA_REPORT/android-atlas-en-avion.txt" 2>/dev/null || true
     printf '%s : %s essais, %s réussis, %s échecs\n' "$tag" "$n" "$reussis" "$echecs" >> "$resume"
 }
 no_radios() {
