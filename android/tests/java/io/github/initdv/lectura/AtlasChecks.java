@@ -378,7 +378,7 @@ final class AtlasChecks {
                     }
                     return DeviceChecks.named(a.modal,download)!=null;
                 },30_000);
-            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0]+" ; "+etat+" ; trace : "+trace,e);}
+            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0]+" ; "+etat+" ; trace : "+trace+" ; blocage détecté par l’app : "+a.exports.stallReport(),e);}
             require(ended[0]&&last[0]>=11_800,"La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]);
             d.click(a,download);
             Movies library=new Movies(ctx);Movies.Entry movie=null;

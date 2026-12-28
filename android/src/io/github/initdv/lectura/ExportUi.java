@@ -34,6 +34,11 @@ final class ExportUi implements AutoCloseable {
     private MediaExport.VideoInfo offerInfo;
     private String offerName;
     private VideoView showing;
+    /** Blocage : la position de lecture reste figée pendant ce délai après le début d’un enregistrement. */
+    static final long STALL_MS=4000;
+    private String stall="aucun";
+    /** Dernier blocage détecté (état du lecteur), pour le diagnostic ; « aucun » sinon. */
+    String stallReport(){return stall;}
     ExportUi(MainActivity a){
         this.a=a;u=a.ui;movies=new Movies(a);temp=Library.dir(a.getCacheDir(),"exports");
         File[] stale=temp.listFiles();if(stale!=null)for(File old:stale)if(old.lastModified()<System.currentTimeMillis()-86400000L)old.delete();
@@ -118,6 +123,7 @@ final class ExportUi implements AutoCloseable {
                     a.note(t(session.sound!=null?"scene.videoDebut":"scene.videoSansSon"),session.sound!=null?"info":"warn",7000);
                     a.startPlaying();mark(true); // The first frame comes from the next stage draw, with its sampled pose.
                     stage.refresh();
+                    watchPlayback(session,reading);
                 }));
                 a.handler.post(()->{
                     if(recording!=session){file.delete();return;}
@@ -131,6 +137,35 @@ final class ExportUi implements AutoCloseable {
                 });
             }catch(Exception|OutOfMemoryError e){a.handler.post(()->failed(session,e));}});
         }catch(Exception e){a.report("video",e);}
+    }
+    /** Surveille la position pendant l’enregistrement : si elle reste figée, l’export s’arrête proprement (sans relance). */
+    private void watchPlayback(MediaExport.Recording session,Reading reading){
+        final double[] last={Double.NaN};final long[] since={android.os.SystemClock.uptimeMillis()};
+        final Runnable[] tick=new Runnable[1];
+        tick[0]=()->{
+            if(recording!=session||finishing||closed||a.reading!=reading)return;
+            double position=reading.time();long now=android.os.SystemClock.uptimeMillis();
+            boolean moving=!Double.isNaN(last[0])&&Math.abs(position-last[0])>=1;
+            if(!reading.playing||reading.ended||moving||Double.isNaN(last[0])){last[0]=position;since[0]=now;}
+            else if(now-since[0]>=STALL_MS){stalled(session,reading,position,now-since[0]);return;}
+            a.handler.postDelayed(tick[0],250);
+        };
+        a.handler.postDelayed(tick[0],250);
+    }
+    private void stalled(MediaExport.Recording session,Reading reading,double position,long frozenMs){
+        String state="position "+Math.round(position)+" ms ; lecture "+reading.playing+" ; fin "+reading.ended+
+            " ; seek en attente "+reading.seeking()+" ; attente tampon "+reading.buffering()+
+            " ; vitesse "+reading.rate+" ; figée depuis "+frozenMs+" ms ; sans son "+(session.sound==null)+
+            " ; enregistrement depuis "+Math.round(nowUs()/1000.)+" ms";
+        stall=state;
+        a.log("video-blocage",new IllegalStateException("Lecture figée pendant l’enregistrement : "+state));
+        abandon();
+        reading.pause();a.playState();
+        String message=t("android.video.stall.message");
+        if(!a.isForeground||a.modal!=null){a.note(message,"error",9000);return;}
+        LinearLayout r=a.sheet(t("android.video.stall.titre"));
+        u.add(r,u.p(message),4);
+        u.add(r,u.button(t("commun.reessayer"),null,()->{a.dismiss();toggle();}),10);
     }
     private void failed(MediaExport.Recording session,Throwable error){
         if(recording!=session)return;

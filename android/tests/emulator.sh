@@ -63,36 +63,58 @@ instrument() {
         return 1
     fi
 }
+preuve_mp4() {
+    # $1 = dossier de preuves sur l’appareil ; $2 = instant de début de l’essai (secondes, horloge de l’appareil).
+    # Imprime : taille, horodatage de modification, instant de début, fraîcheur et empreinte calculée sur l’appareil.
+    local out
+    out=$(adb shell "f=$1/lectura-atlas.mp4; if [ -f \"\$f\" ]; then echo taille=\$(stat -c %s \"\$f\" 2>/dev/null || wc -c < \"\$f\"); echo mtime=\$(stat -c %Y \"\$f\" 2>/dev/null || echo ?); echo sha=\$(sha256sum \"\$f\" 2>/dev/null | cut -c1-64); else echo absent; fi" 2>/dev/null | tr -d '\r' | tr '\n' ' ') || out='indisponible'
+    local taille mtime sha
+    taille=$(sed -nE 's/.*taille=([0-9]+).*/\1/p' <<< "$out") || true
+    mtime=$(sed -nE 's/.*mtime=([0-9?]+).*/\1/p' <<< "$out") || true
+    sha=$(sed -nE 's/.*sha=([a-f0-9]{64}).*/\1/p' <<< "$out") || true
+    local fraiche=non
+    if [[ $mtime =~ ^[0-9]+$ && $2 =~ ^[0-9]+$ ]] && (( mtime >= $2 )); then fraiche=oui; fi
+    if [[ $out == absent ]]; then printf 'MP4 absent'
+    else printf 'MP4 taille %s o, modifié %s (début %s, fraîche %s), SHA-256 appareil %s' "${taille:-?}" "${mtime:-?}" "${2:-?}" "$fraiche" "${sha:-?}"; fi
+}
 repete_atlas() {
     # Diagnostic : N essais de la recette Atlas en avion dans la session courante.
-    # $1 = étiquette (tôt ou tard), $2 = nombre. Chaque essai garde son journal ; un échec garde la ligne d’erreur et la fin du journal.
-    local tag=$1 n=$2 repdir="$LECTURA_REPORT/atlas-repetitions" essai statut ligne fin reussis=0 echecs=0 avant
-    local resume="$LECTURA_REPORT/atlas-repetitions-resume.txt"
+    # $1 = étiquette (tôt ou tard), $2 = nombre. Chaque essai : remise à zéro, empreinte du MP4, et trace complète en cas d’échec.
+    local tag=$1 n=$2 repdir="$LECTURA_REPORT/atlas-repetitions" essai statut ligne bloc reussis=0 echecs=0 avant
+    local resume="$LECTURA_REPORT/atlas-repetitions-resume.txt" preuves debut pmclear mp4 sha_test
     mkdir -p "$repdir"
     avant="$repdir/$tag-principal.txt"
     cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$avant" 2>/dev/null || true
     printf '== %s (%s essais) ==\n' "$tag" "$n" >> "$resume"
     for ((essai=1;essai<=n;essai++)); do
         no_radios
-        # Remise à zéro : données de l’application (pm clear) et preuves partagées des essais précédents.
         preuves="/storage/emulated/0/Android/media/$package/verification"
         avant=$(adb shell "ls $preuves 2>/dev/null | wc -l" 2>/dev/null | tr -d '\r' || echo '?')
-        adb shell pm clear "$package" >/dev/null 2>&1 || true
+        pmclear=$(adb shell pm clear "$package" 2>&1 | tr -d '\r' | tr '\n' ' ' || true)
         adb shell "rm -rf $preuves" >/dev/null 2>&1 || true
         apres=$(adb shell "ls $preuves 2>/dev/null | wc -l" 2>/dev/null | tr -d '\r' || echo '?')
+        debut=$(adb shell date +%s 2>/dev/null | tr -d '\r' || true)
         statut=oui
         if ! instrument atlas-en-avion DeviceChecks -e mode atlas >/dev/null 2>&1; then statut=non; fi
         cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$repdir/$tag-essai-$essai.txt" 2>/dev/null || true
         if [[ $statut == oui ]] && ! grep -q '^LECTURA_OK atlas-natif' "$repdir/$tag-essai-$essai.txt"; then statut=non; fi
-        ligne=''; fin=''
+        mp4=$(preuve_mp4 "$preuves" "$debut")
+        sha_test=$(sed -nE 's/.*SHA-256 MP4 : ([a-f0-9]{64}).*/\1/p' "$repdir/$tag-essai-$essai.txt" 2>/dev/null | head -1 || true)
+        ligne=''; bloc=''
         if [[ $statut == non ]]; then
             ligne=$(grep -m1 -E 'LECTURA_ERROR|AssertionError|Exception|crash|Code de retour' "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tr -d '\r' | cut -c1-260 || true)
-            fin=$(tr -d '\r' < "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tail -c 220 | tr '\n' ' ' || true)
+            bloc=$(tr -d '\r' < "$repdir/$tag-essai-$essai.txt" 2>/dev/null | sed -n '/LECTURA_ERROR/,/INSTRUMENTATION_CODE/p' || true)
+            [[ -n $bloc ]] || bloc=$(tr -d '\r' < "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tail -n 80 || true)
             echecs=$((echecs+1))
         else
             reussis=$((reussis+1))
         fi
-        printf 'essai %s : %s (preuves partagées avant/après remise à zéro : %s/%s) | %s | fin : %s\n' "$essai" "$statut" "$avant" "$apres" "$ligne" "$fin" >> "$resume"
+        printf 'essai %s : %s (preuves avant/après remise à zéro : %s/%s) | pm clear : %s | %s | SHA-256 du test : %s | %s\n' \
+            "$essai" "$statut" "$avant" "$apres" "${pmclear:-?}" "$mp4" "${sha_test:-absent}" "$ligne" >> "$resume"
+        if [[ $statut == non ]]; then
+            printf '  trace complète de l’essai %s :\n' "$essai" >> "$resume"
+            printf '%s\n' "$bloc" | sed 's/^/    /' >> "$resume"
+        fi
     done
     cp "$avant" "$LECTURA_REPORT/android-atlas-en-avion.txt" 2>/dev/null || true
     printf '%s : %s essais, %s réussis, %s échecs\n' "$tag" "$n" "$reussis" "$echecs" >> "$resume"
