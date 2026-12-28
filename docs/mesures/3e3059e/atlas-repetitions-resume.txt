@@ -1,0 +1,12 @@
+== tôt (10 essais) ==
+essai 1 : oui (preuves partagées avant/après remise à zéro : 0/0) |  | fin : 
+essai 2 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 3 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 4 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 5 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 6 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 7 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 8 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 9 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 10 : non (preuves partagées avant/après remise à zéro : 5/0) | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Dialogue d’export Atlas absent après la fin du WAV ; dernière position : 0.0 ms ; fin : false ; lecture : true, seek en attente : false, attente tampon : false ; phrases activées à l’export : 1 [cpu | fin : waitFor(DeviceChecks.java:359) 	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:372) 	... 7 more   INSTRUMENTATION_STATUS_CODE: 0 INSTRUMENTATION_RESULT: stream= LECTURA_COMPLETE  INSTRUMENTATION_CODE: 0 
+tôt : 10 essais, 9 réussis, 1 échecs
