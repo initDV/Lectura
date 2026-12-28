@@ -21,6 +21,10 @@ on:
         description: 'Miroir GitHub du modèle MiniLM du Processeur seulement (release modele-minilm-e8f8c211). Aucun build Android.'
         type: boolean
         default: false
+      repetitions_atlas:
+        description: 'Diagnostic : nombre d’essais de la recette Atlas en avion dans une seule session (1 à 99). Vide = pas de répétition. Aucune publication.'
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -573,12 +577,13 @@ jobs:
         env:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
           LECTURA_MESURES_SEULES: ${{ inputs.mesures_seules && '1' || '' }}
+          LECTURA_REPETE_ATLAS: ${{ inputs.repetitions_atlas }}
         run: |
           echo "::notice file=docs/ANDROID_PARITE.md,title=SDK CI::$(command -v sdkmanager) ; $(command -v adb) ; $(pwd)"
           ls -l android/tests
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
           # Mesures seules : la recette Atlas et la mise à jour ne sont pas lancées, leurs preuves ne sont pas attendues.
-          if [[ -n "${LECTURA_MESURES_SEULES:-}" ]]; then exit 0; fi
+          if [[ -n "${LECTURA_MESURES_SEULES:-}" || -n "${LECTURA_REPETE_ATLAS:-}" ]]; then exit 0; fi
           total_android=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; import { chargerHologrammesAndroid } from './android/atlas-assets.mjs'; console.log(totalAttendu + (await chargerHologrammesAndroid()).length)")
           if ! grep -E "^LECTURA_OK atlas-natif : ${total_android} planches .*MP4 avec son décodé" "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
             echo "::error title=Recette Atlas manquante::Le rapport ne confirme pas les ${total_android} fiches et le MP4 décodé."
@@ -592,6 +597,14 @@ jobs:
             echo '::error title=Preuve MP4 manquante::Le MP4 Atlas décodé sur l’émulateur n’est pas dans le rapport.'
             exit 1
           fi
+      - name: Essais répétés de la recette Atlas en avion (diagnostic)
+        if: always() && inputs.repetitions_atlas != '' && steps.android_checks.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-atlas-repetitions
+          path: ${{ runner.temp }}/lectura-report/atlas-repetitions/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Journaux bruts des mesures à publier
         if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != ''
         uses: actions/upload-artifact@v4
@@ -732,7 +745,7 @@ jobs:
   mesures:
     # Les mesures d’émulateur sont versionnées sur la branche courante : docs/mesures/<sha7>/ (CSV et résumé).
     name: Publier les mesures d’hologramme
-    if: always() && github.event_name == 'workflow_dispatch' && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    if: always() && github.event_name == 'workflow_dispatch' && needs.android.result != 'skipped' && inputs.repetitions_atlas == '' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
     needs: android
     runs-on: ubuntu-24.04
     permissions:

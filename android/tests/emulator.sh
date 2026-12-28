@@ -174,6 +174,32 @@ for ((i=0;i<150;i++)); do
             LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
             exit 0
         fi
+        if [[ -n ${LECTURA_REPETE_ATLAS:-} ]]; then
+            # Diagnostic : N répétitions de la recette Atlas en avion, dans une seule session d’émulateur.
+            # Même préparation que la phase atlas-en-avion ; chaque essai garde son journal.
+            if ! [[ $LECTURA_REPETE_ATLAS =~ ^[1-9][0-9]?$ ]]; then
+                echo '::error title=Répétition Atlas::Nombre d’essais invalide (1 à 99).'; exit 1
+            fi
+            adb install -r "$1" | tee -a "$log"
+            adb install -r "$2" | tee -a "$log"
+            repdir="$LECTURA_REPORT/atlas-repetitions"; mkdir -p "$repdir"
+            resume="$repdir/resume.txt"; : > "$resume"
+            phase=atlas-en-avion; reussis=0; echecs=0
+            for ((essai=1;essai<=LECTURA_REPETE_ATLAS;essai++)); do
+                no_radios
+                adb shell pm clear "$package" >/dev/null 2>&1 || true
+                statut=oui
+                if ! instrument atlas-en-avion DeviceChecks -e mode atlas; then statut=non; fi
+                cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$repdir/essai-$essai.txt" 2>/dev/null || true
+                if [[ $statut == oui ]] && ! grep -q '^LECTURA_OK atlas-natif' "$repdir/essai-$essai.txt"; then statut=non; fi
+                diag=$(grep -o 'dernière position.*' "$repdir/essai-$essai.txt" 2>/dev/null | head -1 | cut -c1-240 || true)
+                if [[ $statut == oui ]]; then reussis=$((reussis+1)); else echecs=$((echecs+1)); fi
+                printf 'essai %s : %s %s\n' "$essai" "$statut" "$diag" | tee -a "$resume"
+            done
+            printf '%s essais, %s réussis, %s échecs\n' "$LECTURA_REPETE_ATLAS" "$reussis" "$echecs" >> "$resume"
+            printf '::notice title=Répétition Atlas en avion::%s essais, %s réussis, %s échecs (détail : Lectura-atlas-repetitions)\n' "$LECTURA_REPETE_ATLAS" "$reussis" "$echecs"
+            exit 0
+        fi
         failures=0
         phase=mise-a-jour
         if [[ -n ${LECTURA_PREDECESSOR_APK:-} ]]; then
