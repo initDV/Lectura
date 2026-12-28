@@ -137,6 +137,8 @@ export default {
   'apropos.lic.code': 'Lectura: code, robots and icons drawn for the project. All rights reserved (© 2026 ROC W.K.A OUEDRAOGO).',
   'apropos.lic.polices': 'JetBrains Mono font: SIL Open Font License 1.1.',
   'apropos.lic.voix': 'HD voice “fr_FR-siwis-medium” (Piper): CC BY 4.0, SIWIS corpus from the University of Edinburgh. Downloaded only if you ask for it.',
+  'apropos.lic.kokoro': 'Kokoro voice (kokoro-siwis): Kokoro 82M v1.0 model and engine, Sherpa-ONNX archive, Apache-2.0; voice ff_siwis: SIWIS corpus, CC BY 4.0 (University of Edinburgh). Downloaded only if you ask for it.',
+  'apropos.lic.espeak': 'espeak-ng: GPL-3.0. Lectura neither bundles nor installs it; its phonetization is local. Official source: https://github.com/espeak-ng/espeak-ng',
   'apropos.lic.ort': 'onnxruntime-web engine: MIT licence (third party). Loaded only with the HD voice.',
   'apropos.journal': 'Error log',
   'apropos.journal.aide': 'The last 50 errors, kept only on this device. Copy the report to ask for help.',

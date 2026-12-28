@@ -49,7 +49,7 @@ final class FramingPanel {
         expandButton=u.button("",null,false,false,this::toggleExpanded);
         expandButton.setMinWidth(u.d(52));expandButton.setMinimumWidth(u.d(52));
         updateExpandIcon();
-        quick.addView(expandButton,u.lp(Ui.WRAP,44));
+        quick.addView(expandButton,u.lp(Ui.WRAP,48));
         u.add(card,quick,0);syncRecording();
         // Keep the quick controls out of the scroller (especially on short phones).
         // Leave the live preview visible above the sheet, and let finer controls scroll.
@@ -85,7 +85,7 @@ final class FramingPanel {
             @Override public void onProgressChanged(SeekBar bar,int value,boolean fromUser){if(fromUser){
                 a.sceneSetting("lumiereScene",value);eclairage.setText(nom+" · "+value+" %");bar.setStateDescription(value+" %");stage.refresh();
             }}
-        });body.addView(lumiere,u.lp(Ui.MATCH,44));
+        });body.addView(lumiere,u.lp(Ui.MATCH,48));
 
         overlay.addView(card,u.fp(460,Ui.WRAP,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
         size(overlay,card,a.content.getWidth(),a.content.getHeight());
@@ -150,7 +150,7 @@ final class FramingPanel {
 
     private android.widget.Switch toggle(LinearLayout body,String label,boolean checked){
         android.widget.Switch control=new android.widget.Switch(a);u.style(control,15,u.text,500);
-        control.setText(a.t(label));control.setChecked(checked);body.addView(control,u.lp(Ui.MATCH,44));return control;
+        control.setText(a.t(label));control.setChecked(checked);body.addView(control,u.lp(Ui.MATCH,48));return control;
     }
     private float fvalue(SceneLayout.Control control){
         return control.fvalue(a.db.settings.optJSONObject(preference),stage.screenLayout().closePortrait,stage.atlasMode);
@@ -185,7 +185,7 @@ final class FramingPanel {
     private int sideOption(String key){
         RadioButton option=new RadioButton(a);option.setId(View.generateViewId());
         u.style(option,13.6f,u.text,550);option.setText(a.t(key));
-        sides.addView(option,new RadioGroup.LayoutParams(0,u.d(44),1));
+        sides.addView(option,new RadioGroup.LayoutParams(0,u.d(48),1));
         return option.getId();
     }
     void syncRecording(){a.exports.updateRecordButton(recordButton);}
@@ -197,7 +197,7 @@ final class FramingPanel {
         for(String id:List.of("calme","normal","vif")){
             RadioButton option=new RadioButton(a);option.setId(View.generateViewId());option.setTag(id);
             u.style(option,13.6f,u.text,550);option.setText(a.t("reglages.mouvements."+id));u.one(option);
-            group.addView(option,new RadioGroup.LayoutParams(0,u.d(44),1));
+            group.addView(option,new RadioGroup.LayoutParams(0,u.d(48),1));
             if(id.equals(a.project.motion))group.check(option.getId());
         }
         group.setOnCheckedChangeListener((view,id)->{
@@ -226,7 +226,7 @@ final class FramingPanel {
             valueField.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);
             valueField.setOnEditorActionListener((v,actionId,event)->{commitText();v.clearFocus();return true;});
             valueField.setOnFocusChangeListener((v,focused)->{if(!focused)commitText();});
-            valueLine.addView(valueField,new LinearLayout.LayoutParams(u.d(104),u.d(44)));
+            valueLine.addView(valueField,new LinearLayout.LayoutParams(u.d(104),u.d(48)));
             valueLine.addView(u.small("%"),u.lp(Ui.WRAP,Ui.WRAP));
             millimetres=u.small("");u.add(caption,millimetres,0);
             caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -234,8 +234,8 @@ final class FramingPanel {
             slider.setContentDescription(nameText);slider.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             line.addView(slider,new LinearLayout.LayoutParams(0,u.d(50),1.1f));
             // Réglage fin : pas de 0,1 % (la taille grandit son pas avec la valeur).
-            line.addView(u.iconButton("minus",a.t("scene.reglages.moins"),u.mutedText,20,()->step(-1)),u.lp(44,44));
-            line.addView(u.iconButton("plus",a.t("scene.reglages.plus"),u.mutedText,20,()->step(1)),u.lp(44,44));
+            line.addView(u.iconButton("minus",a.t("scene.reglages.moins"),u.mutedText,20,()->step(-1)),u.lp(48,48));
+            line.addView(u.iconButton("plus",a.t("scene.reglages.plus"),u.mutedText,20,()->step(1)),u.lp(48,48));
             show(FramingPanel.this.fvalue(control));
         }
         private float stepFor(float current){

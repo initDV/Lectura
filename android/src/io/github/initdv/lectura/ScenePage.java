@@ -348,9 +348,9 @@ final class ScenePage {
         projectText.setMinLines(5);projectText.setGravity(Gravity.TOP|Gravity.START);
         textCard.addView(projectText,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout textButtons=u.row();
-        TextView paste=u.button(a.t("android.studio.paste"),null,false,true,this::pasteSceneText);u.one(paste);paste.setMinimumHeight(u.d(44));
-        TextView clear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(clear);clear.setMinimumHeight(u.d(44));
-        textButtons.addView(paste,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(textButtons,6);textButtons.addView(clear,new LinearLayout.LayoutParams(0,u.d(44),1));
+        TextView paste=u.button(a.t("android.studio.paste"),null,false,true,this::pasteSceneText);u.one(paste);paste.setMinimumHeight(u.d(48));
+        TextView clear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(clear);clear.setMinimumHeight(u.d(48));
+        textButtons.addView(paste,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(textButtons,6);textButtons.addView(clear,new LinearLayout.LayoutParams(0,u.d(48),1));
         u.add(textCard,textButtons,4);
         LinearLayout.LayoutParams cardLp=new LinearLayout.LayoutParams(Ui.MATCH,0,1);cardLp.topMargin=u.d(6);
         body.addView(textCard,cardLp);
@@ -363,9 +363,9 @@ final class ScenePage {
         String[] ratios={"16:9","9:16","1:1"};
         for(int i=0;i<ratios.length;i++){
             String ratio=ratios[i];TextView option=u.button(ratio,null,false,true,()->selectFormat(ratio));
-            u.style(option,12.6f,u.text,600);u.pad(option,2,0);option.setMaxLines(1);option.setMinimumHeight(u.d(44));
+            u.style(option,12.6f,u.text,600);u.pad(option,2,0);option.setMaxLines(1);option.setMinimumHeight(u.d(48));
             option.setContentDescription(a.t("scene.format")+" · "+ratio);
-            formats.addView(option,new LinearLayout.LayoutParams(0,u.d(44),1));formatOptions[i]=option;
+            formats.addView(option,new LinearLayout.LayoutParams(0,u.d(48),1));formatOptions[i]=option;
         }
         addRow(body,formats,46,6);  // 2 px de rembourrage : la ligne doit dépasser le bouton de 44 px
         durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
@@ -379,10 +379,10 @@ final class ScenePage {
         projectSpeedSeek.setContentDescription(a.t("voix.vitesse"));
         addRow(body,barRow("gauge",projectSpeedSeek,projectSpeedValue),36,6);
         LinearLayout actions=u.row();
-        TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));read.setMinimumHeight(u.d(44));
-        TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);record.setMinimumHeight(u.d(44));
-        actions.addView(read,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(actions,6);
-        actions.addView(record,new LinearLayout.LayoutParams(0,u.d(44),1));
+        TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));read.setMinimumHeight(u.d(48));
+        TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);record.setMinimumHeight(u.d(48));
+        actions.addView(read,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(actions,6);
+        actions.addView(record,new LinearLayout.LayoutParams(0,u.d(48),1));
         addRow(body,actions,44,6);
         return body;
     }
@@ -558,7 +558,7 @@ final class ScenePage {
         a.holoDiagnosticAsync(text,a.project.holoContext,a.project.holoDecisions,r->showHoloDiagnosis(text,r));
     }
     private void holoAction(LinearLayout sheet,String key,Runnable action){
-        TextView b=u.button(a.t(key),"sparkle",false,true,action);b.setMinimumHeight(u.d(40));u.add(sheet,b,2);
+        TextView b=u.button(a.t(key),"sparkle",false,true,action);b.setMinimumHeight(u.d(48));u.add(sheet,b,2);
     }
     /** Décision manuelle : enregistre le projet (brouillon) puis rouvre le diagnostic, recalculé avec la décision. */
     private void holoDecide(String action,String window,String id){

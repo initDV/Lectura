@@ -137,6 +137,8 @@ export default {
   'apropos.lic.code': 'Lectura : code, robots et icônes dessinés pour le projet. © 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés.',
   'apropos.lic.polices': 'Police JetBrains Mono : SIL Open Font License 1.1.',
   'apropos.lic.voix': 'Voix HD « fr_FR-siwis-medium » (Piper) : CC BY 4.0, corpus SIWIS de l’Université d’Édimbourg. Téléchargée seulement si tu le demandes.',
+  'apropos.lic.kokoro': 'Voix Kokoro (kokoro-siwis) : moteur et modèle Kokoro 82M v1.0, archive Sherpa-ONNX, Apache-2.0 ; voix ff_siwis : corpus SIWIS, CC BY 4.0 (Université d’Édimbourg). Téléchargée seulement si tu la demandes.',
+  'apropos.lic.espeak': 'espeak-ng : GPL-3.0. Lectura ne l’embarque ni ne l’installe ; sa phonétisation est locale. Source officielle : https://github.com/espeak-ng/espeak-ng',
   'apropos.lic.ort': 'Moteur onnxruntime-web : licence MIT (tiers). Chargé seulement avec la voix HD.',
   'apropos.journal': 'Journal d’erreurs',
   'apropos.journal.aide': 'Les 50 dernières erreurs, gardées uniquement sur cet appareil. Copie le rapport pour demander de l’aide.',

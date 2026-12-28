@@ -111,12 +111,12 @@ final class UpdatePrompt {
         LinearLayout buttons = u.row();
         buttons.setGravity(Gravity.END);
         TextView later = u.button(a.t("app.maj.plusTard"), null, false, true, () -> hide(true));
-        later.setMinimumHeight(u.d(44));
+        later.setMinimumHeight(u.d(48));
         TextView go = u.button(a.t("app.maj.maintenant"), "download", true, false, () -> { });
-        go.setMinimumHeight(u.d(44));
-        buttons.addView(later, u.lp(Ui.WRAP, 44));
+        go.setMinimumHeight(u.d(48));
+        buttons.addView(later, u.lp(Ui.WRAP, 48));
         u.gap(buttons, 8);
-        buttons.addView(go, u.lp(Ui.WRAP, 44));
+        buttons.addView(go, u.lp(Ui.WRAP, 48));
         u.add(box, buttons, 12);
 
         FrameLayout.LayoutParams lp = u.fp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM);

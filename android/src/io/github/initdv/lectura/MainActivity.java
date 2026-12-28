@@ -154,7 +154,7 @@ public final class MainActivity extends Activity {
         overlay.setPadding(0,0,0,0);
         LinearLayout column=ui.col();column.setBackgroundColor(ui.bg);
         LinearLayout bar=ui.row();bar.setBackgroundColor(ui.surface);ui.pad(bar,14,4);
-        bar.addView(ui.button(t("nav.retour"),"back",this::dismiss),ui.lp(Ui.WRAP,44));ui.gap(bar,10);
+        bar.addView(ui.button(t("nav.retour"),"back",this::dismiss),ui.lp(Ui.WRAP,48));ui.gap(bar,10);
         ui.grow(bar,ui.heading(t("app.titre"),1));
         column.addView(bar,ui.lp(Ui.MATCH,54));
         ScrollView scroll=ui.scroll();LinearLayout body=ui.col();ui.pad(body,14,16,14,48);
@@ -289,7 +289,7 @@ public final class MainActivity extends Activity {
     }
     void sheetHeader(LinearLayout parent,String title){
         LinearLayout h=ui.row();ui.grow(h,ui.heading(title,2));ui.gap(h,8);
-        h.addView(ui.iconButton("x",t("commun.fermer"),ui.mutedText,20,this::dismiss),ui.lp(44,44));ui.add(parent,h,0);parent.setAccessibilityPaneTitle(title);
+        h.addView(ui.iconButton("x",t("commun.fermer"),ui.mutedText,20,this::dismiss),ui.lp(48,48));ui.add(parent,h,0);parent.setAccessibilityPaneTitle(title);
     }
     LinearLayout sheet(String title){return sheet(title,16,true);}
     LinearLayout sheet(String title,int padding,boolean dismissOutside){return sheet(title,padding,dismissOutside,false);}

@@ -62,8 +62,8 @@ final class Screens {
     private String t(String key,Object... v){return a.t(key,v);}
     private void top(LinearLayout root,String active){
         LinearLayout bar=u.row();bar.setBackgroundColor(u.surface);u.pad(bar,14,4);root.addView(bar,u.lp(Ui.MATCH,54));
-        bar.addView(u.button(t("nav.retour"),"back",()->a.go("scene")),u.lp(Ui.WRAP,44));u.gap(bar,6);
-        bar.addView(u.iconButton("settings",t("scene.parametres"),u.accentText,20,a::settingsDrawer),u.lp(44,44));
+        bar.addView(u.button(t("nav.retour"),"back",()->a.go("scene")),u.lp(Ui.WRAP,48));u.gap(bar,6);
+        bar.addView(u.iconButton("settings",t("scene.parametres"),u.accentText,20,a::settingsDrawer),u.lp(48,48));
     }
     private void uiHeading(String key){TextView h=u.heading(t(key),1);u.add(body,h,0);u.gap(body,11);}
     private LinearLayout card(String title,float top){
@@ -87,13 +87,13 @@ final class Screens {
         u.enable(b,enabled&&!names.isEmpty(),.5f);return b;
     }
     private CheckBox check(LinearLayout box,String name,boolean checked,Consumer<Boolean> change){
-        CheckBox c=new CheckBox(a);u.style(c,15,u.text,500);c.setButtonTintList(ColorStateList.valueOf(u.accent));c.setMinimumHeight(u.d(44));
+        CheckBox c=new CheckBox(a);u.style(c,15,u.text,500);c.setButtonTintList(ColorStateList.valueOf(u.accent));c.setMinimumHeight(u.d(48));
         c.setText(name);c.setChecked(checked);c.setOnCheckedChangeListener((b,v)->change.accept(v));u.add(box,c,0);return c;
     }
     private void slider(LinearLayout box,String name,int min,int max,int value,boolean enabled,java.util.function.IntFunction<String> format,IntConsumer update,String hint){
         TextView text=u.text(name+" : "+format.apply(value),15,u.text,550);u.add(box,text,0);
         SeekBar b=u.range(max-min,value-min,u.accent,n->{text.setText(name+" : "+format.apply(n+min));update.accept(n+min);});b.setContentDescription(name);
-        u.enable(b,enabled,.5f);box.addView(b,u.lp(Ui.MATCH,44));if(hint!=null)small(box,hint,0);u.gap(box,14);
+        u.enable(b,enabled,.5f);box.addView(b,u.lp(Ui.MATCH,48));if(hint!=null)small(box,hint,0);u.gap(box,14);
     }
     private void colorField(LinearLayout parent,String name,String value,Consumer<String> change){
         View button=new View(a);Consumer<String> swatch=c->button.setBackground(u.touch(color(c),10,u.border,2));swatch.accept(value);String[] current={value};
@@ -103,7 +103,7 @@ final class Screens {
             String[] letters={"R","G","B"};for(int i=0;i<3;i++){int k=i;slider(r,letters[i],0,255,v[i],true,String::valueOf,n->{v[k]=n;e.setText(String.format(Locale.ROOT,"#%02x%02x%02x",v[0],v[1],v[2]));},null);}
             addButton(r,t("commun.oui"),null,true,()->{String s=e.getText().toString().trim();if(!s.matches("#[0-9a-fA-F]{6}")){e.setError("#RRGGBB");return;}
                 current[0]=s;swatch.accept(s);change.accept(s);a.dismiss();},0);
-        });button.setContentDescription(name);LinearLayout h=u.col();h.addView(button,u.lp(44,44));field(parent,name,h,null);
+        });button.setContentDescription(name);LinearLayout h=u.col();h.addView(button,u.lp(48,48));field(parent,name,h,null);
     }
     private void projects(){
         u.add(body,u.button(t("accueil.nouveau"),"plus",true,false,()->a.open(new Project(settings))),3);
@@ -147,13 +147,13 @@ final class Screens {
         private void row(Project p){
             String title=title(p);
             LinearLayout r=u.row();r.setBackground(u.shape(u.surface2,12,u.border,1));u.pad(r,12,6,6,6);u.add(rows,r,8);
-            LinearLayout open=u.col();open.setMinimumHeight(u.d(44));open.setGravity(Gravity.CENTER_VERTICAL);u.grow(r,open);
+            LinearLayout open=u.col();open.setMinimumHeight(u.d(48));open.setGravity(Gravity.CENTER_VERTICAL);u.grow(r,open);
             TextView label=u.p(title);u.one(label);u.add(open,label,0);String stamp;
             try{stamp=date.format(Instant.parse(p.modified));}catch(Exception ignored){stamp=p.modified;}
             small(open,stamp+" · "+p.text.length()+" "+t("commun.caracteres"),0);open.setContentDescription(title);u.click(open,()->a.open(p));u.gap(r,6);
             View copy=u.iconButton("copy",t("accueil.dupliquer","titre",title),u.text,20,()->duplicate(p,title));
             View del=u.iconButton("trash",t("accueil.supprimer","titre",title),u.text,20,()->a.confirm(t("accueil.confirmerSuppression","titre",title),()->{a.db.delete(p);load();}));
-            for(View b:new View[]{copy,del}){b.setBackground(u.touch(0,12,u.border,1));u.enable(b,!copying,.5f);r.addView(b,u.lp(44,44));}
+            for(View b:new View[]{copy,del}){b.setBackground(u.touch(0,12,u.border,1));u.enable(b,!copying,.5f);r.addView(b,u.lp(48,48));}
         }
         private void duplicate(Project p,String title){
             if(copying)return;
@@ -201,7 +201,7 @@ final class Screens {
         check(ec,t("persos.emotions.auto"),p.emotions,b->{p.emotions=b;if(list.getVisibility()==View.VISIBLE)segments(list);});
         u.gap(ec,12);movements(ec);
         if(p.text.trim().isEmpty()){small(ec,t("persos.sansTexte"),0);return;}
-        List<Script.Segment> parts=p.recalc();TextView expand=u.text(t("editeur.expressions")+" ("+parts.size()+")",15,u.text,600);expand.setMinimumHeight(u.d(44));u.setIcon(expand,"chevron",14,u.text,6);
+        List<Script.Segment> parts=p.recalc();TextView expand=u.text(t("editeur.expressions")+" ("+parts.size()+")",15,u.text,600);expand.setMinimumHeight(u.d(48));u.setIcon(expand,"chevron",14,u.text,6);
         u.click(expand,()->{boolean visible=list.getVisibility()!=View.VISIBLE;list.setVisibility(visible?View.VISIBLE:View.GONE);if(visible)segments(list);});
         u.add(ec,expand,0);u.add(ec,list,0);
     }
@@ -287,7 +287,7 @@ final class Screens {
     private void custom(LinearLayout c){
         JSONObject cats=object(settings,"motsPerso");
         for(Iterator<String> it=cats.keys();it.hasNext();){String name=it.next();JSONObject def=object(cats,name);LinearLayout row=u.row();u.add(c,row,10);u.grow(row,u.text(name,15,u.text,700));
-            View remove=u.iconButton("trash",t("reglages.mots.supprimer","nom",name),u.text,20,()->{cats.remove(name);a.db.set("motsPerso",cats);refresh();});row.addView(remove,u.lp(44,44));
+            View remove=u.iconButton("trash",t("reglages.mots.supprimer","nom",name),u.text,20,()->{cats.remove(name);a.db.set("motsPerso",cats);refresh();});row.addView(remove,u.lp(48,48));
             colorField(c,t("reglages.mots.couleur","nom",name),def.optString("couleur","#ff7fb0"),s->{a.db.set("motsPerso",put(cats,name,put(def,"couleur",s)));});
             JSONArray list=array(def,"mots");List<String> all=new ArrayList<>();for(int i=0;i<list.length();i++)all.add(list.optString(i));
             EditText e=u.field(String.join(", ",all),"",true,0,s->{JSONArray words=new JSONArray();for(String w:s.split("[,\\n]")){if(!w.trim().isEmpty())words.put(w.trim());if(words.length()==500)break;}
@@ -512,7 +512,7 @@ final class Screens {
             catch(android.content.ActivityNotFoundException ex){a.note(t("err.ecranTitre"),"warn");}
         },8);
         c=card(t("apropos.confidentialite"),14);para(c,t("apropos.confidentialite.texte"),0);
-        c=card(t("apropos.licences"),14);para(c,t("apropos.licences.texte"),0);for(String k:List.of("code","polices","voix"))para(c,"• "+t("apropos.lic."+k),4);
+        c=card(t("apropos.licences"),14);para(c,t("apropos.licences.texte"),0);for(String k:List.of("code","polices","voix","kokoro","espeak"))para(c,"• "+t("apropos.lic."+k),4);
         if(Hd.supported())para(c,"• ONNX Runtime Android (Microsoft) · MIT",4);
         para(c,"• LAME / lamejs · LGPL",4);
         addButton(c,a.db.locale().equals("en")?"Android component notices":"Licences des composants Android",null,false,()->{

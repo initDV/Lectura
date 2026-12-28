@@ -82,7 +82,7 @@ final class Stage extends FrameLayout {
             aicha=null;sprite=new Sprite(a.refs,def,true);artwork=sprite.svg;sprite.reduced=reduce;sprite.gain=gain;
         }
         face=new Face();screenText=new ScreenText();addView(face,ui.fp(Ui.MATCH,Ui.MATCH,Gravity.TOP));
-        eye=ui.iconButton("eye",a.t("scene.oeil.masquer"),ui.violet,20,()->mask(!masked));FrameLayout.LayoutParams ep=ui.fp(44,44,Gravity.RIGHT|Gravity.TOP);ep.topMargin=ui.d(5);ep.rightMargin=ui.d(7);addView(eye,ep);eye.setVisibility(GONE);
+        eye=ui.iconButton("eye",a.t("scene.oeil.masquer"),ui.violet,20,()->mask(!masked));FrameLayout.LayoutParams ep=ui.fp(48,48,Gravity.RIGHT|Gravity.TOP);ep.topMargin=ui.d(5);ep.rightMargin=ui.d(7);addView(eye,ep);eye.setVisibility(GONE);
         if(a.db.settings.optBoolean("modeAtlas"))setAtlas(true);
         else updateFraming();
     }
@@ -109,7 +109,7 @@ final class Stage extends FrameLayout {
         placeFrame();
         face.invalidate();
         if(eye.getVisibility()==VISIBLE&&getWidth()>0){
-            int r=Math.round(frameLeft+(screen.termX+screen.termWidth)*frameScale)-ui.d(7),t=Math.round(frameTop+(screen.termY+2)*frameScale),hit=ui.d(44);
+            int r=Math.round(frameLeft+(screen.termX+screen.termWidth)*frameScale)-ui.d(7),t=Math.round(frameTop+(screen.termY+2)*frameScale),hit=ui.d(48);
             eye.layout(r-hit,t,r,t+hit);
         }
     }

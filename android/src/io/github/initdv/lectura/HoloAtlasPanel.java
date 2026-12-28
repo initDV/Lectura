@@ -112,7 +112,7 @@ final class HoloAtlasPanel {
         }
         u.grow(top, u.heading(openPack != null ? openPack.title : t("holo.atlas.title"), 2));
         u.gap(top, 8);
-        top.addView(u.iconButton("x", t("commun.fermer"), u.mutedText, 20, () -> a.dismiss()), u.lp(44, 44));
+        top.addView(u.iconButton("x", t("commun.fermer"), u.mutedText, 20, () -> a.dismiss()), u.lp(48, 48));
         panel.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT));
 
