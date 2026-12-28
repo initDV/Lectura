@@ -1,0 +1,11 @@
+essai 1 : non 
+essai 2 : non 
+essai 3 : non 
+essai 4 : non 
+essai 5 : non 
+essai 6 : oui 
+essai 7 : non 
+essai 8 : non 
+essai 9 : non 
+essai 10 : non 
+10 essais : 1 réussis, 9 échecs
