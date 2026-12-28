@@ -1,0 +1,7 @@
+== tôt (5 essais) ==
+essai 1 : oui (preuves partagées avant/après remise à zéro : 0/0) |  | fin : 
+essai 2 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 3 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 4 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+essai 5 : oui (preuves partagées avant/après remise à zéro : 5/0) |  | fin : 
+tôt : 5 essais, 5 réussis, 0 échecs
