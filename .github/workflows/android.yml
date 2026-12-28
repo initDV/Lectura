@@ -615,6 +615,7 @@ jobs:
             ${{ runner.temp }}/lectura-report/android-holo-export.txt
             ${{ runner.temp }}/lectura-report/android-holo-securite.txt
             ${{ runner.temp }}/lectura-report/android-surface-directe.txt
+            ${{ runner.temp }}/lectura-report/atlas-repetitions-resume.txt
           if-no-files-found: warn
           retention-days: 30
       - name: Comparer les surfaces de l’application
@@ -745,7 +746,7 @@ jobs:
   mesures:
     # Les mesures d’émulateur sont versionnées sur la branche courante : docs/mesures/<sha7>/ (CSV et résumé).
     name: Publier les mesures d’hologramme
-    if: always() && github.event_name == 'workflow_dispatch' && needs.android.result != 'skipped' && inputs.repetitions_atlas == '' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    if: always() && github.event_name == 'workflow_dispatch' && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
     needs: android
     runs-on: ubuntu-24.04
     permissions:
@@ -764,6 +765,8 @@ jobs:
           set -euo pipefail
           sha=${GITHUB_SHA::7}
           python3 android/tests/mesures.py mesures-brut "docs/mesures/$sha" "$GITHUB_SHA"
+          # Diagnostic : résumé des essais répétés de la recette Atlas (absent hors répétition).
+          if [[ -f mesures-brut/atlas-repetitions-resume.txt ]]; then cp mesures-brut/atlas-repetitions-resume.txt "docs/mesures/$sha/atlas-repetitions-resume.txt"; fi
           ls -l "docs/mesures/$sha"
       - name: Versionner les mesures sur cette branche
         run: |

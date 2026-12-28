@@ -367,7 +367,7 @@ final class ScenePage {
             option.setContentDescription(a.t("scene.format")+" · "+ratio);
             formats.addView(option,new LinearLayout.LayoutParams(0,u.d(48),1));formatOptions[i]=option;
         }
-        addRow(body,formats,46,6);  // 2 px de rembourrage : la ligne doit dépasser le bouton de 44 px
+        addRow(body,formats,52,6);  // 2 px de rembourrage : la ligne doit dépasser le bouton de 48 px
         durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         addRow(body,durationLabel,20,6);
         projectVolumeValue=u.text("",11.6f,u.mutedText,550);
@@ -383,7 +383,7 @@ final class ScenePage {
         TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);record.setMinimumHeight(u.d(48));
         actions.addView(read,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(actions,6);
         actions.addView(record,new LinearLayout.LayoutParams(0,u.d(48),1));
-        addRow(body,actions,44,6);
+        addRow(body,actions,48,6);
         return body;
     }
 

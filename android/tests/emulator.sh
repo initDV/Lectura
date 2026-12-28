@@ -331,6 +331,7 @@ for ((i=0;i<150;i++)); do
                 cp "$repdir/essai-principal.txt" "$LECTURA_REPORT/android-atlas-en-avion.txt" 2>/dev/null || true
                 printf '%s essais : %s réussis, %s échecs\n' "$LECTURA_REPETE_ATLAS" "$reussis" "$echecs" >> "$resume"
                 resume_ligne=$(paste -sd '|' "$resume")
+                cp "$resume" "$LECTURA_REPORT/atlas-repetitions-resume.txt"
                 printf '::notice title=Répétition Atlas en avion::%s\n' "${resume_ligne//%/%25}"
                 if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then { echo '### Répétition de la recette Atlas en avion'; echo '```'; cat "$resume"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
             fi
