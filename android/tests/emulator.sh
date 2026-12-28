@@ -74,7 +74,12 @@ repete_atlas() {
     printf '== %s (%s essais) ==\n' "$tag" "$n" >> "$resume"
     for ((essai=1;essai<=n;essai++)); do
         no_radios
+        # Remise à zéro : données de l’application (pm clear) et preuves partagées des essais précédents.
+        preuves="/storage/emulated/0/Android/media/$package/verification"
+        avant=$(adb shell "ls $preuves 2>/dev/null | wc -l" 2>/dev/null | tr -d '\r' || echo '?')
         adb shell pm clear "$package" >/dev/null 2>&1 || true
+        adb shell "rm -rf $preuves" >/dev/null 2>&1 || true
+        apres=$(adb shell "ls $preuves 2>/dev/null | wc -l" 2>/dev/null | tr -d '\r' || echo '?')
         statut=oui
         if ! instrument atlas-en-avion DeviceChecks -e mode atlas >/dev/null 2>&1; then statut=non; fi
         cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$repdir/$tag-essai-$essai.txt" 2>/dev/null || true
@@ -87,21 +92,10 @@ repete_atlas() {
         else
             reussis=$((reussis+1))
         fi
-        printf 'essai %s : %s | %s | fin : %s\n' "$essai" "$statut" "$ligne" "$fin" >> "$resume"
+        printf 'essai %s : %s (preuves partagées avant/après remise à zéro : %s/%s) | %s | fin : %s\n' "$essai" "$statut" "$avant" "$apres" "$ligne" "$fin" >> "$resume"
     done
     cp "$avant" "$LECTURA_REPORT/android-atlas-en-avion.txt" 2>/dev/null || true
     printf '%s : %s essais, %s réussis, %s échecs\n' "$tag" "$n" "$reussis" "$echecs" >> "$resume"
-}
-repete_atlas_tard() {
-    [[ -n ${LECTURA_REPETE_ATLAS:-} ]] || return 0
-    if ! [[ $LECTURA_REPETE_ATLAS =~ ^[1-9][0-9]?$ ]]; then
-        echo '::error title=Répétition Atlas::Nombre d’essais invalide (1 à 99).'; failures=1; return 0
-    fi
-    repete_atlas tard "$LECTURA_REPETE_ATLAS"
-    local resume="$LECTURA_REPORT/atlas-repetitions-resume.txt" ligne
-    ligne=$(grep -E '^(tôt|tard) :' "$resume" | paste -sd' ' | tr -d '\r')
-    printf '::notice title=Répétition Atlas en avion::%s\n' "${ligne//%/%25}"
-    if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then { echo '### Répétition de la recette Atlas en avion'; echo '```'; cat "$resume"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
 }
 no_radios() {
     adb shell cmd connectivity airplane-mode enable
@@ -351,7 +345,6 @@ for ((i=0;i<150;i++)); do
         else
             failures=1
         fi
-        repete_atlas_tard
         phase=recuperation-du-rapport
         adb logcat -d -s AndroidRuntime:E Lectura:E > "$LECTURA_REPORT/android-errors.txt"
         if ! pull_proof "$verification" "$LECTURA_REPORT/device"; then

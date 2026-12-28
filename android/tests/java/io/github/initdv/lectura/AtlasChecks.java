@@ -364,14 +364,21 @@ final class AtlasChecks {
             // a particular drawing concurrently with a narrow playback window can
             // miss it on a loaded emulator. The decoded video is the assertion.
             double[] last={0};boolean[] ended={false};String[] diag={""};
+            // Diagnostic seulement (aucune assertion) : état à l’export et trace de la lecture pendant l’enregistrement.
+            String etat=etatExport(a);
+            StringBuilder trace=new StringBuilder();long[] sampled={0};long debut=SystemClock.uptimeMillis();
             String download=a.t("dl.bouton.telecharger");
             try{
                 d.waitFor("Dialogue d’export Atlas absent après la fin du WAV",()->{
                     Reading reading=a.reading;
                     if(reading!=null){last[0]=reading.time();ended[0]=reading.ended;diag[0]=" ; lecture : "+reading.playing+", seek en attente : "+reading.seeking()+", attente tampon : "+reading.buffering();}
+                    if(SystemClock.uptimeMillis()-sampled[0]>=500&&trace.length()<6000){
+                        sampled[0]=SystemClock.uptimeMillis();
+                        trace.append(String.format(Locale.ROOT,"[%d ms : pos %.0f, lecture %s, holo %s] ",SystemClock.uptimeMillis()-debut,last[0],reading!=null&&reading.playing,a.stage.holoId()));
+                    }
                     return DeviceChecks.named(a.modal,download)!=null;
                 },30_000);
-            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0],e);}
+            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0]+" ; "+etat+" ; trace : "+trace,e);}
             require(ended[0]&&last[0]>=11_800,"La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]);
             d.click(a,download);
             Movies library=new Movies(ctx);Movies.Entry movie=null;
@@ -404,8 +411,9 @@ final class AtlasChecks {
                     mesures[2]=palettePixels(decoder,7_300_000,colors,new File(dir,"atlas-mp4-sans-holo-7-3s.png"));
                     mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
                     int base=Math.max(mesures[1],Math.max(mesures[2],mesures[3]));
-                    require(mesures[0]>=HOLO_MIN,"Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")");
-                    require(base<=HOLO_MAX_SANS,"Sans choix activé, un hologramme apparaît dans le MP4 ("+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px ; maximum "+HOLO_MAX_SANS+")");
+                    String contexte=" ; "+etat+" ; trace : "+trace;
+                    require(mesures[0]>=HOLO_MIN,"Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")"+contexte);
+                    require(base<=HOLO_MAX_SANS,"Sans choix activé, un hologramme apparaît dans le MP4 ("+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px ; maximum "+HOLO_MAX_SANS+")"+contexte);
                 }
                 return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
             }finally{library.delete(movie);}
@@ -416,6 +424,16 @@ final class AtlasChecks {
      * Présence : au moins HOLO_MIN px à 2,3 s. Absence : au plus HOLO_MAX_SANS px dans les trois autres images.
      */
     static final int HOLO_MIN=60,HOLO_MAX_SANS=20;
+    /** Diagnostic : phrases activées dans le carnet au moment de l’export (identifiant, bornes du texte). */
+    private static String etatExport(MainActivity a){
+        try{
+            ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(a);
+            List<HoloPreplanner.Placement> ps=ChoixPhrases.placements(a,paquet,a.project.text);
+            StringBuilder b=new StringBuilder("phrases activées à l’export : "+ps.size());
+            for(HoloPreplanner.Placement p:ps)b.append(" [").append(p.id).append(" ").append(p.from).append("-").append(p.to).append("]");
+            return b.toString();
+        }catch(RuntimeException e){return "phrases activées illisibles : "+e;}
+    }
     private static ProcesseurPaquet.Fiche fiche(MainActivity a,String id){
         ProcesseurPaquet paquet=ProcesseurPanel.paquetPret(a);
         require(paquet!=null,"Paquet d’hologrammes absent du test");
