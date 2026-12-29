@@ -63,9 +63,12 @@ final class PcmPlayback implements AutoCloseable {
         return position() * 1000.0 / rate;
     }
 
-    /** Vrai quand la sortie audio a joué le WAV jusqu’au bout. */
+    /**
+     * Vrai quand la sortie audio a joué le WAV jusqu’au bout : elle est arrêtée et sa tête est à la fin.
+     * Pendant la lecture, la tête n’est jamais utilisée pour conclure.
+     */
     boolean finished() {
-        return head() >= frames;
+        return !playing() && head() >= frames;
     }
 
     private boolean playing() {
