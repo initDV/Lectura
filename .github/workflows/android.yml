@@ -624,6 +624,7 @@ jobs:
             ${{ runner.temp }}/lectura-report/android-holo-securite.txt
             ${{ runner.temp }}/lectura-report/android-surface-directe.txt
             ${{ runner.temp }}/lectura-report/atlas-repetitions-resume.txt
+            ${{ runner.temp }}/lectura-report/atlas-journaux/
           if-no-files-found: warn
           retention-days: 30
       - name: Comparer les surfaces de l’application
@@ -775,6 +776,8 @@ jobs:
           python3 android/tests/mesures.py mesures-brut "docs/mesures/$sha" "$GITHUB_SHA"
           # Diagnostic : résumé des essais répétés de la recette Atlas (absent hors répétition).
           if [[ -f mesures-brut/atlas-repetitions-resume.txt ]]; then cp mesures-brut/atlas-repetitions-resume.txt "docs/mesures/$sha/atlas-repetitions-resume.txt"; fi
+          # Diagnostic : journal complet de chaque essai répété (horloge, état du lecteur, hologrammes du MP4).
+          if compgen -G "mesures-brut/atlas-journaux/*" >/dev/null; then mkdir -p "docs/mesures/$sha/atlas-journaux"; cp mesures-brut/atlas-journaux/* "docs/mesures/$sha/atlas-journaux/"; fi
           ls -l "docs/mesures/$sha"
       - name: Versionner les mesures sur cette branche
         run: |

@@ -363,80 +363,116 @@ final class AtlasChecks {
             // Rien ne doit se préparer pendant l’enregistrement : voix, plan et images des hologrammes validés sont prêts.
             require(!a.preparingVideo&&!a.stage.atlasPreparing()&&a.reading.atlas!=null&&a.reading.atlas.holo!=null&&a.reading.atlas.holo.preload(),
                 "Préparation encore en cours au démarrage de l’enregistrement");
-            // Let the real WAV reach EOF and the recorder finish naturally. Polling for
-            // a particular drawing concurrently with a narrow playback window can
-            // miss it on a loaded emulator. The decoded video is the assertion.
+            // Enregistrement : horloge et état du lecteur relevés à chaque passage, dans un journal complet (aucune assertion pendant le relevé).
+            // Ordre des vérifications : d’abord les hologrammes du MP4, puis le recul d’horloge. Les deux résultats sont rapportés ;
+            // le test échoue si l’un des deux échoue.
             double[] last={0};boolean[] ended={false};String[] diag={""};
-            // Horloge unique : elle ne doit jamais reculer pendant l’enregistrement (aucun seek n’est fait ici).
-            double[] prev={-1};int[] recules={0};double[] pire={0};
-            // Diagnostic seulement (aucune assertion) : état à l’export et trace de la lecture pendant l’enregistrement.
+            double[] prev={-1};int[] recules={0};double[] pire={0};int[] baisses={0};double[] pireBaisse={0};
             String etat=etatExport(a);
-            StringBuilder trace=new StringBuilder();long[] sampled={0};long debut=SystemClock.uptimeMillis();
+            StringBuilder trace=new StringBuilder(),journal=new StringBuilder(),holos=new StringBuilder();
+            List<String> echecs=new ArrayList<>();
+            long[] sampled={0};long debut=SystemClock.uptimeMillis();
             String download=a.t("dl.bouton.telecharger");
+            File dir=DeviceChecks.proofDirectory(ctx);
+            int[] mesures={0,0,0,0};int peak=0;String sha="",attente=null;
             try{
-                d.waitFor("Dialogue d’export Atlas absent après la fin du WAV",()->{
-                    Reading reading=a.reading;
-                    if(reading!=null){
-                        last[0]=reading.time();ended[0]=reading.ended;diag[0]=" ; lecture : "+reading.playing+", attente tampon : "+reading.buffering();
-                        if(prev[0]>=0&&last[0]<prev[0]-60){recules[0]++;pire[0]=Math.max(pire[0],prev[0]-last[0]);}
-                        prev[0]=last[0];
+                try{
+                    d.waitFor("Dialogue d’export Atlas absent après la fin du WAV",()->{
+                        Reading reading=a.reading;
+                        long milli=SystemClock.uptimeMillis()-debut;
+                        if(reading!=null){
+                            last[0]=reading.time();ended[0]=reading.ended;diag[0]=" ; lecture : "+reading.playing+", attente tampon : "+reading.buffering();
+                            String marque="";
+                            if(prev[0]>=0&&last[0]<prev[0]){
+                                baisses[0]++;pireBaisse[0]=Math.max(pireBaisse[0],prev[0]-last[0]);marque=" baisse";
+                                if(last[0]<prev[0]-60){recules[0]++;pire[0]=Math.max(pire[0],prev[0]-last[0]);marque=" RECUL";}
+                            }
+                            prev[0]=last[0];
+                            String lecteur;
+                            try{lecteur=reading.diagnostic();}catch(RuntimeException illisible){lecteur="illisible : "+illisible;}
+                            journal.append(String.format(Locale.ROOT,"%7d ms | horloge %9.1f |%s | holo %s | %s%n",milli,last[0],marque,a.stage.holoId(),lecteur));
+                        }
+                        if(milli-sampled[0]>=500&&trace.length()<6000){
+                            sampled[0]=milli;
+                            trace.append(String.format(Locale.ROOT,"[%d ms : pos %.0f, lecture %s, holo %s] ",milli,last[0],reading!=null&&reading.playing,a.stage.holoId()));
+                        }
+                        return DeviceChecks.named(a.modal,download)!=null;
+                    },30_000);
+                }catch(AssertionError e){
+                    attente=e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0]+" ; "+etat+" ; trace : "+trace+" ; blocage détecté par l’app : "+a.exports.stallReport()+" ; "+a.exports.frameReport();
+                }
+                if(attente==null){
+                    d.click(a,download);
+                    Movies library=new Movies(ctx);Movies.Entry movie=null;
+                    for(int i=0;i<100&&movie==null;i++){
+                        for(Movies.Entry item:library.list())if(item.title.equals(title)){movie=item;break;}
+                        if(movie==null)Thread.sleep(100);
                     }
-                    if(SystemClock.uptimeMillis()-sampled[0]>=500&&trace.length()<6000){
-                        sampled[0]=SystemClock.uptimeMillis();
-                        trace.append(String.format(Locale.ROOT,"[%d ms : pos %.0f, lecture %s, holo %s] ",SystemClock.uptimeMillis()-debut,last[0],reading!=null&&reading.playing,a.stage.holoId()));
-                    }
-                    return DeviceChecks.named(a.modal,download)!=null;
-                },30_000);
-            }catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; dernière position : "+last[0]+" ms ; fin : "+ended[0]+diag[0]+" ; "+etat+" ; trace : "+trace+" ; blocage détecté par l’app : "+a.exports.stallReport()+" ; "+a.exports.frameReport(),e);}
-            require(recules[0]==0,"L’horloge de lecture a reculé "+recules[0]+" fois (pire : "+pire[0]+" ms) sans seek"+" ; "+a.exports.frameReport());
-            require(ended[0]&&last[0]>=11_800,"La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]+" ; "+a.exports.frameReport());
-            d.click(a,download);
-            Movies library=new Movies(ctx);Movies.Entry movie=null;
-            for(int i=0;i<100&&movie==null;i++){
-                for(Movies.Entry item:library.list())if(item.title.equals(title)){movie=item;break;}
-                if(movie==null)Thread.sleep(100);
+                    if(movie==null)echecs.add("Le MP4 Atlas n’a pas été enregistré");
+                    else try{
+                        try{
+                            require(movie.format.equals("mp4"),"Export Atlas attendu en MP4");
+                            MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
+                            File proof=new File(dir,"lectura-atlas.mp4");
+                            Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                            try(Pcm audio=Pcm.decode(movie.file,dir)){
+                                short[] values=new short[4096];int n=audio.read(audio.rate*2,values,values.length);
+                                for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)values[i]));
+                            }
+                            require(peak>500,"La piste du WAV est muette dans la vidéo Atlas : "+peak);
+                            sha=VoicePacks.sha256(proof);
+                        }catch(Exception|AssertionError e){echecs.add("Contrôle MP4 : "+e.getMessage());}
+                        try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
+                            decoder.setDataSource(movie.file.getPath());
+                            long duration=Long.parseLong(decoder.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
+                            require(duration>10_200,"Le MP4 ne couvre pas la dernière image demandée : "+duration+" ms");
+                            // Couleurs du dessin de la fiche activée, mesurées sur le cadre entier du MP4.
+                            int[] colors=palette(fiche(a,ficheId));
+                            mesures[0]=palettePixels(decoder,2_300_000,colors,new File(dir,"atlas-mp4-hologramme-2-3s.png"));
+                            mesures[1]=palettePixels(decoder,4_500_000,colors,new File(dir,"atlas-mp4-sans-holo-4-5s.png"));
+                            mesures[2]=palettePixels(decoder,7_300_000,colors,new File(dir,"atlas-mp4-sans-holo-7-3s.png"));
+                            mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
+                            // Chaque hologramme validé doit être présent au milieu de sa fenêtre. Autour de la fenêtre, un balayage
+                            // (±500 ms, pas de 500 ms) distingue « décalé » (présent ailleurs) de « absent » (nulle part).
+                            for(HoloPlan.Window w:a.reading.atlas.holo.windows()){
+                                int[] couleurs=palette(fiche(a,w.id));
+                                double milieu=(w.from+w.to)/2;
+                                int px=palettePixels(decoder,Math.round(milieu*1000),couleurs,new File(dir,"atlas-mp4-"+w.id+".png"));
+                                boolean ailleurs=false;StringBuilder balayage=new StringBuilder();
+                                for(long ms=Math.round(w.from)-500;ms<=Math.round(w.to)+500;ms+=500){
+                                    int p=palettePixels(decoder,Math.max(0L,ms)*1000,couleurs,null);
+                                    balayage.append(' ').append(ms).append(" ms : ").append(p).append(" px ;");
+                                    if(p>=HOLO_MIN)ailleurs=true;
+                                }
+                                String etatHolo=px>=HOLO_MIN?"présent":ailleurs?"décalé":"absent";
+                                holos.append(String.format(Locale.ROOT," %s %s au milieu (%.0f ms : %d px ; balayage :%s)",w.id,etatHolo,milieu,px,balayage));
+                                if(px<HOLO_MIN)echecs.add("Hologramme validé "+etatHolo+" dans le MP4 : "+w.id+" à "+Math.round(milieu)+" ms ("+px+" px ; minimum "+HOLO_MIN+")");
+                            }
+                            if(mesures[0]<HOLO_MIN)echecs.add("Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")");
+                            int base=Math.max(mesures[1],Math.max(mesures[2],mesures[3]));
+                            if(base>HOLO_MAX_SANS)echecs.add("Sans choix activé, un hologramme apparaît dans le MP4 ("+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px ; maximum "+HOLO_MAX_SANS+")");
+                        }catch(Exception|AssertionError e){echecs.add("Hologrammes du MP4 non évalués : "+e.getMessage());}
+                    }finally{library.delete(movie);}
+                }
+            }finally{
+                // Journal complet, écrit même en cas d’échec : en-tête « BILAN » puis une ligne par passage de l’horloge.
+                Files.write(new File(dir,"atlas-journal.txt").toPath(),
+                    (bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size())+"\n"+journal)
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
-            require(movie!=null,"Le MP4 Atlas n’a pas été enregistré");
-            try{
-                require(movie.format.equals("mp4"),"Export Atlas attendu en MP4");
-                MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),720,1280,true);
-                File dir=DeviceChecks.proofDirectory(ctx);
-                int peak=0;
-                int[] mesures=new int[4];
-                File proof=new File(dir,"lectura-atlas.mp4");
-                Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
-                try(Pcm audio=Pcm.decode(movie.file,dir)){
-                    short[] values=new short[4096];int n=audio.read(audio.rate*2,values,values.length);
-                    for(int i=0;i<n;i++)peak=Math.max(peak,Math.abs((int)values[i]));
-                    require(peak>500,"La piste du WAV est muette dans la vidéo Atlas : "+peak);
-                }
-                StringBuilder fenetres=new StringBuilder();
-                try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
-                    decoder.setDataSource(movie.file.getPath());
-                    long duration=Long.parseLong(decoder.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-                    require(duration>10_200,"Le MP4 ne couvre pas la dernière image demandée : "+duration+" ms");
-                    // Couleurs du dessin de la fiche activée, mesurées sur le cadre entier du MP4.
-                    int[] colors=palette(fiche(a,ficheId));
-                    mesures[0]=palettePixels(decoder,2_300_000,colors,new File(dir,"atlas-mp4-hologramme-2-3s.png"));
-                    mesures[1]=palettePixels(decoder,4_500_000,colors,new File(dir,"atlas-mp4-sans-holo-4-5s.png"));
-                    mesures[2]=palettePixels(decoder,7_300_000,colors,new File(dir,"atlas-mp4-sans-holo-7-3s.png"));
-                    mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
-                    int base=Math.max(mesures[1],Math.max(mesures[2],mesures[3]));
-                    String contexte=" ; "+etat+" ; trace : "+trace+" ; "+a.exports.frameReport();
-                    // Chaque hologramme validé du plan doit apparaître dans le MP4, au milieu de sa fenêtre.
-                    HoloPlan plan=a.reading.atlas.holo;
-                    for(HoloPlan.Window w:plan.windows()){
-                        double milieu=(w.from+w.to)/2;
-                        int px=palettePixels(decoder,Math.round(milieu*1000),palette(fiche(a,w.id)),new File(dir,"atlas-mp4-"+w.id+".png"));
-                        fenetres.append(String.format(Locale.ROOT," %s %.0f ms : %d px ;",w.id,milieu,px));
-                        require(px>=HOLO_MIN,"Hologramme validé absent du MP4 : "+w.id+" à "+Math.round(milieu)+" ms ("+px+" px ; minimum "+HOLO_MIN+")"+contexte);
-                    }
-                    require(mesures[0]>=HOLO_MIN,"Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")"+contexte);
-                    require(base<=HOLO_MAX_SANS,"Sans choix activé, un hologramme apparaît dans le MP4 ("+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px ; maximum "+HOLO_MAX_SANS+")"+contexte);
-                }
-                return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; hologrammes validés :"+fenetres+" ; horloge sans recul ; crête PCM "+peak+" ; SHA-256 MP4 : "+VoicePacks.sha256(proof);
-            }finally{library.delete(movie);}
+            if(attente!=null)echecs.add(0,attente);
+            if(recules[0]>0)echecs.add("L’horloge de lecture a reculé "+recules[0]+" fois (pire : "+String.format(Locale.ROOT,"%.1f",pire[0])+" ms) sans seek ; "+a.exports.frameReport());
+            if(attente==null&&!(ended[0]&&last[0]>=11_800))echecs.add("La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]+" ; "+a.exports.frameReport());
+            if(!echecs.isEmpty())throw new AssertionError(String.join(" ; ",echecs)+" ; "+bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size()));
+            return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; hologrammes validés :"+holos+" ; horloge sans recul ; crête PCM "+peak+" ; SHA-256 MP4 : "+sha;
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
+    }
+    /** Ligne d’en-tête du journal Atlas : recul, hologrammes présents, décalés ou absents, et phrase activée. */
+    private static String bilanAtlas(int recules,double pire,int baisses,double pireBaisse,String holos,int[] mesures,boolean sansDialogue,int erreurs){
+        String fenetres=holos.isEmpty()?"non évalués":holos.trim();
+        String phrase=sansDialogue?"MP4 non vérifié (dialogue absent)":"phrase 2,3 s : "+mesures[0]+" px ; sans choix : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px";
+        return String.format(Locale.ROOT,"BILAN horloge : %d recul(s) de plus de 60 ms (pire %.1f ms) ; %d baisse(s) (pire %.1f ms) ; hologrammes : %s ; %s ; erreurs : %d",
+            recules,pire,baisses,pireBaisse,fenetres,phrase,erreurs);
     }
     /**
      * Mesure CI 51929878216 (émulateur API 31) : 120 px à 2,3 s (phrase activée), 0 px à 4,5 / 7,3 / 10,1 s.
@@ -481,7 +517,7 @@ final class AtlasChecks {
         Bitmap frame=decoder.getScaledFrameAtTime(micros,MediaMetadataRetriever.OPTION_CLOSEST,360,640);
         require(frame!=null,"Image MP4 indécodable à "+micros+" µs");
         try{
-            try(FileOutputStream out=new FileOutputStream(image)){
+            if(image!=null)try(FileOutputStream out=new FileOutputStream(image)){
                 require(frame.compress(Bitmap.CompressFormat.PNG,100,out),"Capture du MP4 à "+micros+" µs");
             }
             int n=0;

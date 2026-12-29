@@ -77,12 +77,25 @@ preuve_mp4() {
     if [[ $out == absent ]]; then printf 'MP4 absent'
     else printf 'MP4 taille %s o, modifié %s (début %s, fraîche %s), SHA-256 appareil %s' "${taille:-?}" "${mtime:-?}" "${2:-?}" "$fraiche" "${sha:-?}"; fi
 }
+pull_journal() {
+    # $1 = dossier de preuves sur l’appareil ; $2 = fichier local. Imprime : taille, empreinte et ligne BILAN, ou « journal absent ».
+    local remote="$1/atlas-journal.txt" dest="$2" entete taille sha
+    if adb pull "$remote" "$dest" >/dev/null 2>&1; then
+        taille=$(wc -c < "$dest" | tr -d ' ' || true)
+        sha=$(sha256sum "$dest" | cut -c1-64 || true)
+        entete=$(tr -d '\r' < "$dest" | head -n 1 | cut -c1-1200 || true)
+        printf 'taille %s o, SHA-256 %s, %s' "${taille:-?}" "${sha:-?}" "${entete:-vide}"
+    else
+        printf 'journal absent'
+    fi
+}
 repete_atlas() {
     # Diagnostic : N essais de la recette Atlas en avion dans la session courante.
     # $1 = étiquette (tôt ou tard), $2 = nombre. Chaque essai : remise à zéro, empreinte du MP4, et trace complète en cas d’échec.
     local tag=$1 n=$2 repdir="$LECTURA_REPORT/atlas-repetitions" essai statut ligne bloc reussis=0 echecs=0 avant principal
+    local journaux="$LECTURA_REPORT/atlas-journaux" journal
     local resume="$LECTURA_REPORT/atlas-repetitions-resume.txt" preuves debut pmclear mp4 sha_test
-    mkdir -p "$repdir"
+    mkdir -p "$repdir" "$journaux"
     # Rapport de la suite complète (principal) : copié ici, puis restauré à la fin. La boucle réutilise « avant ».
     principal="$repdir/$tag-principal.txt"
     cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$principal" 2>/dev/null || true
@@ -100,6 +113,7 @@ repete_atlas() {
         cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$repdir/$tag-essai-$essai.txt" 2>/dev/null || true
         if [[ $statut == oui ]] && ! grep -q '^LECTURA_OK atlas-natif' "$repdir/$tag-essai-$essai.txt"; then statut=non; fi
         mp4=$(preuve_mp4 "$preuves" "$debut")
+        journal=$(pull_journal "$preuves" "$journaux/$tag-essai-$essai.txt")
         sha_test=$(sed -nE 's/.*SHA-256 MP4 : ([a-f0-9]{64}).*/\1/p' "$repdir/$tag-essai-$essai.txt" 2>/dev/null | head -1 || true)
         ligne=''; bloc=''
         if [[ $statut == non ]]; then
@@ -112,6 +126,7 @@ repete_atlas() {
         fi
         printf 'essai %s : %s (preuves avant/après remise à zéro : %s/%s) | pm clear : %s | %s | SHA-256 du test : %s | %s\n' \
             "$essai" "$statut" "$avant" "$apres" "${pmclear:-?}" "$mp4" "${sha_test:-absent}" "$ligne" >> "$resume"
+        printf '  journal : %s\n' "$journal" >> "$resume"
         if [[ $statut == non ]]; then
             printf '  trace complète de l’essai %s :\n' "$essai" >> "$resume"
             printf '%s\n' "$bloc" | sed 's/^/    /' >> "$resume"
