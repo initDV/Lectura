@@ -41,8 +41,10 @@ final class PcmPlayback implements AutoCloseable {
             .setBufferSizeInBytes(count * 2)
             .build();
         try {
-            if (track.getState() != AudioTrack.STATE_INITIALIZED) throw new IOException("Sortie PCM non initialisée.");
+            // AudioTrack statique : STATE_NO_STATIC_DATA jusqu’à la première écriture, puis STATE_INITIALIZED.
+            if (track.getState() != AudioTrack.STATE_NO_STATIC_DATA) throw new IOException("Sortie PCM non initialisée.");
             if (track.write(samples, 0, count) != count) throw new IOException("Écriture PCM incomplète.");
+            if (track.getState() != AudioTrack.STATE_INITIALIZED) throw new IOException("Données PCM non chargées.");
         } catch (IOException | RuntimeException e) {
             track.release();
             throw e;
