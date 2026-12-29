@@ -105,6 +105,10 @@ final class Reading implements AutoCloseable {
         // Comme l’ancien MediaPlayer : vitesse appliquée après le démarrage, et seulement quand la lecture tourne.
         if(queue!=null)queue.play();else if(clock!=null){clock.play();clock.speed(rate);}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
     }
+    /** Diagnostic seulement, sans effet de bord : état du lecteur et de sa sortie. */
+    String diagnostic(){
+        return "lecture "+playing+", fin "+ended+", outro "+outro+", position "+position+(clock==null?"":", "+clock.diagnostic());
+    }
     /** Diagnostic : la sortie audio ne diffère pas un seek, qui est immédiat (la tête est repositionnée). */
     boolean seeking(){return false;}
     void pause(){

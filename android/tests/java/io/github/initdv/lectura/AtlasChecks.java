@@ -349,7 +349,7 @@ final class AtlasChecks {
             String video=record(d,a,ctx,bounds[0],ficheId[0]);
             d.main(()->{a.reading.seek(2300);a.stage.updatePose(100);});
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
-            d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture"));
+            d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture (scène identique "+(a.stage==original[0])+", Atlas "+a.stage.atlasMode+" ; "+a.reading.diagnostic()+")"));
             return video;
         }finally{d.main(()->{if(phrase[0]!=null)ChoixHolo.enregistrer(a,phrase[0],null,false,CarnetHolo.SOURCE_CHOIX);a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());if(format[0]!=null)a.db.set("formatVideo",format[0]);a.finish();if(source[0]!=null)source[0].delete();});}
     }

@@ -72,6 +72,11 @@ final class PcmPlayback implements AutoCloseable {
         return !playing() && head() >= frames;
     }
 
+    /** Diagnostic seulement : état de la sortie audio, tête et ancre. Sans effet de bord. */
+    String diagnostic() {
+        return "sortie " + track.getPlayState() + ", tête " + head() + "/" + frames + ", ancre " + anchor;
+    }
+
     private boolean playing() {
         return track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
     }

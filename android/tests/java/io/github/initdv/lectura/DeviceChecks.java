@@ -1076,7 +1076,8 @@ public final class DeviceChecks extends Instrumentation {
                 require(a.reading.pcm!=null&&a.reading.terminal.shown==text.length()&&a.reading.rate==speed,"Lecture WAV à la vitesse prévue");
                 a.startPlaying();
             });
-            waitFor("Redémarrage du WAV",()->a.reading.playing&&a.reading.time()>200,6000);
+            try{waitFor("Redémarrage du WAV",()->a.reading.playing&&a.reading.time()>200,6000);}
+            catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; "+a.reading.diagnostic(),e);}
             main(()->{a.reading.pause();a.playState();require(!a.reading.playing,"Pause WAV");a.seek(1000);a.startPlaying();});
             waitFor("Reprise après avance",()->a.reading.playing&&a.reading.time()>1400,6000);
             main(a::stop);
