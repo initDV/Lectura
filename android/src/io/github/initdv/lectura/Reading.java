@@ -124,7 +124,7 @@ final class Reading implements AutoCloseable {
         if(outro){if(playing&&!wasOutro)pauseMedia();return;}
         if(queue!=null)queue.seek((int)(position/mediaDuration*text.length()));
         if(lip!=null)lip.reset();
-        if(clock!=null)clock.seek(position);
+        if(clock!=null)clock.seek(position,playing);
         if(stream!=null)stream.seek(position);
         if(wasOutro&&playing)playMedia();
     }
