@@ -1,0 +1,65 @@
+== tôt (10 essais) ==
+essai 1 : oui (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille 925622 o, modifié 1798511795 (début 1798511509, fraîche oui), SHA-256 appareil f570d906d34bfaf2ddee354e5c4949c922acc856c1fe794f08e6e9a3d8b1f012 | SHA-256 du test : f570d906d34bfaf2ddee354e5c4949c922acc856c1fe794f08e6e9a3d8b1f012 | 
+essai 2 : oui (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 916559 o, modifié 1798512085 (début 1798511797, fraîche oui), SHA-256 appareil 17686491391717a4cf224672a64eacd1fe39dfc9a0856c074713c88e41c818a4 | SHA-256 du test : 17686491391717a4cf224672a64eacd1fe39dfc9a0856c074713c88e41c818a4 | 
+essai 3 : oui (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 931835 o, modifié 1798512364 (début 1798512088, fraîche oui), SHA-256 appareil abf12a436587a91510e328f4bddbbc0730b06d978f09d7970b2d59528c6ef28a | SHA-256 du test : abf12a436587a91510e328f4bddbbc0730b06d978f09d7970b2d59528c6ef28a | 
+essai 4 : oui (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 922836 o, modifié 1798512656 (début 1798512367, fraîche oui), SHA-256 appareil d325d659859bdf52b3c8d7bfd3af59b82a2bbf3e3fec39a8096b225bce249dbc | SHA-256 du test : d325d659859bdf52b3c8d7bfd3af59b82a2bbf3e3fec39a8096b225bce249dbc | 
+essai 5 : non (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 743972 o, modifié 1798512946 (début 1798512659, fraîche oui), SHA-256 appareil 33d030382c1bb363a959eb17c5deb567c5945b71460634e6c92316292f6e1b7d | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé absent du MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; phrases activées à l’export : 1 [cpu-001-system-overview 0-59] ; trace : [34 ms : pos 2921, lecture true, holo
+  trace complète de l’essai 5 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé absent du MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; phrases activées à l’export : 1 [cpu-001-system-overview 0-59] ; trace : [34 ms : pos 2921, lecture true, holo cpu-001-system-overview] [610 ms : pos 3497, lecture true, holo cpu-001-system-overview] [1188 ms : pos 4094, lecture true, holo null] [1748 ms : pos 4648, lecture true, holo null] [2317 ms : pos 5223, lecture true, holo null] [2963 ms : pos 5865, lecture true, holo null] [3479 ms : pos 6374, lecture true, holo null] [4071 ms : pos 6949, lecture true, holo null] [4654 ms : pos 7547, lecture true, holo null] [5229 ms : pos 8122, lecture true, holo null] [5729 ms : pos 8609, lecture true, holo null] [6263 ms : pos 9140, lecture true, holo null] [6781 ms : pos 9671, lecture true, holo null] [7392 ms : pos 10291, lecture true, holo null] [7986 ms : pos 10889, lecture true, holo null] [8489 ms : pos 11376, lecture true, holo null] [9084 ms : pos 11973, lecture true, holo null] [9653 ms : pos 12000, lecture false, holo null] [10188 ms : pos 12000, lecture false, holo null]  ; journal d’export : 109 images ; reculs d’horloge : 0 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 2 ms réel : lecture reprise
+        image 1 · réel 2659 ms (Δ 0) · horloge 2811 ms (Δ +0) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 3 · réel 3414 ms (Δ 716) · horloge 3585 ms (Δ +730) · lecture true · attendu - · affiché - · exporté -
+        événement à 11840 ms réel : lecture pause
+        image 101 · réel 11846 ms (Δ 48) · horloge 12000 ms (Δ +27) · lecture false · attendu - · affiché - · exporté -
+        image 98 · réel 11679 ms (Δ 81) · horloge 11862 ms (Δ +89) · lecture true · attendu - · affiché - · exporté -
+        image 99 · réel 11731 ms (Δ 52) · horloge 11907 ms (Δ +44) · lecture true · attendu - · affiché - · exporté -
+        image 100 · réel 11798 ms (Δ 67) · horloge 11973 ms (Δ +66) · lecture true · attendu - · affiché - · exporté -
+        image 101 · réel 11846 ms (Δ 48) · horloge 12000 ms (Δ +27) · lecture false · attendu - · affiché - · exporté -
+        image 102 · réel 11949 ms (Δ 103) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 103 · réel 11991 ms (Δ 42) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 104 · réel 12061 ms (Δ 69) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 105 · réel 12112 ms (Δ 52) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 106 · réel 12201 ms (Δ 88) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 107 · réel 12279 ms (Δ 78) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 108 · réel 12344 ms (Δ 65) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 109 · réel 12430 ms (Δ 85) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+    java.lang.AssertionError: Hologramme validé absent du MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; phrases activées à l’export : 1 [cpu-001-system-overview 0-59] ; trace : [34 ms : pos 2921, lecture true, holo cpu-001-system-overview] [610 ms : pos 3497, lecture true, holo cpu-001-system-overview] [1188 ms : pos 4094, lecture true, holo null] [1748 ms : pos 4648, lecture true, holo null] [2317 ms : pos 5223, lecture true, holo null] [2963 ms : pos 5865, lecture true, holo null] [3479 ms : pos 6374, lecture true, holo null] [4071 ms : pos 6949, lecture true, holo null] [4654 ms : pos 7547, lecture true, holo null] [5229 ms : pos 8122, lecture true, holo null] [5729 ms : pos 8609, lecture true, holo null] [6263 ms : pos 9140, lecture true, holo null] [6781 ms : pos 9671, lecture true, holo null] [7392 ms : pos 10291, lecture true, holo null] [7986 ms : pos 10889, lecture true, holo null] [8489 ms : pos 11376, lecture true, holo null] [9084 ms : pos 11973, lecture true, holo null] [9653 ms : pos 12000, lecture false, holo null] [10188 ms : pos 12000, lecture false, holo null]  ; journal d’export : 109 images ; reculs d’horloge : 0 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 2 ms réel : lecture reprise
+        image 1 · réel 2659 ms (Δ 0) · horloge 2811 ms (Δ +0) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 3 · réel 3414 ms (Δ 716) · horloge 3585 ms (Δ +730) · lecture true · attendu - · affiché - · exporté -
+        événement à 11840 ms réel : lecture pause
+        image 101 · réel 11846 ms (Δ 48) · horloge 12000 ms (Δ +27) · lecture false · attendu - · affiché - · exporté -
+        image 98 · réel 11679 ms (Δ 81) · horloge 11862 ms (Δ +89) · lecture true · attendu - · affiché - · exporté -
+        image 99 · réel 11731 ms (Δ 52) · horloge 11907 ms (Δ +44) · lecture true · attendu - · affiché - · exporté -
+        image 100 · réel 11798 ms (Δ 67) · horloge 11973 ms (Δ +66) · lecture true · attendu - · affiché - · exporté -
+        image 101 · réel 11846 ms (Δ 48) · horloge 12000 ms (Δ +27) · lecture false · attendu - · affiché - · exporté -
+        image 102 · réel 11949 ms (Δ 103) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 103 · réel 11991 ms (Δ 42) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 104 · réel 12061 ms (Δ 69) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 105 · réel 12112 ms (Δ 52) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 106 · réel 12201 ms (Δ 88) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 107 · réel 12279 ms (Δ 78) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 108 · réel 12344 ms (Δ 65) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 109 · réel 12430 ms (Δ 85) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+    	at io.github.initdv.lectura.DeviceChecks.require(DeviceChecks.java:361)
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:432)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 6 : oui (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 998215 o, modifié 1798513227 (début 1798512949, fraîche oui), SHA-256 appareil 796f7a4a999dbd94522d956dd9b6ec5040b536ec1f939f4ae81a0f20a4156986 | SHA-256 du test : 796f7a4a999dbd94522d956dd9b6ec5040b536ec1f939f4ae81a0f20a4156986 | 
+essai 7 : oui (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 950384 o, modifié 1798513518 (début 1798513229, fraîche oui), SHA-256 appareil e09496bf4f0d2bd17b4b255a02ec4ecd06d083e31563d2cb58f772797f90f9d3 | SHA-256 du test : e09496bf4f0d2bd17b4b255a02ec4ecd06d083e31563d2cb58f772797f90f9d3 | 
+essai 8 : oui (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 929421 o, modifié 1798513809 (début 1798513521, fraîche oui), SHA-256 appareil 27ac29eab73a557b1529518dea7c338ac58d1575785ae8cd2a347432059c43d4 | SHA-256 du test : 27ac29eab73a557b1529518dea7c338ac58d1575785ae8cd2a347432059c43d4 | 
+essai 9 : oui (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 883186 o, modifié 1798514088 (début 1798513812, fraîche oui), SHA-256 appareil 696d443adf7c41498ed686c3b54c0ac71d5b146d28e7b7f71944aad97fdcdd2c | SHA-256 du test : 696d443adf7c41498ed686c3b54c0ac71d5b146d28e7b7f71944aad97fdcdd2c | 
+essai 10 : oui (preuves avant/après remise à zéro : 6/0) | pm clear : Success  | MP4 taille 932735 o, modifié 1798514379 (début 1798514090, fraîche oui), SHA-256 appareil 136332b883b9b58110d48f97995763e65c5dea5e8236e50cbfa1a1282144e429 | SHA-256 du test : 136332b883b9b58110d48f97995763e65c5dea5e8236e50cbfa1a1282144e429 | 
+tôt : 10 essais, 9 réussis, 1 échecs
