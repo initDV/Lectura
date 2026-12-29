@@ -9,18 +9,20 @@ import android.os.Looper;
 import java.io.IOException;
 
 /**
- * Lecture d’un WAV complet par AudioTrack en mode statique. La position est la tête de lecture de la sortie audio
- * elle-même : elle avance avec la voix, s’arrête avec elle, et ne change qu’après un seek de Lectura.
+ * Lecture d’un WAV complet par AudioTrack en mode statique. Pendant la lecture, la position est la tête de la sortie
+ * audio elle-même ; à l’arrêt, elle reste figée à la dernière valeur (pause, seek). Elle ne recule que par un seek.
  * Elle remplace MediaPlayer.getCurrentPosition(), qui a reculé de 0,8 à 1,3 s en cours d’enregistrement sans seek.
  */
 final class PcmPlayback implements AutoCloseable {
-    /** Plafond de mémoire : au-delà, la lecture directe n’est pas tentée (environ 12 min en 22 050 Hz mono ; au-delà, la lecture directe est refusée). */
+    /** Plafond de mémoire : au-delà, la lecture directe est refusée (environ 12 min en 22 050 Hz mono). */
     static final long MAX_SAMPLES = 16_000_000L;
     private final long frames;
     private final int rate;
     private final AudioTrack track;
     private boolean closed;
     private float applied = 1;
+    /** Position (en images) figée hors lecture ; la tête de la sortie fait foi pendant la lecture. */
+    private long anchor;
 
     PcmPlayback(Pcm pcm, Runnable finished) throws IOException {
         if (pcm.frames <= 0 || pcm.channels < 1 || pcm.channels > 2 || pcm.rate <= 0)
@@ -56,9 +58,9 @@ final class PcmPlayback implements AutoCloseable {
         track.setNotificationMarkerPosition((int) frames);
     }
 
-    /** Position de lecture en ms : frames jouées par la sortie audio. Ne recule que par un seek. */
+    /** Position de lecture en ms (horloge unique de la voix, aperçu comme export). */
     double ms() {
-        return head() * 1000.0 / rate;
+        return position() * 1000.0 / rate;
     }
 
     /** Vrai quand la sortie audio a joué le WAV jusqu’au bout. */
@@ -66,30 +68,45 @@ final class PcmPlayback implements AutoCloseable {
         return head() >= frames;
     }
 
+    private boolean playing() {
+        return track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
+    }
+
     private long head() {
         return Math.min(frames, Integer.toUnsignedLong(track.getPlaybackHeadPosition()));
     }
 
+    private long position() {
+        if (playing()) return head();
+        return finished() ? frames : anchor;
+    }
+
     private void setHead(long position) {
+        // setPlaybackHeadPosition n’est accepté que hors lecture (AOSP : ERROR_INVALID_OPERATION sinon).
         int status = track.setPlaybackHeadPosition((int) position);
         if (status != AudioTrack.SUCCESS) throw new IllegalStateException("Position audio refusée : " + status);
+        anchor = position;
         track.setNotificationMarkerPosition((int) frames);
     }
 
     void play() {
         if (closed) return;
-        if (head() >= frames) setHead(0);
+        if (playing()) return;
+        if (finished()) setHead(0);
+        else anchor = head();
         track.play();
     }
 
     void pause() {
-        if (!closed && track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING) track.pause();
+        if (closed || !playing()) return;
+        anchor = head();
+        track.pause();
     }
 
     /** Seek : la sortie est mise en pause, repositionnée, puis reprend seulement si elle jouait. */
     void seek(double ms) {
         if (closed) return;
-        boolean was = track.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
+        boolean was = playing();
         if (was) track.pause();
         setHead(Math.max(0, Math.min(frames - 1, Math.round(ms * rate / 1000.0))));
         if (was) track.play();

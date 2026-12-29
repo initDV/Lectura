@@ -102,7 +102,8 @@ final class Reading implements AutoCloseable {
         if(outro)mark=SystemClock.uptimeMillis();else playMedia();
     }
     private void playMedia(){
-        if(queue!=null)queue.play();else if(clock!=null){clock.speed(rate);clock.play();}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
+        // Comme l’ancien MediaPlayer : vitesse appliquée après le démarrage, et seulement quand la lecture tourne.
+        if(queue!=null)queue.play();else if(clock!=null){clock.play();clock.speed(rate);}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
     }
     /** Diagnostic : la sortie audio ne diffère pas un seek, qui est immédiat (la tête est repositionnée). */
     boolean seeking(){return false;}
@@ -128,7 +129,7 @@ final class Reading implements AutoCloseable {
         if(queue!=null)queue.setRate(speed);
         if(queue==null||outro){position=time();mark=SystemClock.uptimeMillis();}
         rate=speed/baseRate;
-        if(clock!=null&&!outro)clock.speed(rate);
+        if(clock!=null&&playing&&!outro)clock.speed(rate);
         if(stream!=null)stream.speed(rate);
     }
     void volume(float v,boolean muted){volume=Float.isFinite(v)?Math.max(0,Math.min(1,v)):1;
