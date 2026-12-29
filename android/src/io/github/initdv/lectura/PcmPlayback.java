@@ -52,8 +52,8 @@ final class PcmPlayback implements AutoCloseable {
             throw e;
         }
         track.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {
-            // Un marqueur peut être notifié à tort juste après un rembobinage : seule une sortie arrêtée à la fin compte.
-            @Override public void onMarkerReached(AudioTrack t) { if (finished()) done.run(); }
+            // Un marqueur notifié juste après un rembobinage trouve la tête au début : seule une tête à la fin compte.
+            @Override public void onMarkerReached(AudioTrack t) { if (head() >= frames) done.run(); }
             @Override public void onPeriodicNotification(AudioTrack t) { }
         }, new Handler(Looper.getMainLooper()));
         track.setNotificationMarkerPosition((int) frames);
