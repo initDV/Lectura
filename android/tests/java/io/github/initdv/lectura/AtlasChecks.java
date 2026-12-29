@@ -425,7 +425,8 @@ final class AtlasChecks {
                         try(MediaMetadataRetriever decoder=new MediaMetadataRetriever()){
                             decoder.setDataSource(movie.file.getPath());
                             long duration=Long.parseLong(decoder.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION));
-                            require(duration>10_200,"Le MP4 ne couvre pas la dernière image demandée : "+duration+" ms");
+                            // Fin non coupée : le MP4 doit couvrir jusqu’à la fin du WAV Atlas (12 s), pas seulement la dernière image demandée.
+                            require(duration>=11_800,"La vidéo est coupée avant la fin du WAV : "+duration+" ms (minimum 11 800 ms)");
                             // Couleurs du dessin de la fiche activée, mesurées sur le cadre entier du MP4.
                             int[] colors=palette(fiche(a,ficheId));
                             mesures[0]=palettePixels(decoder,2_300_000,colors,new File(dir,"atlas-mp4-hologramme-2-3s.png"));
@@ -447,6 +448,13 @@ final class AtlasChecks {
                                 String etatHolo=px>=HOLO_MIN?"présent":ailleurs?"décalé":"absent";
                                 holos.append(String.format(Locale.ROOT," %s %s au milieu (%.0f ms : %d px ; balayage :%s)",w.id,etatHolo,milieu,px,balayage));
                                 if(px<HOLO_MIN)echecs.add("Hologramme validé "+etatHolo+" dans le MP4 : "+w.id+" à "+Math.round(milieu)+" ms ("+px+" px ; minimum "+HOLO_MIN+")");
+                                // Début de fenêtre : première image du MP4 avec l’hologramme, comparée à « from » (même horloge que le son).
+                                long premier=-1;
+                                for(long ms=Math.max(0L,Math.round(w.from)-400);ms<=Math.round(w.from)+400&&premier<0;ms+=100){
+                                    if(palettePixels(decoder,ms*1000,couleurs,null)>=HOLO_MIN)premier=ms;
+                                }
+                                holos.append(String.format(Locale.ROOT," ; %s première image dans le MP4 : %s ms (fenêtre : %.0f ms)",w.id,premier<0?"aucune":String.valueOf(premier),w.from));
+                                if(premier<0||Math.abs(premier-w.from)>HOLO_DEBUT_TOLERANCE_MS)echecs.add("Hologramme décalé par rapport au son : "+w.id+" apparaît à "+(premier<0?"jamais":premier+" ms")+", fenêtre à "+Math.round(w.from)+" ms (tolérance ±"+HOLO_DEBUT_TOLERANCE_MS+" ms)");
                             }
                             if(mesures[0]<HOLO_MIN)echecs.add("Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")");
                             int base=Math.max(mesures[1],Math.max(mesures[2],mesures[3]));
@@ -461,10 +469,11 @@ final class AtlasChecks {
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
             }
             if(attente!=null)echecs.add(0,attente);
-            if(recules[0]>0)echecs.add("L’horloge de lecture a reculé "+recules[0]+" fois (pire : "+String.format(Locale.ROOT,"%.1f",pire[0])+" ms) sans seek ; "+a.exports.frameReport());
+            // Le recul de l’horloge du lecteur est journalisé (bilan, journal) mais ne fait échouer l’export que s’il a
+            // atteint la vidéo : c’est alors le contrôle MP4 ci-dessus qui échoue.
             if(attente==null&&!(ended[0]&&last[0]>=11_800))echecs.add("La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]+" ; "+a.exports.frameReport());
             if(!echecs.isEmpty())throw new AssertionError(String.join(" ; ",echecs)+" ; "+bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size()));
-            return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; hologrammes validés :"+holos+" ; horloge sans recul ; crête PCM "+peak+" ; SHA-256 MP4 : "+sha;
+            return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; hologrammes validés :"+holos+" ; horloge du lecteur : "+recules[0]+" recul(s) journalisé(s), pire "+String.format(Locale.ROOT,"%.1f",pire[0])+" ms, sans effet sur la vidéo ; crête PCM "+peak+" ; SHA-256 MP4 : "+sha;
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }
     /** Ligne d’en-tête du journal Atlas : recul, hologrammes présents, décalés ou absents, et phrase activée. */
@@ -479,6 +488,8 @@ final class AtlasChecks {
      * Présence : au moins HOLO_MIN px à 2,3 s. Absence : au plus HOLO_MAX_SANS px dans les trois autres images.
      */
     static final int HOLO_MIN=60,HOLO_MAX_SANS=20;
+    /** Écart toléré entre le début d’une fenêtre d’hologramme et sa première image dans le MP4 (balayage à 100 ms). */
+    static final long HOLO_DEBUT_TOLERANCE_MS=200;
     /** Diagnostic : phrases activées dans le carnet au moment de l’export (identifiant, bornes du texte). */
     private static String etatExport(MainActivity a){
         try{

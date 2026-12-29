@@ -321,12 +321,14 @@ final class Stage extends FrameLayout {
         eye.setVisibility(atlasMode||!shown?GONE:VISIBLE);
         updateFraming();
     }
-    void updatePose(double now){
+    void updatePose(double now){updatePose(now,-1);}
+    /** Pose à l’horloge de lecture de l’écran (sourceMs négatif), ou à une position donnée de la source (export). */
+    void updatePose(double now,double sourceMs){
         syncTerminal();
         Reading r=a.reading;
         if(r!=lastReading){lastReading=r;screenText.reset();}
         if(r!=null&&!a.preparing){
-            double ms=r.time(),cursor=r.chars(ms);r.terminal.shown=(int)cursor;poseMs=ms;
+            double ms=sourceMs>=0?sourceMs:r.time(),cursor=r.chars(ms);r.terminal.shown=(int)cursor;poseMs=ms;
             atlasPose(a.stopped||r.ended?null:r,ms);
             if(aicha!=null){
                 boolean idle=a.stopped&&!r.ended;
@@ -496,10 +498,19 @@ final class Stage extends FrameLayout {
         if(aReading!=null&&!masked)screenText.draw(c,aReading.terminal,l+14,bodyTop,r-14,b,clamp((w-2)*.052f,11,project.fontSize),now);
         c.restore();
     }
-    void recordVideoFrame(Picture picture,int w,int h,double now){
+    void recordVideoFrame(Picture picture,int w,int h,double now){recordVideoFrame(picture,w,h,now,-1);}
+    /**
+     * Image d’export. Avec {@code sourceMs} positif, la pose est calculée à la position de la source de cette image
+     * (la même que le son), puis l’horloge de l’écran est rétablie : le dessin à l’écran ne change pas.
+     */
+    void recordVideoFrame(Picture picture,int w,int h,double now,double sourceMs){
         long t0=System.nanoTime();exportedHolo=null;
-        Canvas commands=picture.beginRecording(w,h);
-        try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
+        boolean dated=sourceMs>=0;
+        if(dated)updatePose(now,sourceMs);
+        try{
+            Canvas commands=picture.beginRecording(w,h);
+            try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
+        }finally{if(dated)updatePose(now);}
         // La part de la scène (sans l’hologramme) sert au choix de N : voir HoloExportCache.frameDone.
         if(holoCache!=null)holoCache.frameDone((System.nanoTime()-t0)/1e6);
     }
