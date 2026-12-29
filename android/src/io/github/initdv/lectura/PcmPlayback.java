@@ -20,6 +20,7 @@ final class PcmPlayback implements AutoCloseable {
     private final int rate;
     private final AudioTrack track;
     private boolean closed;
+    private float applied = 1;
 
     PcmPlayback(Pcm pcm, Runnable finished) throws IOException {
         if (pcm.frames <= 0 || pcm.channels < 1 || pcm.channels > 2 || pcm.rate <= 0)
@@ -96,9 +97,11 @@ final class PcmPlayback implements AutoCloseable {
         if (!closed) track.setVolume(Math.max(0f, Math.min(1f, gain)));
     }
 
+    /** Vitesse : comme avant, le chemin 1× reste celui de la sortie par défaut, sans PlaybackParams. */
     void speed(float factor) {
-        if (closed || !(factor > 0)) return;
+        if (closed || !(factor > 0) || factor == applied) return;
         track.setPlaybackParams(new PlaybackParams().allowDefaults().setSpeed(factor).setPitch(1));
+        applied = factor;
     }
 
     @Override public void close() {
