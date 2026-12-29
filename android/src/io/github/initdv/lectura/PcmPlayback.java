@@ -24,7 +24,7 @@ final class PcmPlayback implements AutoCloseable {
     /** Position (en images) figée hors lecture ; la tête de la sortie fait foi pendant la lecture. */
     private long anchor;
 
-    PcmPlayback(Pcm pcm, Runnable finished) throws IOException {
+    PcmPlayback(Pcm pcm, Runnable done) throws IOException {
         if (pcm.frames <= 0 || pcm.channels < 1 || pcm.channels > 2 || pcm.rate <= 0)
             throw new IOException("Format PCM inattendu.");
         if (pcm.frames * pcm.channels > MAX_SAMPLES) throw new IOException("Audio trop long pour la lecture directe.");
@@ -52,7 +52,8 @@ final class PcmPlayback implements AutoCloseable {
             throw e;
         }
         track.setPlaybackPositionUpdateListener(new AudioTrack.OnPlaybackPositionUpdateListener() {
-            @Override public void onMarkerReached(AudioTrack t) { finished.run(); }
+            // Un marqueur peut être notifié à tort juste après un rembobinage : seule une sortie arrêtée à la fin compte.
+            @Override public void onMarkerReached(AudioTrack t) { if (finished()) done.run(); }
             @Override public void onPeriodicNotification(AudioTrack t) { }
         }, new Handler(Looper.getMainLooper()));
         track.setNotificationMarkerPosition((int) frames);
