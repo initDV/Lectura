@@ -10,6 +10,11 @@ const PONCTUATION = /([?!])[\s»”"')\]]*$/u;
 const CONTRASTE = /(?:^|[^\p{L}])(?:non|pourtant|mais|but)(?!\p{L})/iu;
 const ACCORD = /^\P{L}*(?:oui|exactement|yes|exactly)(?!\p{L})/iu;
 const JOIE = /^\P{L}*(?:bravo|youpi|hourra|ta[- ]?da|hooray|hurray|et voilà)(?!\p{L})/iu;
+// Sourire doux (visuel seulement) : mots aimables, jamais après une négation, un passage triste ou un rire.
+const DOUX = /(?:^|[^\p{L}])(?:bonjour|bonsoir|merci|super|content|contente|heureux|heureuse|ravi|ravie|plaisir|gentil|gentille)(?!\p{L})/iu;
+const NEGATION = /(?:^|[^\p{L}])(?:ne|pas|jamais|aucun|aucune|non|rien|n)(?!\p{L})|(?:^|[^\p{L}])n['’]/iu;
+const TRISTE = /(?:^|[^\p{L}])(?:triste|tristesse|pleur\p{L}*|deuil|mort|décès|malade|douleur|souffr\p{L}*|grave|perdu|perte|accident)(?!\p{L})/iu;
+export const SOURIRE_DOUX_MAX = .34, SOURIRE_DOUX_PAUSE = 3;
 const pulse = (t, a, b, c, d) => smooth(a, b, t) * (1 - smooth(c, d, t));
 const APPUI = Object.freeze({ x: 0, z: 0, lift: 0, pitch: 0, grounded: true });
 const MARCHE_MIN = 2.05;
@@ -68,6 +73,7 @@ function gestesParles(notes, p, from, last) {
 export function planAicha(segments, dureeMs, { emotions = true, humeur = null, texte: source } = {}) {
   const duration = Math.max(0, dureeMs / 1000), cues = [], marches = [], paroles = [], phrases = [];
   let past = 0, spoken = 0, voiced = 0, tour = 0, waved = false, explicite = null, quiet = null, precedente;
+  const doux = [];let sourireA = -9;
   const gap = (start, end) => {
     const span = end - start;
     if (span < .44) return;
@@ -133,6 +139,8 @@ export function planAicha(segments, dureeMs, { emotions = true, humeur = null, t
     generic(from, fin, !wave && !figures.length);
     if (accent) { add(accent, fin, last, tour % 2 ? -1 : 1); tour++; }
     if (!explicite && emotions && !wave && span >= MARCHE_MIN && DEPLACEMENT.test(texte)) explicite = trajet(start, speechEnd, 35);
+    if (emotions && DOUX.test(texte) && !NEGATION.test(texte) && !TRISTE.test(texte) && !JOIE.test(texte)
+      && spoken - sourireA >= SOURIRE_DOUX_PAUSE) { doux.push({ start: start + .12, end: last }); sourireA = spoken; }
     voiced += span;
     gap(last, end);
     spoken++;
@@ -173,7 +181,7 @@ export function planAicha(segments, dureeMs, { emotions = true, humeur = null, t
       cote = -cue.hand;
     }
   }
-  return { duration, cues, marches, paroles, reprises, visages: pisteHumeurs(phrases) };
+  return { duration, cues, marches, paroles, reprises, visages: pisteHumeurs(phrases), sourires: doux };
 }
 
 // Bras, tête et (pour les figures) rotation de la cage / déplacement de l’appui.
@@ -298,6 +306,13 @@ function blink(t) {
   return Math.max(...[1.19, 4.02, 7.15, 10.76].map(a => pulse(q, a - .061, a, a + .019, a + .132)));
 }
 
+// Montée douce sur 0,55 s, tenue, retour en 1,2 s. Pas de sourire pendant un rire ou un passage sans mots aimables.
+export function sourireDoux(plan, t) {
+  let best = 0;
+  for (const i of plan.sourires ?? []) best = Math.max(best, smooth(i.start, i.start + .55, t) * (1 - smooth(i.end, i.end + 1.2, t)));
+  return SOURIRE_DOUX_MAX * best;
+}
+
 export function poseAicha(plan, ms, { gain = 1, reduit = false, expression = '', bouche = [1, 0, 0, 0, 0, 0], attente = 0, monture = true, variantes = false } = {}) {
   const t = bound(ms / 1000, 0, plan.duration), k = reduit ? 0 : bound(gain, 0, 1.3);
   const a = acting(plan, t, k), pas = supports(plan.marches, t, k);
@@ -378,7 +393,7 @@ export function poseAicha(plan, ms, { gain = 1, reduit = false, expression = '',
     lunettes, ajuste: -.9 * lunettes * pulse(q, LUNETTES[1], 3.78, LUNETTES[2], 4.23),
     blinkL: paupieres(vie), blinkR: paupieres(vie - .009),
     stepL: ancre(pas.stepL, -1), stepR: ancre(talon ? { ...APPUI, pitch: 22 * talon, roll: -10 * talon } : pas.stepR, 1),
-    smile: bound(env * sourire, -1, 1), inner: bound(env * medial, -1.12, 1.16),
+    smile: bound(env * sourire + (reduit ? 0 : sourireDoux(plan, t)), -1, 1), inner: bound(env * medial, -1.12, 1.16),
     outer: bound(env * lateral, -1.02, 1.22), asym: bound(env * asym, -.98, .98),
     focus: bound(env * tension), lids: bound(env * paupiere, -1, 1), levres: silence * env * levres, mouth: bouche,
   };
