@@ -70,6 +70,7 @@ final class HoloView extends WebView {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true; // Aucune navigation : la zone ne mène nulle part.
             }
+            @Override public void onPageFinished(WebView view, String url) { pageFinished(); }
         });
         setLongClickable(false);
         setHapticFeedbackEnabled(false);
@@ -88,38 +89,23 @@ final class HoloView extends WebView {
         pageReady = false;
         shownAtNs = System.nanoTime();
         loadDataWithBaseURL(null, document(svg, reduce), "text/html", "UTF-8", null);
-        awaitPage();
     }
 
-    /**
-     * Pose le signal « page dessinée » : la prochaine image réellement affichée rend la page prête. Sert au chargement
-     * comme au redimensionnement (la vue refait son rendu). L’export n’utilise l’hologramme qu’une fois prêt.
-     */
-    void awaitPage() {
-        final long seq = ++loads;
-        pageReady = false;
-        postVisualStateCallback(seq, new VisualStateCallback() {
-            @Override public void onComplete(long requestId) {
-                if (requestId != loads) return;
-                readyAtNs = System.nanoTime();
-                pageReady = true;
-                readyDelays.add((readyAtNs - shownAtNs) / 1_000_000);
-                if (onReady != null) onReady.run();
-            }
-        });
+    /** Fin du chargement de la page demandée : elle peut être dessinée (export). Ne dépend pas de l’affichage à l’écran. */
+    private void pageFinished() {
+        readyAtNs = System.nanoTime();
+        pageReady = true;
+        readyDelays.add((readyAtNs - shownAtNs) / 1_000_000);
+        if (readyDelays.size() > 24) readyDelays.remove(0);
     }
 
-    private long loads;
     private volatile boolean pageReady;
     private long shownAtNs = -1, readyAtNs = -1;
-    private Runnable onReady;
     private final java.util.List<Long> readyDelays = new java.util.ArrayList<>();
 
-    /** La dernière page demandée est-elle dessinée ? */
+    /** La dernière page demandée est-elle chargée ? */
     boolean pageReady() { return pageReady; }
-    /** Déclenché quand la page demandée est dessinée (reprise de l’export). */
-    void onPageReady(Runnable r) { onReady = r; }
-    /** Délais mesurés de chaque chargement, en ms, du plus ancien au plus récent (diagnostic). */
+    /** Délais de chargement mesurés (ms), les plus récents en dernier (diagnostic). */
     String readyReport() { return readyDelays.isEmpty() ? "aucun" : readyDelays.toString(); }
 
     /** Vide la zone et libère la page. */
