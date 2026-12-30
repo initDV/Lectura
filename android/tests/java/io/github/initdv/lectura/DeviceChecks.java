@@ -164,6 +164,7 @@ public final class DeviceChecks extends Instrumentation {
                     AichaChecks.stage(this,ctx);
                     return frames+" poses Web comparées (appuis, mains, visages et visèmes) ; cinq lectures en mode avion, pause et recherche déterministes";
                 });
+                check("export-une-pose",()->AichaChecks.exportPose(this,ctx));
                 check("lips-reference",()->lipsReference(ctx,refs));
                 check("audio-importe",()->imported(ctx));
                 check("preparation-et-reprise",()->preparationLifecycle(ctx));

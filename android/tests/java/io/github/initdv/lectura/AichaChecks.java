@@ -3,6 +3,7 @@ package io.github.initdv.lectura;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Picture;
 import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -121,6 +122,56 @@ final class AichaChecks {
     private static void drawActor(Stage stage,Bitmap b,double wall){
         stage.updatePose(wall);b.eraseColor(0);
         stage.artwork.fit(new Canvas(b),0,0,b.getWidth(),b.getHeight(),false);
+    }
+    /** Dessin de l’écran (ou de l’export si sourceMs est positif), copie dans le bitmap. */
+    private static void frame(Stage stage,Bitmap b,double now,double sourceMs){
+        if(sourceMs>=0)stage.updatePose(now,sourceMs);else stage.updatePose(now);
+        b.eraseColor(0);stage.drawVideoFrame(new Canvas(b),b.getWidth(),b.getHeight(),now);
+    }
+    /**
+     * Étape 1 de l’export : une image exportée ajoute une seule pose, prend la pose de la source (pas celle de l’écran)
+     * et ne laisse aucun changement visible sur l’écran après coup.
+     */
+    static String exportPose(DeviceChecks device,Context ctx)throws Exception{
+        MainActivity a=device.open(ctx);Project[] previous=new Project[1];
+        Bitmap before=Bitmap.createBitmap(240,420,Bitmap.Config.ARGB_8888),after=Bitmap.createBitmap(240,420,Bitmap.Config.ARGB_8888),
+            exported=Bitmap.createBitmap(240,420,Bitmap.Config.ARGB_8888),reference=Bitmap.createBitmap(240,420,Bitmap.Config.ARGB_8888);
+        String[] result=new String[1];
+        try{
+            device.main(()->previous[0]=a.project);
+            device.main(()->{
+                Project p=new Project(a.db.settings);p.character="aicha";p.speed=1;p.cps=28;p.text="Voici le détail qui change tout.";
+                a.open(p);a.stage.aicha.reduced=false;a.launch(true);
+            });
+            device.waitFor("Aperçu hors ligne pour le contrôle d’export",()->a.reading!=null&&a.reading.aicha!=null&&a.reading.playing,10000);
+            device.main(()->{
+                Reading r=a.reading;Stage stage=a.stage;
+                a.launch(false);require(!r.playing,"Pause avant le contrôle d’export");
+                Cue figure=r.aicha.plan.cues.stream().filter(c->c.kind.equals("illustre")&&c.hand!=0).findFirst().orElseThrow();
+                double peak=500*(figure.start+figure.end);
+                r.seek(0);
+                frame(stage,before,1000,-1);
+                int calls=stage.poseCount();
+                Picture picture=new Picture();
+                long t0=System.nanoTime();stage.recordVideoFrame(picture,240,420,1000,peak);long t1=System.nanoTime();
+                require(stage.poseCount()-calls==1,"Une image exportée doit ajouter une seule pose : "+(stage.poseCount()-calls));
+                new Canvas(exported).drawPicture(picture);
+                // Référence : même pose de la source, enregistrée par le même chemin (Picture), sans passer par l’export.
+                Picture expected=new Picture();stage.updatePose(1000,peak);
+                Canvas ec=expected.beginRecording(240,420);try{stage.drawVideoFrame(ec,240,420,1000);}finally{expected.endRecording();}
+                new Canvas(reference).drawPicture(expected);
+                require(exported.sameAs(reference),"L’image exportée n’a pas la pose de la source");
+                require(!exported.sameAs(before),"L’image exportée est identique à l’écran à 0 ms : la pose de la source n’a pas été appliquée");
+                frame(stage,after,1000,-1);
+                require(after.sameAs(before),"L’écran a changé après l’export d’une image");
+                result[0]="une pose par image exportée ; pose de la source appliquée ; écran inchangé ; image exportée (pose et dessin) en "
+                    +String.format(java.util.Locale.ROOT,"%.1f",(t1-t0)/1e6)+" ms";
+            });
+            return result[0];
+        }finally{
+            device.main(()->{if(previous[0]!=null){a.open(previous[0]);a.draft();}a.finish();});
+            before.recycle();after.recycle();exported.recycle();reference.recycle();
+        }
     }
     static void stage(DeviceChecks device,Context ctx)throws Exception{
         MainActivity a=device.open(ctx);Project[] previous=new Project[1];

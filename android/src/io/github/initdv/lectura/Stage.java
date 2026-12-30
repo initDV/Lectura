@@ -309,6 +309,9 @@ final class Stage extends FrameLayout {
     /** Vrai tant que le plan d’hologrammes de la lecture courante se prépare. */
     boolean atlasPreparing(){return atlasTask!=null&&!atlasTask.isDone();}
     private boolean forceTerminal,terminalWasShown;
+    /** Nombre d’appels de {@link #updatePose} depuis le lancement. Diagnostic et contrôle de l’export seulement. */
+    private int poses;
+    int poseCount(){return poses;}
     /** Le terminal n’apparaît qu’à la lecture et à l’export ; le mode Atlas le garde affiché. */
     private boolean terminalShown(){
         return forceTerminal||atlasMode||(a.reading!=null&&!a.reading.ended&&!a.stopped)||a.exports.capturing();
@@ -324,6 +327,7 @@ final class Stage extends FrameLayout {
     void updatePose(double now){updatePose(now,-1);}
     /** Pose à l’horloge de lecture de l’écran (sourceMs négatif), ou à une position donnée de la source (export). */
     void updatePose(double now,double sourceMs){
+        poses++;
         syncTerminal();
         Reading r=a.reading;
         if(r!=lastReading){lastReading=r;screenText.reset();}
@@ -510,9 +514,20 @@ final class Stage extends FrameLayout {
         try{
             Canvas commands=picture.beginRecording(w,h);
             try{drawVideoFrame(commands,w,h,now);}finally{picture.endRecording();}
-        }finally{if(dated)updatePose(now);}
+        }finally{if(dated)restoreAfterExport(now);}
         // La part de la scène (sans l’hologramme) sert au choix de N : voir HoloExportCache.frameDone.
         if(holoCache!=null)holoCache.frameDone((System.nanoTime()-t0)/1e6);
+    }
+    /**
+     * Après une image exportée à la position de la source. Pour Aïcha, le rig est recalculé au prochain dessin de
+     * l’écran (updatePose, cache par arguments) : pas de seconde pose ici. L’Atlas et l’hologramme, lus entre deux
+     * dessins, reviennent tout de suite à l’horloge de l’écran. Les robots gardent la restauration complète.
+     */
+    private void restoreAfterExport(double now){
+        if(aicha==null){updatePose(now);return;}
+        Reading r=a.reading;
+        if(r!=null&&!a.preparing){double ms=r.time();atlasPose(a.stopped||r.ended?null:r,ms);}
+        else atlasPose(null,0);
     }
     void drawVideoFrame(Canvas c,int w,int h,double now){
         exporting=true;
