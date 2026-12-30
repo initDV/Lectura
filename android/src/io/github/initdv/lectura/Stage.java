@@ -276,13 +276,14 @@ final class Stage extends FrameLayout {
     }
     /** Couleurs du décor appliquées tout de suite, sans attendre le prochain retour à la scène. */
     void decorChanged(){decor.update(Refs.object(a.db.settings,"decor"));refresh();}
-    /** Audit d’export : premier tirage (temps de la source), nombre de tirages, tirages sans page prête (image vide). */
-    private void holoAuditDraw(String id,double sourceMs,boolean ready){
+    /** Audit d’export : premier tirage visible (temps de la source), nombre d’images de la fenêtre, images sans hologramme visible. */
+    private void holoAuditDraw(String id,double sourceMs,boolean drawn){
         if(sourceMs<0)return;
         double[] v=holoAudit.get(id);
-        if(v==null){v=new double[]{sourceMs,0,0};holoAudit.put(id,v);}
+        if(v==null){v=new double[]{-1,0,0};holoAudit.put(id,v);}
         v[1]++;
-        if(!ready)v[2]++;
+        if(!drawn)v[2]++;
+        else if(v[0]<0)v[0]=sourceMs;
     }
     /** Audit de l’hologramme {@code id} : {premier tirage ms, tirages, tirages vides}, ou null si jamais dessiné. */
     double[] holoAudit(String id){double[] v=holoAudit.get(id);return v==null?null:v.clone();}
@@ -299,8 +300,8 @@ final class Stage extends FrameLayout {
         // Les animations de la page se placent au temps de la source, à partir du début de la fenêtre.
         if(exportSourceMs>=0)exportViews[i].seekSource(exportSourceMs-holoShown.from);
         holoCache=exportCaches[i];
-        holoCache.draw(c,p[0],p[1],1/exportScale,1000.0/Math.max(1,recordingFps));
-        holoAuditDraw(holoShown.id,exportSourceMs,exportViews[i].pageReady());
+        boolean drawn=holoCache.draw(c,p[0],p[1],1/exportScale,1000.0/Math.max(1,recordingFps));
+        holoAuditDraw(holoShown.id,exportSourceMs,drawn);
         exportedHolo=holoShown.id;
     }
     // Accès du diagnostic : régime de la mesure en cours, son âge, et la dernière mesure de lecture.

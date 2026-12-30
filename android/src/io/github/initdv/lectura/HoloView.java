@@ -1,6 +1,8 @@
 package io.github.initdv.lectura;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.util.Base64;
 import android.view.MotionEvent;
@@ -88,6 +90,14 @@ final class HoloView extends WebView {
     /** Export : les animations suivent le temps de la source, pas l’horloge du chargement (voir {@link #seekSource}). */
     void sourceClock() { sourceClock = true; }
     private boolean sourceClock;
+    /** Peint la page dans une image jetée (préparation, pas de dessin à l’export). */
+    private void warm() {
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return;
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        draw(new Canvas(b));
+        b.recycle();
+    }
     private int seeks, sansAnimation;
 
     /** Export : place les animations à {@code ms} (temps de la source, depuis le début de la fenêtre). */
@@ -128,7 +138,12 @@ final class HoloView extends WebView {
     private void pageFinished() {
         readyAtNs = System.nanoTime();
         pageReady = true;
-        if (sourceClock) evaluateJavascript("lecturaPause()", null);
+        if (sourceClock) {
+            evaluateJavascript("lecturaPause()", null);
+            // La WebView ne peint la page qu’à la demande : on la peint avant la fenêtre, hors de l’image de l’export.
+            warm();
+            postDelayed(this::warm, 150);
+        }
         readyDelays.add((readyAtNs - shownAtNs) / 1_000_000);
         if (readyDelays.size() > 24) readyDelays.remove(0);
     }
