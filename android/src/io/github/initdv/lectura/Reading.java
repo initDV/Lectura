@@ -38,6 +38,8 @@ final class Reading implements AutoCloseable {
     private double position;
     private long mark;
     private int pendingSeek=-1;
+    // Diagnostic du lecteur : démarrages, recherches demandées et terminées, dernier code d’information.
+    private int startCalls,seekCalls,seekDone,infoCode=-1,infoCount;
     private float appliedRate=1;
     Reading(String text,List<Script.Segment> parts,Script.Terminal terminal,boolean silent,Pcm pcm,Talk talk,Voice voice,
             Project p,float baseRate,Runnable finish,Consumer<String> fail)throws IOException{
@@ -49,7 +51,8 @@ final class Reading implements AutoCloseable {
                 player.setDataSource(in.getFD());player.prepare();
             } catch(IOException|RuntimeException e){player.release();throw e;}
             player.setOnCompletionListener(ignored->mediaFinished());
-            player.setOnSeekCompleteListener(ignored->pendingSeek=-1);
+            player.setOnSeekCompleteListener(ignored->{pendingSeek=-1;seekDone++;});
+            player.setOnInfoListener((ignored,what,extra)->{infoCode=what;infoCount++;return false;});
             player.setOnErrorListener((ignored,w,e)->{playing=false;fail.accept("audio "+w+"/"+e);return true;});
         }else{
             player=null;lip=null;mediaDuration=Math.max(1,silent?text.length()*1000./p.cps:timeline.duration);
@@ -111,13 +114,17 @@ final class Reading implements AutoCloseable {
         if(outro)mark=SystemClock.uptimeMillis();else playMedia();
     }
     private void playMedia(){
-        if(queue!=null)queue.play();else if(player!=null){player.start();applyRate();}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
+        if(queue!=null)queue.play();else if(player!=null){startCalls++;player.start();applyRate();}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
     }
     /** Diagnostic : un seek demandé n’est pas encore confirmé par le lecteur. */
     boolean seeking(){return pendingSeek>=0;}
     /** Diagnostic seulement, sans effet de bord : état du lecteur MediaPlayer (position lue telle quelle). */
     String diagnostic(){
-        String media=player==null?"-":"position MediaPlayer "+player.getCurrentPosition();
+        String media="-";
+        if(player!=null){
+            String lecture;try{lecture=String.valueOf(player.isPlaying());}catch(RuntimeException illisible){lecture="illisible";}
+            media="position MediaPlayer "+player.getCurrentPosition()+", en lecture "+lecture+", démarrages "+startCalls+", recherches "+seekCalls+"/"+seekDone+", dernière info "+infoCode+" (x"+infoCount+")";
+        }
         return "lecture "+playing+", fin "+ended+", outro "+outro+", position "+position+", seek en attente "+pendingSeek+", "+media
             +(stream==null?"":" ; "+stream.diagnostic());
     }
@@ -136,7 +143,7 @@ final class Reading implements AutoCloseable {
         if(lip!=null)lip.reset();
         if(player!=null){
             int target=(int)position;
-            if(pendingSeek>=0||player.getCurrentPosition()!=target){pendingSeek=target;player.seekTo(target,MediaPlayer.SEEK_CLOSEST);}
+            if(pendingSeek>=0||player.getCurrentPosition()!=target){pendingSeek=target;seekCalls++;player.seekTo(target,MediaPlayer.SEEK_CLOSEST);}
             else pendingSeek=-1; // A no-op seek (notably 0 → 0) need not wait for a callback Android may omit.
         }
         if(stream!=null)stream.seek(position);
