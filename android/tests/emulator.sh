@@ -362,14 +362,15 @@ for ((i=0;i<150;i++)); do
         # The Atlas scenario opens a project, completes a reading and changes the
         # persisted view preference. A fresh install test must not inherit these.
         # Collect all Atlas evidence before resetting; never clear during upgrades.
+        # Parité des mouvements Web/Java (dont le sourire doux) : mode scene-commandes, première ouverture attendue (tutoriel non vu).
+        phase=mouvements-parite
+        adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
+        instrument mouvements-parite DeviceChecks -e mode scene-commandes || failures=1
         phase=installation-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         instrument installation-en-avion DeviceChecks -e mode clean "${tts[@]}" || failures=1
         phase=video-paysage-en-avion
         instrument video-paysage-en-avion DeviceChecks -e mode scene-video-paysage || failures=1
-        # Parité des mouvements Web/Java (dont le sourire doux) : mode scene-commandes.
-        phase=mouvements-parite
-        instrument mouvements-parite DeviceChecks -e mode scene-commandes || failures=1
         phase=cadence
         instrument cadence DeviceChecks -e mode cadence || failures=1
         # Change display metrics with the app stopped; the next phase opens a new surface.
