@@ -24,6 +24,34 @@ report_failure() {
 }
 trap report_failure EXIT
 package=io.github.initdv.lectura
+# Atlas en avion : un seul passage, appelé soit dans la suite complète, soit dans le job Atlas séparé.
+atlas_en_avion() {
+    phase=atlas-en-avion
+    adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
+    if instrument atlas-en-avion DeviceChecks -e mode atlas; then
+        mkdir -p "$LECTURA_REPORT/atlas"
+        if ! pull_proof "$verification/lectura-atlas.mp4" "$LECTURA_REPORT/atlas/lectura-atlas.mp4" ||
+            ! check_atlas_mp4; then
+            failures=1
+        fi
+        for image in atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
+            if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image" ||
+                ! test -s "$LECTURA_REPORT/atlas/$image"; then
+                failures=1
+            fi
+        done
+    else
+        failures=1
+        # Retain decoded evidence of a failing comparison before clearing the app.
+        mkdir -p "$LECTURA_REPORT/atlas-echec"
+        for media in lectura-atlas.mp4 atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
+            if adb shell test -f "$verification/$media"; then
+                pull_proof "$verification/$media" "$LECTURA_REPORT/atlas-echec/$media" || true
+            fi
+        done
+    fi
+}
+
 instrument() {
     local phase="$1" class="$2" rc=0 check_log="$LECTURA_REPORT/android-$1.txt"
     shift 2
@@ -266,6 +294,18 @@ for ((i=0;i<150;i++)); do
             adb install "$1" | tee -a "$log"
             adb install "$2" | tee -a "$log"
         fi
+        if [[ ${LECTURA_ATLAS_SEUL:-} == 1 ]]; then
+            # Job Atlas séparé : même émulateur et mêmes APK, sans le reste de la suite.
+            verification="/storage/emulated/0/Android/media/$package/verification"
+            phase=atlas-seul
+            no_radios
+            if [[ -n ${LECTURA_REPETE_ATLAS:-} && $LECTURA_REPETE_ATLAS =~ ^[1-9][0-9]?$ ]]; then
+                phase=atlas-repetitions-seul
+                repete_atlas seul "$LECTURA_REPETE_ATLAS"
+            fi
+            atlas_en_avion
+            exit "$failures"
+        fi
         if [[ -n ${LECTURA_REPETE_ATLAS:-} && $LECTURA_REPETE_ATLAS =~ ^[1-9][0-9]?$ ]]; then
             phase=atlas-repetitions-tot
             repete_atlas tôt "$LECTURA_REPETE_ATLAS"
@@ -316,29 +356,8 @@ for ((i=0;i<150;i++)); do
         phase=surface-directe
         LECTURA_TIMEOUT=600 instrument surface-directe DirectSurfaceChecks || true
         no_radios
-        phase=atlas-en-avion
-        adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
-        if instrument atlas-en-avion DeviceChecks -e mode atlas; then
-            mkdir -p "$LECTURA_REPORT/atlas"
-            if ! pull_proof "$verification/lectura-atlas.mp4" "$LECTURA_REPORT/atlas/lectura-atlas.mp4" ||
-                ! check_atlas_mp4; then
-                failures=1
-            fi
-            for image in atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
-                if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image" ||
-                    ! test -s "$LECTURA_REPORT/atlas/$image"; then
-                    failures=1
-                fi
-            done
-        else
-            failures=1
-            # Retain decoded evidence of a failing comparison before clearing the app.
-            mkdir -p "$LECTURA_REPORT/atlas-echec"
-            for media in lectura-atlas.mp4 atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
-                if adb shell test -f "$verification/$media"; then
-                    pull_proof "$verification/$media" "$LECTURA_REPORT/atlas-echec/$media" || true
-                fi
-            done
+        if [[ -z ${LECTURA_SANS_ATLAS:-} ]]; then
+            atlas_en_avion
         fi
         # The Atlas scenario opens a project, completes a reading and changes the
         # persisted view preference. A fresh install test must not inherit these.

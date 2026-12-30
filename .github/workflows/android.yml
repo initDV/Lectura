@@ -579,40 +579,33 @@ jobs:
           path: ${{ runner.temp }}/Lectura.apk
           if-no-files-found: error
           retention-days: 30
+      - name: APK de test non validé, envoyé pour le job Atlas
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-tests-non-valide
+          path: ${{ runner.temp }}/LecturaTests.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Test Android 12
         id: android_checks
         timeout-minutes: 90
         env:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
           LECTURA_MESURES_SEULES: ${{ inputs.mesures_seules && '1' || '' }}
-          LECTURA_REPETE_ATLAS: ${{ inputs.repetitions_atlas }}
+          # Atlas en avion tourne dans le job « atlas » séparé (même APK, même émulateur).
+          LECTURA_SANS_ATLAS: '1'
+          LECTURA_REPETE_ATLAS: ''
         run: |
           echo "::notice file=docs/ANDROID_PARITE.md,title=SDK CI::$(command -v sdkmanager) ; $(command -v adb) ; $(pwd)"
           ls -l android/tests
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
           # Mesures seules : la recette Atlas et la mise à jour ne sont pas lancées, leurs preuves ne sont pas attendues.
           if [[ -n "${LECTURA_MESURES_SEULES:-}" ]]; then exit 0; fi
-          total_android=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; import { chargerHologrammesAndroid } from './android/atlas-assets.mjs'; console.log(totalAttendu + (await chargerHologrammesAndroid()).length)")
-          if ! grep -E "^LECTURA_OK atlas-natif : ${total_android} planches .*MP4 avec son décodé" "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
-            echo "::error title=Recette Atlas manquante::Le rapport ne confirme pas les ${total_android} fiches et le MP4 décodé."
-            exit 1
-          fi
           if ! grep -F 'LECTURA_OK mise-a-jour : brouillon et projet' "$LECTURA_REPORT/android-apres-mise-a-jour.txt"; then
             echo '::error title=Mise à jour non confirmée::La conservation des données depuis la vraie v1.1.6 n’est pas prouvée.'
             exit 1
           fi
-          if ! test -s "$LECTURA_REPORT/atlas/lectura-atlas.mp4"; then
-            echo '::error title=Preuve MP4 manquante::Le MP4 Atlas décodé sur l’émulateur n’est pas dans le rapport.'
-            exit 1
-          fi
-      - name: Essais répétés de la recette Atlas en avion (diagnostic)
-        if: always() && inputs.repetitions_atlas != '' && steps.android_checks.outcome != 'skipped'
-        uses: actions/upload-artifact@v4
-        with:
-          name: Lectura-atlas-repetitions
-          path: ${{ runner.temp }}/lectura-report/atlas-repetitions/
-          if-no-files-found: warn
-          retention-days: 30
       - name: Journaux bruts des mesures à publier
         if: always() && steps.android_checks.outcome != 'skipped' && steps.android_checks.outcome != ''
         uses: actions/upload-artifact@v4
@@ -711,6 +704,81 @@ jobs:
           path: ${{ runner.temp }}/Lectura.apk
           if-no-files-found: error
 
+  atlas:
+    # Atlas en avion, séparé de la suite principale : même APK, même émulateur, rapport propre.
+    # Instable sur les commits récents (décalage hologramme/son) : un échec ici est visible sans bloquer la suite principale.
+    if: always() && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura' && !inputs.mesures_seules && !inputs.miroir_modele
+    needs: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Outils SDK
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" && ! -f "$ANDROID_HOME/platforms/android-37/android.jar" ]]; then
+            sdkmanager 'platforms;android-37.0'
+          fi
+          [[ -x "$ANDROID_HOME/build-tools/37.0.0/aapt2" ]] || sdkmanager 'build-tools;37.0.0'
+      - name: Accélération KVM pour Android 12
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: APK non validé (job android)
+        uses: actions/download-artifact@v4
+        with:
+          name: Lectura-APK-non-valide
+          path: ${{ runner.temp }}
+      - name: APK de test non validé (job android)
+        uses: actions/download-artifact@v4
+        with:
+          name: Lectura-tests-non-valide
+          path: ${{ runner.temp }}
+      - name: Test Atlas en avion
+        id: atlas_checks
+        timeout-minutes: 90
+        env:
+          LECTURA_REPORT: ${{ runner.temp }}/lectura-report
+          LECTURA_ATLAS_SEUL: '1'
+          LECTURA_REPETE_ATLAS: ${{ inputs.repetitions_atlas }}
+        run: |
+          test -s "$RUNNER_TEMP/Lectura.apk" && test -s "$RUNNER_TEMP/LecturaTests.apk"
+          mkdir -p "$LECTURA_REPORT"
+          bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
+          total_android=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; import { chargerHologrammesAndroid } from './android/atlas-assets.mjs'; console.log(totalAttendu + (await chargerHologrammesAndroid()).length)")
+          if ! grep -E "^LECTURA_OK atlas-natif : ${total_android} planches .*MP4 avec son décodé" "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
+            echo "::error title=Recette Atlas manquante::Le rapport ne confirme pas les ${total_android} fiches et le MP4 décodé."
+            exit 1
+          fi
+          if ! test -s "$LECTURA_REPORT/atlas/lectura-atlas.mp4"; then
+            echo '::error title=Preuve MP4 manquante::Le MP4 Atlas décodé sur l’émulateur n’est pas dans le rapport.'
+            exit 1
+          fi
+      - name: Journaux Atlas
+        if: always() && steps.atlas_checks.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-atlas-seul
+          path: |
+            ${{ runner.temp }}/lectura-report/android-atlas-en-avion.txt
+            ${{ runner.temp }}/lectura-report/atlas/
+            ${{ runner.temp }}/lectura-report/atlas-echec/
+          if-no-files-found: warn
+          retention-days: 30
+      - name: Essais répétés de la recette Atlas en avion (diagnostic)
+        if: always() && inputs.repetitions_atlas != '' && steps.atlas_checks.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lectura-atlas-repetitions
+          path: ${{ runner.temp }}/lectura-report/atlas-repetitions/
+          if-no-files-found: warn
+          retention-days: 30
+
   miroir-modele:
     # Miroir GitHub du modèle MiniLM (Processeur). Déclenché seulement par miroir_modele. Ne touche ni à « release » ni à la v1.1.6.
     name: Miroir GitHub du modèle MiniLM (Processeur)
@@ -797,7 +865,7 @@ jobs:
   release:
     name: Publier la release Android
     if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
-    needs: android
+    needs: [android, atlas]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -862,7 +930,7 @@ jobs:
     # Pré-version Cerveau : indépendante des tests émulateur (qui peuvent être rouges). Ne remplace pas le job « release ».
     name: Publier la pré-version Cerveau
     if: always() && github.event_name == 'workflow_dispatch' && inputs.cerveau_integre && inputs.release_tag != '' && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
-    needs: android
+    needs: [android, atlas]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
