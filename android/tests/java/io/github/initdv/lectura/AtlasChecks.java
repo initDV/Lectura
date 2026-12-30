@@ -435,6 +435,7 @@ final class AtlasChecks {
                             mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
                             // Chaque hologramme validé doit être présent au milieu de sa fenêtre. Autour de la fenêtre, un balayage
                             // (±500 ms, pas de 500 ms) distingue « décalé » (présent ailleurs) de « absent » (nulle part).
+                            HoloPlan.Window precedent=null;
                             for(HoloPlan.Window w:a.reading.atlas.holo.windows()){
                                 int[] couleurs=palette(fiche(a,w.id));
                                 double milieu=(w.from+w.to)/2;
@@ -456,7 +457,32 @@ final class AtlasChecks {
                                 holos.append(String.format(Locale.ROOT," ; %s première image dans le MP4 : %s ms (fenêtre : %.0f ms)",w.id,premier<0?"aucune":String.valueOf(premier),w.from));
                                 holos.append(" ; ").append(a.stage.holoLoadReport());
                                 if(premier<0||Math.abs(premier-w.from)>HOLO_DEBUT_TOLERANCE_MS)echecs.add("Hologramme décalé par rapport au son : "+w.id+" apparaît à "+(premier<0?"jamais":premier+" ms")+", fenêtre à "+Math.round(w.from)+" ms (tolérance ±"+HOLO_DEBUT_TOLERANCE_MS+" ms)");
+                                // Export : premier tirage de l’hologramme à l’heure de sa fenêtre, aucune image vide pendant la fenêtre.
+                                double[] audit=a.stage.holoAudit(w.id);
+                                if(audit==null)echecs.add("Hologramme validé jamais dessiné à l’export : "+w.id);
+                                else{
+                                    holos.append(String.format(Locale.ROOT," ; %s export : premier tirage %.0f ms, %.0f tirages, %.0f vides",w.id,audit[0],audit[1],audit[2]));
+                                    if(Math.abs(audit[0]-w.from)>HOLO_DEBUT_TOLERANCE_MS)echecs.add("Export : premier tirage décalé : "+w.id+" à "+Math.round(audit[0])+" ms, fenêtre à "+Math.round(w.from)+" ms");
+                                    if(audit[2]>0)echecs.add("Export : images vides pendant "+w.id+" ("+(int)audit[2]+")");
+                                }
+                                // Preuve visuelle : début de la fenêtre (avant, au départ, puis 150, 400 et 800 ms après).
+                                bandeau(decoder,new long[]{Math.round(w.from)-200,Math.round(w.from),Math.round(w.from)+150,Math.round(w.from)+400,Math.round(w.from)+800},
+                                    new File(dir,"atlas-mp4-"+w.id+"-debut.png"));
+                                // Ancien dessin : l’hologramme précédent ne doit pas rester visible au milieu de cette fenêtre.
+                                if(precedent!=null&&precedent.to<w.from){
+                                    int ancien=palettePixels(decoder,Math.round(milieu*1000),palette(fiche(a,precedent.id)),null);
+                                    holos.append(String.format(Locale.ROOT," ; %s : %s encore visible au milieu : %d px",w.id,precedent.id,ancien));
+                                    if(ancien>=HOLO_MIN&&px<HOLO_MIN)echecs.add("Ancien dessin à la place de "+w.id+" : "+precedent.id+" ("+ancien+" px)");
+                                }
+                                precedent=w;
                             }
+                            // Fenêtres rapprochées : chaque paire de fenêtres à moins de 1,5 s est listée (et vérifiée ci-dessus).
+                            List<HoloPlan.Window> fenetres=a.reading.atlas.holo.windows();int paires=0;
+                            for(int k=1;k<fenetres.size();k++){
+                                double ecart=fenetres.get(k).from-fenetres.get(k-1).to;
+                                if(ecart<1500){paires++;holos.append(String.format(Locale.ROOT," ; paire rapprochée %s / %s : écart %.0f ms",fenetres.get(k-1).id,fenetres.get(k).id,ecart));}
+                            }
+                            if(paires==0)holos.append(" ; aucune paire de fenêtres à moins de 1,5 s dans cet export");
                             if(mesures[0]<HOLO_MIN)echecs.add("Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")");
                             int base=Math.max(mesures[1],Math.max(mesures[2],mesures[3]));
                             if(base>HOLO_MAX_SANS)echecs.add("Sans choix activé, un hologramme apparaît dans le MP4 ("+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px ; maximum "+HOLO_MAX_SANS+")");
@@ -525,6 +551,18 @@ final class AtlasChecks {
         return out;
     }
     /** Pixels du cadre MP4 (360×640) dont la couleur est proche d’une couleur du dessin ; capture écrite pour la preuve. */
+    /** Preuve visuelle : une bande d’images du MP4 (une par instant, en ms), pour voir le début d’une fenêtre. */
+    private static void bandeau(MediaMetadataRetriever decoder,long[] millis,File file)throws IOException{
+        int largeur=180,hauteur=320;
+        Bitmap bande=Bitmap.createBitmap(largeur*millis.length,hauteur,Bitmap.Config.ARGB_8888);
+        Canvas toile=new Canvas(bande);toile.drawColor(0xFFFFFFFF);
+        for(int i=0;i<millis.length;i++){
+            Bitmap cadre=decoder.getScaledFrameAtTime(Math.max(0L,millis[i])*1000,MediaMetadataRetriever.OPTION_CLOSEST,largeur,hauteur);
+            if(cadre!=null){toile.drawBitmap(cadre,i*largeur,0,null);cadre.recycle();}
+        }
+        try(FileOutputStream sortie=new FileOutputStream(file)){bande.compress(Bitmap.CompressFormat.PNG,90,sortie);}
+        bande.recycle();
+    }
     private static int palettePixels(MediaMetadataRetriever decoder,long micros,int[] colors,File image)throws IOException{
         Bitmap frame=decoder.getScaledFrameAtTime(micros,MediaMetadataRetriever.OPTION_CLOSEST,360,640);
         require(frame!=null,"Image MP4 indécodable à "+micros+" µs");

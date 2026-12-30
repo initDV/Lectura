@@ -824,7 +824,7 @@ jobs:
     # Les mesures d’émulateur sont versionnées sur la branche courante : docs/mesures/<sha7>/ (CSV et résumé).
     name: Publier les mesures d’hologramme
     if: always() && github.event_name == 'workflow_dispatch' && needs.android.result != 'skipped' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
-    needs: android
+    needs: [android, atlas]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -847,6 +847,39 @@ jobs:
           # Diagnostic : journal complet de chaque essai répété (horloge, état du lecteur, hologrammes du MP4).
           if compgen -G "mesures-brut/atlas-journaux/*" >/dev/null; then mkdir -p "docs/mesures/$sha/atlas-journaux"; cp mesures-brut/atlas-journaux/* "docs/mesures/$sha/atlas-journaux/"; fi
           ls -l "docs/mesures/$sha"
+      - uses: actions/download-artifact@v4
+        if: needs.atlas.result != 'skipped'
+        continue-on-error: true
+        with:
+          name: Lectura-atlas-seul
+          path: atlas-brut
+      - uses: actions/download-artifact@v4
+        if: needs.atlas.result != 'skipped'
+        continue-on-error: true
+        with:
+          name: Lectura-atlas-repetitions
+          path: atlas-rep
+      - name: Copier les preuves Atlas (images du MP4 par fenêtre, journaux)
+        if: always()
+        run: |
+          set -uo pipefail
+          sha=${GITHUB_SHA::7}
+          dest="docs/mesures/$sha"
+          mkdir -p "$dest/atlas-images" "$dest/atlas-journaux"
+          # Noms aplatis : plusieurs essais portent le même nom de fichier.
+          for source in atlas-brut atlas-rep; do
+            [[ -d $source ]] || continue
+            while IFS= read -r -d '' f; do
+              flat=$(echo "${f#$source/}" | tr '/' '_')
+              case "$f" in
+                *atlas-mp4-*.png|*atlas-journal.txt) cp "$f" "$dest/atlas-images/$flat" ;;
+                *atlas-repetitions-resume.txt) cp "$f" "$dest/atlas-repetitions-resume.txt" ;;
+                */atlas-journaux/*) cp "$f" "$dest/atlas-journaux/$flat" ;;
+              esac
+            done < <(find "$source" -type f -print0)
+          done
+          rmdir "$dest/atlas-images" "$dest/atlas-journaux" 2>/dev/null || true
+          ls -l "$dest" || true
       - name: Versionner les mesures sur cette branche
         run: |
           set -euo pipefail

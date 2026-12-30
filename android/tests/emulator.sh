@@ -34,6 +34,10 @@ atlas_en_avion() {
             ! check_atlas_mp4; then
             failures=1
         fi
+        # Preuves par fenêtre (image du MP4, bande de début) et journal de l’export.
+        for image in $(adb shell ls "$verification" | tr -d '\r' | grep -E '^atlas-mp4-.*\.png$|^atlas-journal\.txt$'); do
+            if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image"; then failures=1; fi
+        done
         for image in atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
             if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image" ||
                 ! test -s "$LECTURA_REPORT/atlas/$image"; then

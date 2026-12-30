@@ -118,7 +118,8 @@ final class Reading implements AutoCloseable {
     /** Diagnostic seulement, sans effet de bord : état du lecteur MediaPlayer (position lue telle quelle). */
     String diagnostic(){
         String media=player==null?"-":"position MediaPlayer "+player.getCurrentPosition();
-        return "lecture "+playing+", fin "+ended+", outro "+outro+", position "+position+", seek en attente "+pendingSeek+", "+media;
+        return "lecture "+playing+", fin "+ended+", outro "+outro+", position "+position+", seek en attente "+pendingSeek+", "+media
+            +(stream==null?"":" ; "+stream.diagnostic());
     }
     void pause(){
         if(!playing)return;position=time();playing=false;

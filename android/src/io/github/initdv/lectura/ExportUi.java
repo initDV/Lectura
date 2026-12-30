@@ -123,7 +123,7 @@ final class ExportUi implements AutoCloseable {
                     if(closed||recording!=session||a.stage!=stage)return;
                     // Only rewind once an encoder is ready, so a refused resolution leaves playback alone.
                     reading.pause();reading.seek(0);reading.terminal.shown=0;
-                    stage.recording=true;origin=System.nanoTime();
+                    stage.holoAuditReset();stage.recording=true;origin=System.nanoTime();
                     a.note(t(session.sound!=null?"scene.videoDebut":"scene.videoSansSon"),session.sound!=null?"info":"warn",7000);
                     a.startPlaying();mark(true); // The first frame comes from the next stage draw, with its sampled pose.
                     stage.refresh();
@@ -161,6 +161,7 @@ final class ExportUi implements AutoCloseable {
             " ; seek en attente "+reading.seeking()+" ; attente tampon "+reading.buffering()+
             " ; vitesse "+reading.rate+" ; figée depuis "+frozenMs+" ms ; sans son "+(session.sound==null)+
             " ; enregistrement depuis "+Math.round(nowUs()/1000.)+" ms";
+        state+=" ; "+reading.diagnostic();
         stall=state;
         a.log("video-blocage",new IllegalStateException("Lecture figée pendant l’enregistrement : "+state));
         abandon();

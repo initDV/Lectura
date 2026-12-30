@@ -174,6 +174,9 @@ final class Stage extends FrameLayout {
     private final HoloPlan.Window[] exportWin=new HoloPlan.Window[2];
     private int exportFrameW=-1,exportFrameH=-1;
     private final int[] exportW={-1,-1},exportH={-1,-1};
+    /** Temps de la source de l’image d’export en cours (-1 hors export) et audit des tirages d’hologramme par identifiant. */
+    private double exportSourceMs=-1;
+    private final java.util.Map<String,double[]> holoAudit=new java.util.HashMap<>();
     private static final double HOLO_PRELOAD_MS=2500;
     // Hologramme de l’export : rafraîchi toutes les N images selon son coût (voir HoloExportCache).
     private HoloExportCache holoCache;
@@ -252,6 +255,7 @@ final class Stage extends FrameLayout {
         if(svg==null)return;
         if(exportViews[i]==null){
             exportViews[i]=new HoloView(a);
+            exportViews[i].sourceClock();
             addView(exportViews[i],new FrameLayout.LayoutParams(0,0));
         }
         exportCaches[i]=null;
@@ -272,6 +276,17 @@ final class Stage extends FrameLayout {
     }
     /** Couleurs du décor appliquées tout de suite, sans attendre le prochain retour à la scène. */
     void decorChanged(){decor.update(Refs.object(a.db.settings,"decor"));refresh();}
+    /** Audit d’export : premier tirage (temps de la source), nombre de tirages, tirages sans page prête (image vide). */
+    private void holoAuditDraw(String id,double sourceMs,boolean ready){
+        if(sourceMs<0)return;
+        double[] v=holoAudit.get(id);
+        if(v==null){v=new double[]{sourceMs,0,0};holoAudit.put(id,v);}
+        v[1]++;
+        if(!ready)v[2]++;
+    }
+    /** Audit de l’hologramme {@code id} : {premier tirage ms, tirages, tirages vides}, ou null si jamais dessiné. */
+    double[] holoAudit(String id){double[] v=holoAudit.get(id);return v==null?null:v.clone();}
+    void holoAuditReset(){holoAudit.clear();}
     private void exportHolo(Canvas c,float[] p){
         if(holoSvg==null||holoShown==null)return;
         int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);
@@ -281,8 +296,11 @@ final class Stage extends FrameLayout {
         // Même page, autre taille : mise en page seulement, pas de rechargement.
         if(exportW[i]!=W||exportH[i]!=H)sizeExport(i,W,H);
         if(exportCaches[i]==null||exportCaches[i].width()!=W||exportCaches[i].height()!=H)exportCaches[i]=new HoloExportCache(exportViews[i],W,H);
+        // Les animations de la page se placent au temps de la source, à partir du début de la fenêtre.
+        if(exportSourceMs>=0)exportViews[i].seekSource(exportSourceMs-holoShown.from);
         holoCache=exportCaches[i];
         holoCache.draw(c,p[0],p[1],1/exportScale,1000.0/Math.max(1,recordingFps));
+        holoAuditDraw(holoShown.id,exportSourceMs,exportViews[i].pageReady());
         exportedHolo=holoShown.id;
     }
     // Accès du diagnostic : régime de la mesure en cours, son âge, et la dernière mesure de lecture.
@@ -570,7 +588,7 @@ final class Stage extends FrameLayout {
      * (la même que le son), puis l’horloge de l’écran est rétablie : le dessin à l’écran ne change pas.
      */
     void recordVideoFrame(Picture picture,int w,int h,double now,double sourceMs){
-        long t0=System.nanoTime();exportedHolo=null;exportFrameW=w;exportFrameH=h;
+        long t0=System.nanoTime();exportedHolo=null;exportFrameW=w;exportFrameH=h;exportSourceMs=sourceMs;
         boolean dated=sourceMs>=0;
         if(dated)updatePose(now,sourceMs);
         try{
