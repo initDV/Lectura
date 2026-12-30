@@ -1,0 +1,18 @@
+INSTRUMENTATION_STATUS: stream=
+LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1300 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 770.0 ms) ; 1 baisse(s) (pire 770.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 122 px ; balayage : 500 ms : 0 px ; 1000 ms : 9 px ; 1500 ms : 113 px ; 2000 ms : 122 px ; 2500 ms : 122 px ; 3000 ms : 122 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1300 ms (fenêtre : 1000 ms) ; page 0 chargée après (ms) : [491] ; images dessinées avant le chargement : 0 ; cpu-001-system-overview export : premier tirage 1041 ms, 32 tirages, 0 vides ; aucune paire de fenêtres à moins de 1,5 s dans cet export ; phrase 2,3 s : 122 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1300 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 770.0 ms) ; 1 baisse(s) (pire 770.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 122 px ; balayage : 500 ms : 0 px ; 1000 ms : 9 px ; 1500 ms : 113 px ; 2000 ms : 122 px ; 2500 ms : 122 px ; 3000 ms : 122 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1300 ms (fenêtre : 1000 ms) ; page 0 chargée après (ms) : [491] ; images dessinées avant le chargement : 0 ; cpu-001-system-overview export : premier tirage 1041 ms, 32 tirages, 0 vides ; aucune paire de fenêtres à moins de 1,5 s dans cet export ; phrase 2,3 s : 122 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:502)
+	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+	at io.github.initdv.lectura.DeviceChecks$82.run(D8$$SyntheticClass:0)
+	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:195)
+	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+LECTURA_COMPLETE
+
+INSTRUMENTATION_CODE: 0
