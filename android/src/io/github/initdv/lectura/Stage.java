@@ -165,6 +165,9 @@ final class Stage extends FrameLayout {
     final FrameCadence.Stats drawStats=new FrameCadence.Stats(900);
     // Export seulement : vue de service à la taille de sortie (netteté 1080p), dessinée dans le Picture, jamais affichée.
     private HoloView holoExport;private byte[] holoSvg;private int holoExportW=-1,holoExportH=-1;private float exportScale=1;
+    /** Fenêtre dont la page est chargée dans la vue d’export (null : aucune), et taille de la dernière image d’export. */
+    private HoloPlan.Window exportWindow;private int exportFrameW=-1,exportFrameH=-1;
+    private static final double HOLO_PRELOAD_MS=1500;
     // Hologramme de l’export : rafraîchi toutes les N images selon son coût (voir HoloExportCache).
     private HoloExportCache holoCache;
     // Régime de la dernière mesure de dessin et depuis quand ; dernière mesure de lecture (pour le diagnostic).
@@ -204,23 +207,47 @@ final class Stage extends FrameLayout {
     private int holoL=-1,holoT=-1,holoW=-1,holoH=-1;
     private void holoUpdate(HoloPlan plan,double ms){
         HoloPlan.Window w=plan!=null?plan.at(ms):null;
-        if(w==holoShown)return;
-        holoShown=w;
-        if(holoCache!=null)holoCache.invalidate();
-        if(w==null){if(holo!=null)holo.clear();holoSvg=null;if(holoExport!=null)holoExport.clear();return;}
-        byte[] svg=plan.catalog.svg(w.id);
-        if(svg==null){holoShown=null;holoSvg=null;return;}
-        if(holo==null){holo=new HoloView(a,holoPlacement);addView(holo,new FrameLayout.LayoutParams(0,0));}
-        holo.show(svg,atlasReduced);
-        holoSvg=svg;if(holoExport!=null)holoExport.show(svg,atlasReduced);
+        if(w!=holoShown){
+            holoShown=w;
+            if(holoCache!=null)holoCache.invalidate();
+            if(w==null){
+                if(holo!=null)holo.clear();holoSvg=null;
+                if(holoExport!=null)holoExport.clear();exportWindow=null;
+            }else{
+                byte[] svg=plan.catalog.svg(w.id);
+                if(svg==null){holoShown=null;holoSvg=null;return;}
+                if(holo==null){holo=new HoloView(a,holoPlacement);addView(holo,new FrameLayout.LayoutParams(0,0));}
+                holo.show(svg,atlasReduced);
+                holoSvg=svg;
+                // Déjà chargé dans l’export pendant la pause : pas de rechargement au début de la fenêtre.
+                if(holoExport!=null&&exportWindow!=w){holoExport.show(svg,atlasReduced);exportWindow=w;}
+            }
+        }
+        if(w==null&&plan!=null&&a.exports.capturing())preloadNext(plan,ms);
     }
-    /** Couleurs du décor appliquées tout de suite, sans attendre le prochain retour à la scène. */
-    void decorChanged(){decor.update(Refs.object(a.db.settings,"decor"));refresh();}
-    private void exportHolo(Canvas c,float[] p){
-        if(holoSvg==null||holoShown==null)return;
-        int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);
-        if(W<=0||H<=0)return;
-        if(holoExport==null){holoExport=new HoloView(a);holoExport.show(holoSvg,atlasReduced);holoExportW=-1;holoExportH=-1;addView(holoExport,new FrameLayout.LayoutParams(0,0));}
+    /**
+     * Export : pendant une pause, la page de la fenêtre suivante est chargée dans la vue d’export jusqu’à
+     * HOLO_PRELOAD_MS avant son début (temps de la source). Un premier chargement prend environ 0,7 s : sans cette avance,
+     * l’hologramme apparaissait en retard dans le MP4 par rapport au son.
+     */
+    private void preloadNext(HoloPlan plan,double ms){
+        HoloPlan.Window next=null;
+        for(HoloPlan.Window x:plan.windows())if(x.from>ms){next=x;break;}
+        if(next==null||next.from-ms>HOLO_PRELOAD_MS||next==exportWindow||exportFrameW<=0)return;
+        byte[] svg=plan.catalog.svg(next.id);
+        if(svg==null)return;
+        exportView(exportFrameW,exportFrameH);
+        holoExport.show(svg,atlasReduced);
+        exportWindow=next;
+    }
+    /** Vue d’export : créée une fois, attachée et dimensionnée à la taille demandée. Redessinée après un redimensionnement. */
+    private void exportView(int W,int H){
+        if(holoExport==null){
+            holoExport=new HoloView(a);
+            holoExport.onPageReady(()->{if(holoCache!=null)holoCache.invalidate();});
+            holoExportW=-1;holoExportH=-1;
+            addView(holoExport,new FrameLayout.LayoutParams(0,0));
+        }
         if(W!=holoExportW||H!=holoExportH){
             holoExportW=W;holoExportH=H;
             // Taille de sortie, hors de l’écran : la vue n’est jamais affichée, seulement dessinée dans le Picture.
@@ -228,7 +255,17 @@ final class Stage extends FrameLayout {
             lp.leftMargin=-W-16;lp.topMargin=-H-16;holoExport.setLayoutParams(lp);
             holoExport.measure(View.MeasureSpec.makeMeasureSpec(W,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(H,View.MeasureSpec.EXACTLY));
             holoExport.layout(-W-16,-H-16,-16,-16);
+            holoExport.awaitPage();
         }
+    }
+    /** Couleurs du décor appliquées tout de suite, sans attendre le prochain retour à la scène. */
+    void decorChanged(){decor.update(Refs.object(a.db.settings,"decor"));refresh();}
+    private void exportHolo(Canvas c,float[] p){
+        if(holoSvg==null||holoShown==null)return;
+        int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);
+        if(W<=0||H<=0)return;
+        exportView(W,H);
+        if(exportWindow!=holoShown){holoExport.show(holoSvg,atlasReduced);exportWindow=holoShown;}
         if(holoCache==null||holoCache.view()!=holoExport||holoCache.width()!=W||holoCache.height()!=H)holoCache=new HoloExportCache(holoExport,W,H);
         holoCache.draw(c,p[0],p[1],1/exportScale,1000.0/Math.max(1,recordingFps));
         exportedHolo=holoShown.id;
@@ -286,7 +323,7 @@ final class Stage extends FrameLayout {
         int visibility=holoShown!=null&&W>0&&H>0?VISIBLE:GONE;
         if(holo.getVisibility()!=visibility)holo.setVisibility(visibility);
     }
-    private void releaseHolo(){if(holo!=null){holo.clear();holo.setVisibility(GONE);}if(holoExport!=null)holoExport.clear();}
+    private void releaseHolo(){if(holo!=null){holo.clear();holo.setVisibility(GONE);}if(holoExport!=null)holoExport.clear();exportWindow=null;}
     private void atlasPose(Reading r,double ms){
         if(atlasRequested!=null&&atlasRequested!=r)cancelAtlasPlan();
         if(r!=null&&!r.rendering()&&r.atlas==null&&atlasRequested==null){
@@ -513,7 +550,7 @@ final class Stage extends FrameLayout {
      * (la même que le son), puis l’horloge de l’écran est rétablie : le dessin à l’écran ne change pas.
      */
     void recordVideoFrame(Picture picture,int w,int h,double now,double sourceMs){
-        long t0=System.nanoTime();exportedHolo=null;
+        long t0=System.nanoTime();exportedHolo=null;exportFrameW=w;exportFrameH=h;
         boolean dated=sourceMs>=0;
         if(dated)updatePose(now,sourceMs);
         try{

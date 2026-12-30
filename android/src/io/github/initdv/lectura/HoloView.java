@@ -85,11 +85,19 @@ final class HoloView extends WebView {
 
     /** Affiche le SVG ; {@code reduce} pose la classe qui arrête les animations. */
     void show(byte[] svg, boolean reduce) {
-        final long seq = ++loads;
         pageReady = false;
         shownAtNs = System.nanoTime();
         loadDataWithBaseURL(null, document(svg, reduce), "text/html", "UTF-8", null);
-        // Diagnostic : instant où la page chargée est réellement dessinée (et non seulement chargée).
+        awaitPage();
+    }
+
+    /**
+     * Pose le signal « page dessinée » : la prochaine image réellement affichée rend la page prête. Sert au chargement
+     * comme au redimensionnement (la vue refait son rendu). L’export n’utilise l’hologramme qu’une fois prêt.
+     */
+    void awaitPage() {
+        final long seq = ++loads;
+        pageReady = false;
         postVisualStateCallback(seq, new VisualStateCallback() {
             @Override public void onComplete(long requestId) {
                 if (requestId != loads) return;
@@ -109,9 +117,9 @@ final class HoloView extends WebView {
 
     /** La dernière page demandée est-elle dessinée ? */
     boolean pageReady() { return pageReady; }
-    /** Déclenché quand la page demandée est dessinée (diagnostic et reprise de l’export). */
+    /** Déclenché quand la page demandée est dessinée (reprise de l’export). */
     void onPageReady(Runnable r) { onReady = r; }
-    /** Délais mesurés de chaque chargement, en ms, du plus ancien au plus récent. */
+    /** Délais mesurés de chaque chargement, en ms, du plus ancien au plus récent (diagnostic). */
     String readyReport() { return readyDelays.isEmpty() ? "aucun" : readyDelays.toString(); }
 
     /** Vide la zone et libère la page. */

@@ -58,7 +58,13 @@ final class HoloExportCache {
     void draw(Canvas c, float x, float y, float scale, double slotMs) {
         this.slotMs = slotMs;
         frames++;
-        if (dirty && !view.pageReady()) waiting++;
+        // La page n’est pas encore affichée (chargement ou redimensionnement) : ni ancien dessin, ni dessin vide.
+        if (!view.pageReady()) {
+            waiting++;
+            frame++;
+            thisFrameHoloMs = 0;
+            return;
+        }
         boolean refresh = dirty || shownSlot < 0 || frame % every == 0;
         frame++;
         if (refresh) {
