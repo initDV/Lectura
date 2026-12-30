@@ -241,6 +241,11 @@ final class Stage extends FrameLayout {
     int lastPlaybackTarget(){return lastPlaybackTarget;}
     /** Résumé du rafraîchissement de l’hologramme à l’export (vide avant le premier export). */
     String holoExportSummary(){return holoCache==null?"":holoCache.summary();}
+    /** Diagnostic : délais de chargement de l’hologramme de l’export et images dessinées pendant le chargement. */
+    String holoLoadReport(){
+        if(holoExport==null)return "hologramme de l’export non créé";
+        return "page de l’hologramme dessinée après (ms) : "+holoExport.readyReport()+" ; images dessinées avant l’affichage : "+(holoCache==null?0:holoCache.waitingDraws());
+    }
     /** Fréquence de l’écran actif (60 Hz si l’écran ne répond pas). */
     double refreshHz(){Display d=getDisplay();return d==null||d.getRefreshRate()<=0?60:d.getRefreshRate();}
     /** Cible d’affichage effective : le réglage de l’utilisateur, ou la cadence du décideur automatique (60, 45 ou 30). */

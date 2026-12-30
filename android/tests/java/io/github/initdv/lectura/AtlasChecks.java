@@ -454,6 +454,7 @@ final class AtlasChecks {
                                     if(palettePixels(decoder,ms*1000,couleurs,null)>=HOLO_MIN)premier=ms;
                                 }
                                 holos.append(String.format(Locale.ROOT," ; %s première image dans le MP4 : %s ms (fenêtre : %.0f ms)",w.id,premier<0?"aucune":String.valueOf(premier),w.from));
+                                holos.append(" ; ").append(a.stage.holoLoadReport());
                                 if(premier<0||Math.abs(premier-w.from)>HOLO_DEBUT_TOLERANCE_MS)echecs.add("Hologramme décalé par rapport au son : "+w.id+" apparaît à "+(premier<0?"jamais":premier+" ms")+", fenêtre à "+Math.round(w.from)+" ms (tolérance ±"+HOLO_DEBUT_TOLERANCE_MS+" ms)");
                             }
                             if(mesures[0]<HOLO_MIN)echecs.add("Phrase activée : hologramme absent du MP4 à 2,3 s ("+mesures[0]+" px ; minimum "+HOLO_MIN+")");

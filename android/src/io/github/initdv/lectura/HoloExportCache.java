@@ -51,9 +51,14 @@ final class HoloExportCache {
      * Dessine l’hologramme dans {@code c} à {@code (x, y)}, mis à l’échelle par {@code scale}. {@code slotMs} : durée
      * d’une image de l’export. Appelé sur le fil d’interface, dans l’enregistrement de la scène.
      */
+    /** Diagnostic : images dessinées alors que la page de l’hologramme n’était pas encore affichée. */
+    int waitingDraws() { return waiting; }
+    private int waiting;
+
     void draw(Canvas c, float x, float y, float scale, double slotMs) {
         this.slotMs = slotMs;
         frames++;
+        if (dirty && !view.pageReady()) waiting++;
         boolean refresh = dirty || shownSlot < 0 || frame % every == 0;
         frame++;
         if (refresh) {

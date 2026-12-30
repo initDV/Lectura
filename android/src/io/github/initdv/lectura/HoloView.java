@@ -85,8 +85,34 @@ final class HoloView extends WebView {
 
     /** Affiche le SVG ; {@code reduce} pose la classe qui arrête les animations. */
     void show(byte[] svg, boolean reduce) {
+        final long seq = ++loads;
+        pageReady = false;
+        shownAtNs = System.nanoTime();
         loadDataWithBaseURL(null, document(svg, reduce), "text/html", "UTF-8", null);
+        // Diagnostic : instant où la page chargée est réellement dessinée (et non seulement chargée).
+        postVisualStateCallback(seq, new VisualStateCallback() {
+            @Override public void onComplete(long requestId) {
+                if (requestId != loads) return;
+                readyAtNs = System.nanoTime();
+                pageReady = true;
+                readyDelays.add((readyAtNs - shownAtNs) / 1_000_000);
+                if (onReady != null) onReady.run();
+            }
+        });
     }
+
+    private long loads;
+    private volatile boolean pageReady;
+    private long shownAtNs = -1, readyAtNs = -1;
+    private Runnable onReady;
+    private final java.util.List<Long> readyDelays = new java.util.ArrayList<>();
+
+    /** La dernière page demandée est-elle dessinée ? */
+    boolean pageReady() { return pageReady; }
+    /** Déclenché quand la page demandée est dessinée (diagnostic et reprise de l’export). */
+    void onPageReady(Runnable r) { onReady = r; }
+    /** Délais mesurés de chaque chargement, en ms, du plus ancien au plus récent. */
+    String readyReport() { return readyDelays.isEmpty() ? "aucun" : readyDelays.toString(); }
 
     /** Vide la zone et libère la page. */
     void clear() {
