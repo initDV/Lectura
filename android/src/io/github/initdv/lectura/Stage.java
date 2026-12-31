@@ -523,7 +523,8 @@ final class Stage extends FrameLayout {
         if(frame.width<=0||frame.height<=0)return;
         c.save();clip.rewind();clip.addRoundRect(0,0,frame.width,frame.height,radius,radius,Path.Direction.CW);
         c.clipPath(clip);
-        boolean uni=a.db.settings.optBoolean("fondUni");
+        // Mode face caméra : fond uni, sans décor (horizon, lignes néon) ; même chemin pour l’aperçu et l’export.
+        boolean uni=a.db.settings.optBoolean("fondUni")||frame.faceCamera;
         c.drawColor(frame.atlas&&!uni?AtlasProjection.BACKGROUND:color(project.background));
         if(!uni){
             if(frame.atlas)projection.background(c,frame.width,frame.height);

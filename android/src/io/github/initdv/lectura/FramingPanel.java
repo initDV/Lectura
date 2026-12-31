@@ -154,7 +154,9 @@ final class FramingPanel {
         control.setText(a.t(label));control.setChecked(checked);body.addView(control,u.lp(Ui.MATCH,48));return control;
     }
     private float fvalue(SceneLayout.Control control){
-        return control.fvalue(a.db.settings.optJSONObject(preference),stage.screenLayout().closePortrait,stage.atlasMode);
+        JSONObject options=a.db.settings.optJSONObject(preference);
+        if(stage.faceCamera())return control.faceValue(options);
+        return control.fvalue(options,stage.screenLayout().closePortrait,stage.atlasMode);
     }
     /** Millimètres physiques d’une unité de composition sur cet écran ; 0 si le cadre n’est pas encore mesuré. */
     private float mmPerUnit(){

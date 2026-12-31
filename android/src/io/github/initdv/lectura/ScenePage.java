@@ -61,6 +61,9 @@ final class ScenePage {
     TextView soundSettingsButton,holoPageButton,zoomValue,characterButton,landscapeProgressiveStatus;
     HoloAtlasPanel holoAtlas;
     android.widget.Switch startPresentationSwitch;
+    /** Mode face caméra : interrupteur et boutons Buste / Visage / Réinitialiser, présents sur les pages Caméra et Export. */
+    private final java.util.List<android.widget.Switch> faceSwitches=new java.util.ArrayList<>();
+    private final java.util.List<TextView> faceButtons=new java.util.ArrayList<>();
     TextView[] studioTabs=new TextView[10];
     View[] studioPages=new View[10];
     SeekBar timelineSeek,lightingSeek,cameraZoom;
@@ -486,6 +489,7 @@ final class ScenePage {
 
     private View buildCameraPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.camera"));
+        faceCameraControls(body);
         TextView framing=u.button(a.t("scene.reglages"),"camera",false,true,a::framing);framing.setMinimumHeight(u.d(48));u.add(body,framing,5);
         presentationButton=u.button(a.t("scene.presentation"),"present",false,true,()->a.presentation(!stage.presenting));
         presentationButton.setContentDescription(a.t("scene.presentation"));presentationButton.setMinimumHeight(u.d(48));u.add(body,presentationButton,5);
@@ -506,6 +510,40 @@ final class ScenePage {
         addRow(body,pageButton(a.t("scene.pleinEcran"),"fullscreen",a::fullscreen),48,6);
         addRow(body,pageButton(a.t("scene.apercuSansSon"),"eye",()->a.launch(true)),48,6);
                 return pageScroll(body);
+    }
+
+    /** Mode face caméra et cadrage rapide : visibles d’un coup d’œil, sans passer par Réglages de la scène. */
+    private void faceCameraControls(LinearLayout body){
+        android.widget.Switch face=new android.widget.Switch(a);
+        face.setText(a.t("android.video.face"));u.style(face,13.2f,u.text,500);face.setMinimumHeight(u.d(48));
+        face.setChecked(a.faceCamera());
+        face.setOnCheckedChangeListener((button,checked)->{if(checked!=a.faceCamera())a.setFaceCamera(checked);syncFaceControls();});
+        faceSwitches.add(face);u.add(body,face,5);
+        LinearLayout row=u.row();
+        TextView buste=u.button(a.t("android.face.buste"),null,false,true,()->applyFaceFraming(SceneLayout.faceFraming(false)));
+        TextView visage=u.button(a.t("android.face.visage"),null,false,true,()->applyFaceFraming(SceneLayout.faceFraming(true)));
+        TextView reset=u.button(a.t("android.face.reset"),null,false,true,()->applyFaceFraming(new org.json.JSONObject()));
+        for(TextView b:new TextView[]{buste,visage,reset}){
+            b.setMinimumHeight(u.d(48));faceButtons.add(b);
+        }
+        row.addView(buste,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(row,6);
+        row.addView(visage,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(row,6);
+        row.addView(reset,new LinearLayout.LayoutParams(0,u.d(48),1));
+        addRow(body,row,48,5);
+        TextView hint=u.small(a.t("android.face.hint"));u.add(body,hint,6);
+        syncFaceControls();
+    }
+    /** Enregistre le cadrage face caméra puis met la scène à jour (aperçu et export). */
+    private void applyFaceFraming(org.json.JSONObject framing){
+        a.db.set(SceneLayout.FACE_PREFERENCE,framing);
+        if(stage!=null){stage.updateFraming();stage.refresh();}
+        syncFaceControls();
+    }
+    /** Interrupteur et boutons suivent le mode réel ; les boutons de cadrage ne servent qu’en mode face caméra. */
+    private void syncFaceControls(){
+        boolean on=a.faceCamera();
+        for(android.widget.Switch s:faceSwitches)if(s.isChecked()!=on)s.setChecked(on);
+        for(TextView b:faceButtons)u.enable(b,on,.5f);
     }
 
     /** Page Cerveau du studio : le même panneau que dans Réglages (état, installation, activation, journal). */
@@ -598,6 +636,7 @@ final class ScenePage {
     /** Export : le format se choisit dans Projet ; le bouton lance le même enregistrement que la barre de lecture. */
     private View buildExportPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.export"));
+        faceCameraControls(body);
         TextView record=u.button(a.t("android.studio.recordVideo"),"download",true,false,a::record);record.setMinimumHeight(u.d(48));
         addRow(body,record,48,6);
         addRow(body,pageButton(a.t("editeur.exporter"),"download",a::exportProject),48,6);
@@ -966,7 +1005,7 @@ syncVolume();updateChrome();
         // La case « Afficher les hologrammes » suit le mode réel (Atlas changé ailleurs) ; idempotent : pas de boucle.
         if(a.holoCheck!=null&&stage!=null&&a.holoCheck.isChecked()!=stage.atlasMode)a.holoCheck.setChecked(stage.atlasMode);
         boolean rendering=a.reading!=null&&a.reading.rendering();
-        syncProjectBars(rendering);
+        syncProjectBars(rendering);syncFaceControls();
         if(rendering){String label=a.t(a.reading.buffering()?"android.voice.progressive.wait":"android.voice.progressive.render");
             if(!label.contentEquals(progressiveStatus.getText()))progressiveStatus.setText(label);}
         progressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);

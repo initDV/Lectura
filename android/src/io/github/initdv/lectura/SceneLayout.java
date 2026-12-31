@@ -1,5 +1,6 @@
 package io.github.initdv.lectura;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /** Shared scale and Atlas framing in dp; Classic keeps the native right-hand terminal. */
@@ -9,8 +10,17 @@ final class SceneLayout {
     static String preference(boolean atlas){return atlas?ATLAS_PREFERENCE:PREFERENCE;}
     /** Mode face caméra : réglages propres, séparés du cadrage Classic et Atlas. */
     static final String FACE_PREFERENCE="cadrageFace";
-    /** Taille par défaut en mode face caméra : 800 % = le double de la hauteur du cadre, soit la tête et le haut du torse (buste). */
-    static final float FACE_SIZE=800;
+    /** Mode face caméra, cadrage par défaut « buste » : tête jusqu’au bas du sweat (taille 1400 %, hauteur -15 % du cadre). */
+    static final float FACE_SIZE=1400,FACE_Y=-15;
+    /** Cadrage « visage » : tête et haut des épaules, plus serré (2600 %, -30 %). */
+    static final float FACE_VISAGE_SIZE=2600,FACE_VISAGE_Y=-30;
+    /** Réglages prédéfinis en mode face caméra (buste ou visage) ; « réinitialiser » enregistre un réglage vide, donc le buste. */
+    static JSONObject faceFraming(boolean visage){
+        JSONObject o=new JSONObject();
+        try{o.put(Control.SIZE.key,visage?FACE_VISAGE_SIZE:FACE_SIZE);o.put(Control.Y.key,visage?FACE_VISAGE_Y:FACE_Y);}
+        catch(JSONException e){throw new IllegalStateException(e);}
+        return o;
+    }
     static String preference(boolean atlas,boolean face){return face?FACE_PREFERENCE:preference(atlas);}
     enum Control {
         // min/max : bornes Atlas. wideMin/wideMax : bornes Classic, sans limite d’écran (le personnage et le texte peuvent sortir du cadre).
@@ -34,6 +44,14 @@ final class SceneLayout {
             return (!projection&&(this==WIDTH||this==HEIGHT)?"scene.cadrage.":"atlas.cadrage.")+key;
         }
         /** Valeur exacte en pourcentage, au dixième près ; une saisie incorrecte revient à la valeur par défaut. */
+        /** Mode face caméra : taille et hauteur propres (buste par défaut) ; un réglage enregistré l’emporte. */
+        float faceValue(JSONObject preferences){
+            if(preferences==null||!preferences.has(key)){
+                if(this==SIZE)return FACE_SIZE;
+                if(this==Y)return FACE_Y;
+            }
+            return fvalue(preferences,false,false);
+        }
         float fvalue(JSONObject preferences,boolean portrait,boolean projection){
             int fallback=projection?atlas:portrait&&this==WIDTH?48:portrait&&this==HEIGHT?78:classic;
             if(preferences==null)return fallback;
@@ -84,7 +102,8 @@ final class SceneLayout {
     }
     private SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas,Composition composition,boolean faceCamera){
         this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;this.composition=composition;this.faceCamera=faceCamera;
-        float x=Control.X.fvalue(options,closePortrait,atlas)/100f,y=Control.Y.fvalue(options,closePortrait,atlas)/100f;
+        float x=Control.X.fvalue(options,closePortrait,atlas)/100f;
+        float y=(faceCamera?Control.Y.faceValue(options):Control.Y.fvalue(options,closePortrait,atlas))/100f;
         // Zone de texte : décalage en pourcentage de la composition (Classic seulement ; Atlas garde sa mise en page).
         float tx=atlas?0:Control.TEXT_X.fvalue(options,false,false)/100f,ty=atlas?0:Control.TEXT_Y.fvalue(options,false,false)/100f;
         actorOnRight=atlas&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
@@ -117,7 +136,7 @@ final class SceneLayout {
         float w=backdropWidth,h=backdropHeight,my=h*.045f;
         float fit=atlas?actorLaneRight()-actorLaneLeft():w;
         float maximum=Math.min(fit*.92f/box[2],(h-2*my)/box[3]);
-        float size=faceCamera&&(options==null||!options.has(Control.SIZE.key))?FACE_SIZE:Control.SIZE.fvalue(options,closePortrait,atlas);
+        float size=faceCamera?Control.SIZE.faceValue(options):Control.SIZE.fvalue(options,closePortrait,atlas);
         actorScale=maximum*(size/400f)*(Control.ZOOM.fvalue(options,closePortrait,atlas)/100f);
         float aw=box[2]*actorScale,ah=box[3]*actorScale;
         if(atlas){
