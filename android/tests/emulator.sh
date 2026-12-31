@@ -154,11 +154,8 @@ repete_atlas() {
         journal=$(pull_journal "$preuves" "$journaux/$tag-essai-$essai.txt")
         sha_test=$(sed -nE 's/.*SHA-256 MP4 : ([a-f0-9]{64}).*/\1/p' "$repdir/$tag-essai-$essai.txt" 2>/dev/null | head -1 || true)
         ligne=''; bloc=''
-        # Test de la règle des essais répétés : un échec forcé au premier essai (workflow : echec_force_repetition).
-        if [[ ${LECTURA_ECHEC_FORCE_REPETITION:-} == 1 && $essai -eq 1 ]]; then statut=non; fi
         if [[ $statut == non ]]; then
             ligne=$(grep -m1 -E 'LECTURA_ERROR|AssertionError|Exception|crash|Code de retour' "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tr -d '\r' | cut -c1-260 || true)
-            [[ ${LECTURA_ECHEC_FORCE_REPETITION:-} == 1 && $essai -eq 1 ]] && ligne='échec forcé pour tester la règle des essais répétés'
             bloc=$(tr -d '\r' < "$repdir/$tag-essai-$essai.txt" 2>/dev/null | sed -n '/LECTURA_ERROR/,/INSTRUMENTATION_CODE/p' || true)
             [[ -n $bloc ]] || bloc=$(tr -d '\r' < "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tail -n 80 || true)
             echecs=$((echecs+1))

@@ -25,10 +25,6 @@ on:
         description: 'Diagnostic : nombre d’essais supplémentaires de la recette Atlas en avion, après la suite complète (1 à 99). Vide = aucun. Aucune publication.'
         type: string
         default: ''
-      echec_force_repetition:
-        description: 'Test : force l’échec du premier essai répété (vérifie que le job Atlas devient rouge). Aucune publication.'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -750,7 +746,6 @@ jobs:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
           LECTURA_ATLAS_SEUL: '1'
           LECTURA_REPETE_ATLAS: ${{ inputs.repetitions_atlas }}
-          LECTURA_ECHEC_FORCE_REPETITION: ${{ inputs.echec_force_repetition && '1' || '' }}
         run: |
           test -s "$RUNNER_TEMP/Lectura.apk" && test -s "$RUNNER_TEMP/LecturaTests.apk"
           mkdir -p "$LECTURA_REPORT"

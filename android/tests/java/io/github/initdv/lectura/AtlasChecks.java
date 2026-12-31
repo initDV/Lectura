@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Picture;
+import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.media.MediaMetadataRetriever;
 import android.os.SystemClock;
@@ -445,7 +446,7 @@ final class AtlasChecks {
                             // (±500 ms, pas de 500 ms) distingue « décalé » (présent ailleurs) de « absent » (nulle part).
                             HoloPlan.Window precedent=null;
                             for(HoloPlan.Window w:a.reading.atlas.holo.windows()){
-                                int[] couleurs=palette(fiche(a,w.id));
+                                int[] couleurs=couleursPropres(a,w.id);
                                 double milieu=(w.from+w.to)/2;
                                 int px=palettePixels(decoder,Math.round(milieu*1000),couleurs,new File(dir,"atlas-mp4-"+w.id+".png"));
                                 boolean ailleurs=false;StringBuilder balayage=new StringBuilder();
@@ -501,10 +502,12 @@ final class AtlasChecks {
                                         require(cadre.compress(Bitmap.CompressFormat.PNG,100,sortie),"Capture à "+ms+" ms");
                                     }finally{cadre.recycle();}
                                     StringBuilder compte=new StringBuilder();
-                                    for(HoloPlan.Window w:toutes)compte.append(w.id).append(' ').append(palettePixels(decoder,ms*1000,palette(fiche(a,w.id)),null)).append(" px ; ");
+                                    for(HoloPlan.Window w:toutes)compte.append(w.id).append(' ').append(palettePixels(decoder,ms*1000,couleursPropres(a,w.id),null)).append(" px ; ");
                                     holos.append(String.format(Locale.ROOT," ; MP4 à %d ms : %s",ms,compte));
                                 }
                             }catch(Exception|AssertionError e){holos.append(" ; instants non évalués : ").append(e.getMessage());}
+                            try{imagesPts(decoder,movie.file,a,dir,holos,echecs);}
+                            catch(Exception|AssertionError e){echecs.add("Images du MP4 par PTS non évaluées : "+e.getMessage());}
                             // Fenêtres rapprochées : chaque paire de fenêtres à moins de 1,5 s est listée (et vérifiée ci-dessus).
                             List<HoloPlan.Window> fenetres=a.reading.atlas.holo.windows();int paires=0;
                             for(int k=1;k<fenetres.size();k++){
@@ -583,6 +586,121 @@ final class AtlasChecks {
     }
     /** Pixels du cadre MP4 (360×640) dont la couleur est proche d’une couleur du dessin ; capture écrite pour la preuve. */
     /** Preuve visuelle : une bande d’images du MP4 (une par instant, en ms), pour voir le début d’une fenêtre. */
+    /**
+     * Couleurs propres à un hologramme : celles qui ne ressemblent à aucune couleur des hologrammes précédents
+     * (ceux qui commencent avant lui, et peuvent encore être visibles). Le premier hologramme garde toute sa palette.
+     * Seuils inchangés : seule la palette est corrigée, pour que les pixels d’un autre hologramme ne comptent plus.
+     */
+    private static int[] couleursPropres(MainActivity a,String id){
+        List<HoloPlan.Window> toutes=a.reading.atlas.holo.windows();
+        HoloPlan.Window moi=null;
+        for(HoloPlan.Window x:toutes)if(x.id.equals(id)&&moi==null)moi=x;
+        int[] mine=palette(fiche(a,id));
+        if(moi==null)return mine;
+        List<Integer> out=new ArrayList<>();
+        for(int c:mine){
+            boolean partagee=false;
+            for(HoloPlan.Window x:toutes){
+                if(x.id.equals(id)||x.from>=moi.from)continue;
+                for(int d:palette(fiche(a,x.id)))
+                    if(Math.abs((c>>16&255)-(d>>16&255))<=20&&Math.abs((c>>8&255)-(d>>8&255))<=20&&Math.abs((c&255)-(d&255))<=20){partagee=true;break;}
+                if(partagee)break;
+            }
+            if(!partagee)out.add(c);
+        }
+        int[] r=new int[out.size()];for(int i=0;i<r.length;i++)r[i]=out.get(i);
+        return r;
+    }
+    /** Nombre de pixels de l’image qui ont une couleur de la palette (même critère que correspond). */
+    private static int compteCouleurs(Bitmap b,int[] couleurs){
+        int n=0;
+        for(int y=0;y<b.getHeight();y++)for(int x=0;x<b.getWidth();x++)if(correspond(b.getPixel(x,y),couleurs))n++;
+        return n;
+    }
+    /**
+     * Images du MP4 à chaque horodatage réel (PTS) de 3000 à 3600 ms, avec la planche atlas-mp4-planche-pts-3000-3600.png.
+     * Contrôles par paire de fenêtres : aucune image vide entre la dernière image visible de la première et la première
+     * de la suivante ; la suivante n’est pas visible avant son heure.
+     */
+    private static void imagesPts(MediaMetadataRetriever decoder,File file,MainActivity a,File dir,StringBuilder holos,List<String> echecs)throws IOException{
+        List<HoloPlan.Window> fenetres=new ArrayList<>(a.reading.atlas.holo.windows());
+        fenetres.sort((x,y)->Double.compare(x.from,y.from));
+        List<Long> pts=new ArrayList<>();
+        MediaExtractor ex=new MediaExtractor();
+        try{
+            ex.setDataSource(file.getAbsolutePath());
+            int piste=-1;
+            for(int i=0;i<ex.getTrackCount()&&piste<0;i++){String m=ex.getTrackFormat(i).getString(MediaFormat.KEY_MIME);if(m!=null&&m.startsWith("video/"))piste=i;}
+            require(piste>=0,"Piste vidéo absente du MP4");
+            ex.selectTrack(piste);
+            ex.seekTo(2_900_000L,MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            while(true){
+                long t=ex.getSampleTime();
+                if(t<0||t>3_600_000L)break;
+                if(t>=3_000_000L)pts.add(t);
+                if(!ex.advance())break;
+            }
+        }finally{ex.release();}
+        require(!pts.isEmpty(),"Aucune image vidéo entre 3000 et 3600 ms");
+        int n=fenetres.size();
+        int[][] couleurs=new int[n][];
+        for(int j=0;j<n;j++)couleurs[j]=couleursPropres(a,fenetres.get(j).id);
+        int[][] compte=new int[pts.size()][n];
+        List<Bitmap> vignettes=new ArrayList<>();
+        StringBuilder ligne=new StringBuilder();
+        for(int k=0;k<pts.size();k++){
+            long t=pts.get(k);
+            Bitmap cadre=cadreMp4(decoder,t);
+            try{
+                try(FileOutputStream sortie=new FileOutputStream(new File(dir,"atlas-mp4-pts-"+(t/1000)+"ms.png"))){
+                    require(cadre.compress(Bitmap.CompressFormat.PNG,100,sortie),"Capture PTS "+t);
+                }
+                for(int j=0;j<n;j++)compte[k][j]=compteCouleurs(cadre,couleurs[j]);
+                vignettes.add(Bitmap.createScaledBitmap(cadre,180,320,true));
+            }finally{cadre.recycle();}
+            ligne.append(String.format(Locale.ROOT," ; %.3f ms :",t/1000.0));
+            boolean vide=true;
+            for(int j=0;j<n;j++){ligne.append(' ').append(fenetres.get(j).id).append(' ').append(compte[k][j]).append(" px");if(compte[k][j]>=HOLO_MIN)vide=false;}
+            if(vide)ligne.append(" [vide]");
+        }
+        int premiereVide=-1,derniereVide=-1;
+        for(int k=0;k<pts.size();k++){
+            boolean vide=true;for(int j=0;j<n;j++)if(compte[k][j]>=HOLO_MIN)vide=false;
+            if(vide){if(premiereVide<0)premiereVide=k;derniereVide=k;}
+        }
+        holos.append(String.format(Locale.ROOT," ; images MP4 par PTS (3000 à 3600 ms, %d images) :%s",pts.size(),ligne));
+        holos.append(premiereVide<0?" ; aucune image vide":String.format(Locale.ROOT," ; première image vide %.3f ms, dernière %.3f ms",pts.get(premiereVide)/1000.0,pts.get(derniereVide)/1000.0));
+        // Planche : une vignette par PTS, dans l’ordre.
+        int cols=6,rows=(vignettes.size()+cols-1)/cols;
+        Bitmap planche=Bitmap.createBitmap(cols*180,rows*320,Bitmap.Config.ARGB_8888);
+        Canvas toile=new Canvas(planche);toile.drawColor(0xFFFFFFFF);
+        android.graphics.Paint fond=new android.graphics.Paint();fond.setColor(0xFFFFFFFF);
+        android.graphics.Paint texte=new android.graphics.Paint();texte.setTextSize(15);texte.setColor(0xFF000000);texte.setAntiAlias(true);
+        for(int k=0;k<vignettes.size();k++){
+            int x=(k%cols)*180,y=(k/cols)*320;
+            toile.drawBitmap(vignettes.get(k),x,y,null);
+            toile.drawRect(x,y,x+96,y+20,fond);
+            toile.drawText(String.format(Locale.ROOT,"%.0f ms",pts.get(k)/1000.0),x+4,y+15,texte);
+            vignettes.get(k).recycle();
+        }
+        try(FileOutputStream sortie=new FileOutputStream(new File(dir,"atlas-mp4-planche-pts-3000-3600.png"))){
+            require(planche.compress(Bitmap.CompressFormat.PNG,100,sortie),"Planche PTS");
+        }finally{planche.recycle();}
+        // Contrôles par paire de fenêtres consécutives.
+        for(int j=0;j+1<n;j++){
+            HoloPlan.Window avant=fenetres.get(j),apres=fenetres.get(j+1);
+            int dernierAvant=-1,premierApres=-1;
+            for(int k=0;k<pts.size();k++)if(compte[k][j]>=HOLO_MIN)dernierAvant=k;
+            for(int k=0;k<pts.size();k++)if(compte[k][j+1]>=HOLO_MIN){premierApres=k;break;}
+            if(dernierAvant<0||premierApres<0){echecs.add("Images MP4 : "+avant.id+" ou "+apres.id+" jamais visible dans 3000 à 3600 ms");continue;}
+            int vides=0;
+            for(int k=dernierAvant+1;k<premierApres;k++){boolean v=true;for(int q=0;q<n;q++)if(compte[k][q]>=HOLO_MIN)v=false;if(v)vides++;}
+            holos.append(String.format(Locale.ROOT," ; trou entre %s (dernière image %.3f ms) et %s (première image %.3f ms) : %d image(s) vide(s)",avant.id,pts.get(dernierAvant)/1000.0,apres.id,pts.get(premierApres)/1000.0,vides));
+            if(vides>0)echecs.add("Image vide entre "+avant.id+" et "+apres.id+" : "+vides+" image(s) dans le MP4");
+            long debutUs=Math.round(apres.from*1000);
+            for(int k=0;k<pts.size();k++)if(pts.get(k)<debutUs&&compte[k][j+1]>=HOLO_MIN){echecs.add(apres.id+" visible dans le MP4 à "+String.format(Locale.ROOT,"%.3f",pts.get(k)/1000.0)+" ms, avant sa fenêtre ("+Math.round(apres.from)+" ms)");break;}
+        }
+    }
     /** Pixel de l’hologramme : même critère que palettePixels. */
     private static boolean correspond(int rgb,int[] couleurs){
         int r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;

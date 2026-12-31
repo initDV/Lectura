@@ -173,6 +173,8 @@ final class Stage extends FrameLayout {
     private final HoloExportCache[] exportCaches=new HoloExportCache[2];
     private final HoloPlan.Window[] exportWin=new HoloPlan.Window[2];
     private int exportFrameW=-1,exportFrameH=-1;
+    /** Dernière taille d’export utilisée : une page chargée ensuite est mise à cette taille avant son chargement. */
+    private int exportLastW=-1,exportLastH=-1,exportResizes;
     private final int[] exportW={-1,-1},exportH={-1,-1};
     /** Temps de la source de l’image d’export en cours (-1 hors export) et audit des tirages d’hologramme par identifiant. */
     private double exportSourceMs=-1;
@@ -263,7 +265,8 @@ final class Stage extends FrameLayout {
         exportCaches[i]=null;
         exportWin[i]=w;exportW[i]=-1;exportH[i]=-1;
         // Taille provisoire : la page est redimensionnée au moment du dessin (exportHolo).
-        sizeExport(i,exportFrameW,exportFrameH);
+        // Taille de l’export dès le chargement : sinon la page est redimensionnée au premier dessin, et la WebView peint vide le temps de la mise en page.
+        sizeExport(i,exportLastW>0?exportLastW:exportFrameW,exportLastH>0?exportLastH:exportFrameH);
         exportViews[i].show(svg,atlasReduced);
     }
     /** Met la page {@code i} à la taille W×H, hors de l’écran : elle n’est jamais affichée, seulement dessinée dans l’image. */
@@ -292,7 +295,7 @@ final class Stage extends FrameLayout {
     String holoAuditTrace(String id){StringBuilder b=holoAuditLog.get(id);return b==null?"aucun":b.toString().trim();}
     /** Audit de l’hologramme {@code id} : {premier tirage ms, tirages, tirages vides}, ou null si jamais dessiné. */
     double[] holoAudit(String id){double[] v=holoAudit.get(id);return v==null?null:v.clone();}
-    void holoAuditReset(){holoAudit.clear();holoAuditLog.clear();}
+    void holoAuditReset(){holoAudit.clear();holoAuditLog.clear();exportResizes=0;}
     private void exportHolo(Canvas c,float[] p){
         if(holoSvg==null||holoShown==null)return;
         int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);
@@ -300,7 +303,8 @@ final class Stage extends FrameLayout {
         int i=exportSlot(holoShown);
         if(i<0){i=freeSlot();loadExport(i,holoShown,holoSvg);}
         // Même page, autre taille : mise en page seulement, pas de rechargement.
-        if(exportW[i]!=W||exportH[i]!=H)sizeExport(i,W,H);
+        exportLastW=W;exportLastH=H;
+        if(exportW[i]!=W||exportH[i]!=H){exportResizes++;sizeExport(i,W,H);}
         if(exportCaches[i]==null||exportCaches[i].width()!=W||exportCaches[i].height()!=H)exportCaches[i]=new HoloExportCache(exportViews[i],W,H);
         // Les animations de la page se placent au temps de la source, à partir du début de la fenêtre.
         if(exportSourceMs>=0)exportViews[i].seekSource(exportSourceMs-holoShown.from);
@@ -322,7 +326,7 @@ final class Stage extends FrameLayout {
         StringBuilder b=new StringBuilder();
         for(int i=0;i<2;i++)if(exportViews[i]!=null)b.append(i==0?"":" ; ").append("page ").append(i).append(" chargée après (ms) : ").append(exportViews[i].readyReport());
         if(b.length()==0)return "hologramme de l’export non créé";
-        return b+" ; images dessinées avant le chargement : "+(holoCache==null?0:holoCache.waitingDraws());
+        return b+" ; images dessinées avant le chargement : "+(holoCache==null?0:holoCache.waitingDraws())+" ; redimensionnements au dessin : "+exportResizes;
     }
     /** Fréquence de l’écran actif (60 Hz si l’écran ne répond pas). */
     double refreshHz(){Display d=getDisplay();return d==null||d.getRefreshRate()<=0?60:d.getRefreshRate();}
