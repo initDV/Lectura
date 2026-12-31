@@ -446,6 +446,9 @@ final class AtlasChecks {
                             HoloPlan.Window precedent=null;
                             for(HoloPlan.Window w:a.reading.atlas.holo.windows()){
                                 int[] couleurs=palette(fiche(a,w.id));
+                                int[] propres=exclusives(couleurs,autresPalettes(a,w.id));
+                                holos.append(String.format(Locale.ROOT," ; %s couleurs propres : %d sur %d",w.id,propres.length,couleurs.length));
+                                couleurs=propres;
                                 double milieu=(w.from+w.to)/2;
                                 int px=palettePixels(decoder,Math.round(milieu*1000),couleurs,new File(dir,"atlas-mp4-"+w.id+".png"));
                                 boolean ailleurs=false;StringBuilder balayage=new StringBuilder();
@@ -563,6 +566,27 @@ final class AtlasChecks {
     }
     /** Pixels du cadre MP4 (360×640) dont la couleur est proche d’une couleur du dessin ; capture écrite pour la preuve. */
     /** Preuve visuelle : une bande d’images du MP4 (une par instant, en ms), pour voir le début d’une fenêtre. */
+    /** Couleurs des autres hologrammes de l’export : une couleur partagée ne prouve pas l’hologramme. */
+    private static int[] autresPalettes(MainActivity a,String id){
+        java.util.Set<Integer> n=new java.util.TreeSet<>();
+        for(HoloPlan.Window x:a.reading.atlas.holo.windows()){
+            if(x.id.equals(id))continue;
+            for(int c:palette(fiche(a,x.id)))n.add(c);
+        }
+        int[] out=new int[n.size()];int i=0;for(int c:n)out[i++]=c;
+        return out;
+    }
+    /** Couleurs de la palette qui ne ressemblent à aucune couleur des autres hologrammes (même tolérance que correspond). */
+    private static int[] exclusives(int[] mine,int[] autres){
+        java.util.List<Integer> out=new ArrayList<>();
+        for(int c:mine){
+            boolean partagee=false;
+            for(int d:autres)if(Math.abs((c>>16&255)-(d>>16&255))<=20&&Math.abs((c>>8&255)-(d>>8&255))<=20&&Math.abs((c&255)-(d&255))<=20){partagee=true;break;}
+            if(!partagee)out.add(c);
+        }
+        int[] r=new int[out.size()];for(int i=0;i<r.length;i++)r[i]=out.get(i);
+        return r;
+    }
     /** Pixel de l’hologramme : même critère que palettePixels. */
     private static boolean correspond(int rgb,int[] couleurs){
         int r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;

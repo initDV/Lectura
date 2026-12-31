@@ -38,7 +38,7 @@ atlas_en_avion() {
         for image in $(adb shell ls "$verification" | tr -d '\r' | grep -E '^atlas-mp4-.*\.png$|^atlas-journal\.txt$'); do
             if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image"; then failures=1; fi
         done
-        for image in atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
+        for image in atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-9-2s.png atlas-mp4-sans-holo-10-1s.png; do
             if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image" ||
                 ! test -s "$LECTURA_REPORT/atlas/$image"; then
                 failures=1
@@ -48,10 +48,14 @@ atlas_en_avion() {
         failures=1
         # Retain decoded evidence of a failing comparison before clearing the app.
         mkdir -p "$LECTURA_REPORT/atlas-echec"
-        for media in lectura-atlas.mp4 atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png; do
+        for media in lectura-atlas.mp4; do
             if adb shell test -f "$verification/$media"; then
                 pull_proof "$verification/$media" "$LECTURA_REPORT/atlas-echec/$media" || true
             fi
+        done
+        # Toutes les bandes et le journal de l’export, comme en cas de réussite (le journal complet n’est lisible que là).
+        for image in $(adb shell ls "$verification" 2>/dev/null | tr -d '\r' | grep -E '^atlas-mp4-.*\.png$|^atlas-journal\.txt$'); do
+            pull_proof "$verification/$image" "$LECTURA_REPORT/atlas-echec/$image" || true
         done
     fi
 }
