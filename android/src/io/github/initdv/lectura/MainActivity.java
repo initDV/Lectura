@@ -529,8 +529,17 @@ public final class MainActivity extends Activity {
     }
     /** Délai avant qu’un même hologramme ne réapparaisse (réglage de l’Atlas, 20 s par défaut). */
     long holoDelayMs(){return Math.max(0,db.settings.optInt("holoDelai",20))*1000L;}
+    boolean faceCamera(){return db.settings.optBoolean("modeFaceCamera");}
+    /** Mode face caméra : personnage seul en 9:16. L’Atlas est coupé à l’entrée et rétabli à la sortie. */
+    void setFaceCamera(boolean on){
+        if(stage==null||on==faceCamera())return;
+        if(on){db.set("modeAtlasAvantFace",db.settings.optBoolean("modeAtlas"));db.set("modeFaceCamera",true);db.set("modeAtlas",false);stage.setAtlas(false);}
+        else{boolean atlasAvant=db.settings.optBoolean("modeAtlasAvantFace");db.set("modeFaceCamera",false);db.set("modeAtlas",atlasAvant);stage.setAtlas(atlasAvant);}
+        stage.updateFraming();stage.refresh();scene.update();
+    }
     void setAtlas(boolean enabled){
         if(stage==null)return;
+        if(enabled&&faceCamera()){note(t("android.video.face.atlas"),"info");return;}
         db.set("modeAtlas",enabled);stage.setAtlas(enabled);scene.update();
     }
     FrameLayout sceneOverlay;

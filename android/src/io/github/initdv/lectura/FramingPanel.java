@@ -34,7 +34,7 @@ final class FramingPanel {
 
     FramingPanel(MainActivity a){
         this.a=a;stage=a.stage;u=a.ui;
-        preference=SceneLayout.preference(stage.atlasMode);
+        preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());
         FrameLayout overlay=a.showModal(0x2006060a,true);
         LinearLayout card=u.card();u.pad(card,16,6,16,10);
         card.setFocusableInTouchMode(true);card.setClickable(true);
@@ -59,7 +59,7 @@ final class FramingPanel {
         card.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout body=u.col();scroll.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
         movements(body);
-        for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE&&!(stage.atlasMode&&control.classicOnly()))rows.add(new Row(body,control));
+        for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE&&!((stage.atlasMode||stage.faceCamera())&&control.classicOnly()))rows.add(new Row(body,control));
         u.add(body,u.button(a.t("atlas.cadrage.reset"),null,()->{
             a.db.set(preference,new JSONObject());
             stage.updateFraming();sync();scroll.smoothScrollTo(0,0);
@@ -69,6 +69,7 @@ final class FramingPanel {
         u.add(body,u.heading(a.t("reglages.decor"),3),12);
         android.widget.Switch atlas=toggle(body,"scene.atlas",stage.atlasMode);
         atlas.setOnCheckedChangeListener((v,value)->{a.dismiss();a.setAtlas(value);});
+        atlas.setEnabled(!stage.faceCamera());
         android.widget.Switch uni=toggle(body,"scene.fondUni",a.db.settings.optBoolean("fondUni"));
         TextView caption=u.small(a.t("reglages.fond"));u.add(body,caption,8);
         android.widget.EditText fond=u.field(a.project.background,"#0b0f14",false,7,text->{

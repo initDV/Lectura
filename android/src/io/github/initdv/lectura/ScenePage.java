@@ -798,18 +798,18 @@ final class ScenePage {
     void openHoloAtlas(){if(holoAtlas==null)holoAtlas=new HoloAtlasPanel(a,u);holoAtlas.open();}
 
     private void zoomBy(int delta){
-        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        String preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());org.json.JSONObject options=Refs.object(a.db.settings,preference);
         int current=SceneLayout.Control.ZOOM.value(options,stage.screenLayout().closePortrait,stage.atlasMode);
         setZoom(Math.max(SceneLayout.Control.ZOOM.min,Math.min(SceneLayout.Control.ZOOM.max,current+delta)));
     }
 
     private void setZoom(int value){
-        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        String preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());org.json.JSONObject options=Refs.object(a.db.settings,preference);
         a.sceneSetting(preference,Refs.put(options,"zoom",value));stage.updateFraming();updateChrome();
     }
 
     private int currentZoom(){
-        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        String preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());org.json.JSONObject options=Refs.object(a.db.settings,preference);
         return SceneLayout.Control.ZOOM.value(options,stage.screenLayout().closePortrait,stage.atlasMode);
     }
 

@@ -7,6 +7,11 @@ final class SceneLayout {
     static final float SIDE_PADDING=12, TERMINAL_HEADER=48;
     static final String PREFERENCE="cadrageScene", ATLAS_PREFERENCE="cadrageAtlas", ACTOR_SIDE="cotePersonnage";
     static String preference(boolean atlas){return atlas?ATLAS_PREFERENCE:PREFERENCE;}
+    /** Mode face caméra : réglages propres, séparés du cadrage Classic et Atlas. */
+    static final String FACE_PREFERENCE="cadrageFace";
+    /** Taille par défaut du personnage en gros plan (pourcentage de la taille ajustée au cadre). */
+    static final float FACE_SIZE=600;
+    static String preference(boolean atlas,boolean face){return face?FACE_PREFERENCE:preference(atlas);}
     enum Control {
         // min/max : bornes Atlas. wideMin/wideMax : bornes Classic, sans limite d’écran (le personnage et le texte peuvent sortir du cadre).
         WIDTH("largeur",30,78,62,66,5,300), HEIGHT("hauteur",28,100,100,100,5,300),
@@ -50,7 +55,7 @@ final class SceneLayout {
         static Composition ofSize(int w,int h){return w>h?LANDSCAPE:w==h?SQUARE:VERTICAL;}
     }
     final Composition composition;
-    final boolean closePortrait,atlas,actorOnRight;
+    final boolean closePortrait,atlas,actorOnRight,faceCamera;
     final float width,height,termX,termY,termWidth,termHeight;
     final float backdropWidth,backdropHeight;
     final float actorX,actorY,actorScale;
@@ -67,20 +72,28 @@ final class SceneLayout {
     }
     /** closePortrait : téléphone allongé en portrait (réglages de repli portrait) ; il ne change pas la composition. */
     static SceneLayout forComposition(Composition composition,JSONObject options,float[] box,boolean centered,boolean atlas,boolean closePortrait){
-        return new SceneLayout(composition.width,composition.height,closePortrait,options,box,centered,atlas,composition);
+        return forComposition(composition,options,box,centered,atlas,closePortrait,false);
+    }
+    /** faceCamera : personnage seul, sans terminal ni hologramme (format vertical uniquement). */
+    static SceneLayout forComposition(Composition composition,JSONObject options,float[] box,boolean centered,boolean atlas,boolean closePortrait,boolean faceCamera){
+        return new SceneLayout(composition.width,composition.height,closePortrait,options,box,centered,atlas,composition,faceCamera);
     }
     /** Réglage de cadrage en pourcentage ; sans réglage de l’utilisateur, la valeur propre au format. */
     private static float share(Control control,JSONObject options,boolean atlas,int fallbackPercent){
         return (options!=null&&options.has(control.key)?control.fvalue(options,false,atlas):fallbackPercent)/100f;
     }
-    private SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas,Composition composition){
-        this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;this.composition=composition;
+    private SceneLayout(float width,float height,boolean closePortrait,JSONObject options,float[] box,boolean centered,boolean atlas,Composition composition,boolean faceCamera){
+        this.width=width;this.height=height;this.closePortrait=closePortrait;this.atlas=atlas;this.composition=composition;this.faceCamera=faceCamera;
         float x=Control.X.fvalue(options,closePortrait,atlas)/100f,y=Control.Y.fvalue(options,closePortrait,atlas)/100f;
         // Zone de texte : décalage en pourcentage de la composition (Classic seulement ; Atlas garde sa mise en page).
         float tx=atlas?0:Control.TEXT_X.fvalue(options,false,false)/100f,ty=atlas?0:Control.TEXT_Y.fvalue(options,false,false)/100f;
         actorOnRight=atlas&&options!=null&&options.optString(ACTOR_SIDE).equals("droite");
         switch(composition){
             case VERTICAL: { // Personnage et hologramme en haut ; texte dans la zone sûre basse, au-dessus des 20 % réservés.
+                if(faceCamera){ // Face caméra : le personnage occupe tout le cadre ; aucune zone de terminal.
+                    backdropWidth=width;backdropHeight=height;termWidth=0;termHeight=0;termX=0;termY=0;
+                    break;
+                }
                 // Carte Atlas : presque toute la largeur de la zone basse (sous-titres au-dessus de la zone TikTok).
                 float tw=share(Control.WIDTH,options,atlas,atlas?96:88),th=share(Control.HEIGHT,options,atlas,100);
                 // Atlas : la planche a besoin de plus de hauteur (30 %) pour rester lisible ; personnage à 50 %.
@@ -104,7 +117,8 @@ final class SceneLayout {
         float w=backdropWidth,h=backdropHeight,my=h*.045f;
         float fit=atlas?actorLaneRight()-actorLaneLeft():w;
         float maximum=Math.min(fit*.92f/box[2],(h-2*my)/box[3]);
-        actorScale=maximum*(Control.SIZE.fvalue(options,closePortrait,atlas)/400f)*(Control.ZOOM.fvalue(options,closePortrait,atlas)/100f);
+        float size=faceCamera&&(options==null||!options.has(Control.SIZE.key))?FACE_SIZE:Control.SIZE.fvalue(options,closePortrait,atlas);
+        actorScale=maximum*(size/400f)*(Control.ZOOM.fvalue(options,closePortrait,atlas)/100f);
         float aw=box[2]*actorScale,ah=box[3]*actorScale;
         if(atlas){
             // Fit the entire rig (hand travel included) in its lane.

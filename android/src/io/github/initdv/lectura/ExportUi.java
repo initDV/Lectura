@@ -49,6 +49,7 @@ final class ExportUi implements AutoCloseable {
     boolean capturing(){return active()&&origin>0;}
     boolean busy(){return recording!=null;}
     private String ratio(){
+        if(a.faceCamera())return "9:16";
         String value=a.db.settings.optString("formatVideo","9:16");
         return value.equals("16:9")||value.equals("1:1")?value:"9:16";
     }
@@ -65,6 +66,7 @@ final class ExportUi implements AutoCloseable {
         var qualities=MediaExport.Quality.values();var labels=new java.util.ArrayList<String>();
         for(var q:qualities)labels.add(q.label(ratio));
         int selectedFormat=ratio.equals("16:9")?0:ratio.equals("1:1")?1:2;
+        videoChoice(panel,"android.video.face",java.util.List.of(t("android.video.face.off"),t("android.video.face.on")),a.faceCamera()?1:0,i->a.setFaceCamera(i==1));
         videoChoice(panel,"scene.format",formats,selectedFormat,i->{a.db.set("formatVideo",i==0?"16:9":i==1?"1:1":"9:16");if(a.stage!=null)a.stage.formatChanged();});
         videoChoice(panel,"android.video.resolution",labels,selected.ordinal(),i->a.db.set(MediaExport.Quality.KEY,qualities[i].id));
         int cadence=exportSetting();
@@ -105,7 +107,7 @@ final class ExportUi implements AutoCloseable {
         if(a.reading==null||a.stage==null||a.preparing){a.note(t("scene.err.rienACapturer"),"info");return;}
         if(a.reading.rendering()){a.note(t("android.voice.progressive.export"),"info");return;}
         // Rien ne doit encore se préparer : voix en cours de chargement, plan ou images des hologrammes incomplets.
-        boolean holoReady=a.reading.atlas==null||a.reading.atlas.holo==null||a.reading.atlas.holo.preload();
+        boolean holoReady=a.faceCamera()||a.reading.atlas==null||a.reading.atlas.holo==null||a.reading.atlas.holo.preload();
         if(a.preparingVideo||a.reading.buffering()||a.stage.atlasPreparing()||!holoReady){a.note(t("android.video.attentePreparation"),"info");return;}
         Reading reading=a.reading;Stage stage=a.stage;String ratio=ratio();MediaExport.Quality quality=quality();
         String title=a.project.base();

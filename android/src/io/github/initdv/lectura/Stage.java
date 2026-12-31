@@ -108,7 +108,7 @@ final class Stage extends FrameLayout {
     void updateFraming(){
         screenRatio=outputRatio();
         screen=SceneLayout.forComposition(SceneLayout.Composition.of(screenRatio),
-            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode,closePortrait);
+            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode,faceCamera())),artwork.box,aicha!=null,atlasMode,closePortrait,faceCamera());
         placeFrame();
         face.invalidate();
         if(eye.getVisibility()==VISIBLE&&getWidth()>0){
@@ -123,7 +123,9 @@ final class Stage extends FrameLayout {
         frameScale=Math.min(pw/screen.width,ph/screen.height);
         frameLeft=(pw-screen.width*frameScale)/2;frameTop=(ph-screen.height*frameScale)/2;
     }
-    String outputRatio(){String r=a.db.settings.optString("formatVideo","9:16");return r.equals("16:9")||r.equals("1:1")?r:"9:16";}
+    /** Mode face caméra (réglage enregistré) : personnage seul, sortie 9:16. */
+    boolean faceCamera(){return a.db.settings.optBoolean("modeFaceCamera");}
+    String outputRatio(){if(faceCamera())return "9:16";String r=a.db.settings.optString("formatVideo","9:16");return r.equals("16:9")||r.equals("1:1")?r:"9:16";}
     /** Conversion d’une coordonnée de la composition vers la vue, en pixels. */
     float viewX(float x){return frameLeft+x*frameScale;}
     float viewY(float y){return frameTop+y*frameScale;}
@@ -139,6 +141,7 @@ final class Stage extends FrameLayout {
     void mask(boolean yes){masked=yes;eye.setSelected(yes);eye.setContentDescription(a.t(yes?"scene.oeil.afficher":"scene.oeil.masquer"));
         ((android.widget.ImageView)eye).setImageDrawable(ui.iconDrawable(yes?"eye-off":"eye",20,ui.violet));face.invalidate();}
     void setAtlas(boolean yes){
+        if(yes&&faceCamera())return;
         if(yes==atlasMode)return;
         atlasMode=yes;
         if(yes&&projection==null)projection=new AtlasProjection(a.refs);
@@ -383,7 +386,7 @@ final class Stage extends FrameLayout {
             });
         }
         if(atlasMode)projection.update(r==null?null:r.atlas,ms,atlasReduced);
-        holoUpdate(r==null||r.atlas==null?null:r.atlas.holo,ms);
+        holoUpdate(r==null||r.atlas==null||faceCamera()?null:r.atlas.holo,ms);
     }
     AtlasPlan.Card atlasCard(){return atlasMode?projection.card():null;}
     /** Identifiant de l’hologramme affiché à cet instant (aperçu ou lecture), ou null. Lecture seule, pour les tests. */
@@ -400,6 +403,7 @@ final class Stage extends FrameLayout {
     int poseCount(){return poses;}
     /** Le terminal n’apparaît qu’à la lecture et à l’export ; le mode Atlas le garde affiché. */
     private boolean terminalShown(){
+        if(faceCamera())return false;
         return forceTerminal||atlasMode||(a.reading!=null&&!a.reading.ended&&!a.stopped)||a.exports.capturing();
     }
     /** Met l’œil et le cadrage à jour quand le terminal apparaît ou disparaît ; la scène reste dessinée. */
@@ -624,7 +628,7 @@ final class Stage extends FrameLayout {
         // so one uniform scale fills it without bands.
         c.drawColor(atlasMode&&!a.db.settings.optBoolean("fondUni")?AtlasProjection.BACKGROUND:color(project.background));
         SceneLayout frame=SceneLayout.forComposition(SceneLayout.Composition.ofSize(w,h),
-            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode)),artwork.box,aicha!=null,atlasMode,closePortrait);
+            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode,faceCamera())),artwork.box,aicha!=null,atlasMode,closePortrait,faceCamera());
         if(frame.width<=0||frame.height<=0)return;
         float scale=Math.min(w/frame.width,h/frame.height);
         exportScale=scale;
