@@ -1247,22 +1247,28 @@ public final class DeviceChecks extends Instrumentation {
             main(()->{
                 a.db.set("modeFaceCamera",false);a.db.set("formatVideo","9:16");a.db.set(MediaExport.Quality.KEY,MediaExport.Quality.HD.id);
                 a.db.set(SceneLayout.FACE_PREFERENCE,new JSONObject());
-                a.setAtlas(true);
                 Project p=new Project(a.db.settings);p.character="aicha";p.speed=1;a.open(p);a.project.title=title;a.stage.aicha.reduced=false;
                 a.scene.edit.setText("Bonjour, ceci est une leçon. Deuxième phrase. Dernière phrase.");a.importAudio(Uri.fromFile(wave),"tonalité.wav");
             });
             waitFor("Import pour enregistrement",()->a.project.fileAudio,10000);
             main(()->a.muted=true);
-            // Entrée : l’Atlas est coupé, son réglage est gardé pour la sortie.
+            // Bascule : Atlas allumé, puis mode face caméra (Atlas coupé et réglage gardé), puis retour.
             main(()->{
-                require(a.stage.atlasMode,"Atlas attendu avant le mode face caméra");
+                a.setAtlas(true);require(a.stage.atlasMode,"Atlas attendu avant le mode face caméra");
+                a.setFaceCamera(true);
+                require(a.stage.faceCamera()&&!a.stage.atlasMode&&!a.db.settings.optBoolean("modeAtlas")&&a.db.settings.optBoolean("modeAtlasAvantFace"),"Entrée : Atlas coupé et réglage gardé");
+                a.setAtlas(true);require(!a.stage.atlasMode,"L’Atlas ne doit pas se rallumer pendant le mode face caméra");
+                a.setFaceCamera(false);
+                require(!a.stage.faceCamera()&&a.stage.atlasMode&&a.db.settings.optBoolean("modeAtlas"),"Sortie : Atlas rétabli");
+                a.setAtlas(false);
+            });
+            // Entrée pour la prise : Atlas coupé, 9:16, personnage seul.
+            main(()->{
                 a.setFaceCamera(true);
                 SceneLayout f=a.stage.screenLayout();
-                require(a.stage.faceCamera()&&!a.stage.atlasMode&&!a.db.settings.optBoolean("modeAtlas")&&a.db.settings.optBoolean("modeAtlasAvantFace"),"Entrée : Atlas coupé et réglage gardé");
+                require(a.stage.faceCamera()&&!a.stage.atlasMode,"Mode face caméra attendu pour la prise");
                 require("9:16".equals(a.stage.outputRatio())&&f.composition==SceneLayout.Composition.VERTICAL,"Format 9:16 attendu en mode face caméra");
                 require(f.termWidth==0&&f.termHeight==0&&f.backdropWidth==f.width&&f.backdropHeight==f.height,"Aucune zone de terminal : le personnage occupe tout le cadre");
-                a.setAtlas(true);
-                require(!a.stage.atlasMode,"L’Atlas ne doit pas se rallumer pendant le mode face caméra");
             });
             // Aperçu : même rendu que l’export (Stage.drawPng passe par drawScreen).
             main(()->{
@@ -1310,16 +1316,14 @@ public final class DeviceChecks extends Instrumentation {
                     }
                 }finally{r.release();}
             }finally{lib.delete(movie);}
-            main(()->{
-                a.setFaceCamera(false);
-                require(!a.db.settings.optBoolean("modeFaceCamera")&&a.stage.atlasMode&&a.db.settings.optBoolean("modeAtlas"),"Sortie : Atlas rétabli");
-            });
-            return "Mode face caméra : aperçu et MP4 9:16 720×1280 sans zone de terminal, Atlas coupé pendant la prise puis rétabli ; images dans face-camera-*.png";
+            main(()->require(a.stage.faceCamera()&&!a.stage.atlasMode,"Mode face caméra toujours actif pendant la prise"));
+            return "Mode face caméra : aperçu et MP4 9:16 720×1280 sans zone de terminal ; Atlas coupé à l’entrée, rétabli à la sortie (bascule vérifiée) ; images dans face-camera-*.png";
         }finally{
+            // Nettoyage direct : l’état d’origine est remis sans passer par la bascule, pour ne pas laisser de mode actif aux contrôles suivants.
             wave.delete();main(()->{
-                a.setFaceCamera(false);
+                a.db.set("modeFaceCamera",face);a.db.set("modeAtlas",atlas);a.db.set("formatVideo",format);a.db.set(MediaExport.Quality.KEY,quality);
                 if(saved!=null)a.db.set(SceneLayout.FACE_PREFERENCE,saved);
-                a.db.set("modeFaceCamera",face);a.db.set("modeAtlas",atlas);a.setAtlas(atlas);a.db.set("formatVideo",format);a.db.set(MediaExport.Quality.KEY,quality);
+                a.setAtlas(atlas);a.stage.updateFraming();
                 a.db.audio(a.project).delete();a.finish();
             });
             var catalog=android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
