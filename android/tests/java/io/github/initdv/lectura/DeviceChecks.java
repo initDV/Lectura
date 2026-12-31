@@ -1272,6 +1272,7 @@ public final class DeviceChecks extends Instrumentation {
                 b.recycle();
             });
             cancelVideoPreparation(a);
+            click(a,"Réglages de la scène");
             click(a,"Enregistrer la vidéo");
             waitFor("Démarrage direct de la vidéo en mode face caméra",()->a.exports.capturing()&&a.reading.playing&&a.reading.pcm!=null,15000);
             Thread.sleep(2500);

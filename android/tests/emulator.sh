@@ -388,6 +388,7 @@ for ((i=0;i<150;i++)); do
         face_verification="/storage/emulated/0/Android/media/$package/verification"
         adb shell rm -f "$face_verification/face-camera"* 2>/dev/null || true
         instrument face-camera DeviceChecks -e mode face-camera || failures=1
+        mkdir -p "$LECTURA_REPORT/face-camera"
         for media in $(adb shell ls "$face_verification" 2>/dev/null | tr -d '\r' | grep -E '^face-camera.*\.(png|mp4)$'); do
             if ! pull_proof "$face_verification/$media" "$LECTURA_REPORT/face-camera/$media"; then failures=1; fi
         done
