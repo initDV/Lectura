@@ -366,8 +366,8 @@ final class AtlasChecks {
             d.click(a,a.t("scene.reglages"));d.click(a,a.t("scene.enregistrer"));
             d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
             // Essai du contournement : le MediaPlayer est figé pendant l’enregistrement ; le lecteur doit être recréé et la vidéo rester juste.
-            Reading[] lecteur={null};
-            d.main(()->{lecteur[0]=a.reading;lecteur[0].simulerBlocage();});
+            Reading[] lecteurSimule={null};
+            d.main(()->{lecteurSimule[0]=a.reading;lecteurSimule[0].simulerBlocage();});
             // Rien ne doit se préparer pendant l’enregistrement : voix, plan et images des hologrammes validés sont prêts.
             require(!a.preparingVideo&&!a.stage.atlasPreparing()&&a.reading.atlas!=null&&a.reading.atlas.holo!=null&&a.reading.atlas.holo.preload(),
                 "Préparation encore en cours au démarrage de l’enregistrement");
@@ -500,7 +500,7 @@ final class AtlasChecks {
                 }
             }finally{
                 // Journal complet, écrit même en cas d’échec : en-tête « BILAN » puis une ligne par passage de l’horloge.
-            holos.append(" ; contournement : ").append(lecteur[0]==null?"aucun lecteur":lecteur[0].relanceJournal().trim().replace("\n"," ; "));
+            holos.append(" ; contournement : ").append(lecteurSimule[0]==null?"aucun lecteur":lecteurSimule[0].relanceJournal().trim().replace("\n"," ; "));
                 Files.write(new File(dir,"atlas-journal.txt").toPath(),
                     (bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size())+"\n"+journal)
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -508,7 +508,7 @@ final class AtlasChecks {
             if(attente!=null)echecs.add(0,attente);
             // Le recul de l’horloge du lecteur est journalisé (bilan, journal) mais ne fait échouer l’export que s’il a
             // atteint la vidéo : c’est alors le contrôle MP4 ci-dessus qui échoue.
-            if(lecteur[0]!=null&&!lecteur[0].relanceJournal().contains("relance du lecteur :"))echecs.add("Blocage simulé sans relance du lecteur");
+            if(lecteurSimule[0]!=null&&!lecteurSimule[0].relanceJournal().contains("relance du lecteur :"))echecs.add("Blocage simulé sans relance du lecteur");
             if(attente==null&&!(ended[0]&&last[0]>=11_800))echecs.add("La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]+" ; "+a.exports.frameReport());
             if(!echecs.isEmpty())throw new AssertionError(String.join(" ; ",echecs)+" ; "+bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size()));
             return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 7,3 / 9,2 / 10,1 s ; hologrammes validés :"+holos+" ; horloge du lecteur : "+recules[0]+" recul(s) journalisé(s), pire "+String.format(Locale.ROOT,"%.1f",pire[0])+" ms, sans effet sur la vidéo ; crête PCM "+peak+" ; SHA-256 MP4 : "+sha;
