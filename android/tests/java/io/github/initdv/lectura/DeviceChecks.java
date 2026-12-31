@@ -1252,16 +1252,6 @@ public final class DeviceChecks extends Instrumentation {
             });
             waitFor("Import pour enregistrement",()->a.project.fileAudio,10000);
             main(()->a.muted=true);
-            // Bascule : Atlas allumé, puis mode face caméra (Atlas coupé et réglage gardé), puis retour.
-            main(()->{
-                a.setAtlas(true);require(a.stage.atlasMode,"Atlas attendu avant le mode face caméra");
-                a.setFaceCamera(true);
-                require(a.stage.faceCamera()&&!a.stage.atlasMode&&!a.db.settings.optBoolean("modeAtlas")&&a.db.settings.optBoolean("modeAtlasAvantFace"),"Entrée : Atlas coupé et réglage gardé");
-                a.setAtlas(true);require(!a.stage.atlasMode,"L’Atlas ne doit pas se rallumer pendant le mode face caméra");
-                a.setFaceCamera(false);
-                require(!a.stage.faceCamera()&&a.stage.atlasMode&&a.db.settings.optBoolean("modeAtlas"),"Sortie : Atlas rétabli");
-                a.setAtlas(false);
-            });
             // Entrée pour la prise : Atlas coupé, 9:16, personnage seul.
             main(()->{
                 a.setFaceCamera(true);
@@ -1317,6 +1307,17 @@ public final class DeviceChecks extends Instrumentation {
                 }finally{r.release();}
             }finally{lib.delete(movie);}
             main(()->require(a.stage.faceCamera()&&!a.stage.atlasMode,"Mode face caméra toujours actif pendant la prise"));
+            // Bascule après la prise (Atlas allumé ici bloquerait le bouton d’enregistrement) : Atlas coupé à l’entrée, rétabli à la sortie.
+            main(()->{
+                a.setFaceCamera(false);
+                a.setAtlas(true);require(a.stage.atlasMode,"Atlas attendu avant le mode face caméra");
+                a.setFaceCamera(true);
+                require(a.stage.faceCamera()&&!a.stage.atlasMode&&!a.db.settings.optBoolean("modeAtlas")&&a.db.settings.optBoolean("modeAtlasAvantFace"),"Entrée : Atlas coupé et réglage gardé");
+                a.setAtlas(true);require(!a.stage.atlasMode,"L’Atlas ne doit pas se rallumer pendant le mode face caméra");
+                a.setFaceCamera(false);
+                require(!a.stage.faceCamera()&&a.stage.atlasMode&&a.db.settings.optBoolean("modeAtlas"),"Sortie : Atlas rétabli");
+                a.setAtlas(false);
+            });
             return "Mode face caméra : aperçu et MP4 9:16 720×1280 sans zone de terminal ; Atlas coupé à l’entrée, rétabli à la sortie (bascule vérifiée) ; images dans face-camera-*.png";
         }finally{
             // Nettoyage direct : l’état d’origine est remis sans passer par la bascule, pour ne pas laisser de mode actif aux contrôles suivants.

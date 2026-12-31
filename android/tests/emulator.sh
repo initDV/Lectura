@@ -384,14 +384,6 @@ for ((i=0;i<150;i++)); do
         instrument installation-en-avion DeviceChecks -e mode clean "${tts[@]}" || failures=1
         phase=video-paysage-en-avion
         instrument video-paysage-en-avion DeviceChecks -e mode scene-video-paysage || failures=1
-        phase=face-camera
-        face_verification="/storage/emulated/0/Android/media/$package/verification"
-        adb shell rm -f "$face_verification/face-camera"* 2>/dev/null || true
-        instrument face-camera DeviceChecks -e mode face-camera || failures=1
-        mkdir -p "$LECTURA_REPORT/face-camera"
-        for media in $(adb shell ls "$face_verification" 2>/dev/null | tr -d '\r' | grep -E '^face-camera.*\.(png|mp4)$'); do
-            if ! pull_proof "$face_verification/$media" "$LECTURA_REPORT/face-camera/$media"; then failures=1; fi
-        done
         phase=cadence
         instrument cadence DeviceChecks -e mode cadence || failures=1
         # Change display metrics with the app stopped; the next phase opens a new surface.
@@ -427,6 +419,14 @@ for ((i=0;i<150;i++)); do
         else
             failures=1
         fi
+        phase=face-camera
+        face_verification="/storage/emulated/0/Android/media/$package/verification"
+        adb shell rm -f "$face_verification/face-camera"* 2>/dev/null || true
+        instrument face-camera DeviceChecks -e mode face-camera || failures=1
+        mkdir -p "$LECTURA_REPORT/face-camera"
+        for media in $(adb shell ls "$face_verification" 2>/dev/null | tr -d '\r' | grep -E '^face-camera.*\.(png|mp4)$'); do
+            if ! pull_proof "$face_verification/$media" "$LECTURA_REPORT/face-camera/$media"; then failures=1; fi
+        done
         phase=recuperation-du-rapport
         adb logcat -d -s AndroidRuntime:E Lectura:E > "$LECTURA_REPORT/android-errors.txt"
         if ! pull_proof "$verification" "$LECTURA_REPORT/device"; then
