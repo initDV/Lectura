@@ -1325,9 +1325,6 @@ public final class DeviceChecks extends Instrumentation {
             ctx.getContentResolver().delete(catalog,android.provider.MediaStore.MediaColumns.DISPLAY_NAME+" = ?",new String[]{title+".mp4"});
         }
     }
-    private static void writePng(android.graphics.Bitmap b,File f)throws IOException {
-        try(java.io.FileOutputStream o=new java.io.FileOutputStream(f)){require(b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o),"PNG non écrit : "+f.getName());}
-    }
     private String recordFromScene(Context ctx,boolean portrait)throws Exception {
         MainActivity a=openResumed(ctx);File wave=tone(ctx,12);File dir=wave.getParentFile();String title="verification-lectura-"+System.nanoTime();
         String ratio=portrait?"9:16":"16:9",orientation=portrait?"portrait":"paysage";
