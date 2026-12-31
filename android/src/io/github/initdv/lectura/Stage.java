@@ -6,6 +6,7 @@ import android.graphics.Path;
 import android.graphics.Picture;
 import android.graphics.Typeface;
 import android.os.SystemClock;
+import android.view.ScaleGestureDetector;
 import android.text.Layout;
 import android.text.Spannable;
 import android.text.StaticLayout;
@@ -25,6 +26,7 @@ import android.widget.FrameLayout;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Future;
+import org.json.JSONException;
 import org.json.JSONObject;
 import static io.github.initdv.lectura.Refs.*;
 
@@ -108,7 +110,7 @@ final class Stage extends FrameLayout {
     void updateFraming(){
         screenRatio=outputRatio();
         screen=SceneLayout.forComposition(SceneLayout.Composition.of(screenRatio),
-            a.db.settings.optJSONObject(SceneLayout.preference(atlasMode,faceCamera())),artwork.box,aicha!=null,atlasMode,closePortrait,faceCamera());
+            framingOptions(),artwork.box,aicha!=null,atlasMode,closePortrait,faceCamera());
         placeFrame();
         face.invalidate();
         if(eye.getVisibility()==VISIBLE&&getWidth()>0){
@@ -122,6 +124,69 @@ final class Stage extends FrameLayout {
         if(pw<=0||ph<=0){frameScale=ui.density;frameLeft=0;frameTop=0;return;}
         frameScale=Math.min(pw/screen.width,ph/screen.height);
         frameLeft=(pw-screen.width*frameScale)/2;frameTop=(ph-screen.height*frameScale)/2;
+    }
+    /** Réglages de cadrage affichés : copie en cours pendant un geste, sinon les réglages sauvegardés. */
+    private JSONObject framingOptions(){
+        return liveFraming!=null?liveFraming:a.db.settings.optJSONObject(SceneLayout.preference(atlasMode,faceCamera()));
+    }
+    // Gestes de cadrage, tous modes : pincer = zoom, glisser = déplacement. Mêmes bornes et même moteur que les réglages.
+    // La copie du geste ne s’enregistre qu’à la fin du geste (un seul écrit par geste).
+    private boolean framing,framingMoved;
+    private float lastCx,lastCy,startCx,startCy;
+    private JSONObject liveFraming;
+    /** Pas de geste pendant un enregistrement ou un rendu : l’export doit garder le cadrage qu’il a commencé. */
+    boolean canFrame(){return !a.exports.busy()&&!(a.reading!=null&&a.reading.rendering());}
+    private static float centroidX(MotionEvent e,int skip){float s=0;int n=0;for(int i=0;i<e.getPointerCount();i++){if(i==skip)continue;s+=e.getX(i);n++;}return n==0?e.getX():s/n;}
+    private static float centroidY(MotionEvent e,int skip){float s=0;int n=0;for(int i=0;i<e.getPointerCount();i++){if(i==skip)continue;s+=e.getY(i);n++;}return n==0?e.getY():s/n;}
+    private static float round1(float v){return Math.round(v*10)/10f;}
+    void beginFraming(MotionEvent e){
+        framing=true;framingMoved=false;
+        lastCx=startCx=centroidX(e,-1);lastCy=startCy=centroidY(e,-1);
+        JSONObject base=a.db.settings.optJSONObject(SceneLayout.preference(atlasMode,faceCamera()));
+        try{liveFraming=base==null?new JSONObject():new JSONObject(base.toString());}
+        catch(JSONException x){liveFraming=new JSONObject();}
+        // Valeurs de départ = celles affichées (mêmes repères que SceneLayout), pour que le geste parte du cadrage visible.
+        Refs.put(liveFraming,SceneLayout.Control.ZOOM.key,SceneLayout.Control.ZOOM.fvalue(base,screen.closePortrait,atlasMode));
+        Refs.put(liveFraming,SceneLayout.Control.X.key,SceneLayout.Control.X.fvalue(base,screen.closePortrait,atlasMode));
+        Refs.put(liveFraming,SceneLayout.Control.Y.key,faceCamera()?SceneLayout.Control.Y.faceValue(base):SceneLayout.Control.Y.fvalue(base,screen.closePortrait,atlasMode));
+    }
+    void zoomBy(float factor){
+        if(liveFraming==null||factor==1f)return;
+        SceneLayout.Control z=SceneLayout.Control.ZOOM;
+        float now=(float)liveFraming.optDouble(z.key,100);
+        float next=round1(Refs.clamp(now*factor,z.min(atlasMode),z.max(atlasMode)));
+        if(next==now)return;
+        Refs.put(liveFraming,z.key,next);framingMoved=true;updateFraming();
+    }
+    /** Déplacement en pixels de la vue, converti dans le même repère que X et Y (pourcentages du cadre). */
+    void panBy(float dxView,float dyView){
+        if(liveFraming==null||screen==null||frameScale<=0)return;
+        float ux=dxView/frameScale,uy=dyView/frameScale,dx,dy;
+        if(screen.atlas){
+            // Atlas : la position suit la voie du personnage (x/0,70 entre ses bornes) ; 1 px = 0,70 / travel.
+            float lane=screen.actorLaneRight()-screen.actorLaneLeft();
+            float aw=artwork.box[2]*screen.actorScale,mx=lane*.02f,travel=lane-aw-2*mx;
+            dx=travel>1?ux*.70f/travel*100:0;
+        }else dx=screen.backdropWidth>0?ux/screen.backdropWidth*100:0;
+        dy=screen.backdropHeight>0?uy/screen.backdropHeight*100:0;
+        SceneLayout.Control X=SceneLayout.Control.X,Y=SceneLayout.Control.Y;
+        float oldX=(float)liveFraming.optDouble(X.key,0),oldY=(float)liveFraming.optDouble(Y.key,0);
+        float nx=round1(Refs.clamp(oldX+dx,X.min(atlasMode),X.max(atlasMode)));
+        float ny=round1(Refs.clamp(oldY+dy,Y.min(atlasMode),Y.max(atlasMode)));
+        if(nx==oldX&&ny==oldY)return;
+        Refs.put(liveFraming,X.key,nx);Refs.put(liveFraming,Y.key,ny);framingMoved=true;updateFraming();
+    }
+    /** Fin de geste : sauvegarde unique (si le cadrage a changé), puis les réglages affichés suivent. */
+    void endFraming(){
+        if(!framing)return;
+        framing=false;
+        JSONObject live=liveFraming;liveFraming=null;
+        if(live!=null&&framingMoved){
+            a.db.set(SceneLayout.preference(atlasMode,faceCamera()),live);
+            if(a.framingPanel!=null)a.framingPanel.refreshValues();
+            if(a.scene!=null)a.scene.update();
+        }
+        updateFraming();
     }
     /** Mode face caméra (réglage enregistré) : personnage seul, sortie 9:16. */
     boolean faceCamera(){return a.db.settings.optBoolean("modeFaceCamera");}
@@ -456,7 +521,11 @@ final class Stage extends FrameLayout {
             postOnAnimation(this);
         }};
         private float startY,origin;private boolean dragged,terminalTouch;
-        Face(){super(a);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription(a.t("scene.terminal"));}
+        private final ScaleGestureDetector scaler;
+        Face(){super(a);setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);setContentDescription(a.t("scene.terminal"));
+            scaler=new ScaleGestureDetector(a,new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+                @Override public boolean onScale(ScaleGestureDetector d){if(!framing)return false;dragged=true;zoomBy(d.getScaleFactor());return true;}
+            });}
         @Override public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(info);
             AtlasPlan.Card card=atlasCard();
             if(card!=null){info.setClassName("android.widget.ImageView");info.setContentDescription(card.name+". "+card.description);return;}
@@ -506,14 +575,32 @@ final class Stage extends FrameLayout {
         @Override public boolean performClick(){super.performClick();if(presenting){long now=SystemClock.uptimeMillis();boolean twice=clickAt>0&&now-clickAt<280;removeCallbacks(singleClick);
             if(twice){clickAt=0;a.presentation(false);}else{clickAt=now;postDelayed(singleClick,280);}}return true;}
         @Override public boolean onTouchEvent(MotionEvent e){
+            scaler.onTouchEvent(e);
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN: startY=e.getY();origin=screenText.scroll;dragged=false;
                     terminalTouch=(atlasMode?atlasCard()==null:!masked)&&screenText.maxScroll>0&&screen.terminalBodyAt((e.getX()-frameLeft)/frameScale,(startY-frameTop)/frameScale);
-                    if(terminalTouch)getParent().requestDisallowInterceptTouchEvent(true);return terminalTouch||presenting;
-                case MotionEvent.ACTION_MOVE: if(Math.abs(e.getY()-startY)>ui.f(5))dragged=true;
+                    // Le texte du terminal défile sous le doigt ; ailleurs, un doigt déplace le personnage.
+                    if(terminalTouch){getParent().requestDisallowInterceptTouchEvent(true);return true;}
+                    if(canFrame()){beginFraming(e);return true;}
+                    return presenting;
+                case MotionEvent.ACTION_POINTER_DOWN: // Deuxième doigt : pincement, qui reprend le cadrage même depuis le terminal.
+                    if(!canFrame())return true;
+                    terminalTouch=false;
+                    if(!framing)beginFraming(e);else{lastCx=centroidX(e,-1);lastCy=centroidY(e,-1);}
+                    return true;
+                case MotionEvent.ACTION_POINTER_UP:
+                    if(framing){int lifted=e.getActionIndex();lastCx=centroidX(e,lifted);lastCy=centroidY(e,lifted);}
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if(framing){
+                        float cx=centroidX(e,-1),cy=centroidY(e,-1);
+                        if(Math.abs(cx-startCx)+Math.abs(cy-startCy)>ui.f(5))dragged=true;
+                        panBy(cx-lastCx,cy-lastCy);lastCx=cx;lastCy=cy;return true;
+                    }
+                    if(Math.abs(e.getY()-startY)>ui.f(5))dragged=true;
                     if(terminalTouch){screenText.scroll=Refs.clamp(origin+(startY-e.getY())/frameScale,0,screenText.maxScroll);invalidate();}return true;
-                case MotionEvent.ACTION_UP: if(!dragged&&presenting)performClick();return true;
-                case MotionEvent.ACTION_CANCEL:return true;
+                case MotionEvent.ACTION_UP: endFraming(); if(!dragged&&presenting)performClick();return true;
+                case MotionEvent.ACTION_CANCEL: endFraming();return true;
                 default:return super.onTouchEvent(e);
             }
         }

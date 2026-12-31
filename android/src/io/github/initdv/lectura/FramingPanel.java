@@ -165,6 +165,8 @@ final class FramingPanel {
         float xdpi=Math.max(160,a.getResources().getDisplayMetrics().xdpi);
         return frame[2]/layout.width*25.4f/xdpi;
     }
+    /** Valeurs affichées remises à jour après un geste sur la scène. */
+    void refreshValues(){sync();}
     private void sync(){
         for(Row row:rows)row.show(fvalue(row.control));
         if(sides!=null){
