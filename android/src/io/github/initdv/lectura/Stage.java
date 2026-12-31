@@ -177,6 +177,8 @@ final class Stage extends FrameLayout {
     /** Temps de la source de l’image d’export en cours (-1 hors export) et audit des tirages d’hologramme par identifiant. */
     private double exportSourceMs=-1;
     private final java.util.Map<String,double[]> holoAudit=new java.util.HashMap<>();
+    /** Trace de chaque dessin de l’export : instant (temps de la source) et « oui » ou « vide ». */
+    private final java.util.Map<String,StringBuilder> holoAuditLog=new java.util.HashMap<>();
     private static final double HOLO_PRELOAD_MS=2500;
     // Hologramme de l’export : rafraîchi toutes les N images selon son coût (voir HoloExportCache).
     private HoloExportCache holoCache;
@@ -280,14 +282,17 @@ final class Stage extends FrameLayout {
     private void holoAuditDraw(String id,double sourceMs,boolean drawn){
         if(sourceMs<0)return;
         double[] v=holoAudit.get(id);
-        if(v==null){v=new double[]{-1,0,0};holoAudit.put(id,v);}
+        if(v==null){v=new double[]{-1,0,0,-1};holoAudit.put(id,v);}
         v[1]++;
-        if(!drawn)v[2]++;
+        holoAuditLog.computeIfAbsent(id,k->new StringBuilder()).append(String.format(java.util.Locale.ROOT," %.0f:%s",sourceMs,drawn?"oui":"vide"));
+        if(!drawn){v[2]++;if(v[3]<0)v[3]=sourceMs;}
         else if(v[0]<0)v[0]=sourceMs;
     }
+    /** Trace des dessins de l’export pour {@code id} (instant:oui|vide), ou « aucun ». */
+    String holoAuditTrace(String id){StringBuilder b=holoAuditLog.get(id);return b==null?"aucun":b.toString().trim();}
     /** Audit de l’hologramme {@code id} : {premier tirage ms, tirages, tirages vides}, ou null si jamais dessiné. */
     double[] holoAudit(String id){double[] v=holoAudit.get(id);return v==null?null:v.clone();}
-    void holoAuditReset(){holoAudit.clear();}
+    void holoAuditReset(){holoAudit.clear();holoAuditLog.clear();}
     private void exportHolo(Canvas c,float[] p){
         if(holoSvg==null||holoShown==null)return;
         int W=Math.round(p[2]*exportScale),H=Math.round(p[3]*exportScale);

@@ -25,6 +25,10 @@ on:
         description: 'Diagnostic : nombre d’essais supplémentaires de la recette Atlas en avion, après la suite complète (1 à 99). Vide = aucun. Aucune publication.'
         type: string
         default: ''
+      echec_force_repetition:
+        description: 'Test : force l’échec du premier essai répété (vérifie que le job Atlas devient rouge). Aucune publication.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -746,15 +750,11 @@ jobs:
           LECTURA_REPORT: ${{ runner.temp }}/lectura-report
           LECTURA_ATLAS_SEUL: '1'
           LECTURA_REPETE_ATLAS: ${{ inputs.repetitions_atlas }}
+          LECTURA_ECHEC_FORCE_REPETITION: ${{ inputs.echec_force_repetition && '1' || '' }}
         run: |
           test -s "$RUNNER_TEMP/Lectura.apk" && test -s "$RUNNER_TEMP/LecturaTests.apk"
           mkdir -p "$LECTURA_REPORT"
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
-          # Un seul essai répété en échec fait échouer le job Atlas (le résumé est téléversé à l’étape suivante, même en échec).
-          if [[ -n "$LECTURA_REPETE_ATLAS" ]] && grep -Eq ' [1-9][0-9]* échecs$' "$LECTURA_REPORT/atlas-repetitions-resume.txt" 2>/dev/null; then
-            echo '::error title=Essai répété Atlas en échec::Au moins un essai répété de la recette Atlas a échoué (voir atlas-repetitions-resume.txt).'
-            exit 1
-          fi
           total_android=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; import { chargerHologrammesAndroid } from './android/atlas-assets.mjs'; console.log(totalAttendu + (await chargerHologrammesAndroid()).length)")
           if ! grep -E "^LECTURA_OK atlas-natif : ${total_android} planches .*MP4 avec son décodé" "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
             echo "::error title=Recette Atlas manquante::Le rapport ne confirme pas les ${total_android} fiches et le MP4 décodé."
@@ -764,6 +764,22 @@ jobs:
             echo '::error title=Preuve MP4 manquante::Le MP4 Atlas décodé sur l’émulateur n’est pas dans le rapport.'
             exit 1
           fi
+      - name: Règle des essais répétés Atlas
+        if: always() && inputs.repetitions_atlas != '' && steps.atlas_checks.outcome != 'skipped'
+        env:
+          LECTURA_REPORT: ${{ runner.temp }}/lectura-report
+        run: |
+          # Un seul essai répété en échec fait échouer le job Atlas. Cette étape est séparée pour que la cause soit lisible.
+          resume="$LECTURA_REPORT/atlas-repetitions-resume.txt"
+          if [[ ! -s "$resume" ]]; then
+            echo '::error title=Essais répétés Atlas absents::Le résumé des essais répétés n’a pas été produit.'
+            exit 1
+          fi
+          if grep -Eq ' [1-9][0-9]* échecs$' "$resume"; then
+            echo '::error title=Essai répété Atlas en échec::Au moins un essai répété de la recette Atlas a échoué (voir atlas-repetitions-resume.txt).'
+            exit 1
+          fi
+          echo '::notice title=Essais répétés Atlas::Aucun essai répété en échec.'
       - name: Journaux Atlas
         if: always() && steps.atlas_checks.outcome != 'skipped'
         uses: actions/upload-artifact@v4

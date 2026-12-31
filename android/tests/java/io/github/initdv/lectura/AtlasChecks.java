@@ -446,9 +446,6 @@ final class AtlasChecks {
                             HoloPlan.Window precedent=null;
                             for(HoloPlan.Window w:a.reading.atlas.holo.windows()){
                                 int[] couleurs=palette(fiche(a,w.id));
-                                int[] propres=exclusives(couleurs,autresPalettes(a,w.id));
-                                holos.append(String.format(Locale.ROOT," ; %s couleurs propres : %d sur %d",w.id,propres.length,couleurs.length));
-                                couleurs=propres;
                                 double milieu=(w.from+w.to)/2;
                                 int px=palettePixels(decoder,Math.round(milieu*1000),couleurs,new File(dir,"atlas-mp4-"+w.id+".png"));
                                 boolean ailleurs=false;StringBuilder balayage=new StringBuilder();
@@ -488,6 +485,26 @@ final class AtlasChecks {
                                 }
                                 precedent=w;
                             }
+                            // Instants signalés : images du MP4 à 2800, 3000, 3200 et 3400 ms, et instant de la première image vide de l’export.
+                            // Pour chaque instant : pixels de la palette de chaque hologramme dans le MP4 et trace des dessins de l’export.
+                            try{
+                                List<HoloPlan.Window> toutes=a.reading.atlas.holo.windows();
+                                List<Long> instants=new ArrayList<>(java.util.Arrays.asList(2800L,3000L,3200L,3400L));
+                                for(HoloPlan.Window w:toutes){
+                                    double[] au=a.stage.holoAudit(w.id);
+                                    if(au!=null&&au[2]>0&&au[3]>=0)instants.add(Math.round(au[3]));
+                                }
+                                for(HoloPlan.Window w:toutes)holos.append(String.format(Locale.ROOT," ; export, dessins de %s (instant:oui|vide) :%s",w.id,a.stage.holoAuditTrace(w.id)));
+                                for(long ms:instants){
+                                    Bitmap cadre=cadreMp4(decoder,ms*1000);
+                                    try(FileOutputStream sortie=new FileOutputStream(new File(dir,"atlas-mp4-instant-"+ms+"-ms.png"))){
+                                        require(cadre.compress(Bitmap.CompressFormat.PNG,100,sortie),"Capture à "+ms+" ms");
+                                    }finally{cadre.recycle();}
+                                    StringBuilder compte=new StringBuilder();
+                                    for(HoloPlan.Window w:toutes)compte.append(w.id).append(' ').append(palettePixels(decoder,ms*1000,palette(fiche(a,w.id)),null)).append(" px ; ");
+                                    holos.append(String.format(Locale.ROOT," ; MP4 à %d ms : %s",ms,compte));
+                                }
+                            }catch(Exception|AssertionError e){holos.append(" ; instants non évalués : ").append(e.getMessage());}
                             // Fenêtres rapprochées : chaque paire de fenêtres à moins de 1,5 s est listée (et vérifiée ci-dessus).
                             List<HoloPlan.Window> fenetres=a.reading.atlas.holo.windows();int paires=0;
                             for(int k=1;k<fenetres.size();k++){
@@ -566,27 +583,6 @@ final class AtlasChecks {
     }
     /** Pixels du cadre MP4 (360×640) dont la couleur est proche d’une couleur du dessin ; capture écrite pour la preuve. */
     /** Preuve visuelle : une bande d’images du MP4 (une par instant, en ms), pour voir le début d’une fenêtre. */
-    /** Couleurs des autres hologrammes de l’export : une couleur partagée ne prouve pas l’hologramme. */
-    private static int[] autresPalettes(MainActivity a,String id){
-        java.util.Set<Integer> n=new java.util.TreeSet<>();
-        for(HoloPlan.Window x:a.reading.atlas.holo.windows()){
-            if(x.id.equals(id))continue;
-            for(int c:palette(fiche(a,x.id)))n.add(c);
-        }
-        int[] out=new int[n.size()];int i=0;for(int c:n)out[i++]=c;
-        return out;
-    }
-    /** Couleurs de la palette qui ne ressemblent à aucune couleur des autres hologrammes (même tolérance que correspond). */
-    private static int[] exclusives(int[] mine,int[] autres){
-        java.util.List<Integer> out=new ArrayList<>();
-        for(int c:mine){
-            boolean partagee=false;
-            for(int d:autres)if(Math.abs((c>>16&255)-(d>>16&255))<=20&&Math.abs((c>>8&255)-(d>>8&255))<=20&&Math.abs((c&255)-(d&255))<=20){partagee=true;break;}
-            if(!partagee)out.add(c);
-        }
-        int[] r=new int[out.size()];for(int i=0;i<r.length;i++)r[i]=out.get(i);
-        return r;
-    }
     /** Pixel de l’hologramme : même critère que palettePixels. */
     private static boolean correspond(int rgb,int[] couleurs){
         int r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;

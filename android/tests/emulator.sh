@@ -53,6 +53,8 @@ atlas_en_avion() {
                 pull_proof "$verification/$media" "$LECTURA_REPORT/atlas-echec/$media" || true
             fi
         done
+        # Preuves de l’échec : le MP4 et le journal doivent figurer dans le dossier téléversé.
+        echo "::notice title=Preuves Atlas en échec::$(ls -l "$LECTURA_REPORT/atlas-echec" 2>/dev/null | awk 'NR>1{printf "%s %s; ", $5, $9}')"
         # Toutes les bandes et le journal de l’export, comme en cas de réussite (le journal complet n’est lisible que là).
         for image in $(adb shell ls "$verification" 2>/dev/null | tr -d '\r' | grep -E '^atlas-mp4-.*\.png$|^atlas-journal\.txt$'); do
             pull_proof "$verification/$image" "$LECTURA_REPORT/atlas-echec/$image" || true
@@ -152,8 +154,11 @@ repete_atlas() {
         journal=$(pull_journal "$preuves" "$journaux/$tag-essai-$essai.txt")
         sha_test=$(sed -nE 's/.*SHA-256 MP4 : ([a-f0-9]{64}).*/\1/p' "$repdir/$tag-essai-$essai.txt" 2>/dev/null | head -1 || true)
         ligne=''; bloc=''
+        # Test de la règle des essais répétés : un échec forcé au premier essai (workflow : echec_force_repetition).
+        if [[ ${LECTURA_ECHEC_FORCE_REPETITION:-} == 1 && $essai -eq 1 ]]; then statut=non; fi
         if [[ $statut == non ]]; then
             ligne=$(grep -m1 -E 'LECTURA_ERROR|AssertionError|Exception|crash|Code de retour' "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tr -d '\r' | cut -c1-260 || true)
+            [[ ${LECTURA_ECHEC_FORCE_REPETITION:-} == 1 && $essai -eq 1 ]] && ligne='échec forcé pour tester la règle des essais répétés'
             bloc=$(tr -d '\r' < "$repdir/$tag-essai-$essai.txt" 2>/dev/null | sed -n '/LECTURA_ERROR/,/INSTRUMENTATION_CODE/p' || true)
             [[ -n $bloc ]] || bloc=$(tr -d '\r' < "$repdir/$tag-essai-$essai.txt" 2>/dev/null | tail -n 80 || true)
             echecs=$((echecs+1))
