@@ -1273,7 +1273,6 @@ public final class DeviceChecks extends Instrumentation {
                 try{writePng(b,new File(dir,"face-camera-apercu.png"));}catch(IOException e){throw new RuntimeException(e);}
                 b.recycle();
             });
-            cancelVideoPreparation(a);
             click(a,"Réglages de la scène");
             // Le bouton reste inactif tant que la préparation de la lecture n’est pas finie : recherche et clic dans le même tour d’interface.
             boolean[] clique={false};String[] diag={""};
