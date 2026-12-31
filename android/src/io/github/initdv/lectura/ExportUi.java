@@ -36,6 +36,7 @@ final class ExportUi implements AutoCloseable {
     private VideoView showing;
     /** Blocage : la position de lecture reste figée pendant ce délai après le début d’un enregistrement. */
     static final long STALL_MS=4000;
+    static final long RELANCE_MS=1500;
     private String stall="aucun";
     /** Dernier blocage détecté (état du lecteur), pour le diagnostic ; « aucun » sinon. */
     String stallReport(){return stall;}
@@ -144,7 +145,7 @@ final class ExportUi implements AutoCloseable {
     }
     /** Surveille la position pendant l’enregistrement : si elle reste figée, l’export s’arrête proprement (sans relance). */
     private void watchPlayback(MediaExport.Recording session,Reading reading){
-        final double[] last={Double.NaN};final long[] since={android.os.SystemClock.uptimeMillis()};
+        final double[] last={Double.NaN};final long[] since={android.os.SystemClock.uptimeMillis()};final boolean[] relance={false};
         final Runnable[] tick=new Runnable[1];
         tick[0]=()->{
             if(recording!=session||finishing||closed||a.reading!=reading)return;
@@ -152,6 +153,10 @@ final class ExportUi implements AutoCloseable {
             boolean moving=!Double.isNaN(last[0])&&Math.abs(position-last[0])>=1;
             if(!reading.playing||reading.ended||moving||Double.isNaN(last[0])){last[0]=position;since[0]=now;}
             else if(now-since[0]>=STALL_MS){stalled(session,reading,position,now-since[0]);return;}
+            else if(!relance[0]&&now-since[0]>=RELANCE_MS&&!reading.seeking()&&!reading.buffering()){
+                // Contournement : une seule relance du lecteur figé, journalisée ; si la lecture repart, l’export continue.
+                relance[0]=true;reading.relancer(now-since[0]);since[0]=now;
+            }
             a.handler.postDelayed(tick[0],250);
         };
         a.handler.postDelayed(tick[0],250);

@@ -750,6 +750,11 @@ jobs:
           test -s "$RUNNER_TEMP/Lectura.apk" && test -s "$RUNNER_TEMP/LecturaTests.apk"
           mkdir -p "$LECTURA_REPORT"
           bash android/tests/emulator.sh "$RUNNER_TEMP/Lectura.apk" "$RUNNER_TEMP/LecturaTests.apk"
+          # Un seul essai répété en échec fait échouer le job Atlas (le résumé est téléversé à l’étape suivante, même en échec).
+          if [[ -n "$LECTURA_REPETE_ATLAS" ]] && grep -Eq ' [1-9][0-9]* échecs$' "$LECTURA_REPORT/atlas-repetitions-resume.txt" 2>/dev/null; then
+            echo '::error title=Essai répété Atlas en échec::Au moins un essai répété de la recette Atlas a échoué (voir atlas-repetitions-resume.txt).'
+            exit 1
+          fi
           total_android=$(node --input-type=module -e "import { totalAttendu } from './tests/fixtures/atlas-inventaire.mjs'; import { chargerHologrammesAndroid } from './android/atlas-assets.mjs'; console.log(totalAttendu + (await chargerHologrammesAndroid()).length)")
           if ! grep -E "^LECTURA_OK atlas-natif : ${total_android} planches .*MP4 avec son décodé" "$LECTURA_REPORT/android-atlas-en-avion.txt"; then
             echo "::error title=Recette Atlas manquante::Le rapport ne confirme pas les ${total_android} fiches et le MP4 décodé."

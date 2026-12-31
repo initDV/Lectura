@@ -28,7 +28,7 @@ final class Reading implements AutoCloseable {
     private final Pcm samples;
     private AichaMouth.PcmLevel mouthEnergy;
     final ProgressivePlayback stream;
-    private final MediaPlayer player;
+    private MediaPlayer player;
     private final Talk.Queue queue;
     private final Runnable finish;
     boolean playing,ended;
@@ -40,20 +40,20 @@ final class Reading implements AutoCloseable {
     private int pendingSeek=-1;
     // Diagnostic du lecteur : démarrages, recherches demandées et terminées, dernier code d’information.
     private int startCalls,seekCalls,seekDone,infoCode=-1,infoCount;
+    private int relances;
+    private final StringBuilder relanceJournal=new StringBuilder();
+    private final Consumer<String> fail;
     private float appliedRate=1;
     Reading(String text,List<Script.Segment> parts,Script.Terminal terminal,boolean silent,Pcm pcm,Talk talk,Voice voice,
             Project p,float baseRate,Runnable finish,Consumer<String> fail)throws IOException{
-        this.stream=null;this.text=text;this.silent=silent;this.pcm=pcm;this.samples=pcm;this.baseRate=baseRate;this.finish=finish;this.terminal=terminal;
+        this.stream=null;this.text=text;this.silent=silent;this.pcm=pcm;this.samples=pcm;this.baseRate=baseRate;this.finish=finish;this.terminal=terminal;this.fail=fail;
         timeline=new Script.Timeline(text,parts);
         if(pcm!=null){
             mediaDuration=pcm.duration();lip=new Lip(pcm);queue=null;player=new MediaPlayer();
             try(FileInputStream in=new FileInputStream(pcm.file)){
                 player.setDataSource(in.getFD());player.prepare();
             } catch(IOException|RuntimeException e){player.release();throw e;}
-            player.setOnCompletionListener(ignored->mediaFinished());
-            player.setOnSeekCompleteListener(ignored->{pendingSeek=-1;seekDone++;});
-            player.setOnInfoListener((ignored,what,extra)->{infoCode=what;infoCount++;return false;});
-            player.setOnErrorListener((ignored,w,e)->{playing=false;fail.accept("audio "+w+"/"+e);return true;});
+            ecouter(player,fail);
         }else{
             player=null;lip=null;mediaDuration=Math.max(1,silent?text.length()*1000./p.cps:timeline.duration);
             queue=silent?null:new Talk.Queue(talk,voice,text,p.cps,p.speed,p.pitch,this::mediaFinished,code->{playing=false;fail.accept(code);});
@@ -61,7 +61,7 @@ final class Reading implements AutoCloseable {
         duration=mediaDuration;rate=p.speed/baseRate;
     }
     Reading(String text,AudioPreparation.Result first,ProgressivePlayback stream,Runnable finish){
-        this.text=text;this.stream=stream;this.finish=finish;terminal=first.terminal;
+        this.text=text;this.stream=stream;this.finish=finish;this.fail=null;terminal=first.terminal;
         silent=false;player=null;queue=null;baseRate=1;
         samples=stream.samples();lip=new Lip(samples);
         installPrefix(first);
@@ -116,6 +116,43 @@ final class Reading implements AutoCloseable {
     private void playMedia(){
         if(queue!=null)queue.play();else if(player!=null){startCalls++;player.start();applyRate();}else if(stream!=null)stream.play();else mark=SystemClock.uptimeMillis();
     }
+    private void ecouter(MediaPlayer m,Consumer<String> fail){
+        m.setOnCompletionListener(ignored->mediaFinished());
+        m.setOnSeekCompleteListener(ignored->{pendingSeek=-1;seekDone++;});
+        m.setOnInfoListener((ignored,what,extra)->{infoCode=what;infoCount++;return false;});
+        m.setOnErrorListener((ignored,w,e)->{playing=false;fail.accept("audio "+w+"/"+e);return true;});
+    }
+    /**
+     * Contournement : MediaPlayer figé alors que la lecture est demandée (position qui ne bouge plus).
+     * Le lecteur est recréé sur le même fichier, placé à la position courante, puis relancé si la lecture est active.
+     * Une seule fois par lecture ; si la nouvelle instance ne s’ouvre pas, l’ancienne reste en place et le journal le dit.
+     */
+    boolean relancer(long figeMs){
+        if(player==null||pcm==null||relances>0)return false;
+        relances++;
+        double cible=Math.max(0,player.getCurrentPosition());
+        MediaPlayer neuf=new MediaPlayer();
+        try(FileInputStream in=new FileInputStream(pcm.file)){
+            neuf.setDataSource(in.getFD());neuf.prepare();
+        }catch(IOException|RuntimeException e){
+            neuf.release();
+            relanceJournal.append("relance du lecteur refusée (").append(e.getClass().getSimpleName()).append(") : l’instance précédente reste en place\n");
+            return false;
+        }
+        MediaPlayer ancien=player;
+        try{ancien.release();}catch(RuntimeException ignore){}
+        player=neuf;ecouter(neuf,fail);
+        neuf.setVolume(mute?0:volume,mute?0:volume);
+        if(cible>0){pendingSeek=(int)Math.round(cible);neuf.seekTo(pendingSeek,MediaPlayer.SEEK_CLOSEST);}
+        if(playing){appliedRate=1;neuf.start();applyRate();}
+        relanceJournal.append("relance du lecteur : figé depuis ").append(figeMs).append(" ms à la position ").append(Math.round(cible))
+            .append(" ms ; nouvelle instance préparée, lecture ").append(playing?"relancée":"en pause").append("\n");
+        return true;
+    }
+    /** Journal du contournement de lecteur figé (vide si rien n’a été relancé). */
+    String relanceJournal(){return relanceJournal.toString();}
+    /** Test seulement : simule un MediaPlayer figé (lecture demandée, position immobile). */
+    void simulerBlocage(){if(player!=null&&playing)player.pause();}
     /** Diagnostic : un seek demandé n’est pas encore confirmé par le lecteur. */
     boolean seeking(){return pendingSeek>=0;}
     /** Diagnostic seulement, sans effet de bord : état du lecteur MediaPlayer (position lue telle quelle). */

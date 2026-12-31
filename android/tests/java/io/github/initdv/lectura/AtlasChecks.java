@@ -270,7 +270,7 @@ final class AtlasChecks {
         }finally{d.main(a::finish);}
     }
     private static String stage(DeviceChecks d,Context ctx)throws Exception{
-        MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};String[] format={null};String[] phrase={null};String[] ficheId={null};
+        MainActivity a=d.open(ctx);Stage[] original={null};File[] source={null};String[] format={null};String[] phrase={null,null};String[] ficheId={null};
         try{
             d.main(()->{
                 a.dismiss();format[0]=a.db.settings.optString("formatVideo","9:16");a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());
@@ -290,6 +290,11 @@ final class AtlasChecks {
                 phrase[0]=a.project.text.substring(phrases.get(0)[0],phrases.get(0)[1]);
                 require(phrase[0].startsWith("Dans un prisme"),"Première phrase de l’essai inattendue : "+phrase[0]);
                 ChoixHolo.enregistrer(a,phrase[0],ficheId[0],false,CarnetHolo.SOURCE_CHOIX);
+                // Deuxième hologramme dans la phrase suivante : fenêtres rapprochées (écart < 1,5 s), fiche différente.
+                require(phrases.size()>1&&paquet.fiches().size()>1,"Deuxième phrase ou fiche absente du test");
+                phrase[1]=a.project.text.substring(phrases.get(1)[0],phrases.get(1)[1]);
+                require(phrase[1].startsWith("Les couleurs"),"Deuxième phrase de l’essai inattendue : "+phrase[1]);
+                ChoixHolo.enregistrer(a,phrase[1],paquet.fiches().get(1).id,false,CarnetHolo.SOURCE_CHOIX);
             });
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->{require(a.stage==original[0]&&a.db.settings.optBoolean("modeAtlas"),"Atlas a changé de scène");a.launch(false);});
@@ -351,7 +356,7 @@ final class AtlasChecks {
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture (scène identique "+(a.stage==original[0])+", Atlas "+a.stage.atlasMode+" ; "+a.reading.diagnostic()+")"));
             return video;
-        }finally{d.main(()->{if(phrase[0]!=null)ChoixHolo.enregistrer(a,phrase[0],null,false,CarnetHolo.SOURCE_CHOIX);a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());if(format[0]!=null)a.db.set("formatVideo",format[0]);a.finish();if(source[0]!=null)source[0].delete();});}
+        }finally{d.main(()->{if(phrase[0]!=null)ChoixHolo.enregistrer(a,phrase[0],null,false,CarnetHolo.SOURCE_CHOIX);if(phrase[1]!=null)ChoixHolo.enregistrer(a,phrase[1],null,false,CarnetHolo.SOURCE_CHOIX);a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());if(format[0]!=null)a.db.set("formatVideo",format[0]);a.finish();if(source[0]!=null)source[0].delete();});}
     }
     private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds,String ficheId)throws Exception{
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");
@@ -360,6 +365,9 @@ final class AtlasChecks {
             d.main(()->{a.db.set("formatVideo","9:16");a.db.set("qualiteVideo","720p");a.stage.formatChanged();frame[0]=a.stage.screenLayout();});
             d.click(a,a.t("scene.reglages"));d.click(a,a.t("scene.enregistrer"));
             d.waitFor("Vidéo Atlas non démarrée",()->a.exports.capturing()&&a.reading.playing,15000);
+            // Essai du contournement : le MediaPlayer est figé pendant l’enregistrement ; le lecteur doit être recréé et la vidéo rester juste.
+            Reading[] lecteur={null};
+            d.main(()->{lecteur[0]=a.reading;lecteur[0].simulerBlocage();});
             // Rien ne doit se préparer pendant l’enregistrement : voix, plan et images des hologrammes validés sont prêts.
             require(!a.preparingVideo&&!a.stage.atlasPreparing()&&a.reading.atlas!=null&&a.reading.atlas.holo!=null&&a.reading.atlas.holo.preload(),
                 "Préparation encore en cours au démarrage de l’enregistrement");
@@ -430,8 +438,8 @@ final class AtlasChecks {
                             // Couleurs du dessin de la fiche activée, mesurées sur le cadre entier du MP4.
                             int[] colors=palette(fiche(a,ficheId));
                             mesures[0]=palettePixels(decoder,2_300_000,colors,new File(dir,"atlas-mp4-hologramme-2-3s.png"));
-                            mesures[1]=palettePixels(decoder,4_500_000,colors,new File(dir,"atlas-mp4-sans-holo-4-5s.png"));
-                            mesures[2]=palettePixels(decoder,7_300_000,colors,new File(dir,"atlas-mp4-sans-holo-7-3s.png"));
+                            mesures[1]=palettePixels(decoder,7_300_000,colors,new File(dir,"atlas-mp4-sans-holo-7-3s.png"));
+                            mesures[2]=palettePixels(decoder,9_200_000,colors,new File(dir,"atlas-mp4-sans-holo-9-2s.png"));
                             mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
                             // Chaque hologramme validé doit être présent au milieu de sa fenêtre. Autour de la fenêtre, un balayage
                             // (±500 ms, pas de 500 ms) distingue « décalé » (présent ailleurs) de « absent » (nulle part).
@@ -468,8 +476,9 @@ final class AtlasChecks {
                                 // Preuve visuelle : début de la fenêtre (avant, au départ, puis 150, 400 et 800 ms après).
                                 bandeau(decoder,new long[]{Math.round(w.from)-200,Math.round(w.from),Math.round(w.from)+150,Math.round(w.from)+400,Math.round(w.from)+800},
                                     new File(dir,"atlas-mp4-"+w.id+"-debut.png"));
+                                fenetreFine(decoder,w,couleurs,milieu,dir,holos);
                                 // Ancien dessin : l’hologramme précédent ne doit pas rester visible au milieu de cette fenêtre.
-                                if(precedent!=null&&precedent.to<w.from){
+                                if(precedent!=null){
                                     int ancien=palettePixels(decoder,Math.round(milieu*1000),palette(fiche(a,precedent.id)),null);
                                     holos.append(String.format(Locale.ROOT," ; %s : %s encore visible au milieu : %d px",w.id,precedent.id,ancien));
                                     if(ancien>=HOLO_MIN&&px<HOLO_MIN)echecs.add("Ancien dessin à la place de "+w.id+" : "+precedent.id+" ("+ancien+" px)");
@@ -491,6 +500,7 @@ final class AtlasChecks {
                 }
             }finally{
                 // Journal complet, écrit même en cas d’échec : en-tête « BILAN » puis une ligne par passage de l’horloge.
+            holos.append(" ; contournement : ").append(lecteur[0]==null?"aucun lecteur":lecteur[0].relanceJournal().trim().replace("\n"," ; "));
                 Files.write(new File(dir,"atlas-journal.txt").toPath(),
                     (bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size())+"\n"+journal)
                         .getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -498,9 +508,10 @@ final class AtlasChecks {
             if(attente!=null)echecs.add(0,attente);
             // Le recul de l’horloge du lecteur est journalisé (bilan, journal) mais ne fait échouer l’export que s’il a
             // atteint la vidéo : c’est alors le contrôle MP4 ci-dessus qui échoue.
+            if(lecteur[0]!=null&&!lecteur[0].relanceJournal().contains("relance du lecteur :"))echecs.add("Blocage simulé sans relance du lecteur");
             if(attente==null&&!(ended[0]&&last[0]>=11_800))echecs.add("La lecture n’a pas atteint la fin du WAV Atlas : "+last[0]+" ; "+a.exports.frameReport());
             if(!echecs.isEmpty())throw new AssertionError(String.join(" ; ",echecs)+" ; "+bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size()));
-            return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 4,5 / 7,3 / 10,1 s ; hologrammes validés :"+holos+" ; horloge du lecteur : "+recules[0]+" recul(s) journalisé(s), pire "+String.format(Locale.ROOT,"%.1f",pire[0])+" ms, sans effet sur la vidéo ; crête PCM "+peak+" ; SHA-256 MP4 : "+sha;
+            return "Aïcha à 400 % ; hologramme activé dans le MP4 : "+mesures[0]+" px à 2,3 s ; sans hologramme : "+mesures[1]+" / "+mesures[2]+" / "+mesures[3]+" px à 7,3 / 9,2 / 10,1 s ; hologrammes validés :"+holos+" ; horloge du lecteur : "+recules[0]+" recul(s) journalisé(s), pire "+String.format(Locale.ROOT,"%.1f",pire[0])+" ms, sans effet sur la vidéo ; crête PCM "+peak+" ; SHA-256 MP4 : "+sha;
         }finally{d.main(()->{a.dismiss();a.db.set("formatVideo",format);a.db.set("qualiteVideo",quality);});}
     }
     /** Ligne d’en-tête du journal Atlas : recul, hologrammes présents, décalés ou absents, et phrase activée. */
@@ -552,6 +563,68 @@ final class AtlasChecks {
     }
     /** Pixels du cadre MP4 (360×640) dont la couleur est proche d’une couleur du dessin ; capture écrite pour la preuve. */
     /** Preuve visuelle : une bande d’images du MP4 (une par instant, en ms), pour voir le début d’une fenêtre. */
+    /** Pixel de l’hologramme : même critère que palettePixels. */
+    private static boolean correspond(int rgb,int[] couleurs){
+        int r=rgb>>16&255,g=rgb>>8&255,b=rgb&255;
+        for(int c:couleurs)if(Math.abs(r-(c>>16&255))<=20&&Math.abs(g-(c>>8&255))<=20&&Math.abs(b-(c&255))<=20)return true;
+        return false;
+    }
+    private static Bitmap cadreMp4(MediaMetadataRetriever decoder,long micros){
+        Bitmap frame=decoder.getScaledFrameAtTime(micros,MediaMetadataRetriever.OPTION_CLOSEST,360,640);
+        require(frame!=null,"Image MP4 indécodable à "+micros+" µs");
+        return frame;
+    }
+    /**
+     * Trace fine à 50 ms, de 300 ms avant à 300 ms après le début de la fenêtre : nombre de pixels de l’hologramme,
+     * variation d’une image à l’autre dans sa boîte (animation), point blanc (x 85–105, y 365–395 du cadre 360×640).
+     * La bande des images est écrite dans atlas-mp4-<id>-fin.png, une image par pas de 50 ms, dans l’ordre.
+     */
+    private static void fenetreFine(MediaMetadataRetriever decoder,HoloPlan.Window w,int[] couleurs,double milieu,File dir,StringBuilder holos)throws IOException{
+        long debut=Math.max(0L,Math.round(w.from)-300),fin=Math.round(w.from)+300;
+        Bitmap centre=cadreMp4(decoder,Math.round(milieu)*1000L);
+        int x0=centre.getWidth(),y0=centre.getHeight(),x1=-1,y1=-1;
+        for(int y=0;y<centre.getHeight();y++)for(int x=0;x<centre.getWidth();x++)
+            if(correspond(centre.getPixel(x,y),couleurs)){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}
+        centre.recycle();
+        require(x1>=0,"Boîte de l’hologramme introuvable au milieu de "+w.id);
+        x0=Math.max(0,x0-60);y0=Math.max(0,y0-60);x1=Math.min(359,x1+60);y1=Math.min(639,y1+60);
+        int lw=x1-x0+1,lh=y1-y0+1;
+        List<Bitmap> bandes=new ArrayList<>();int[] precedent=null;long premierMouvement=-1;
+        StringBuilder trace=new StringBuilder();
+        for(long ms=debut;ms<=fin;ms+=50){
+            Bitmap cadre=cadreMp4(decoder,ms*1000);
+            int blancs=0;
+            for(int y=365;y<=395;y++)for(int x=85;x<=105;x++){
+                int rgb=cadre.getPixel(x,y);
+                if((rgb>>16&255)>200&&(rgb>>8&255)>200&&(rgb&255)>200)blancs++;
+            }
+            Bitmap crop=Bitmap.createBitmap(cadre,x0,y0,lw,lh);
+            cadre.recycle();
+            int[] pix=new int[lw*lh];crop.getPixels(pix,0,lw,0,0,lw,lh);
+            int px=0,diff=0;
+            for(int i=0;i<pix.length;i++){
+                if(correspond(pix[i],couleurs))px++;
+                if(precedent!=null){
+                    int a=pix[i],b=precedent[i];
+                    int d=Math.abs((a>>16&255)-(b>>16&255))+Math.abs((a>>8&255)-(b>>8&255))+Math.abs((a&255)-(b&255));
+                    if(d>60)diff++;
+                }
+            }
+            if(precedent!=null&&diff>0&&premierMouvement<0)premierMouvement=ms;
+            precedent=pix;
+            trace.append(String.format(Locale.ROOT," %d ms : %d px, variation %d, point blanc %d ;",ms,px,diff,blancs));
+            bandes.add(Bitmap.createScaledBitmap(crop,Math.max(1,lw/2),Math.max(1,lh/2),true));
+            crop.recycle();
+        }
+        int total=0;for(Bitmap b:bandes)total+=b.getWidth();
+        Bitmap bande=Bitmap.createBitmap(total,bandes.get(0).getHeight(),Bitmap.Config.ARGB_8888);
+        Canvas toile=new Canvas(bande);toile.drawColor(0xFFFFFFFF);
+        int xx=0;for(Bitmap b:bandes){toile.drawBitmap(b,xx,0,null);xx+=b.getWidth();b.recycle();}
+        try(FileOutputStream sortie=new FileOutputStream(new File(dir,"atlas-mp4-"+w.id+"-fin.png"))){bande.compress(Bitmap.CompressFormat.PNG,90,sortie);}
+        bande.recycle();
+        holos.append(String.format(Locale.ROOT," ; %s fin (%d à %d ms, pas 50 ms, fenêtre à %.0f ms ; premier mouvement à %s) :%s",
+            w.id,debut,fin,w.from,premierMouvement<0?"aucun":premierMouvement+" ms",trace));
+    }
     private static void bandeau(MediaMetadataRetriever decoder,long[] millis,File file)throws IOException{
         int largeur=180,hauteur=320;
         Bitmap bande=Bitmap.createBitmap(largeur*millis.length,hauteur,Bitmap.Config.ARGB_8888);
