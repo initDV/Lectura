@@ -1234,6 +1234,12 @@ public final class DeviceChecks extends Instrumentation {
             "Partage interapplications : "+name+" ; "+received);
         waitFor("Retour depuis le récepteur",()->a.isForeground,6000);
     }
+    /** Textes visibles d’une arborescence, pour le diagnostic d’un contrôle absent. */
+    private static void textesVisibles(View v,StringBuilder b){
+        if(v==null||v.getVisibility()!=View.VISIBLE)return;
+        if(v instanceof android.widget.TextView){CharSequence t=((android.widget.TextView)v).getText();if(t!=null&&t.length()>0&&b.length()<600)b.append(t).append(" | ");}
+        if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)textesVisibles(g.getChildAt(i),b);}
+    }
     /** Mode face caméra : aperçu et MP4 9:16 sans terminal ni hologramme ; Atlas coupé à l’entrée et rétabli à la sortie. */
     private String faceCamera(Context ctx)throws Exception {
         MainActivity a=openResumed(ctx);File wave=tone(ctx,12);String title="verification-face-"+System.nanoTime();
@@ -1270,12 +1276,17 @@ public final class DeviceChecks extends Instrumentation {
             cancelVideoPreparation(a);
             click(a,"Réglages de la scène");
             // Le bouton reste inactif tant que la préparation de la lecture n’est pas finie : recherche et clic dans le même tour d’interface.
-            boolean[] clique={false};
+            boolean[] clique={false};String[] diag={""};
             for(int i=0;i<300&&!clique[0];i++){
-                main(()->{View v=action(a.modal==null?a.content:a.modal,"Enregistrer la vidéo");if(v!=null&&v.isEnabled())clique[0]=v.performClick();});
+                main(()->{
+                    View v=action(a.modal==null?a.content:a.modal,"Enregistrer la vidéo");
+                    if(v!=null&&v.isEnabled())clique[0]=v.performClick();
+                    else{StringBuilder t=new StringBuilder();textesVisibles(a.modal==null?a.content:a.modal,t);
+                        diag[0]="préparation="+a.preparing+"/"+a.preparingVideo+" ; lecture="+(a.reading!=null)+" ; rendu="+(a.reading!=null&&a.reading.rendering())+" ; feuille="+(a.modal!=null)+" ; textes : "+t;}
+                });
                 if(!clique[0])Thread.sleep(100);
             }
-            require(clique[0],"Contrôle absent ou inactif : Enregistrer la vidéo");
+            require(clique[0],"Contrôle absent ou inactif : Enregistrer la vidéo ; "+diag[0]);
             waitFor("Démarrage direct de la vidéo en mode face caméra",()->a.exports.capturing()&&a.reading.playing&&a.reading.pcm!=null,15000);
             Thread.sleep(2500);
             click(a,"Réglages de la scène");
