@@ -1269,6 +1269,8 @@ public final class DeviceChecks extends Instrumentation {
             });
             cancelVideoPreparation(a);
             click(a,"Réglages de la scène");
+            // Le bouton reste inactif tant que la préparation de la lecture n’est pas finie : on attend qu’il soit actif.
+            waitFor("Enregistrer la vidéo disponible",()->{View v=action(a.modal==null?a.content:a.modal,"Enregistrer la vidéo");return v!=null&&v.isEnabled();},60000);
             click(a,"Enregistrer la vidéo");
             waitFor("Démarrage direct de la vidéo en mode face caméra",()->a.exports.capturing()&&a.reading.playing&&a.reading.pcm!=null,15000);
             Thread.sleep(2500);
