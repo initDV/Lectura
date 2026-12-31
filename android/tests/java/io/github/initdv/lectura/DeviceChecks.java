@@ -1318,7 +1318,7 @@ public final class DeviceChecks extends Instrumentation {
             wave.delete();main(()->{
                 a.setFaceCamera(false);
                 if(saved!=null)a.db.set(SceneLayout.FACE_PREFERENCE,saved);
-                a.db.set("modeFaceCamera",face);a.db.set("modeAtlas",atlas);a.db.set("formatVideo",format);a.db.set(MediaExport.Quality.KEY,quality);
+                a.db.set("modeFaceCamera",face);a.db.set("modeAtlas",atlas);a.setAtlas(atlas);a.db.set("formatVideo",format);a.db.set(MediaExport.Quality.KEY,quality);
                 a.db.audio(a.project).delete();a.finish();
             });
             var catalog=android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
