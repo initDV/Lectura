@@ -1269,9 +1269,13 @@ public final class DeviceChecks extends Instrumentation {
             });
             cancelVideoPreparation(a);
             click(a,"Réglages de la scène");
-            // Le bouton reste inactif tant que la préparation de la lecture n’est pas finie : on attend qu’il soit actif.
-            waitFor("Enregistrer la vidéo disponible",()->{View v=action(a.modal==null?a.content:a.modal,"Enregistrer la vidéo");return v!=null&&v.isEnabled();},60000);
-            click(a,"Enregistrer la vidéo");
+            // Le bouton reste inactif tant que la préparation de la lecture n’est pas finie : recherche et clic dans le même tour d’interface.
+            boolean[] clique={false};
+            for(int i=0;i<300&&!clique[0];i++){
+                main(()->{View v=action(a.modal==null?a.content:a.modal,"Enregistrer la vidéo");if(v!=null&&v.isEnabled())clique[0]=v.performClick();});
+                if(!clique[0])Thread.sleep(100);
+            }
+            require(clique[0],"Contrôle absent ou inactif : Enregistrer la vidéo");
             waitFor("Démarrage direct de la vidéo en mode face caméra",()->a.exports.capturing()&&a.reading.playing&&a.reading.pcm!=null,15000);
             Thread.sleep(2500);
             click(a,"Réglages de la scène");
