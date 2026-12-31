@@ -117,6 +117,9 @@ public final class DeviceChecks extends Instrumentation {
                 check("avion-export",()->airplane(ctx));
                 check("video-paysage",()->recordFromScene(ctx,false));
                 break;
+            case "face-camera":
+                check("face-camera",()->faceCamera(ctx));
+                break;
             case "cadence":
                 check("cadence",()->ScenePacingChecks.run(this,ctx));
                 break;
@@ -1230,6 +1233,100 @@ public final class DeviceChecks extends Instrumentation {
             &&received.getInt("uid")!=Process.myUid()&&SharedMedia.mime(SharedMedia.extension(name)).equals(received.getString("mime")),
             "Partage interapplications : "+name+" ; "+received);
         waitFor("Retour depuis le récepteur",()->a.isForeground,6000);
+    }
+    /** Mode face caméra : aperçu et MP4 9:16 sans terminal ni hologramme ; Atlas coupé à l’entrée et rétabli à la sortie. */
+    private String faceCamera(Context ctx)throws Exception {
+        MainActivity a=openResumed(ctx);File wave=tone(ctx,12);String title="verification-face-"+System.nanoTime();
+        int width=720,height=1280;
+        File dir=proofDirectory(ctx);
+        JSONObject saved=a.db.settings.optJSONObject(SceneLayout.FACE_PREFERENCE);
+        boolean atlas=a.db.settings.optBoolean("modeAtlas"),face=a.db.settings.optBoolean("modeFaceCamera");
+        String format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString(MediaExport.Quality.KEY);
+        try{
+            waitFor("Plateau visible avant la capture",()->a.firstFrame&&FramingChecks.onScreen(a.stage),10000);
+            main(()->{
+                a.db.set("modeFaceCamera",false);a.db.set("formatVideo","9:16");a.db.set(MediaExport.Quality.KEY,MediaExport.Quality.HD.id);
+                a.db.set(SceneLayout.FACE_PREFERENCE,new JSONObject());
+                a.setAtlas(true);
+                Project p=new Project(a.db.settings);p.character="aicha";p.speed=1;a.open(p);a.project.title=title;a.stage.aicha.reduced=false;
+                a.scene.edit.setText("Bonjour, ceci est une leçon. Deuxième phrase. Dernière phrase.");a.importAudio(Uri.fromFile(wave),"tonalité.wav");
+            });
+            waitFor("Import pour enregistrement",()->a.project.fileAudio,10000);
+            main(()->a.muted=true);
+            // Entrée : l’Atlas est coupé, son réglage est gardé pour la sortie.
+            main(()->{
+                require(a.stage.atlasMode,"Atlas attendu avant le mode face caméra");
+                a.setFaceCamera(true);
+                SceneLayout f=a.stage.screenLayout();
+                require(a.stage.faceCamera()&&!a.stage.atlasMode&&!a.db.settings.optBoolean("modeAtlas")&&a.db.settings.optBoolean("modeAtlasAvantFace"),"Entrée : Atlas coupé et réglage gardé");
+                require("9:16".equals(a.stage.outputRatio())&&f.composition==SceneLayout.Composition.VERTICAL,"Format 9:16 attendu en mode face caméra");
+                require(f.termWidth==0&&f.termHeight==0&&f.backdropWidth==f.width&&f.backdropHeight==f.height,"Aucune zone de terminal : le personnage occupe tout le cadre");
+                a.setAtlas(true);
+                require(!a.stage.atlasMode,"L’Atlas ne doit pas se rallumer pendant le mode face caméra");
+            });
+            // Aperçu : même rendu que l’export (Stage.drawPng passe par drawScreen).
+            main(()->{
+                android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(width,height,android.graphics.Bitmap.Config.ARGB_8888);
+                a.stage.drawPng(new android.graphics.Canvas(b),width,height);
+                try{writePng(b,new File(dir,"face-camera-apercu.png"));}catch(IOException e){throw new RuntimeException(e);}
+                b.recycle();
+            });
+            cancelVideoPreparation(a);
+            click(a,"Enregistrer la vidéo");
+            waitFor("Démarrage direct de la vidéo en mode face caméra",()->a.exports.capturing()&&a.reading.playing&&a.reading.pcm!=null,15000);
+            Thread.sleep(2500);
+            click(a,"Réglages de la scène");
+            main(()->{
+                View stop=action(a.modal,a.t("scene.arreterEnregistrement"));
+                require(stop!=null&&stop.performClick(),"Commande d’arrêt de la vidéo absente");
+                a.framing();
+                View finishing=named(a.modal,a.t("android.video.finishing"));
+                require(a.exports.busy()&&finishing!=null&&!finishing.isEnabled(),"La finalisation doit être visible");
+                a.dismiss();
+            });
+            waitFor("Dialogue Télécharger",()->a.modal!=null&&action(a.modal,"Télécharger")!=null,15000);
+            click(a,"Télécharger");
+            Movies lib=new Movies(ctx);Movies.Entry movie=null;
+            for(int i=0;i<100&&movie==null;i++){
+                for(Movies.Entry e:lib.list())if(e.title.equals(title)){movie=e;break;}
+                if(movie==null)Thread.sleep(100);
+            }
+            require(movie!=null,"Enregistrement absent de Mes vidéos");
+            try{
+                require(movie.format.equals("mp4"),"Sortie MP4 attendue");
+                MediaExport.VideoInfo info=movie.video;
+                require(info!=null&&info.width==width&&info.height==height&&info.video.equals(MediaFormat.MIMETYPE_VIDEO_AVC)&&info.audio.equals(MediaFormat.MIMETYPE_AUDIO_AAC),"MP4 9:16 H.264/AAC attendu");
+                MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),width,height,true);
+                File proof=new File(dir,"face-camera.mp4");
+                Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                android.media.MediaMetadataRetriever r=new android.media.MediaMetadataRetriever();
+                try{
+                    r.setDataSource(proof.getAbsolutePath());
+                    for(long ms:new long[]{1000,3000}){
+                        android.graphics.Bitmap f=r.getFrameAtTime(ms*1000,android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        require(f!=null,"Image MP4 absente à "+ms+" ms");
+                        writePng(f,new File(dir,"face-camera-mp4-"+ms+"ms.png"));f.recycle();
+                    }
+                }finally{r.release();}
+            }finally{lib.delete(movie);}
+            main(()->{
+                a.setFaceCamera(false);
+                require(!a.db.settings.optBoolean("modeFaceCamera")&&a.stage.atlasMode&&a.db.settings.optBoolean("modeAtlas"),"Sortie : Atlas rétabli");
+            });
+            return "Mode face caméra : aperçu et MP4 9:16 720×1280 sans zone de terminal, Atlas coupé pendant la prise puis rétabli ; images dans face-camera-*.png";
+        }finally{
+            wave.delete();main(()->{
+                a.setFaceCamera(false);
+                if(saved!=null)a.db.set(SceneLayout.FACE_PREFERENCE,saved);
+                a.db.set("modeFaceCamera",face);a.db.set("modeAtlas",atlas);a.db.set("formatVideo",format);a.db.set(MediaExport.Quality.KEY,quality);
+                a.db.audio(a.project).delete();a.finish();
+            });
+            var catalog=android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            ctx.getContentResolver().delete(catalog,android.provider.MediaStore.MediaColumns.DISPLAY_NAME+" = ?",new String[]{title+".mp4"});
+        }
+    }
+    private static void writePng(android.graphics.Bitmap b,File f)throws IOException {
+        try(java.io.FileOutputStream o=new java.io.FileOutputStream(f)){require(b.compress(android.graphics.Bitmap.CompressFormat.PNG,100,o),"PNG non écrit : "+f.getName());}
     }
     private String recordFromScene(Context ctx,boolean portrait)throws Exception {
         MainActivity a=openResumed(ctx);File wave=tone(ctx,12);File dir=wave.getParentFile();String title="verification-lectura-"+System.nanoTime();

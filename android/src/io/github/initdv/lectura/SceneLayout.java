@@ -9,8 +9,8 @@ final class SceneLayout {
     static String preference(boolean atlas){return atlas?ATLAS_PREFERENCE:PREFERENCE;}
     /** Mode face caméra : réglages propres, séparés du cadrage Classic et Atlas. */
     static final String FACE_PREFERENCE="cadrageFace";
-    /** Taille par défaut du personnage en gros plan (pourcentage de la taille ajustée au cadre). */
-    static final float FACE_SIZE=600;
+    /** Taille par défaut en mode face caméra : 800 % = le double de la hauteur du cadre, soit la tête et le haut du torse (buste). */
+    static final float FACE_SIZE=800;
     static String preference(boolean atlas,boolean face){return face?FACE_PREFERENCE:preference(atlas);}
     enum Control {
         // min/max : bornes Atlas. wideMin/wideMax : bornes Classic, sans limite d’écran (le personnage et le texte peuvent sortir du cadre).
@@ -133,7 +133,8 @@ final class SceneLayout {
             actorX=w*(.50f+x)-aw/2;
         }
         // Personnage centré verticalement dans sa zone (taille pleine hauteur par défaut) ; Atlas reste borné à sa zone.
-        float centerY=(h-ah)/2+h*y;
+        // Face caméra : le haut du personnage est calé en haut du cadre (buste) ; le réglage vertical le décale.
+        float centerY=faceCamera?my+h*y:(h-ah)/2+h*y;
         actorY=atlas?Refs.clamp(centerY,my,h-my-ah):centerY;
     }
     float actorLaneLeft(){return composition!=Composition.VERTICAL&&actorOnRight?termWidth:0;}
