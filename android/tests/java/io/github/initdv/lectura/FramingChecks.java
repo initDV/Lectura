@@ -500,8 +500,12 @@ final class FramingChecks {
             require(stage.terminalMaxScroll()>0,"Le terminal doit avoir du texte hors cadre");
             float textScroll=stage.terminalScroll();int pageBeforeText=page.getScrollY();JSONObject beforeText=framing(a);
             float[] text=window(stage,stage.viewX(f.termX+f.termWidth-10),stage.viewY(f.termY+f.termHeight*.38f));
-            gesture(a,new float[][]{text},new float[][]{{text[0],text[1]-a.ui.f(70)}},12);
-            require(stage.terminalScroll()!=textScroll,"Un doigt sur le texte doit faire défiler le terminal");
+            // Le terminal suit sa dernière ligne (position maximale après chaque mise en page) : depuis la fin, seul un doigt vers
+            // le bas (texte plus ancien) peut le faire défiler ; un doigt vers le haut serait demandé vers un texte qui n’existe pas.
+            boolean auFond=textScroll>=stage.terminalMaxScroll()-1;
+            float glissement=a.ui.f(70)*(auFond?1:-1);
+            gesture(a,new float[][]{text},new float[][]{{text[0],text[1]+glissement}},12);
+            require(stage.terminalScroll()!=textScroll,"Un doigt sur le texte doit faire défiler le terminal ("+(auFond?"vers le bas, depuis la fin":"vers le haut")+") : "+textScroll+" → "+stage.terminalScroll()+" ; maximum "+stage.terminalMaxScroll());
             require(page.getScrollY()==pageBeforeText,"Le défilement du terminal ne doit pas faire défiler la page");
             require(sameFraming(beforeText,framing(a)),"Le défilement du terminal ne doit pas déplacer le personnage");
             videoMatchesPreview(stage,360,640);
