@@ -125,6 +125,14 @@ final class Stage extends FrameLayout {
         frameScale=Math.min(pw/screen.width,ph/screen.height);
         frameLeft=(pw-screen.width*frameScale)/2;frameTop=(ph-screen.height*frameScale)/2;
     }
+    /** Le doigt touche-t-il le personnage ? Zone = boîte de son dessin (coin haut-gauche en actorX/actorY), en repère de la composition. */
+    boolean actorAt(MotionEvent e){
+        SceneLayout s=screen;
+        if(s==null||artwork==null||s.actorScale<=0||frameScale<=0)return false;
+        float x=(e.getX()-frameLeft)/frameScale,y=(e.getY()-frameTop)/frameScale;
+        float w=artwork.box[2]*s.actorScale,h=artwork.box[3]*s.actorScale;
+        return x>=s.actorX&&x<=s.actorX+w&&y>=s.actorY&&y<=s.actorY+h;
+    }
     /** Réglages de cadrage affichés : copie en cours pendant un geste, sinon les réglages sauvegardés. */
     private JSONObject framingOptions(){
         return liveFraming!=null?liveFraming:a.db.settings.optJSONObject(SceneLayout.preference(atlasMode,faceCamera()));
@@ -146,15 +154,16 @@ final class Stage extends FrameLayout {
         try{liveFraming=base==null?new JSONObject():new JSONObject(base.toString());}
         catch(JSONException x){liveFraming=new JSONObject();}
         // Valeurs de départ = celles affichées (mêmes repères que SceneLayout), pour que le geste parte du cadrage visible.
-        Refs.put(liveFraming,SceneLayout.Control.ZOOM.key,SceneLayout.Control.ZOOM.fvalue(base,screen.closePortrait,atlasMode));
-        Refs.put(liveFraming,SceneLayout.Control.X.key,SceneLayout.Control.X.fvalue(base,screen.closePortrait,atlasMode));
-        Refs.put(liveFraming,SceneLayout.Control.Y.key,faceCamera()?SceneLayout.Control.Y.faceValue(base):SceneLayout.Control.Y.fvalue(base,screen.closePortrait,atlasMode));
+        boolean face=faceCamera();
+        Refs.put(liveFraming,SceneLayout.Control.ZOOM.key,face?SceneLayout.Control.ZOOM.faceValue(base):SceneLayout.Control.ZOOM.fvalue(base,screen.closePortrait,atlasMode));
+        Refs.put(liveFraming,SceneLayout.Control.X.key,face?SceneLayout.Control.X.faceValue(base):SceneLayout.Control.X.fvalue(base,screen.closePortrait,atlasMode));
+        Refs.put(liveFraming,SceneLayout.Control.Y.key,face?SceneLayout.Control.Y.faceValue(base):SceneLayout.Control.Y.fvalue(base,screen.closePortrait,atlasMode));
     }
     void zoomBy(float factor){
         if(liveFraming==null||factor==1f)return;
         SceneLayout.Control z=SceneLayout.Control.ZOOM;
         float now=(float)liveFraming.optDouble(z.key,100);
-        float next=round1(Refs.clamp(now*factor,z.min(atlasMode),z.max(atlasMode)));
+        float next=round1(Refs.clamp(now*factor,z.lower(atlasMode,faceCamera()),z.upper(atlasMode,faceCamera())));
         if(next==now)return;
         Refs.put(liveFraming,z.key,next);framingMoved=true;updateFraming();
     }
@@ -171,8 +180,9 @@ final class Stage extends FrameLayout {
         dy=screen.backdropHeight>0?uy/screen.backdropHeight*100:0;
         SceneLayout.Control X=SceneLayout.Control.X,Y=SceneLayout.Control.Y;
         float oldX=(float)liveFraming.optDouble(X.key,0),oldY=(float)liveFraming.optDouble(Y.key,0);
-        float nx=round1(Refs.clamp(oldX+dx,X.min(atlasMode),X.max(atlasMode)));
-        float ny=round1(Refs.clamp(oldY+dy,Y.min(atlasMode),Y.max(atlasMode)));
+        boolean face=faceCamera();
+        float nx=round1(Refs.clamp(oldX+dx,X.lower(atlasMode,face),X.upper(atlasMode,face)));
+        float ny=round1(Refs.clamp(oldY+dy,Y.lower(atlasMode,face),Y.upper(atlasMode,face)));
         if(nx==oldX&&ny==oldY)return;
         Refs.put(liveFraming,X.key,nx);Refs.put(liveFraming,Y.key,ny);framingMoved=true;updateFraming();
     }
@@ -199,6 +209,9 @@ final class Stage extends FrameLayout {
     /** Appelé quand le format change : le cadre et la composition suivent immédiatement. */
     void formatChanged(){if(!outputRatio().equals(screenRatio))updateFraming();}
     SceneLayout screenLayout(){return screen;}
+    /** Défilement du texte du terminal (essais de gestes) : position courante et position maximale. */
+    float terminalScroll(){return screenText.scroll;}
+    float terminalMaxScroll(){return screenText.maxScroll;}
     @Override protected void onLayout(boolean changed,int left,int top,int right,int bottom){
         super.onLayout(changed,left,top,right,bottom);
         updateFraming();
@@ -579,13 +592,17 @@ final class Stage extends FrameLayout {
             switch(e.getActionMasked()){
                 case MotionEvent.ACTION_DOWN: startY=e.getY();origin=screenText.scroll;dragged=false;
                     terminalTouch=(atlasMode?atlasCard()==null:!masked)&&screenText.maxScroll>0&&screen.terminalBodyAt((e.getX()-frameLeft)/frameScale,(startY-frameTop)/frameScale);
-                    // Le texte du terminal défile sous le doigt ; ailleurs, un doigt déplace le personnage.
+                    // Contrat des gestes : le texte du terminal défile sous le doigt.
                     if(terminalTouch){getParent().requestDisallowInterceptTouchEvent(true);return true;}
-                    if(canFrame()){beginFraming(e);return true;}
-                    return presenting;
-                case MotionEvent.ACTION_POINTER_DOWN: // Deuxième doigt : pincement, qui reprend le cadrage même depuis le terminal.
+                    if(!canFrame())return presenting;
+                    // Un doigt sur le personnage le déplace ; la page ne défile pas pendant ce geste.
+                    if(actorAt(e)){getParent().requestDisallowInterceptTouchEvent(true);beginFraming(e);return true;}
+                    // Ailleurs, hors du terminal : pas de cadrage. Le doigt reste ici pour un pincement à deux doigts ;
+                    // un glissement vertical est pris par la page (le parent intercepte le geste).
+                    return true;
+                case MotionEvent.ACTION_POINTER_DOWN: // Deuxième doigt : pincement de la scène, même depuis le terminal.
                     if(!canFrame())return true;
-                    terminalTouch=false;
+                    terminalTouch=false;getParent().requestDisallowInterceptTouchEvent(true);
                     if(!framing)beginFraming(e);else{lastCx=centroidX(e,-1);lastCy=centroidY(e,-1);}
                     return true;
                 case MotionEvent.ACTION_POINTER_UP:

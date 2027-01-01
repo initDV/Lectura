@@ -235,7 +235,7 @@ final class FramingPanel {
             valueLine.addView(u.small("%"),u.lp(Ui.WRAP,Ui.WRAP));
             millimetres=u.small("");u.add(caption,millimetres,0);
             caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            slider=u.range(control.min(stage.atlasMode),control.max(stage.atlasMode),Math.round(FramingPanel.this.fvalue(control)),u.accent,this::adjust);
+            slider=u.range(control.lower(stage.atlasMode,stage.faceCamera()),control.upper(stage.atlasMode,stage.faceCamera()),Math.round(FramingPanel.this.fvalue(control)),u.accent,this::adjust);
             slider.setContentDescription(nameText);slider.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             line.addView(slider,new LinearLayout.LayoutParams(0,u.d(50),1.1f));
             // Réglage fin : pas de 0,1 % (la taille grandit son pas avec la valeur).
@@ -258,7 +258,7 @@ final class FramingPanel {
         /** Curseur : valeur entière. */
         private void adjust(int n){setValue(n);}
         private void setValue(float requested){
-            float lo=control.min(stage.atlasMode),hi=control.max(stage.atlasMode);
+            float lo=control.lower(stage.atlasMode,stage.faceCamera()),hi=control.upper(stage.atlasMode,stage.faceCamera());
             float rounded=Math.round(Math.max(lo,Math.min(hi,requested))*10)/10f;
             Object stored=rounded==Math.round(rounded)?(Object)Integer.valueOf(Math.round(rounded)):(Object)Double.valueOf(rounded);
             JSONObject settings=Refs.object(a.db.settings,preference);
@@ -269,10 +269,14 @@ final class FramingPanel {
             return n==Math.round(n)?String.valueOf(Math.round(n)):String.format(Locale.FRANCE,"%.1f",n);
         }
         void show(float n){
+            // Bornes suivies à chaque affichage : le mode face caméra change le zoom minimum.
+            int lo=control.lower(stage.atlasMode,stage.faceCamera()),hi=control.upper(stage.atlasMode,stage.faceCamera());
+            if(slider.getMin()!=lo)slider.setMin(lo);
+            if(slider.getMax()!=hi)slider.setMax(hi);
             slider.setProgress(Math.round(n));
             String text=format(n);
             if(!valueField.hasFocus())valueField.setText(text);
-            String percent=(control.min(stage.atlasMode)<0&&n>0?"+":"")+text+" %";
+            String percent=(control.lower(stage.atlasMode,stage.faceCamera())<0&&n>0?"+":"")+text+" %";
             slider.setStateDescription(percent);
             millimetres.setText(millimetresText(n));
         }

@@ -500,7 +500,7 @@ final class ScenePage {
         startPresentationSwitch.setOnCheckedChangeListener((button,checked)->a.db.set("modePresentation",checked));
         u.add(body,startPresentationSwitch,5);
         cameraZoomLabel=u.small("");u.add(body,cameraZoomLabel,8);
-        cameraZoom=u.range(SceneLayout.Control.ZOOM.min,SceneLayout.Control.ZOOM.max,100,u.accent,value->setZoom(value));
+        cameraZoom=u.range(zoomLower(),zoomUpper(),100,u.accent,value->setZoom(value));
         cameraZoom.setContentDescription(a.t("scene.zoom"));cameraZoom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);body.addView(cameraZoom,u.lp(Ui.MATCH,48));
         LinearLayout zoomControls=u.row();zoomOutButton=u.iconButton("minus",a.t("android.studio.zoomOut"),u.mutedText,18,()->zoomBy(-5));
         zoomControls.addView(zoomOutButton,u.lp(48,48));u.gap(zoomControls,4);
@@ -838,8 +838,8 @@ final class ScenePage {
 
     private void zoomBy(int delta){
         String preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());org.json.JSONObject options=Refs.object(a.db.settings,preference);
-        int current=SceneLayout.Control.ZOOM.value(options,stage.screenLayout().closePortrait,stage.atlasMode);
-        setZoom(Math.max(SceneLayout.Control.ZOOM.min,Math.min(SceneLayout.Control.ZOOM.max,current+delta)));
+        int current=Math.round(readZoom(options));
+        setZoom(Math.max(zoomLower(),Math.min(zoomUpper(),current+delta)));
     }
 
     private void setZoom(int value){
@@ -847,9 +847,18 @@ final class ScenePage {
         a.sceneSetting(preference,Refs.put(options,"zoom",value));stage.updateFraming();updateChrome();
     }
 
+    /** Bornes du zoom pour le mode affiché : mêmes bornes que le panneau de cadrage et les gestes. */
+    private int zoomLower(){return SceneLayout.Control.ZOOM.lower(stage.atlasMode,stage.faceCamera());}
+    private int zoomUpper(){return SceneLayout.Control.ZOOM.upper(stage.atlasMode,stage.faceCamera());}
+
+    /** Zoom affiché : même lecture que le moteur de rendu (mode face caméra compris). */
+    private float readZoom(org.json.JSONObject options){
+        return stage.faceCamera()?SceneLayout.Control.ZOOM.faceValue(options):SceneLayout.Control.ZOOM.fvalue(options,stage.screenLayout().closePortrait,stage.atlasMode);
+    }
+
     private int currentZoom(){
         String preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());org.json.JSONObject options=Refs.object(a.db.settings,preference);
-        return SceneLayout.Control.ZOOM.value(options,stage.screenLayout().closePortrait,stage.atlasMode);
+        return Math.round(readZoom(options));
     }
 
     private void makePreviewNotice(){
@@ -954,7 +963,11 @@ syncVolume();updateChrome();
         if(holoPageButton!=null)syncHoloButton(holoPageButton);
         if(presentationButton!=null){presentationButton.setSelected(stage.presenting);presentationButton.setText(a.t("scene.presentation"));}
         if(cameraZoomLabel!=null)cameraZoomLabel.setText(a.t("scene.zoom")+" · "+currentZoom()+" %");
-        if(cameraZoom!=null&&cameraZoom.getProgress()!=currentZoom())cameraZoom.setProgress(currentZoom());
+        if(cameraZoom!=null){
+            if(cameraZoom.getMin()!=zoomLower())cameraZoom.setMin(zoomLower());
+            if(cameraZoom.getMax()!=zoomUpper())cameraZoom.setMax(zoomUpper());
+            if(cameraZoom.getProgress()!=currentZoom())cameraZoom.setProgress(currentZoom());
+        }
         if(zoomValue!=null)zoomValue.setText(currentZoom()+" %");
         if(lightingLabel!=null&&lightingSeek!=null)lightingLabel.setText(a.t("scene.eclairage")+" · "+lightingSeek.getProgress()+" %");
         syncEmotionChoices();updateTimeline();

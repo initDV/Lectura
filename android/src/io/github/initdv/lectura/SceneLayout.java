@@ -14,6 +14,8 @@ final class SceneLayout {
     static final float FACE_SIZE=1400,FACE_Y=-15;
     /** Cadrage « visage » : tête et haut des épaules, plus serré (2600 %, -30 %). */
     static final float FACE_VISAGE_SIZE=2600,FACE_VISAGE_Y=-30;
+    /** Zoom minimum en mode face caméra : à 50 %, le personnage entier reste lisible dans le cadre 9:16. */
+    static final int FACE_ZOOM_MIN=50;
     /** Réglages prédéfinis en mode face caméra (buste ou visage) ; « réinitialiser » enregistre un réglage vide, donc le buste. */
     static JSONObject faceFraming(boolean visage){
         JSONObject o=new JSONObject();
@@ -43,15 +45,20 @@ final class SceneLayout {
             if(this==SIZE)return "atlas.cadrage.taille";
             return (!projection&&(this==WIDTH||this==HEIGHT)?"scene.cadrage.":"atlas.cadrage.")+key;
         }
-        /** Valeur exacte en pourcentage, au dixième près ; une saisie incorrecte revient à la valeur par défaut. */
-        /** Mode face caméra : taille et hauteur propres (buste par défaut) ; un réglage enregistré l’emporte. */
-        float faceValue(JSONObject preferences){
-            if(preferences==null||!preferences.has(key)){
-                if(this==SIZE)return FACE_SIZE;
-                if(this==Y)return FACE_Y;
-            }
-            return fvalue(preferences,false,false);
+        /** Bornes effectives : en face caméra, bornes larges (zoom mini 50 %) ; sinon celles du mode (Atlas ou classique). */
+        int lower(boolean projection,boolean face){
+            if(!face)return min(projection);
+            return this==ZOOM?FACE_ZOOM_MIN:wideMin;
         }
+        int upper(boolean projection,boolean face){return face?wideMax:max(projection);}
+        /** Mode face caméra : taille, hauteur et zoom propres (buste par défaut) ; un réglage enregistré l’emporte, dans ses bornes. */
+        float faceValue(JSONObject preferences){
+            float fallback=this==SIZE?FACE_SIZE:this==Y?FACE_Y:this==ZOOM?100:classic;
+            double stored=preferences==null?fallback:preferences.optDouble(key,fallback);
+            if(Double.isNaN(stored))stored=fallback;
+            return (float)Math.max(lower(false,true),Math.min(upper(false,true),stored));
+        }
+        /** Valeur exacte en pourcentage, au dixième près ; une saisie incorrecte revient à la valeur par défaut. */
         float fvalue(JSONObject preferences,boolean portrait,boolean projection){
             int fallback=projection?atlas:portrait&&this==WIDTH?48:portrait&&this==HEIGHT?78:classic;
             if(preferences==null)return fallback;
@@ -137,7 +144,8 @@ final class SceneLayout {
         float fit=atlas?actorLaneRight()-actorLaneLeft():w;
         float maximum=Math.min(fit*.92f/box[2],(h-2*my)/box[3]);
         float size=faceCamera?Control.SIZE.faceValue(options):Control.SIZE.fvalue(options,closePortrait,atlas);
-        actorScale=maximum*(size/400f)*(Control.ZOOM.fvalue(options,closePortrait,atlas)/100f);
+        float zoom=faceCamera?Control.ZOOM.faceValue(options):Control.ZOOM.fvalue(options,closePortrait,atlas);
+        actorScale=maximum*(size/400f)*(zoom/100f);
         float aw=box[2]*actorScale,ah=box[3]*actorScale;
         if(atlas){
             // Fit the entire rig (hand travel included) in its lane.

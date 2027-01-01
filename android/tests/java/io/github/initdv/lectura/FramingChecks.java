@@ -186,7 +186,7 @@ final class FramingChecks {
             });
             d.progress("Portrait allongé : terminal à droite et défilement");
             d.screen(a,dir,"portrait-terminal-droite",1080,2400,false);
-            d.main(()->scrollTerminal(a));
+            d.main(()->touchContract(a));
             d.click(a,"Masquer le texte du terminal");d.main(()->require(a.stage.masked,"Œil du terminal en portrait allongé"));
             d.click(a,"Afficher le texte du terminal");
             d.progress("Portrait allongé : réglages et premier plan");
@@ -459,36 +459,114 @@ final class FramingChecks {
         }finally{expected.recycle();actual.recycle();}
     }
 
-    private static void scrollTerminal(MainActivity a){
+    /**
+     * Contrat des gestes en portrait (réglages Classic, 9:16) : un doigt sur le personnage le déplace ; un doigt ailleurs,
+     * hors du terminal, fait défiler la page ; un doigt sur le texte du terminal fait défiler le terminal ; deux doigts sur
+     * la scène pincent le zoom sans toucher à l’échelle. Les gestes sont envoyés à la fenêtre : ils passent par le ScrollView.
+     */
+    private static void touchContract(MainActivity a){
         Stage stage=a.stage;SceneLayout f=stage.screenLayout();
-        float y=f.termY+f.termHeight*.38f;
-        Bitmap original=screen(stage),outside=null,scrolled=null;
+        require(f.width>0&&!f.atlas&&f.composition==SceneLayout.Composition.VERTICAL,"Portrait Classic 9:16 attendu pour le contrat des gestes");
+        android.widget.ScrollView page=a.scene.scroll;
+        require(page.getChildAt(0).getHeight()>page.getHeight(),"La page doit pouvoir défiler : "+page.getChildAt(0).getHeight()+" / "+page.getHeight());
+        String savedText=framingText(a);int pageTop=page.getScrollY();
         try{
-            require(!swipe(stage,stage.viewX(f.termX-10),stage.viewY(y),stage.viewY(y)+a.ui.f(70)),"Un geste hors terminal ne doit pas être intercepté");
-            outside=screen(stage);
-            require(outside.sameAs(original),"Un geste hors terminal ne doit pas le faire défiler");
-            require(swipe(stage,stage.viewX(f.termX+f.termWidth-10),stage.viewY(y),stage.viewY(y)+a.ui.f(70)),"Glisser dans un terminal avec du texte hors cadre");
-            scrolled=screen(stage);
-            require(!scrolled.sameAs(original),"Le texte doit défiler dans la fenêtre du terminal");
+            // 1. Un doigt sur le personnage : il se déplace, la page reste en place.
+            float bodyX=f.actorX+stage.artwork.box[2]*f.actorScale/2,bodyY=f.actorY+stage.artwork.box[3]*f.actorScale/2;
+            require(onActor(stage,bodyX,bodyY),"Le centre du personnage doit être sur son dessin");
+            JSONObject beforeBody=framing(a);
+            float[] body=window(stage,stage.viewX(bodyX),stage.viewY(bodyY));
+            gesture(a,new float[][]{body},new float[][]{{body[0]+a.ui.f(24),body[1]+a.ui.f(30)}},12);
+            JSONObject afterBody=framing(a);
+            require(!sameFraming(beforeBody,afterBody),"Un doigt sur le personnage doit le déplacer : "+beforeBody+" → "+afterBody);
+            require(page.getScrollY()==pageTop,"Un doigt sur le personnage ne doit pas faire défiler la page");
+
+            // 2. Un doigt ailleurs, hors du terminal : la page défile, le cadrage ne bouge pas.
+            require(!onActor(stage,12,12)&&!onTerminal(f,12,12),"Le point de contrôle doit être hors personnage et hors terminal");
+            JSONObject beforePage=framing(a);int scrollBefore=page.getScrollY();
+            float[] corner=window(stage,stage.viewX(12),stage.viewY(12));
+            gesture(a,new float[][]{corner},new float[][]{{corner[0],corner[1]-a.ui.f(80)}},12);
+            require(page.getScrollY()!=scrollBefore,"Un doigt ailleurs, hors du terminal, doit faire défiler la page : "+scrollBefore+" → "+page.getScrollY());
+            require(sameFraming(beforePage,framing(a)),"Ce glissement ne doit pas déplacer le personnage");
+            page.scrollTo(0,scrollBefore);
+
+            // 3. Un doigt sur le texte du terminal : le terminal défile, la page reste en place.
+            require(stage.terminalMaxScroll()>0,"Le terminal doit avoir du texte hors cadre");
+            float textScroll=stage.terminalScroll();int pageBeforeText=page.getScrollY();JSONObject beforeText=framing(a);
+            float[] text=window(stage,stage.viewX(f.termX+f.termWidth-10),stage.viewY(f.termY+f.termHeight*.38f));
+            gesture(a,new float[][]{text},new float[][]{{text[0],text[1]-a.ui.f(70)}},12);
+            require(stage.terminalScroll()!=textScroll,"Un doigt sur le texte doit faire défiler le terminal");
+            require(page.getScrollY()==pageBeforeText,"Le défilement du terminal ne doit pas faire défiler la page");
+            require(sameFraming(beforeText,framing(a)),"Le défilement du terminal ne doit pas déplacer le personnage");
             videoMatchesPreview(stage,360,640);
             stage.mask(true);
             try{videoMatchesPreview(stage,360,640);}finally{stage.mask(false);}
-        }finally{original.recycle();if(outside!=null)outside.recycle();if(scrolled!=null)scrolled.recycle();}
+
+            // 4. Deux doigts sur la scène : pincement. Le zoom change, l’échelle Buste/Visage (taille) reste la même.
+            JSONObject beforePinch=framing(a);int pagePinch=page.getScrollY();
+            float zoomBefore=Control.ZOOM.fvalue(beforePinch,f.closePortrait,false),sizeBefore=Control.SIZE.fvalue(beforePinch,f.closePortrait,false);
+            float[] fixed=window(stage,stage.viewX(12),stage.viewY(12));
+            float dx=a.ui.f(60),dy=a.ui.f(60);
+            gesture(a,new float[][]{fixed,{fixed[0]+dx,fixed[1]+dy}},new float[][]{fixed,{fixed[0]+1.6f*dx,fixed[1]+1.6f*dy}},12);
+            JSONObject afterPinch=framing(a);
+            float zoomAfter=Control.ZOOM.fvalue(afterPinch,f.closePortrait,false),sizeAfter=Control.SIZE.fvalue(afterPinch,f.closePortrait,false);
+            require(zoomAfter>zoomBefore+20,"Deux doigts doivent zoomer : "+zoomBefore+" → "+zoomAfter);
+            require(sizeAfter==sizeBefore,"Le pincement ne doit pas changer l’échelle : "+sizeBefore+" → "+sizeAfter);
+            require(page.getScrollY()==pagePinch,"Le pincement ne doit pas faire défiler la page");
+            require(Control.ZOOM.fvalue(afterPinch,f.closePortrait,false)<=Control.ZOOM.upper(false,false),"Le zoom reste borné à 1000 %");
+        }finally{
+            a.db.set(SceneLayout.PREFERENCE,parse(savedText));
+            a.stage.updateFraming();a.stage.refresh();
+            page.scrollTo(0,pageTop);
+        }
+    }
+    private static String framingText(MainActivity a){JSONObject o=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);return o==null?"{}":o.toString();}
+    private static JSONObject framing(MainActivity a){return parse(framingText(a));}
+    private static JSONObject parse(String text){try{return new JSONObject(text);}catch(org.json.JSONException e){throw new AssertionError(e);}}
+    private static boolean sameFraming(JSONObject x,JSONObject y){
+        for(Control c:new Control[]{Control.X,Control.Y,Control.ZOOM,Control.SIZE})if(x.optDouble(c.key,0)!=y.optDouble(c.key,0))return false;
+        return true;
+    }
+    private static boolean onActor(Stage stage,float x,float y){
+        SceneLayout f=stage.screenLayout();
+        return x>=f.actorX&&x<=f.actorX+stage.artwork.box[2]*f.actorScale&&y>=f.actorY&&y<=f.actorY+stage.artwork.box[3]*f.actorScale;
+    }
+    private static boolean onTerminal(SceneLayout f,float x,float y){
+        return x>=f.termX&&x<=f.termX+f.termWidth&&y>=f.termY&&y<=f.termY+f.termHeight;
+    }
+    /** Point de la vue Stage (repère de la vue) converti en coordonnées de la fenêtre. */
+    private static float[] window(Stage stage,float x,float y){int[] o=new int[2];stage.getLocationInWindow(o);return new float[]{o[0]+x,o[1]+y};}
+    /** Geste d’un ou deux doigts envoyé à la fenêtre, interpolé sur {@code steps} pas. */
+    private static void gesture(MainActivity a,float[][] from,float[][] to,int steps){
+        View decor=a.getWindow().getDecorView();int n=from.length;
+        long down=SystemClock.uptimeMillis();
+        send(decor,down,down,MotionEvent.ACTION_DOWN,new float[][]{from[0]});
+        if(n==2)send(decor,down,down+16,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),from);
+        long t=down;
+        for(int s=1;s<=steps;s++){
+            float[][] now=new float[n][2];
+            for(int i=0;i<n;i++){now[i][0]=from[i][0]+(to[i][0]-from[i][0])*s/steps;now[i][1]=from[i][1]+(to[i][1]-from[i][1])*s/steps;}
+            t=down+16L*(s+1);
+            send(decor,down,t,MotionEvent.ACTION_MOVE,now);
+        }
+        t+=16;
+        if(n==2)send(decor,down,t,MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),to);
+        send(decor,down,t+16,MotionEvent.ACTION_UP,new float[][]{to[0]});
+    }
+    private static boolean send(View decor,long down,long now,int action,float[][] pts){
+        int n=pts.length;MotionEvent.PointerProperties[] props=new MotionEvent.PointerProperties[n];MotionEvent.PointerCoords[] coords=new MotionEvent.PointerCoords[n];
+        for(int i=0;i<n;i++){
+            props[i]=new MotionEvent.PointerProperties();props[i].id=i;props[i].toolType=MotionEvent.TOOL_TYPE_FINGER;
+            coords[i]=new MotionEvent.PointerCoords();coords[i].x=pts[i][0];coords[i].y=pts[i][1];coords[i].pressure=1f;coords[i].size=1f;
+        }
+        MotionEvent e=MotionEvent.obtain(down,now,action,n,props,coords,0,0,1f,1f,0,0,android.view.InputDevice.SOURCE_TOUCHSCREEN,0);
+        try{return decor.dispatchTouchEvent(e);}finally{e.recycle();}
     }
     private static Bitmap screen(Stage stage){
         SceneLayout f=stage.screenLayout();
         Bitmap b=Bitmap.createBitmap((int)Math.ceil(f.width),(int)Math.ceil(f.height),Bitmap.Config.ARGB_8888);
         stage.drawScreen(new Canvas(b),f,0);return b;
     }
-    private static boolean swipe(Stage v,float x,float from,float to){
-        long t=SystemClock.uptimeMillis();boolean down=false;
-        for(int action:new int[]{MotionEvent.ACTION_DOWN,MotionEvent.ACTION_MOVE,MotionEvent.ACTION_UP}){
-            MotionEvent e=MotionEvent.obtain(t,t,action,x,action==MotionEvent.ACTION_DOWN?from:to,0);
-            try{boolean handled=v.dispatchTouchEvent(e);if(action==MotionEvent.ACTION_DOWN)down=handled;}finally{e.recycle();}
-        }
-        return down;
-    }
-
     private static float[] handPoint(Svg svg,String side){
         float[] point={0,5}; // Interior of the palm, before the animated wrist and arm transforms.
         Svg.Node hand=svg.get("main-"+side);require(hand!=null,"Main d’Aïcha absente");
