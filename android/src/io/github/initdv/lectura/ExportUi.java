@@ -261,7 +261,10 @@ final class ExportUi implements AutoCloseable {
             // Grille de la cadence d’export : le compte des images sautées est fait dans Recording.submit.
             long us=nowUs();
             // Chaque image est datée par son instant dans la vidéo, donc par la même position de source que le son.
-            if(r.submitAt(us,(picture,at)->a.stage.recordVideoFrame(picture,r.w,r.h,sceneTime,r.sourceMsAt(at))))logFrame(us);
+            if(r.submitAt(us,(picture,at)->{
+                a.stage.recordVideoFrame(picture,r.w,r.h,sceneTime,r.sourceMsAt(at));
+                r.frameHolo=a.stage.exportedHolo()==null?"-":a.stage.exportedHolo()+(a.stage.exportedDrawn()?"":"(vide)");
+            }))logFrame(us);
             // Mode automatique : évaluation une fois par seconde ; la scène suit la nouvelle cadence.
             r.evaluate(nowUs(),a::thermal);
             if(r.fps!=a.stage.recordingFps)a.stage.recordingFps=r.fps;

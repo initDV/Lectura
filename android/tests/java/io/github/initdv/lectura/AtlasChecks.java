@@ -351,14 +351,69 @@ final class AtlasChecks {
             });
             d.click(a,a.t("android.atlas.recul"));
             d.waitFor("Le saut arrière ne retrouve pas l’hologramme activé",()->ficheId[0].equals(a.stage.holoId()),3000);
-            String video=record(d,a,ctx,bounds[0],ficheId[0]);
+            String video=controle(d,a,ctx,bounds[0],ficheId[0]);
             d.main(()->{a.reading.seek(2300);a.stage.updatePose(100);});
             d.click(a,a.t("scene.menu"));d.click(a,a.t("scene.atlas"));
             d.main(()->require(a.stage==original[0]&&!a.stage.atlasMode&&!a.reading.playing&&a.reading.time()<3000,"La bascule ne doit pas relancer la lecture (scène identique "+(a.stage==original[0])+", Atlas "+a.stage.atlasMode+" ; "+a.reading.diagnostic()+")"));
             return video;
         }finally{d.main(()->{if(phrase[0]!=null)ChoixHolo.enregistrer(a,phrase[0],null,false,CarnetHolo.SOURCE_CHOIX);if(phrase[1]!=null)ChoixHolo.enregistrer(a,phrase[1],null,false,CarnetHolo.SOURCE_CHOIX);a.db.set("modeAtlas",false);a.db.set(SceneLayout.ATLAS_PREFERENCE,new JSONObject());if(format[0]!=null)a.db.set("formatVideo",format[0]);a.finish();if(source[0]!=null)source[0].delete();});}
     }
-    private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds,String ficheId)throws Exception{
+    /**
+     * Contrôle de la relance (diagnostic, aucun correctif). Deux enregistrements identiques, blocage simulé pendant chacun :
+     * le premier garde le comportement actuel (aucune marque après la relance), le second pose une marque neuve dès que la
+     * relance a eu lieu. Pour chacun : le bilan habituel (MP4, horloge) et les images acceptées par l’encodeur.
+     * Hypothèses fixées avant la mesure :
+     *  - marque : sans marque neuve, l’écart entre l’horloge source et l’horloge d’enregistrement change après la relance ;
+     *    avec marque neuve, il reste constant ;
+     *  - encodeur : une image acceptée portant l’hologramme et absente du MP4 à cet instant est abandonnée après l’offre
+     *    (indépendamment de la marque).
+     */
+    private static String controle(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds,String ficheId)throws Exception{
+        List<String> bilans=new ArrayList<>();String video=null;boolean tout=true;
+        for(boolean reancrage:new boolean[]{false,true}){
+            String nom=reancrage?"AVEC nouvelle marque":"SANS nouvelle marque";
+            try{
+                String v=record(d,a,ctx,bounds,ficheId,reancrage);
+                if(video==null)video=v;
+                bilans.add(nom+" : bilan conforme");
+            }catch(AssertionError e){
+                tout=false;bilans.add(nom+" : "+e.getMessage());
+            }
+            bilans.add(nom+" | images acceptées : "+acceptees(d,a));
+        }
+        if(!tout)throw new AssertionError(String.join(" ## ",bilans));
+        return video;
+    }
+    /** Diagnostic : pour les hologrammes de l’export terminé, images acceptées par l’encodeur, horloge et dessin. */
+    private static String acceptees(DeviceChecks d,MainActivity a)throws Exception{
+        String[] out={"aucun export"};
+        d.main(()->{
+            MediaExport.Recording r=a.exports.lastExport();
+            if(r==null||a.reading==null||a.reading.atlas==null)return;
+            String[] images=r.accepted().trim().split(" ");
+            StringBuilder b=new StringBuilder(images.length+" images");
+            for(HoloPlan.Window w:a.reading.atlas.holo.windows()){
+                long premier=-1;int avec=0,vides=0,sansDansFenetre=0;
+                double premierDelta=Double.NaN,dernierDelta=Double.NaN;
+                for(String image:images){
+                    if(image.isEmpty())continue;
+                    String[] p=image.split(":",3);
+                    long ms=Long.parseLong(p[0]);double source=Double.parseDouble(p[1]);String holo=p[2];
+                    boolean dansFenetre=source>=w.from&&source<=w.to;
+                    if(holo.startsWith(w.id)){
+                        avec++;if(holo.endsWith("(vide)"))vides++;
+                        if(premier<0){premier=ms;premierDelta=source-ms;}
+                        dernierDelta=source-ms;
+                    }else if(dansFenetre)sansDansFenetre++;
+                }
+                b.append(String.format(Locale.ROOT," ; %s : première image acceptée avec hologramme à %d ms (écart source−enregistrement %.0f ms au début, %.0f ms à la fin) ; %d acceptées avec hologramme, %d vides ; %d acceptées dans la fenêtre sans hologramme",
+                    w.id,premier,premierDelta,dernierDelta,avec,vides,sansDansFenetre));
+            }
+            out[0]=b.toString();
+        });
+        return out[0];
+    }
+    private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds,String ficheId,boolean reancrage)throws Exception{
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");
         try{
             SceneLayout[] frame={null};
@@ -374,7 +429,7 @@ final class AtlasChecks {
             // Enregistrement : horloge et état du lecteur relevés à chaque passage, dans un journal complet (aucune assertion pendant le relevé).
             // Ordre des vérifications : d’abord les hologrammes du MP4, puis le recul d’horloge. Les deux résultats sont rapportés ;
             // le test échoue si l’un des deux échoue.
-            double[] last={0};boolean[] ended={false};String[] diag={""};
+            double[] last={0};boolean[] ended={false};String[] diag={""};boolean[] reanc={false};
             double[] prev={-1};int[] recules={0};double[] pire={0};int[] baisses={0};double[] pireBaisse={0};
             String etat=etatExport(a);
             StringBuilder trace=new StringBuilder(),journal=new StringBuilder(),holos=new StringBuilder();
@@ -388,6 +443,8 @@ final class AtlasChecks {
                     d.waitFor("Dialogue d’export Atlas absent après la fin du WAV",()->{
                         Reading reading=a.reading;
                         long milli=SystemClock.uptimeMillis()-debut;
+                        // Contrôle : une marque neuve après la relance (une seule fois), si la variante le demande.
+                        if(reancrage&&!reanc[0]&&reading!=null&&!reading.relanceJournal().isEmpty()){reanc[0]=true;a.handler.post(()->a.exports.mark(true));}
                         if(reading!=null){
                             last[0]=reading.time();ended[0]=reading.ended;diag[0]=" ; lecture : "+reading.playing+", attente tampon : "+reading.buffering();
                             String marque="";

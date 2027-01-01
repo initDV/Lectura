@@ -66,6 +66,7 @@ final class Stage extends FrameLayout {
     /** Horloge du dernier dessin (ms de lecture) et hologramme exporté dans la dernière image (diagnostic de l’export). */
     private double poseMs=-1;
     private String exportedHolo;
+    private boolean exportedDrawn;
     private final boolean atlasReduced;
 
     Stage(MainActivity a,JSONObject def){
@@ -388,7 +389,7 @@ final class Stage extends FrameLayout {
         holoCache=exportCaches[i];
         boolean drawn=holoCache.draw(c,p[0],p[1],1/exportScale,1000.0/Math.max(1,recordingFps));
         holoAuditDraw(holoShown.id,exportSourceMs,drawn);
-        exportedHolo=holoShown.id;
+        exportedHolo=holoShown.id;exportedDrawn=drawn;
     }
     // Accès du diagnostic : régime de la mesure en cours, son âge, et la dernière mesure de lecture.
     String drawRegime(){return drawRegime;}
@@ -473,6 +474,8 @@ final class Stage extends FrameLayout {
     double poseMs(){return poseMs;}
     /** Hologramme effectivement dessiné dans la dernière image exportée, ou null. Diagnostic seulement. */
     String exportedHolo(){return exportedHolo;}
+    /** Diagnostic : vrai si l’hologramme de la dernière image exportée a été dessiné (et non « vide »). */
+    boolean exportedDrawn(){return exportedDrawn;}
     /** Vrai tant que le plan d’hologrammes de la lecture courante se prépare. */
     boolean atlasPreparing(){return atlasTask!=null&&!atlasTask.isDone();}
     private boolean forceTerminal,terminalWasShown;
@@ -703,7 +706,7 @@ final class Stage extends FrameLayout {
      * (la même que le son), puis l’horloge de l’écran est rétablie : le dessin à l’écran ne change pas.
      */
     void recordVideoFrame(Picture picture,int w,int h,double now,double sourceMs){
-        long t0=System.nanoTime();exportedHolo=null;exportFrameW=w;exportFrameH=h;exportSourceMs=sourceMs;
+        long t0=System.nanoTime();exportedHolo=null;exportFrameW=w;exportFrameH=h;exportSourceMs=sourceMs;exportedDrawn=false;
         boolean dated=sourceMs>=0;
         if(dated)updatePose(now,sourceMs);
         try{

@@ -228,7 +228,16 @@ final class MediaExport {
             Picture p=spare;spare=null;return p==null?new Picture():p;
         }
         // Une image offerte pendant que l’encodeur travaille encore est abandonnée : elle compte comme sautée.
-        synchronized void offer(Picture p,long us){if(room()){next=new Frame(p,us);notifyAll();}else skipped++;}
+        /** Diagnostic : images acceptées par l’encodeur, « ms:source:hologramme » (hologramme « - » si aucun, « (vide) » si non dessiné). */
+        private final StringBuilder accepted=new StringBuilder();
+        /** Diagnostic : hologramme de l’image en cours de prise (posé par le dessin, avant l’offre à l’encodeur). */
+        volatile String frameHolo="-";
+        synchronized void offer(Picture p,long us){
+            if(room()){next=new Frame(p,us);notifyAll();accepted.append(String.format(java.util.Locale.ROOT," %d:%.0f:%s",us/1000,sourceMsAt(us),frameHolo));}
+            else skipped++;
+        }
+        /** Diagnostic : liste des images acceptées par l’encodeur (voir {@link #offer}). */
+        synchronized String accepted(){return accepted.toString();}
         synchronized void skip(long count){skipped+=(int)Math.max(0,count);}
         synchronized void mark(Mark mark){if(!stopped&&!cancelled&&sound!=null)marks.add(mark);}
         synchronized void end(long us){stopped=true;stopAt=us;spare=null;notifyAll();}
