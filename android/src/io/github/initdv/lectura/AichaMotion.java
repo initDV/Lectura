@@ -21,11 +21,6 @@ final class AichaMotion {
     private static final Pattern WALK=Pattern.compile("(?:m['’]avance|\\bmarchons\\b|avance (?:vers|avec)|marche vers|walk forward|come closer|pas de côté|step aside|sidestep)",CASE);
     private static final Pattern CONTRAST=Pattern.compile("(?:^|[^\\p{L}])(?:non|pourtant|mais|but)(?!\\p{L})",CASE);
     private static final Pattern YES=Pattern.compile("^\\P{L}*(?:oui|exactement|yes|exactly)(?!\\p{L})",CASE);
-    // Sourire doux (visuel seulement) : miroir de DOUX, NEGATION, TRISTE dans src/modules/aicha/motion.js.
-    private static final Pattern DOUX=Pattern.compile("(?:^|[^\\p{L}])(?:bonjour|bonsoir|merci|super|content|contente|heureux|heureuse|ravi|ravie|plaisir|gentil|gentille)(?!\\p{L})",CASE);
-    private static final Pattern NEGATION=Pattern.compile("(?:^|[^\\p{L}])(?:ne|pas|jamais|aucun|aucune|non|rien|n)(?!\\p{L})|(?:^|[^\\p{L}])n['’]",CASE);
-    private static final Pattern TRISTE=Pattern.compile("(?:^|[^\\p{L}])(?:triste|tristesse|pleur\\p{L}*|deuil|mort|décès|malade|douleur|souffr\\p{L}*|grave|perdu|perte|accident)(?!\\p{L})",CASE);
-    static final double SOURIRE_DOUX_MAX=.34;static final int SOURIRE_DOUX_PAUSE=3;
     private static final Pattern CHEERS=Pattern.compile("^\\P{L}*(?:bravo|youpi|hourra|ta[- ]?da|hooray|hurray|et voilà)(?!\\p{L})",CASE);
     // Android's Pattern rejects UNICODE_CHARACTER_CLASS. Match the Web's \s explicitly
     // (including NBSP and BOM, but not NEL) for cue boundaries and final punctuation.
@@ -82,7 +77,7 @@ final class AichaMotion {
     static final class Plan {
         final double duration;
         final List<Cue> cues=new ArrayList<>();final List<Walk> walks=new ArrayList<>();
-        final List<Interval> speech=new ArrayList<>(),returns=new ArrayList<>(),smiles=new ArrayList<>();
+        final List<Interval> speech=new ArrayList<>(),returns=new ArrayList<>();
         final List<AichaFaces.Window> moods=new ArrayList<>();
         Plan(double ms){duration=max(0,ms/1000);}
     }
@@ -159,7 +154,7 @@ final class AichaMotion {
         return tour;
     }
     static Plan plan(List<Part> segments,double duration,boolean emotions){
-        Plan p=new Plan(duration);double past=0,voiced=0,salutEnd=0;int spoken=0,tour=0,sourireA=-9;
+        Plan p=new Plan(duration);double past=0,voiced=0,salutEnd=0;int spoken=0,tour=0;
         boolean waved=false,previousVoice=false;Walk explicit=null,quiet=null;
         var faces=new ArrayList<AichaFaces.Phrase>();
         for(Part s:segments){
@@ -190,8 +185,6 @@ final class AichaMotion {
             tour=generic(p,s,start,span,from,fin,tour,!wave&&!hasBeats,hasBeats,emotions);
             if(!accent.isEmpty()){cue(p,s,accent,fin,last,tour%2==0?1:-1);tour++;}
             if(explicit==null&&emotions&&!wave&&span>=MIN_WALK&&WALK.matcher(text).find())explicit=new Walk(start,speechEnd,35,0,1);
-            if(emotions&&DOUX.matcher(text).find()&&!NEGATION.matcher(text).find()&&!TRISTE.matcher(text).find()&&!CHEERS.matcher(text).find()
-                &&spoken-sourireA>=SOURIRE_DOUX_PAUSE){p.smiles.add(new Interval(start+.12,last));sourireA=spoken;}
             voiced+=span;quiet=gap(p,last,end,voiced,quiet,emotions);spoken++;
         }
         quiet=gap(p,past,p.duration,voiced,quiet,emotions);
@@ -332,12 +325,6 @@ final class AichaMotion {
         double armL,armR,flexL,flexR,wristL,wristR,openL,openR,foldL,foldR,indexL,indexR,hancheL,hancheR,reposHanche,ourlet,lunettes,ajuste,blinkL,blinkR,smile,inner,outer,asym,focus,lids,levres;
         Foot stepL,stepR;double[] mouth;
     }
-    /** Sourire doux : miroir de sourireDoux dans src/modules/aicha/motion.js. */
-    static double softSmile(Plan p,double t){
-        double best=0;
-        for(Interval i:p.smiles)best=max(best,smooth(i.start,i.start+.55,t)*(1-smooth(i.end,i.end+1.2,t)));
-        return SOURIRE_DOUX_MAX*best;
-    }
     static Pose pose(Plan p,double ms,double gain,boolean reduced,String expression,double[] mouth,double wait,boolean glasses,Visages visages){return pose(p,ms,gain,reduced,expression,mouth,wait,glasses,visages,false);}
     static Pose pose(Plan p,double ms,double gain,boolean reduced,String expression,double[] mouth,double wait,boolean glasses,Visages visages,boolean variants){
         double t=bound(ms/1000,0,p.duration),k=reduced?0:bound(gain,0,1.3);
@@ -383,7 +370,7 @@ final class AichaMotion {
         v.blinkL=reduced?0:max(lids,blink(vie));v.blinkR=reduced?0:max(lids,blink(vie-.009));
         double spread=min(k,1.1);
         v.stepL=anchor(s.left,-spread);v.stepR=anchor(talon!=0?new Foot(0,0,0,22*talon,-10*talon,true):s.right,spread);
-        v.smile=bound(env*face[0]+(reduced?0:softSmile(p,t)),-1,1);v.inner=bound(env*face[1],-1.12,1.16);v.outer=bound(env*face[2],-1.02,1.22);
+        v.smile=bound(env*face[0],-1,1);v.inner=bound(env*face[1],-1.12,1.16);v.outer=bound(env*face[2],-1.02,1.22);
         v.asym=bound(env*face[5],-.98,.98);v.focus=bound(env*face[4]);
         v.lids=bound(env*face[3],-1,1);v.levres=silence*env*face[8];v.mouth=mouth;return v;
     }
