@@ -517,10 +517,27 @@ final class FramingChecks {
             float zoomBefore=Control.ZOOM.fvalue(beforePinch,f.closePortrait,false),sizeBefore=Control.SIZE.fvalue(beforePinch,f.closePortrait,false);
             float[] fixed=window(stage,stage.viewX(12),stage.viewY(12));
             float dx=a.ui.f(60),dy=a.ui.f(60);
-            gesture(a,new float[][]{fixed,{fixed[0]+dx,fixed[1]+dy}},new float[][]{fixed,{fixed[0]+1.6f*dx,fixed[1]+1.6f*dy}},12);
+            // Sonde : même geste que gesture(), avec l’état de la scène relevé à chaque étape (assertions inchangées).
+            Reading reading=a.reading;
+            String avant="canFrame="+stage.canFrame()+" rendering="+(reading!=null&&reading.rendering())+" busy="+a.exports.busy();
+            View decor=a.getWindow().getDecorView();long down=SystemClock.uptimeMillis();
+            send(decor,down,down,MotionEvent.ACTION_DOWN,new float[][]{fixed});
+            send(decor,down,down+16,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),new float[][]{fixed,{fixed[0]+dx,fixed[1]+dy}});
+            String apresDeuxDoigts="cadrage pris="+sondeBool(stage,"framing");
+            float[] p1={fixed[0]+dx,fixed[1]+dy}, q1={fixed[0]+1.6f*dx,fixed[1]+1.6f*dy};
+            float[][] to={fixed,q1};
+            for(int s2=1;s2<=12;s2++){
+                float[][] now={fixed,{p1[0]+(q1[0]-p1[0])*s2/12f,p1[1]+(q1[1]-p1[1])*s2/12f}};
+                send(decor,down,down+16L*(s2+1),MotionEvent.ACTION_MOVE,now);
+            }
+            String vivant="zoom vivant="+sondeZoom(stage);
+            long fin=down+16L*14;
+            send(decor,down,fin,MotionEvent.ACTION_POINTER_UP|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),to);
+            send(decor,down,fin+16,MotionEvent.ACTION_UP,new float[][]{to[0]});
+            String sonde="Sonde : "+avant+" ; "+apresDeuxDoigts+" ; "+vivant;
             JSONObject afterPinch=framing(a);
             float zoomAfter=Control.ZOOM.fvalue(afterPinch,f.closePortrait,false),sizeAfter=Control.SIZE.fvalue(afterPinch,f.closePortrait,false);
-            require(zoomAfter>zoomBefore+20,"Deux doigts doivent zoomer : "+zoomBefore+" → "+zoomAfter);
+            require(zoomAfter>zoomBefore+20,"Deux doigts doivent zoomer : "+zoomBefore+" → "+zoomAfter+" ; "+sonde);
             require(sizeAfter==sizeBefore,"Le pincement ne doit pas changer l’échelle : "+sizeBefore+" → "+sizeAfter);
             require(page.getScrollY()==pagePinch,"Le pincement ne doit pas faire défiler la page");
             require(Control.ZOOM.fvalue(afterPinch,f.closePortrait,false)<=Control.ZOOM.upper(false,false),"Le zoom reste borné à 1000 %");
@@ -531,6 +548,16 @@ final class FramingChecks {
         }
     }
     private static String framingText(MainActivity a){JSONObject o=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);return o==null?"{}":o.toString();}
+    /** Sonde de diagnostic : lit un champ privé de Stage (ex. « framing ») sans changer le code testé. */
+    private static String sondeBool(Stage stage,String champ){
+        try{java.lang.reflect.Field f=Stage.class.getDeclaredField(champ);f.setAccessible(true);return String.valueOf(f.get(stage));}
+        catch(Exception e){return "illisible ("+e+")";}
+    }
+    private static String sondeZoom(Stage stage){
+        try{java.lang.reflect.Field f=Stage.class.getDeclaredField("liveFraming");f.setAccessible(true);
+            Object live=f.get(stage);return live==null?"aucun geste en cours":String.valueOf(((JSONObject)live).optDouble("zoom",-1));}
+        catch(Exception e){return "illisible ("+e+")";}
+    }
     private static JSONObject framing(MainActivity a){return parse(framingText(a));}
     private static JSONObject parse(String text){try{return new JSONObject(text);}catch(org.json.JSONException e){throw new AssertionError(e);}}
     /**
