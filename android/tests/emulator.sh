@@ -379,6 +379,9 @@ for ((i=0;i<150;i++)); do
         phase=mouvements-parite
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         instrument mouvements-parite DeviceChecks -e mode scene-commandes || failures=1
+        # Texte collé : lettres grasses normalisées et commande épelée par le G2P Java (org.json réel).
+        phase=texte-colle
+        instrument texte-colle DeviceChecks -e mode texte-colle || failures=1
         phase=installation-en-avion
         adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
         instrument installation-en-avion DeviceChecks -e mode clean "${tts[@]}" || failures=1
