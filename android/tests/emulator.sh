@@ -35,7 +35,7 @@ atlas_en_avion() {
             failures=1
         fi
         # Preuves par fenêtre (image du MP4, bande de début) et journal de l’export.
-        for image in $(adb shell ls "$verification" | tr -d '\r' | grep -E '^atlas-mp4-.*\.png$|^atlas-journal\.txt$'); do
+        for image in $(adb shell ls "$verification" | tr -d '\r' | grep -E '^atlas-mp4-.*\.png$|^atlas-journal.*\.txt$|^atlas-diagnostic-paires\.txt$'); do
             if ! pull_proof "$verification/$image" "$LECTURA_REPORT/atlas/$image"; then failures=1; fi
         done
         for image in atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-9-2s.png atlas-mp4-sans-holo-10-1s.png; do
@@ -56,7 +56,7 @@ atlas_en_avion() {
         # Preuves de l’échec : le MP4 et le journal doivent figurer dans le dossier téléversé.
         echo "::notice title=Preuves Atlas en échec::$(ls -l "$LECTURA_REPORT/atlas-echec" 2>/dev/null | awk 'NR>1{printf "%s %s; ", $5, $9}')"
         # Toutes les bandes et le journal de l’export, comme en cas de réussite (le journal complet n’est lisible que là).
-        for image in $(adb shell ls "$verification" 2>/dev/null | tr -d '\r' | grep -E '^atlas-mp4-.*\.png$|^atlas-journal\.txt$'); do
+        for image in $(adb shell ls "$verification" 2>/dev/null | tr -d '\r' | grep -E '^atlas-mp4-.*\.png$|^atlas-journal.*\.txt$|^atlas-diagnostic-paires\.txt$'); do
             pull_proof "$verification/$image" "$LECTURA_REPORT/atlas-echec/$image" || true
         done
     fi

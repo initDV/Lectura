@@ -32,7 +32,12 @@ import org.json.JSONObject;
 import static io.github.initdv.lectura.DeviceChecks.require;
 
 final class AtlasChecks {
+    /** Diagnostic SANS/AVEC : nombre de paires (un enregistrement sans nouvelle marque, puis un avec), et délai depuis le début du test. */
+    static final int DIAG_PAIRES=3;
+    static final long DIAG_FIN_MS=780_000;
+    private static long debutAtlas;
     static String run(DeviceChecks d,Context ctx,Refs refs,JSONObject fixture)throws Exception{
+        debutAtlas=SystemClock.uptimeMillis();
         require(Settings.Global.getInt(ctx.getContentResolver(),Settings.Global.AIRPLANE_MODE_ON,0)==1,"Atlas testé en mode avion");
         String directory=directory(d,ctx,fixture.getInt("totalAttendu"));
         AtlasPlan.Catalogue catalogue=refs.atlas();
@@ -369,19 +374,35 @@ final class AtlasChecks {
      *    (indépendamment de la marque).
      */
     private static String controle(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds,String ficheId)throws Exception{
-        List<String> bilans=new ArrayList<>();String video=null;boolean tout=true;
-        for(boolean reancrage:new boolean[]{false,true}){
-            String nom=reancrage?"AVEC nouvelle marque":"SANS nouvelle marque";
-            try{
-                String v=record(d,a,ctx,bounds,ficheId,reancrage);
-                if(video==null)video=v;
-                bilans.add(nom+" : bilan conforme");
-            }catch(AssertionError e){
-                tout=false;bilans.add(nom+" : "+e.getMessage());
+        List<String> bilans=new ArrayList<>(),resume=new ArrayList<>();String video=null;boolean tout=true;long paireMs=0;
+        for(int paire=1;paire<=DIAG_PAIRES;paire++){
+            long debutPaire=SystemClock.uptimeMillis();
+            // Une paire n’est lancée que si elle tient dans le délai de la phase (sinon le test serait coupé en cours de route).
+            if(paire>1&&debutPaire+paireMs*1.15>debutAtlas+DIAG_FIN_MS){
+                bilans.add("essais répétés : délai de la phase atteint, paire "+paire+" non lancée ("+(paire-1)+" paire(s) sur "+DIAG_PAIRES+")");
+                break;
             }
-            bilans.add(nom+" | images acceptées : "+acceptees(d,a));
+            for(boolean reancrage:new boolean[]{false,true}){
+                String nom=(reancrage?"AVEC nouvelle marque":"SANS nouvelle marque")+" (paire "+paire+")";
+                String etiquette="paire"+paire+(reancrage?"-AVEC":"-SANS");
+                try{
+                    String v=record(d,a,ctx,bounds,ficheId,reancrage,etiquette);
+                    if(video==null)video=v;
+                    bilans.add(nom+" : bilan conforme");
+                    resume.add(etiquette+"=ok");
+                }catch(AssertionError e){
+                    tout=false;bilans.add(nom+" : "+e.getMessage());
+                    resume.add(etiquette+"=KO");
+                }
+                bilans.add(nom+" | images acceptées : "+acceptees(d,a));
+            }
+            paireMs=SystemClock.uptimeMillis()-debutPaire;
         }
-        if(!tout)throw new AssertionError(String.join(" ## ",bilans));
+        // Résumé d’abord (lisible même si le message d’erreur est tronqué) ; le détail est aussi écrit sur l’appareil.
+        String bilan=String.join(" ; ",resume)+" ## "+String.join(" ## ",bilans);
+        Files.write(new File(DeviceChecks.proofDirectory(ctx),"atlas-diagnostic-paires.txt").toPath(),
+            (String.join("\n",resume)+"\n"+String.join("\n",bilans)+"\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if(!tout)throw new AssertionError(bilan);
         return video;
     }
     /** Diagnostic : pour les hologrammes de l’export terminé, images acceptées par l’encodeur, horloge et dessin. */
@@ -413,7 +434,7 @@ final class AtlasChecks {
         });
         return out[0];
     }
-    private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds,String ficheId,boolean reancrage)throws Exception{
+    private static String record(DeviceChecks d,MainActivity a,Context ctx,SceneLayout bounds,String ficheId,boolean reancrage,String etiquette)throws Exception{
         String title=a.project.base(),format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString("qualiteVideo");
         try{
             SceneLayout[] frame={null};
@@ -583,9 +604,11 @@ final class AtlasChecks {
             }finally{
                 // Journal complet, écrit même en cas d’échec : en-tête « BILAN » puis une ligne par passage de l’horloge.
             holos.append(" ; contournement : ").append(lecteurSimule[0]==null?"aucun lecteur":lecteurSimule[0].relanceJournal().trim().replace("\n"," ; "));
-                Files.write(new File(dir,"atlas-journal.txt").toPath(),
-                    (bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size())+"\n"+journal)
-                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                byte[] journalOctets=(bilanAtlas(recules[0],pire[0],baisses[0],pireBaisse[0],holos.toString(),mesures,attente!=null,echecs.size())+"\n"+journal)
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                // Un journal par enregistrement (SANS/AVEC de chaque paire) ; « atlas-journal.txt » reste le dernier enregistrement.
+                Files.write(new File(dir,"atlas-journal-"+etiquette+".txt").toPath(),journalOctets);
+                Files.write(new File(dir,"atlas-journal.txt").toPath(),journalOctets);
             }
             if(attente!=null)echecs.add(0,attente);
             // Le recul de l’horloge du lecteur est journalisé (bilan, journal) mais ne fait échouer l’export que s’il a

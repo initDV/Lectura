@@ -896,7 +896,7 @@ jobs:
             while IFS= read -r -d '' f; do
               flat=$(echo "${f#$source/}" | tr '/' '_')
               case "$f" in
-                *atlas-mp4-*.png|*atlas-journal.txt) cp "$f" "$dest/atlas-images/$flat" ;;
+                *atlas-mp4-*.png|*atlas-journal*.txt|*atlas-diagnostic-paires.txt) cp "$f" "$dest/atlas-images/$flat" ;;
                 *atlas-repetitions-resume.txt) cp "$f" "$dest/atlas-repetitions-resume.txt" ;;
                 */atlas-journaux/*) cp "$f" "$dest/atlas-journaux/$flat" ;;
                 */atlas-repetitions/*) cp "$f" "$dest/atlas-journaux/$flat" ;;
