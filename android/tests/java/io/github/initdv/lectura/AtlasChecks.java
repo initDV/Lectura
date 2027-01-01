@@ -443,6 +443,8 @@ final class AtlasChecks {
                             mesures[3]=palettePixels(decoder,10_100_000,colors,new File(dir,"atlas-mp4-sans-holo-10-1s.png"));
                             // Chaque hologramme validé doit être présent au milieu de sa fenêtre. Autour de la fenêtre, un balayage
                             // (±500 ms, pas de 500 ms) distingue « décalé » (présent ailleurs) de « absent » (nulle part).
+                            String autotest=debutAutotest();
+                            if(autotest!=null)echecs.add(autotest);
                             HoloPlan.Window precedent=null;
                             for(HoloPlan.Window w:a.reading.atlas.holo.windows()){
                                 int[] couleurs=palette(fiche(a,w.id));
@@ -458,10 +460,13 @@ final class AtlasChecks {
                                 holos.append(String.format(Locale.ROOT," %s %s au milieu (%.0f ms : %d px ; balayage :%s)",w.id,etatHolo,milieu,px,balayage));
                                 if(px<HOLO_MIN)echecs.add("Hologramme validé "+etatHolo+" dans le MP4 : "+w.id+" à "+Math.round(milieu)+" ms ("+px+" px ; minimum "+HOLO_MIN+")");
                                 // Début de fenêtre : première image du MP4 avec l’hologramme, comparée à « from » (même horloge que le son).
-                                long premier=-1;
-                                for(long ms=Math.max(0L,Math.round(w.from)-400);ms<=Math.round(w.from)+400&&premier<0;ms+=100){
-                                    if(palettePixels(decoder,ms*1000,couleurs,null)>=HOLO_MIN)premier=ms;
+                                // Apparition = saut montant du compte de pixels, pas un seuil absolu : cpu-001 et cpu-002 partagent
+                                // presque toutes leurs couleurs (run bf711c4 : 907 px de palette pour cpu-001 seul, à 2900-3050 ms).
+                                List<Long> tms=new ArrayList<>();List<Integer> tpx=new ArrayList<>();
+                                for(long ms=Math.max(0L,Math.round(w.from)-400);ms<=Math.round(w.from)+400;ms+=50){
+                                    tms.add(ms);tpx.add(palettePixels(decoder,ms*1000,couleurs,null));
                                 }
+                                long premier=debut(tms,tpx,Math.round(w.from));
                                 holos.append(String.format(Locale.ROOT," ; %s première image dans le MP4 : %s ms (fenêtre : %.0f ms)",w.id,premier<0?"aucune":String.valueOf(premier),w.from));
                                 holos.append(" ; ").append(a.stage.holoLoadReport());
                                 if(premier<0||Math.abs(premier-w.from)>HOLO_DEBUT_TOLERANCE_MS)echecs.add("Hologramme décalé par rapport au son : "+w.id+" apparaît à "+(premier<0?"jamais":premier+" ms")+", fenêtre à "+Math.round(w.from)+" ms (tolérance ±"+HOLO_DEBUT_TOLERANCE_MS+" ms)");
@@ -548,6 +553,48 @@ final class AtlasChecks {
     static final int HOLO_MIN=60,HOLO_MAX_SANS=20;
     /** Écart toléré entre le début d’une fenêtre d’hologramme et sa première image dans le MP4 (balayage à 100 ms). */
     static final long HOLO_DEBUT_TOLERANCE_MS=200;
+
+    /** Premier saut montant d’au moins HOLO_MIN px entre deux échantillons, à ±400 ms de {@code from} ; -1 si aucun. */
+    static long debut(List<Long> ms,List<Integer> px,long from){
+        for(int i=1;i<ms.size();i++){
+            long t=ms.get(i);
+            if(t<from-400||t>from+400)continue;
+            if(px.get(i)-px.get(i-1)>=HOLO_MIN)return t;
+        }
+        return -1;
+    }
+
+    private static boolean conforme(long t,long from){
+        return t>=0&&Math.abs(t-from)<=HOLO_DEBUT_TOLERANCE_MS;
+    }
+
+    /**
+     * Autotest du détecteur, exécuté avant la mesure. Trace réelle du run bf711c4 (journal atlas-echec, cpu-002, pas de 50 ms,
+     * fenêtre à 3200 ms) : doit être conforme. La même trace décalée de 250 ms doit échouer (hors tolérance de ±200 ms), décalée
+     * de 150 ms doit réussir, et une courbe plate doit échouer. Renvoie null si tout est conforme, sinon le motif.
+     */
+    static String debutAutotest(){
+        long[] t={2900,2950,3000,3050,3100,3150,3200,3250,3300,3350,3400,3450,3500};
+        int[] reel={907,907,907,907,45,45,829,829,829,828,828,828,847};
+        long from=3200;
+        List<Long> ms=new ArrayList<>();for(long x:t)ms.add(x);
+        List<Integer> px=new ArrayList<>();for(int x:reel)px.add(x);
+        long vrai=debut(ms,px,from);
+        if(!conforme(vrai,from))return "autotest : la trace réelle doit être conforme à 3200 ms, obtenu "+vrai;
+        // Même trace décalée de k échantillons (50 ms) vers le début : l’apparition arrive k × 50 ms trop tôt.
+        for(int[] cas:new int[][]{{5,0},{3,1}}){
+            int k=cas[0];
+            List<Long> dm=new ArrayList<>();List<Integer> dp=new ArrayList<>();
+            for(int i=0;i+k<reel.length;i++){dm.add(t[i]);dp.add(reel[i+k]);}
+            long d=debut(dm,dp,from);
+            boolean attendu=cas[1]==1;
+            if(conforme(d,from)!=attendu)return "autotest : décalage de "+(k*50)+" ms, tolérance ±"+HOLO_DEBUT_TOLERANCE_MS+" ms : attendu "+(attendu?"conforme":"échec")+", obtenu "+d;
+        }
+        List<Long> pm=new ArrayList<>();List<Integer> pp=new ArrayList<>();
+        for(long x:t){pm.add(x);pp.add(907);}
+        if(conforme(debut(pm,pp,from),from))return "autotest : sans apparition, le contrôle doit échouer";
+        return null;
+    }
     /** Diagnostic : phrases activées dans le carnet au moment de l’export (identifiant, bornes du texte). */
     private static String etatExport(MainActivity a){
         try{
