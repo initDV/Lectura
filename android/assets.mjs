@@ -37,7 +37,7 @@ const voices = [
   ...piper.filter((v) => v.id === 'siwis'),
   ...piper.filter((v) => v.id !== 'siwis'),
 ];
-const version = (await read('android/AndroidManifest.xml')).match(/\bandroid:versionName="(\d+\.\d+\.\d+)"/)?.[1];
+const version = (await read('android/AndroidManifest.xml')).match(/\bandroid:versionName="(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)"/)?.[1];
 if (!version) throw Error('Version Android absente du manifeste.');
 const defaults = { ...DEFAUTS, moteurVoix: 'auto', voixId: '', qualiteVideo: '720p', lectureProgressiveEstelle: false };
 const androidStrings = (labels, overrides) => ({ ...labels, ...overrides });

@@ -702,7 +702,8 @@ jobs:
           path: ${{ runner.temp }}/lectura-report/voix
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
-        if: success() && steps.certificates.outcome == 'success' && steps.android_checks.outcome == 'success'
+        # Candidat rc : l’APK (construit et signé) est publié même si les tests émulateur échouent. Les autres tags : tests verts requis.
+        if: success() || (!cancelled() && steps.certificates.outcome == 'success' && contains(inputs.release_tag, '-rc'))
         with:
           name: Lectura-Android-API31+
           path: ${{ runner.temp }}/Lectura.apk
@@ -922,7 +923,8 @@ jobs:
 
   release:
     name: Publier la release Android
-    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura'
+    # Candidat rc (tag contenant -rc) : publié même si les tests échouent, en pré-version. Les autres tags exigent android et atlas verts.
+    if: always() && github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && github.repository == 'initDV/Lectura' && github.ref == 'refs/heads/arena/d2229c4f-lectura' && needs.android.result != 'cancelled' && ((contains(inputs.release_tag, '-rc') && needs.android.result != 'skipped') || (needs.android.result == 'success' && needs.atlas.result == 'success'))
     needs: [android, atlas]
     runs-on: ubuntu-24.04
     permissions:
@@ -936,7 +938,15 @@ jobs:
         env:
           TAG: ${{ inputs.release_tag }}
         run: |
-          version=$(sed -n 's/.*android:versionName="\([0-9][0-9.]*\)".*/\1/p' android/AndroidManifest.xml | head -1)
+          version=$(sed -n 's/.*android:versionName="\([0-9][0-9.A-Za-z-]*\)".*/\1/p' android/AndroidManifest.xml | head -1)
+          if [[ "$TAG" == "v$version" && "$version" == *-rc* ]]; then
+            # Candidat de test : pré-version, jamais « latest ». Les résultats des tests sont écrits dans les notes.
+            echo "VERSION=$version" >> "$GITHUB_ENV"
+            echo "PRERELEASE=--prerelease" >> "$GITHUB_ENV"
+            echo "RC=1" >> "$GITHUB_ENV"
+            echo "TITRE=Lectura $version · candidat de test" >> "$GITHUB_ENV"
+            exit 0
+          fi
           if [[ "$TAG" == "v$version-cerveau" ]]; then
             # Pré-version Cerveau : jamais « latest » (la mise à jour publique lit releases/latest).
             # Proposée seulement aux appareils dont l’option « Recevoir les pré-versions » est active.
@@ -963,6 +973,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.release_tag }}
+          ANDROID_RESULT: ${{ needs.android.result }}
+          ATLAS_RESULT: ${{ needs.atlas.result }}
         run: |
           set -euo pipefail
           test -s release-apk/Lectura.apk
@@ -972,7 +984,12 @@ jobs:
           fi
           notes="Lectura $VERSION · Android 12 ou plus. Téléchargez Lectura.apk et installez-le.
           <!-- versionCode: $GITHUB_RUN_NUMBER -->"
-          if [[ -n ${PRERELEASE:-} ]]; then
+          if [[ -n ${RC:-} ]]; then
+            notes="Candidat de test Lectura $VERSION · Android 12 ou plus. Pré-version : jamais « latest », la version publique reste celle de « latest ».
+          Tests de la CI du commit : Android $ANDROID_RESULT · Atlas $ATLAS_RESULT (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID). Un résultat « failure » signifie que des tests automatiques ont échoué : l’APK est construit et signé, mais pas validé.
+          Taille : $(stat -c '%s' release-apk/Lectura.apk) octets · SHA-256 $(sha256sum release-apk/Lectura.apk | cut -c1-64) · commit $GITHUB_SHA
+          <!-- versionCode: $GITHUB_RUN_NUMBER -->"
+          elif [[ -n ${PRERELEASE:-} ]]; then
             notes="Pré-version de test · Lectura $VERSION avec le Cerveau E5 embarqué, éteint par défaut (Réglages > Cerveau).
           Reçue seulement si « Recevoir les pré-versions » est activé dans Réglages > Application > Mise à jour.
           Taille : $(stat -c '%s' release-apk/Lectura.apk) octets · SHA-256 $(sha256sum release-apk/Lectura.apk | cut -c1-64) · commit $GITHUB_SHA
@@ -980,7 +997,7 @@ jobs:
           fi
           gh release create "$TAG" release-apk/Lectura.apk \
             --target "$GITHUB_SHA" \
-            --title "Lectura $VERSION${PRERELEASE:+ · pré-version Cerveau}" \
+            --title "${TITRE:-Lectura $VERSION${PRERELEASE:+ · pré-version Cerveau}}" \
             ${PRERELEASE:-} \
             --notes "$notes"
 
