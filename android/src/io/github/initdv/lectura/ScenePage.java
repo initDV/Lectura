@@ -424,6 +424,7 @@ final class ScenePage {
     /** Écrit le texte de la scène dans le projet et dans les deux champs (Projet et Texte), sans boucle. */
     private void setSceneText(String value,EditText from){
         if(syncingSceneText)return;
+        value=Script.letters(value);
         a.project.text=value;
         syncingSceneText=true;
         try{

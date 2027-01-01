@@ -726,7 +726,7 @@ public final class MainActivity extends Activity {
         ui.add(r,ui.small("● "+t(online()?"net.enLigne":"net.horsLigne")),14);
     }
     /** Import d’un texte depuis le menu ⋮. */
-    void importText(){pick("text/*",uri->{try{project.text=fileText(uri,2_000_000);if(project.title.isEmpty())project.title=fileName(uri).replaceFirst("\\.[^.]+$", "");
+    void importText(){pick("text/*",uri->{try{project.text=Script.letters(fileText(uri,2_000_000));if(project.title.isEmpty())project.title=fileName(uri).replaceFirst("\\.[^.]+$", "");
         project.recalc();scene.edit.setText(project.text);}catch(Exception e){report("import",e);}});}
     /** Import de sous-titres SRT ; page Export du studio. */
     void importSubtitles(){pick("*/*",uri->{try{

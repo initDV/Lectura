@@ -25,6 +25,8 @@ final class G2p {
         "moment document élément argument instrument segment supplément complément vêtement bâtiment événement mouvement paiement traitement " +
         "gouvernement environnement abonnement équipement logement jugement engagement changement chargement développement fonctionnement " +
         "comportement département appartement règlement sentiment testament monument tourment ciment aliment").split(" ")));
+    /** Commandes Unix épelées lettre par lettre (même liste que COMMANDES_EPELEES du web). */
+    private static final Set<String> COMMANDES_EPELEES=Set.of("lscpu","lsblk","lsof","lspci","lsusb","lshw","lsmod","lsmem","lsscsi","lslk","lsns","lsattr","lsipc","dmesg","ipcs","iostat","vmstat","sysctl","ifconfig","nproc");
     private static final Set<String> SIGLE_NON=Set.of("non","oui","eau","ami","bon","mal","cas","vie","fin","nom","mot","peu","pas","sur","par","air","feu","mur","fil","clé","vol","jeu","loi","roi");
     private static final Map<String,String> ELIDE=Map.ofEntries(Map.entry("l","l"),Map.entry("d","d"),Map.entry("j","ʒ"),Map.entry("n","n"),Map.entry("s","s"),Map.entry("m","m"),Map.entry("t","t"),Map.entry("c","s"),Map.entry("qu","k"),Map.entry("jusqu","ʒysk"),Map.entry("lorsqu","lɔʁsk"),Map.entry("puisqu","pɥisk"),Map.entry("quelqu","kɛlk"));
     private static final Map<String,Pattern> PATTERNS=new ConcurrentHashMap<>();
@@ -135,6 +137,7 @@ final class G2p {
         if(kokoro&&(m.equals("oignon")||m.equals("oignons")))return accent("ɔɲɔ̃");
         String known=lex.optString(m,lex.optString(m.replace("oe","œ")));
         if(!known.isEmpty())return clitic?known:accent(known);
+        if(COMMANDES_EPELEES.contains(m)){List<String> s=new ArrayList<>();for(int i=0;i<m.length();i++){String l=letters.optString(m.substring(i,i+1));if(!l.isEmpty())s.add(accent(l));}return String.join(" ",s);}
         boolean acronym=raw.length()>1&&raw.equals(raw.toUpperCase(Locale.ROOT))&&re("[A-Z]",raw)&&(!re("[aeiouy]",m)?raw.length()<=6:raw.length()<=3&&!SIGLE_NON.contains(m)&&!clitic);
         if(acronym||m.length()==1&&!"aày".contains(m)||m.length()>1&&!re("[aeiouyàâäéèêëîïôöùûüœ]",m)){
             List<String> s=new ArrayList<>();for(int i=0;i<m.length();i++){String l=letters.optString(m.substring(i,i+1));if(!l.isEmpty())s.add(accent(l));}return String.join(" ",s);

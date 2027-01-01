@@ -21,6 +21,16 @@ final class Script {
     static final Pattern TIME=Pattern.compile("(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{1,3})\\s*-->\\s*(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{1,3})");
     static int type(String s){return s.startsWith("$ ")?COMMAND:s.startsWith("# ")?COMMENT:SPOKEN;}
     static boolean space(char c){return (c>=0x09&&c<=0x0d)||Character.isSpaceChar(c)||c=='\ufeff';}
+    /** Lettres Unicode stylées (gras, italique, script… bloc U+1D400–U+1D7FF, copiées de Facebook) → lettres normales. Accents, emojis et le reste intacts. Même règle que lettresNormales() du web. */
+    static String letters(String s){
+        if(s==null||s.isEmpty())return s==null?"":s;
+        StringBuilder b=new StringBuilder(s.length());
+        s.codePoints().forEach(cp->{
+            if(cp>=0x1D400&&cp<=0x1D7FF)b.append(java.text.Normalizer.normalize(new String(Character.toChars(cp)),java.text.Normalizer.Form.NFKC));
+            else b.appendCodePoint(cp);
+        });
+        return b.toString();
+    }
     static String clean(String s){
         return s.replaceAll("(?m)^#{2,6}\\s+","")
             .replaceAll("\\*\\*([^*\\n]+)\\*\\*","$1").replaceAll("__([^_\\n]+)__","$1")
