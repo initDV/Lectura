@@ -17,9 +17,13 @@ final class AichaMouth {
         {.91,.78,0,.28,1,0},{1,1.75,.05,.68,0,1},{1.03,.83,.21,.26,0,0},
         REST_MOUTH,REST_MOUTH,{.94,.92,.16,.32,0,0}
     };
+    // Fermeture : b, p et la ponctuation. Elles gardent une ouverture plancher liée à la voyelle voisine, selon le niveau du son
+    // (comme aicha/mouth.js) : une fermeture sur un son qui passe ne ferme pas la bouche. Le m reste une fermeture franche (nasale).
+    // Sans son, toute fermeture reste fermée.
+    private static final double FERMETURE_FRAC=.35, FERMETURE_MAX=.8;
     private static final class Phone extends Interval {
-        final double[] form;
-        Phone(double a,double b,double[] form){super(a,b);this.form=form;}
+        final double[] form;final boolean closed;
+        Phone(double a,double b,double[] form,boolean closed){super(a,b);this.form=form;this.closed=closed;}
     }
     private static final class Phrase extends Interval {
         final List<Phone> phones;
@@ -34,11 +38,13 @@ final class AichaMouth {
             int c=phonemes.codePointAt(i);i+=Character.charCount(c);
             if(!Character.isLetter(c)&&".!?…,;:".indexOf(c)<0)continue;
             int type=0;while(type<PHONES.length&&PHONES[type].indexOf(c)<0)type++;
-            double next=total+WEIGHTS[type];counts.add(new Phone(total,next,SHAPES[type]));total=next;
+            double next=total+WEIGHTS[type];
+            boolean closed=SHAPES[type][1]<.1&&(c=='b'||c=='p'||".!?…,;:".indexOf(c)>=0);
+            counts.add(new Phone(total,next,SHAPES[type],closed));total=next;
         }
         if(counts.isEmpty())return;
         var phones=new ArrayList<Phone>(counts.size());
-        for(Phone p:counts)phones.add(new Phone(start+(end-start)*(p.start/total),start+(end-start)*(p.end/total),p.form));
+        for(Phone p:counts)phones.add(new Phone(start+(end-start)*(p.start/total),start+(end-start)*(p.end/total),p.form,p.closed));
         track.add(new Phrase(start,end,phones));
     }
     private static double[] blend(double[] a,double[] b,double u){double[] v=new double[a.length];for(int i=0;i<v.length;i++)v[i]=mix(a[i],b[i],u);return v;}
@@ -50,6 +56,11 @@ final class AichaMouth {
         double out=min(22,min(span*.27,(after==null?span:after.end-after.start)*.34));
         double[] form=ms-p.start<in?blend(before==null?REST_MOUTH:before.form,p.form,smooth(p.start-in,p.start+in,ms)):
             p.end-ms<out?blend(p.form,after==null?REST_MOUTH:after.form,smooth(p.end-out,p.end+out,ms)):p.form;
+        if(p.closed){
+            double voisin=max(before==null?0:before.form[1],after==null?0:after.form[1]);
+            double plancher=min(FERMETURE_MAX,FERMETURE_FRAC*voisin)*smooth(.25,.6,gain);
+            if(plancher>form[1]){form=form.clone();form[1]=plancher;}  // copie : les formes sont partagées
+        }
         double edge=min(37,(phrase.end-phrase.start)*.22),k=bound(gain)*smooth(phrase.start,phrase.start+edge,ms)*(1-smooth(phrase.end-edge,phrase.end,ms));
         return blend(REST_MOUTH,form,k);
     }

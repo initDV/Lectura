@@ -18,6 +18,12 @@ const regles = [
 ];
 const anglais = (s) => s.toLowerCase().replace(/oo|ou/g, 'u').replace(/ee|ea/g, 'i').replace(/ph/g, 'f').replace(/sh|ch/g, 'ʃ');
 
+// Fermeture : b, p et la ponctuation. Elles gardent une ouverture plancher liée à la voyelle voisine, selon le niveau du son :
+// une fermeture sur un son qui passe ne ferme pas la bouche. Le m reste une fermeture franche (nasale : lèvres jointes pendant la voix).
+// Sans son (pause), toute fermeture reste fermée.
+const FERMETURE_FRAC = .35, FERMETURE_MAX = .8;
+const ferme = (p) => /^[bp.!?…,;:]$/.test(p);
+
 export function planBouche(segments, langue, siwis = false) {
   const windows = [];
   for (const s of segments) {
@@ -30,7 +36,7 @@ export function planBouche(segments, langue, siwis = false) {
     for (const p of texte) {
       if (!/[\p{L}.!?…,;:]/u.test(p)) continue;
       const [, forme, poids] = regles.find(([test]) => test.test(p)) || [null, 'K', .9];
-      phones.push({ start: total, end: total + poids, value: formes[forme] });
+      phones.push({ start: total, end: total + poids, value: formes[forme], ferme: ferme(p) && formes[forme][1] < .1 });
       total += poids;
     }
     if (!phones.length) continue;
@@ -53,8 +59,13 @@ export function boucheA(ms, plan, gain = 1) {
   const avant = windowAt(phrase.phones, start - .0001), apres = windowAt(phrase.phones, end);
   const entree = Math.min(22, dur * .27, (avant ? avant.end - avant.start : dur) * .34);
   const sortie = Math.min(22, dur * .27, (apres ? apres.end - apres.start : dur) * .34);
-  const forme = ms - start < entree ? fondre(avant?.value || REPOS_BOUCHE, son.value, smooth(start - entree, start + entree, ms))
+  let forme = ms - start < entree ? fondre(avant?.value || REPOS_BOUCHE, son.value, smooth(start - entree, start + entree, ms))
     : end - ms < sortie ? fondre(son.value, apres?.value || REPOS_BOUCHE, smooth(end - sortie, end + sortie, ms)) : son.value;
+  if (son.ferme) {
+    const voisin = Math.max(avant?.value[1] || 0, apres?.value[1] || 0);
+    const plancher = Math.min(FERMETURE_MAX, FERMETURE_FRAC * voisin) * smooth(.25, .6, gain);
+    if (plancher > forme[1]) forme = [...forme.slice(0, 1), plancher, ...forme.slice(2)];  // copie : les formes sont partagées
+  }
   const fen = Math.min(37, (phrase.end - phrase.start) * .22);
   return fondre(REPOS_BOUCHE, forme, bound(gain) * smooth(phrase.start, phrase.start + fen, ms) * (1 - smooth(phrase.end - fen, phrase.end, ms)));
 }
