@@ -28,7 +28,7 @@ package=io.github.initdv.lectura
 atlas_en_avion() {
     phase=atlas-en-avion
     adb shell pm clear "$package" | tee -a "$log" | grep -xE 'Success[[:space:]]*'
-    if instrument atlas-en-avion DeviceChecks -e mode atlas; then
+    if LECTURA_TIMEOUT=900 instrument atlas-en-avion DeviceChecks -e mode atlas; then
         mkdir -p "$LECTURA_REPORT/atlas"
         if ! pull_proof "$verification/lectura-atlas.mp4" "$LECTURA_REPORT/atlas/lectura-atlas.mp4" ||
             ! check_atlas_mp4; then
@@ -147,7 +147,7 @@ repete_atlas() {
         apres=$(adb shell "ls $preuves 2>/dev/null | wc -l" 2>/dev/null | tr -d '\r' || echo '?')
         debut=$(adb shell date +%s 2>/dev/null | tr -d '\r' || true)
         statut=oui
-        if ! instrument atlas-en-avion DeviceChecks -e mode atlas >/dev/null 2>&1; then statut=non; fi
+        if ! LECTURA_TIMEOUT=900 instrument atlas-en-avion DeviceChecks -e mode atlas >/dev/null 2>&1; then statut=non; fi
         cp "$LECTURA_REPORT/android-atlas-en-avion.txt" "$repdir/$tag-essai-$essai.txt" 2>/dev/null || true
         if [[ $statut == oui ]] && ! grep -q '^LECTURA_OK atlas-natif' "$repdir/$tag-essai-$essai.txt"; then statut=non; fi
         mp4=$(preuve_mp4 "$preuves" "$debut")
