@@ -468,7 +468,12 @@ final class FramingChecks {
         Stage stage=a.stage;SceneLayout f=stage.screenLayout();
         require(f.width>0&&!f.atlas&&f.composition==SceneLayout.Composition.VERTICAL,"Portrait Classic 9:16 attendu pour le contrat des gestes");
         android.widget.ScrollView page=a.scene.scroll;
-        require(page.getChildAt(0).getHeight()>page.getHeight(),"La page doit pouvoir défiler : "+page.getChildAt(0).getHeight()+" / "+page.getHeight());
+        // La page ne défile que si son contenu (scène + panneau) dépasse l’écran. La boîte du contenu a une hauteur « enveloppante » :
+        // sa hauteur est celle du contenu, pas celle de la fenêtre (le ScrollView étire seulement l’enfant direct).
+        View contenu=(View)a.stage.getParent();
+        require(contenu!=null,"Boîte du contenu de la scène introuvable");
+        boolean defile=contenu.getHeight()>page.getHeight();
+        if(!defile)requireVisible(page);
         String savedText=framingText(a);int pageTop=page.getScrollY();
         try{
             // 1. Un doigt sur le personnage : il se déplace, la page reste en place.
@@ -481,12 +486,13 @@ final class FramingChecks {
             require(!sameFraming(beforeBody,afterBody),"Un doigt sur le personnage doit le déplacer : "+beforeBody+" → "+afterBody);
             require(page.getScrollY()==pageTop,"Un doigt sur le personnage ne doit pas faire défiler la page");
 
-            // 2. Un doigt ailleurs, hors du terminal : la page défile, le cadrage ne bouge pas.
+            // 2. Un doigt ailleurs, hors du terminal : la page défile si elle déborde (sinon elle reste en place) ; le cadrage ne bouge pas.
             require(!onActor(stage,12,12)&&!onTerminal(f,12,12),"Le point de contrôle doit être hors personnage et hors terminal");
             JSONObject beforePage=framing(a);int scrollBefore=page.getScrollY();
             float[] corner=window(stage,stage.viewX(12),stage.viewY(12));
             gesture(a,new float[][]{corner},new float[][]{{corner[0],corner[1]-a.ui.f(80)}},12);
-            require(page.getScrollY()!=scrollBefore,"Un doigt ailleurs, hors du terminal, doit faire défiler la page : "+scrollBefore+" → "+page.getScrollY());
+            if(defile)require(page.getScrollY()!=scrollBefore,"Un doigt ailleurs, hors du terminal, doit faire défiler la page : "+scrollBefore+" → "+page.getScrollY());
+            else require(page.getScrollY()==scrollBefore,"Sans débordement, un doigt ailleurs ne doit pas faire défiler la page : "+scrollBefore+" → "+page.getScrollY());
             require(sameFraming(beforePage,framing(a)),"Ce glissement ne doit pas déplacer le personnage");
             page.scrollTo(0,scrollBefore);
 
@@ -523,6 +529,27 @@ final class FramingChecks {
     private static String framingText(MainActivity a){JSONObject o=a.db.settings.optJSONObject(SceneLayout.PREFERENCE);return o==null?"{}":o.toString();}
     private static JSONObject framing(MainActivity a){return parse(framingText(a));}
     private static JSONObject parse(String text){try{return new JSONObject(text);}catch(org.json.JSONException e){throw new AssertionError(e);}}
+    /**
+     * Sans débordement : chaque élément visible de la page est entièrement à l’écran (ni coupé, ni hors cadre) et peut recevoir un
+     * geste. Les zones à défilement interne (terminal, éditeur) gardent leur propre cadre : elles sont vérifiées en tant que
+     * bloc, sans descendre dans leur contenu défilant.
+     */
+    private static void requireVisible(View racine){
+        if(!(racine instanceof android.view.ViewGroup))return;
+        android.view.ViewGroup groupe=(android.view.ViewGroup)racine;
+        for(int i=0;i<groupe.getChildCount();i++){
+            View v=groupe.getChildAt(i);
+            if(v.getVisibility()!=View.VISIBLE||!v.isShown()||v.getWidth()==0||v.getHeight()==0)continue;
+            Rect visible=new Rect();
+            require(v.getGlobalVisibleRect(visible)&&visible.width()==v.getWidth()&&visible.height()==v.getHeight(),
+                "Sans débordement, élément coupé ou hors écran : "+libelle(v)+" ; visible "+visible+" sur "+v.getWidth()+"×"+v.getHeight());
+            if(!(v instanceof android.widget.ScrollView)&&!(v instanceof android.widget.HorizontalScrollView))requireVisible(v);
+        }
+    }
+    private static String libelle(View v){
+        if(v instanceof android.widget.TextView&&((android.widget.TextView)v).getText().length()>0)return v.getClass().getSimpleName()+" « "+((android.widget.TextView)v).getText()+" »";
+        return v.getClass().getSimpleName()+(v.getContentDescription()!=null?" « "+v.getContentDescription()+" »":"");
+    }
     private static boolean sameFraming(JSONObject x,JSONObject y){
         for(Control c:new Control[]{Control.X,Control.Y,Control.ZOOM,Control.SIZE})if(x.optDouble(c.key,0)!=y.optDouble(c.key,0))return false;
         return true;
