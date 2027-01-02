@@ -516,7 +516,7 @@ final class FramingChecks {
             JSONObject beforePinch=framing(a);int pagePinch=page.getScrollY();
             float zoomBefore=Control.ZOOM.fvalue(beforePinch,f.closePortrait,false),sizeBefore=Control.SIZE.fvalue(beforePinch,f.closePortrait,false);
             float[] fixed=window(stage,stage.viewX(12),stage.viewY(12));
-            float dx=a.ui.f(60),dy=a.ui.f(60);
+            float dx=a.ui.f(120),dy=a.ui.f(120);
             // Sonde : même geste que gesture(), avec l’état de la scène relevé à chaque étape (assertions inchangées).
             Reading reading=a.reading;
             String avant="canFrame="+stage.canFrame()+" rendering="+(reading!=null&&reading.rendering())+" busy="+a.exports.busy();
