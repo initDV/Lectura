@@ -1,0 +1,11 @@
+{
+ "schema_version": 1,
+ "packs": [
+  {"domain_id": "alpha", "slug": "001-alpha", "title_fr": "Alpha", "version": "1.0", "file": "001-alpha-v1.0.zip",
+   "url": "https://github.com/initDV/atlas/releases/download/v1.0/001-alpha-v1.0.zip",
+   "size_bytes": 336, "sha256": "15a08f1ed76f35c193b2ed1cd74b33ee288cd3f04cfb23e531c87d95754355ff", "hologram_count": 1, "access": "free", "price_label": ""},
+  {"domain_id": "beta", "slug": "002-beta", "title_fr": "Beta", "version": "1.0", "file": "002-beta-v1.0.zip",
+   "url": "https://github.com/initDV/atlas/releases/download/v1.0/002-beta-v1.0.zip",
+   "size_bytes": 351, "sha256": "172c715f329b619b0ed061dabb7d86dee325d9ca8183cf8d9f51ba6eb540be82", "hologram_count": 1, "access": "free", "price_label": ""}
+ ]
+}

@@ -164,10 +164,13 @@ AtlasPanel::AtlasPanel(QWidget *parent) : QWidget(parent), network(new QNetworkA
     query->setClearButtonEnabled(true);
     layout->addWidget(query);
     results = new QListWidget; results->setAccessibleName("Sujets trouvés");
-    layout->addWidget(results, 1);
+    // Liste bornée en hauteur : la recherche reste compacte sous le bouton, au lieu d’un grand cadre vide.
+    results->setMaximumHeight(240);
+    layout->addWidget(results);
     detail = new QLabel; detail->setObjectName("hint"); detail->setWordWrap(true); detail->setTextFormat(Qt::PlainText);
     detail->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     layout->addWidget(detail);
+    layout->addStretch(1);
 
     connect(fetchButton, &QPushButton::clicked, this, &AtlasPanel::download);
     connect(query, &QLineEdit::textChanged, this, &AtlasPanel::refresh);

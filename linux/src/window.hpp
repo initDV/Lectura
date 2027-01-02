@@ -5,6 +5,7 @@
 #include "transcript.hpp"
 #include "model_download.hpp"
 #include "hd_voices.hpp"
+#include "cerveau_client.hpp"
 #include "holo_plan.hpp"
 #include "holo_show.hpp"
 #include "updater.hpp"
@@ -58,6 +59,8 @@ public:
     const journal::Journal &errorJournal() const { return errorLog; }
 protected:
     void closeEvent(QCloseEvent *event) override;
+    // Réduction de la fenêtre = « application en arrière-plan » (Android onPause) : pause et arrêt de l’export.
+    void changeEvent(QEvent *event) override;
     void showEvent(QShowEvent *event) override;
 private:
     struct Prepared { std::shared_ptr<const Track> track; QString error; };
@@ -95,6 +98,8 @@ private:
     /** Vitesse de la voix : enregistrée dans le projet ; la piste est refaite. */
     void applySpeed();
     void refreshSpeed();
+    void applyPitch();
+    void refreshPitch();
     /** Lisibilité et polices : enregistrées, puis appliquées au thème, au terminal et au texte. */
     void applyLook();
     void updateReadingPreview();
@@ -161,6 +166,12 @@ private:
     QString holoContext = QStringLiteral("auto");
     std::vector<holo::Decision> holoDecisions;
     std::vector<holo::TriggerEntry> holoEntries;
+    // Empreinte de l’Atlas installé (vide si absent ou ambigu : aucun BACKLOG) et dernière ligne journalisée.
+    QString holoAtlasSha, holoCerveauKey;
+    // Serveur local du Cerveau : requête asynchrone, réponse ignorée si la phrase a changé entre-temps.
+    cerveau::LocalClient *cerveauClient = nullptr;
+    void holoCerveauRefresh(const QString &shown, bool cerveauOn);
+    void holoCerveauDone(const QString &key, const QString &reason);
     holo::Gate holoGate;
     // Fenêtres d’apparition sur la lecture (recalculées quand le texte, le contexte, les décisions, le catalogue ou le délai changent).
     std::vector<holo::Show> holoShows;
@@ -193,7 +204,8 @@ private:
     // Lot 1 : projet, sortie audio, polices et lisibilité.
     QComboBox *projectFormat = nullptr, *interfaceFont = nullptr, *readingPresetBox = nullptr;
     QSpinBox *interfaceSizeBox = nullptr;
-    QSlider *projectSpeed = nullptr, *projectVolume = nullptr;
+    QSlider *projectSpeed = nullptr, *projectVolume = nullptr, *projectPitch = nullptr;
+    QLabel *projectPitchValue = nullptr, *pitchNote = nullptr;
     QSlider *readingLetter = nullptr, *readingWord = nullptr, *readingLine = nullptr, *readingMargin = nullptr;
     QLabel *projectSpeedValue = nullptr, *outputStatus = nullptr, *readingPreview = nullptr, *readingValues = nullptr;
     QPushButton *expandText = nullptr;

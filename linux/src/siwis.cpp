@@ -1,4 +1,5 @@
 #include "siwis.hpp"
+#include "kokoro.hpp"
 #include "script.hpp"
 
 #include <QCoreApplication>
@@ -206,7 +207,9 @@ void installSiwis(const QString &source, const QString &destination) {
 
 QVector<float> synthesizeSiwis(Track &track, const Request &request, const std::atomic_bool *cancel) {
     const auto voice = request.project.value("audio").toObject().value("voix").toObject();
-    const double speed = std::clamp(voice.value("vitesse").toDouble(1.15), .5, 2.);
+    // Kokoro : vitesse fixe 1,0 comme sur Android (qui ne transmet pas de vitesse à Kokoro).
+    const bool kokoro = !request.kokoroDirectory.isEmpty();
+    const double speed = kokoro ? 1.0 : std::clamp(voice.value("vitesse").toDouble(1.15), .5, 2.);
     const int cps = std::clamp(request.project.value("terminal").toObject().value("vitesseCps").toInt(28), 5, 120);
     const int rate = request.hdRate > 0 ? request.hdRate : siwisRate;
     QVector<float> pcm;
@@ -222,13 +225,15 @@ QVector<float> synthesizeSiwis(Track &track, const Request &request, const std::
         checkLength();
     };
     std::unique_ptr<Voice> engine;
+    std::unique_ptr<KokoroVoice> kokoroEngine;
     for (qsizetype at = 0; at < track.cues.size(); ++at) {
         ensureNotCancelled(cancel);
         auto &cue = track.cues[at];
         if (request.progress) request.progress->store(int(at));
         cue.start = millis();
         if (cue.spoken) {
-            if (!engine) engine = std::make_unique<Voice>(request.assets, request.siwisModel, request.hdConfig, request.hdSpeaker, rate);
+            if (kokoro) { if (!kokoroEngine) kokoroEngine = std::make_unique<KokoroVoice>(request.assets, request.kokoroDirectory); }
+            else if (!engine) engine = std::make_unique<Voice>(request.assets, request.siwisModel, request.hdConfig, request.hdSpeaker, rate);
             // Bound each inference while allowing long paragraphs. Prefer a space over splitting a word.
             for (qsizetype start = 0; start < cue.text.size();) {
                 auto end = std::min(start + 360, cue.text.size());
@@ -237,7 +242,16 @@ QVector<float> synthesizeSiwis(Track &track, const Request &request, const std::
                     if (split >= start + 180) end = split+1;
                     else if (cue.text.at(end-1).isHighSurrogate()) --end;
                 }
-                const auto count = engine->append(pcm, cue.text.mid(start, end-start).trimmed(), speed, peak, cancel);
+                const auto phrase = cue.text.mid(start, end-start).trimmed();
+                qsizetype count = 0;
+                if (kokoro) {
+                    const auto samples = kokoroEngine->synthesize(phrase, speed, cancel);
+                    for (const float sample : samples) peak = std::max(peak, double(std::abs(sample)));
+                    pcm += samples;
+                    count = samples.size();
+                } else {
+                    count = engine->append(pcm, phrase, speed, peak, cancel);
+                }
                 if (count == 0) silence(150);
                 checkLength();
                 start = end;

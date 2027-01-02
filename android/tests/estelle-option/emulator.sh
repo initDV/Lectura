@@ -138,9 +138,9 @@ if pull_proofs; then
     images=(android-mediatheque.png)
     if [[ $pkg == "$app_class" ]]; then
         verify_video atlas atlas-natif lectura-atlas.mp4 \
-            atlas-mp4-prisme.png atlas-mp4-texte.png atlas-mp4-grep.png || failed=1
+            atlas-mp4-hologramme-2-3s.png atlas-mp4-sans-holo-4-5s.png atlas-mp4-sans-holo-7-3s.png atlas-mp4-sans-holo-10-1s.png || failed=1
         images+=(android-rotation-paysage.png android-rotation-retour-portrait.png android-atlas-commandes-320.png
-            recit-honte.png recit-tendresse.png recit-peur.png recit-nostalgie.png
+            recit-hologramme-1.png recit-hologramme-2.png recit-hologramme-3.png recit-hologramme-4.png
             train-minuit-bouche-ouverte.png train-minuit-silence.png)
         if [[ ! -s "$out/surfaces/train-minuit-synchro.json" ]]; then
             echo '::error title=Récit Estelle::Le relevé PCM/lèvres et les repères des HOLO manquent.'

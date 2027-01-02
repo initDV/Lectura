@@ -2,6 +2,8 @@
 #include "atlas_dialog.hpp"
 #include "about_dialog.hpp"
 #include "atlas_packs.hpp"
+#include "holo_catalog.hpp"
+#include <QElapsedTimer>
 #include "draft.hpp"
 #include "journal.hpp"
 #include "tutorial_dialog.hpp"
@@ -13,6 +15,16 @@
 #include "subtitles.hpp"
 #include "siwis.hpp"
 #include "hd_voices.hpp"
+#include "kokoro.hpp"
+#include "cerveau.hpp"
+#include "cerveau_e5.hpp"
+#include "cerveau_client.hpp"
+#include "atlas_fingerprint.hpp"
+#include <QCryptographicHash>
+#include <bzlib.h>
+#include <algorithm>
+#include <cmath>
+#include <stdexcept>
 #include "release.hpp"
 #include "reading.hpp"
 #include "updater.hpp"
@@ -24,6 +36,7 @@
 #include <QAction>
 #include <QCryptographicHash>
 #include <QJsonArray>
+#include <QPushButton>
 #include <QJsonObject>
 #include <QMap>
 #include <QSysInfo>
@@ -131,6 +144,9 @@ class DesktopChecks : public QObject {
 private Q_SLOTS:
     void initTestCase();
     void projectsAndSilent();
+    void projectNormalisation();
+    void draftAfterSave();
+    void libraryPagingAndDelete();
     void allRigs();
     void importedAudio();
     void offlineVoice();
@@ -152,6 +168,20 @@ private Q_SLOTS:
     void atlasPacks();
     void atlasDialog();
     void atlasDownload();
+    void atlasRealPack();
+    void kokoroTokensAndStyle();
+    void kokoroArchive();
+    void kokoroDownloadLocal();
+    void kokoroRealSynthesis();
+    void cerveauOffByDefault();
+    void cerveauParsing();
+    void cerveauAbstention();
+    void cerveauAtlasFingerprint();
+    void cerveauE5Pure();
+    void cerveauJournal();
+    void cerveauServerAbsent();
+    void cerveauServerReply();
+    void cerveauParseAnalysis();
     void draftRestore();
     void aboutAndJournal();
     void tutorialSteps();
@@ -198,6 +228,89 @@ void DesktopChecks::projectsAndSilent() {
     QVERIFY_EXCEPTION_THROWN(openProject(tmp.filePath("future.lectura")), std::runtime_error);
     const std::atomic_bool cancelled(true);
     QVERIFY_EXCEPTION_THROWN(prepare({newProject(text), Source::LocalVoice, {}}, &cancelled), std::runtime_error);
+}
+
+// Partie 2 de la parité : valeurs hors bornes et personnage vide normalisés comme Project.fromJson (Android).
+void DesktopChecks::projectNormalisation() {
+    QTemporaryDir tmp;
+    const auto path = tmp.filePath("ancien.lectura");
+    QJsonObject raw{{"version", 1}, {"texte", "Bonjour."}, {"personnageId", ""},
+        {"terminal", QJsonObject{{"taille", 99}, {"vitesseCps", 0}, {"prompt", "très très long prompt"}}},
+        {"reglages", QJsonObject{{"mouvements", "bizarre"}, {"fond", "#0b0f14"}, {"contexteHolo", "x"}}},
+        {"audio", QJsonObject{{"voix", QJsonObject{{"vitesse", 9}, {"hauteur", -1}}}}},
+        {"segments", QJsonArray{QJsonObject{{"texte", ""}}, QJsonObject{{"texte", "Bonjour."}, {"debutMs", "x"}, {"finMs", 500}}}}};
+    saveProject(path, raw);
+    const auto p = openProject(path);
+    QCOMPARE(p.value("personnageId").toString(), QString("robot_lectura"));
+    QCOMPARE(p.value("terminal").toObject().value("taille").toInt(), 40);
+    QCOMPARE(p.value("terminal").toObject().value("vitesseCps").toInt(), 5);
+    QCOMPARE(int(p.value("terminal").toObject().value("prompt").toString().size()), 12);
+    QCOMPARE(p.value("reglages").toObject().value("mouvements").toString(), QString("normal"));
+    QCOMPARE(p.value("reglages").toObject().value("fond").toString(), QString("#0d0d12"));
+    QCOMPARE(p.value("reglages").toObject().value("contexteHolo").toString(), QString("auto"));
+    const auto voix = p.value("audio").toObject().value("voix").toObject();
+    QCOMPARE(voix.value("vitesse").toDouble(), 2.0);
+    QCOMPARE(voix.value("hauteur").toDouble(), 0.0);
+    const auto segments = p.value("segments").toArray();
+    QCOMPARE(int(segments.size()), 1);
+    QCOMPARE(segments.at(0).toObject().value("id").toInt(), 1);
+    QCOMPARE(segments.at(0).toObject().value("debutMs").toInt(), 0);
+    QCOMPARE(segments.at(0).toObject().value("finMs").toInt(), 500);
+    QCOMPARE(segments.at(0).toObject().value("expression").toString(), QString("auto"));
+    // Projet d’une version plus récente : refusé, comme Android.
+    raw["version"] = 2;
+    saveProject(path, raw);
+    QVERIFY_EXCEPTION_THROWN(openProject(path), std::runtime_error);
+}
+
+// Partie 2 : après enregistrement, le brouillon disparaît et n’est pas réécrit tant que rien ne change (Android save()).
+void DesktopChecks::draftAfterSave() {
+    QTemporaryDir tmp;
+    const auto file = tmp.filePath("brouillon.json");
+    const auto project = newProject("Un brouillon.");
+    QString key;
+    QVERIFY(draft::store(file, draft::State{project, {}, {}, true}, key));
+    QVERIFY(QFile::exists(file));
+    draft::saved(file, draft::State{project, tmp.filePath("x.lectura"), {}, false}, key);
+    QVERIFY(!QFile::exists(file));
+    QVERIFY(!draft::store(file, draft::State{project, tmp.filePath("x.lectura"), {}, false}, key));
+    QVERIFY(!QFile::exists(file));
+}
+
+// Partie 3 : bibliothèque paginée par 30 (Android), suppression du projet et de son audio voisine.
+void DesktopChecks::libraryPagingAndDelete() {
+    QTemporaryDir tmp;
+    QSettings settings;
+    const auto previous = settings.value("library/folder");
+    settings.setValue("library/folder", tmp.path());
+    for (int i = 0; i < 31; ++i) {
+        auto p = newProject("Texte " + QString::number(i));
+        p["titre"] = "Projet " + QString::number(100 + i);
+        saveProject(tmp.filePath(QString("p%1.lectura").arg(i)), p);
+    }
+    const auto audio = tmp.filePath("Lectura.audio.wav");
+    saveFile(audio, QByteArray("RIFF-audio-de-test"));
+    auto withAudio = newProject("Avec audio.");
+    withAudio["titre"] = "Avec audio";
+    withAudio["audio"] = QJsonObject{{"source", "fichier"}, {"fichierLocal", "Lectura.audio.wav"}};
+    saveProject(tmp.filePath("avec-audio.lectura"), withAudio);
+    {
+        LibraryDialog dialog;
+        auto *rows = dialog.findChild<QListWidget *>("libraryRows");
+        auto *more = dialog.findChild<QPushButton *>("libraryMore");
+        QVERIFY(rows && more);
+        QCOMPARE(rows->count(), 30);
+        QVERIFY(!more->isHidden());
+        more->click();
+        QCOMPARE(rows->count(), 32);
+        QVERIFY(more->isHidden());
+    }
+    deleteProject(tmp.filePath("avec-audio.lectura"));
+    QVERIFY(!QFile::exists(tmp.filePath("avec-audio.lectura")));
+    QVERIFY(!QFile::exists(audio));
+    QVERIFY(QFile::exists(tmp.filePath("p0.lectura")));
+    if (previous.isValid()) settings.setValue("library/folder", previous);
+    else settings.remove("library/folder");
 }
 
 void DesktopChecks::allRigs() {
@@ -981,6 +1094,7 @@ struct AtlasServer {
     QMap<QString, QByteArray> files;  // fichiers nommés par chemin (prioritaires sur index et pack)
     qint64 cutAfter = -1;     // première réponse du ZIP seulement : coupée après N octets du corps
     bool honourRange = true;  // false : la réponse ignore « Range » et renvoie 200 complet
+    bool refuseRange = false; // true : toute requête « Range » du ZIP reçoit 416, comme un serveur qui refuse la reprise
     bool redirectPack = false;  // true : le ZIP est d’abord redirigé (302) vers un autre chemin, comme GitHub Releases
     QStringList ranges;       // valeurs « Range » reçues, par exemple « 20000- »
     int packResponses = 0;
@@ -1000,10 +1114,12 @@ struct AtlasServer {
         const auto lines = request.split(QStringLiteral("\r\n"));
         const auto path = lines.value(0).section(' ', 1, 1);
         qint64 start = 0;
+        bool ranged = false;
         for (const auto &line : lines) {
             if (line.startsWith(QStringLiteral("Range: bytes="), Qt::CaseInsensitive)) {
                 const auto spec = line.mid(QStringLiteral("Range: bytes=").size());
                 ranges << spec;
+                ranged = true;
                 if (honourRange) start = spec.section('-', 0, 0).toLongLong();
             }
         }
@@ -1023,6 +1139,12 @@ struct AtlasServer {
             socket->disconnectFromHost();
             return;
         } else {
+            if (ranged && refuseRange) {
+                socket->write(QByteArrayLiteral("HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */")
+                    + QByteArray::number(qint64(pack.size())) + QByteArrayLiteral("\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"));
+                socket->disconnectFromHost();
+                return;
+            }
             const auto first = packResponses++ == 0;
             qint64 send = pack.size() - start;
             if (start > 0) head = QStringLiteral("HTTP/1.1 206 Partial Content\r\nContent-Range: bytes %1-%2/%3\r\n")
@@ -1044,9 +1166,11 @@ struct AtlasServer {
 void DesktopChecks::hdVoiceCatalogue() {
     // Liste et catalogue des voix Lectura HD : mêmes voix et mêmes noms que sur Android, entrée vérifiée avant tout téléchargement.
     // Gilles retiré du PC : licence de la base Ryan (CC BY-NC-SA 4.0) à vérifier avant toute réintégration.
-    QCOMPARE(hdVoices().size(), 9);
+    QCOMPARE(hdVoices().size(), 10);
     QCOMPARE(hdVoices().at(0).id, QStringLiteral("siwis"));
     QCOMPARE(hdVoices().at(1).id, QStringLiteral("tom"));
+    QCOMPARE(hdVoices().at(2).id, QStringLiteral("kokoro-siwis"));
+    QCOMPARE(hdVoices().at(2).name, QStringLiteral("Siwis · F · Kokoro"));
     QCOMPARE(hdVoiceById(QStringLiteral("mls_m3"))->speaker, 5);
     QVERIFY(!hdVoiceById(QStringLiteral("gilles")));
     const auto hash = QString(64, QLatin1Char('a'));
@@ -1250,6 +1374,30 @@ void DesktopChecks::atlasPacks() {
     QCOMPARE(packs.size(), 1);
     QCOMPARE(packs.at(0).version, QString("0.7.2"));
     QCOMPARE(packs.at(0).count, 100);
+    // Index publié (initDV/atlas v0.7.5) : même forme que la release, avec les champs que l’application ignore (file, icon, catalog, miniatures).
+    const QByteArray published = R"JSON({"schema_version": 1, "packs": [
+ {"domain_id": "processor", "slug": "001-processeur", "title_fr": "Processeur", "version": "0.7.2",
+  "file": "001-processeur-v0.7.2.zip", "url": "https://github.com/initDV/atlas/releases/latest/download/001-processeur-latest.zip",
+  "size_bytes": 304970, "sha256": "0e325c5ea63b3c9aa2dc884702db0cd4abddcd6c7890adc44dce114ddc7cf11d", "hologram_count": 100,
+  "icon": {"url": "https://github.com/initDV/atlas/releases/latest/download/icon-001-processeur.svg", "size_bytes": 525, "sha256": "d8e59b332c33a2384aee4ab72e9c480f97506c2a6e9fbc81b573884b40ca660b"},
+  "catalog": {"url": "https://github.com/initDV/atlas/releases/latest/download/001-processeur-catalog.json", "size_bytes": 17391, "sha256": "372b910fb3d07a574ef7a6ac32437de0fa7bf1198065718cf733724ab0834ac9"},
+  "miniatures": {"url": "https://github.com/initDV/atlas/releases/latest/download/miniatures-001-processeur.zip", "size_bytes": 519324, "sha256": "da76ea7ca47bd452310784e28946999dec3e9a034dc77a0edbc7e59092381da4"},
+  "access": "free", "price_label": ""},
+ {"domain_id": "computer-science", "slug": "003-informatique", "title_fr": "Informatique", "version": "0.2.0",
+  "file": "003-informatique-v0.2.0.zip", "url": "https://github.com/initDV/atlas/releases/latest/download/003-informatique-latest.zip",
+  "size_bytes": 255479, "sha256": "2809488474e989934223dee9abd7c98f7769367840d921587cee3810ccaff155", "hologram_count": 100,
+  "icon": {"url": "https://github.com/initDV/atlas/releases/latest/download/icon-003-informatique.svg", "size_bytes": 519, "sha256": "876066a5fca9d4448468925a3fd56a9893e325007176718e849464d444aca2c3"},
+  "catalog": {"url": "https://github.com/initDV/atlas/releases/latest/download/003-informatique-catalog.json", "size_bytes": 15971, "sha256": "77c3f26b62d57f828dde4b32cad453ca8adbaab3783dc1bcfe44059ca0ef219a"},
+  "miniatures": {"url": "https://github.com/initDV/atlas/releases/latest/download/miniatures-003-informatique.zip", "size_bytes": 369997, "sha256": "7c34090a8173c0fec8524ea8aea944e05ea6244c8bff7f5167681373d23bfbbf"},
+  "access": "free", "price_label": ""}
+]})JSON";
+    QVector<AtlasPack> published_packs;
+    QVERIFY(parseAtlasPacks(published, &published_packs, &error));
+    QCOMPARE(published_packs.size(), 2);
+    QCOMPARE(published_packs.at(0).domainId, QStringLiteral("processor"));
+    QCOMPARE(published_packs.at(1).domainId, QStringLiteral("computer-science"));
+    QCOMPARE(published_packs.at(1).size, qint64(255479));
+    QVERIFY(published_packs.at(0).url.startsWith(QStringLiteral("https://github.com/initDV/atlas/releases/")));
     // Une entrée invalide refuse l’index entier : empreinte courte, taille nulle, schéma inconnu, slug répété.
     QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", "ABC", 5)}), &packs, &error));
     QVERIFY(!parseAtlasPacks(index({entry("001-processeur", "0.7.2", sha, 0)}), &packs, &error));
@@ -1356,6 +1504,29 @@ void DesktopChecks::atlasDownload() {
     }
     server.honourRange = true;
 
+    // Cas 5 : coupure, puis le serveur refuse la reprise (416) : une seule nouvelle tentative, depuis zéro, réussit.
+    publish(sha);
+    server.ranges.clear();
+    server.packResponses = 0;
+    server.cutAfter = 20000;
+    server.refuseRange = true;
+    {
+        QTemporaryDir tmp;
+        const auto root = tmp.filePath("atlas");
+        AtlasDialog dialog(root);
+        button(dialog, "atlasCheck")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 1, 15000);
+        button(dialog, "atlasInstall")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(status(dialog).contains("interrompu"), 15000);
+        server.cutAfter = -1;
+        button(dialog, "atlasInstall")->click();
+        QTRY_COMPARE_WITH_TIMEOUT(dialog.proposals(), 0, 15000);
+        QCOMPARE(server.ranges.last(), QStringLiteral("20000-"));
+        QCOMPARE(sha256Hex(QDir(root).filePath("processeur/0.7.2.zip")), sha);
+        QVERIFY(!QFile::exists(QDir(root).filePath("processeur/0.7.2.zip.part")));
+    }
+    server.refuseRange = false;
+
     // Cas 3 : empreinte publiée fausse : le pack est refusé, supprimé, rien n’est installé.
     publish(QString(64, 'c'));
     server.packResponses = 0;
@@ -1390,6 +1561,46 @@ void DesktopChecks::atlasDownload() {
     server.redirectPack = false;
     qputenv("LECTURA_TEST_ATLAS_INDEX", QByteArray());
     qputenv("LECTURA_TEST_ATLAS_PREFIX", QByteArray());
+}
+
+void DesktopChecks::atlasRealPack() {
+    // Test réel contre GitHub, lancé à la main par la CI (entrée atlas_reel) : index publié, sept packs installés et lus.
+    if (qEnvironmentVariable("LECTURA_TEST_ATLAS_REAL") != QStringLiteral("1")) QSKIP("Test réel désactivé (LECTURA_TEST_ATLAS_REAL=1).");
+    qunsetenv("LECTURA_TEST_ATLAS_INDEX");
+    qunsetenv("LECTURA_TEST_ATLAS_PREFIX");
+    QTemporaryDir tmp;
+    const auto root = tmp.filePath("atlas");
+    AtlasDialog dialog(root);
+    dialog.findChild<QPushButton *>("atlasCheck")->click();
+    QTRY_VERIFY_WITH_TIMEOUT(dialog.proposals() > 0, 60000);
+    const int total = dialog.proposals();
+    QVERIFY2(total > 0, "Aucune proposition publiée.");
+    for (int done = 0; done < total; ++done) {
+        // Un seul téléchargement à la fois : on lance la ligne suivante quand la précédente est installée.
+        QPushButton *next = nullptr;
+        for (auto *button : dialog.findChildren<QPushButton *>("atlasInstall")) {
+            if (!button->parentWidget()->isHidden()) { next = button; break; }
+        }
+        QVERIFY2(next, "Plus de ligne à installer alors que des propositions restent.");
+        next->click();
+        QElapsedTimer timer;
+        timer.start();
+        const auto failed = [&] {
+            const auto text = dialog.findChild<QLabel *>("atlasStatus")->text();
+            return text.contains(QStringLiteral("refusé")) || text.contains(QStringLiteral("interrompu"));
+        };
+        while (dialog.proposals() > total - done - 1 && timer.elapsed() < 240000 && !failed()) QTest::qWait(200);
+        QVERIFY2(dialog.proposals() == total - done - 1,
+                 qPrintable("Installation incomplète : " + dialog.findChild<QLabel *>("atlasStatus")->text()));
+    }
+    const auto domains = QDir(root).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+    QCOMPARE(int(domains.size()), total);
+    for (const auto &domain : domains) QVERIFY2(!installedAtlasVersion(root, domain).isEmpty(), qPrintable(domain));
+    // Les dessins se lisent : catalogue non vide et SVG du premier dessin.
+    const auto holograms = installedHolograms(root);
+    QVERIFY2(!holograms.empty(), "Aucun dessin lu dans les packs installés.");
+    QVERIFY(!installedHologramSvg(root, holograms.front().id).isEmpty());
+    qInfo() << "Atlas réel :" << domains.size() << "domaines," << holograms.size() << "dessins lus";
 }
 
 void DesktopChecks::voiceDownload() {
@@ -1676,7 +1887,19 @@ void DesktopChecks::interfaceText() {
     QStringList names;
     const auto tabs = rail->findChildren<QToolButton *>();
     for (auto *tab : tabs) names << tab->text();
-    QCOMPARE(names, (QStringList{"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Appli", "HOLO"}));
+    QCOMPARE(names, (QStringList{"Projet", "Persos", "Décors", "Texte", "Caméra", "Export", "Réglages", "Cerveau", "Appli", "HOLO"}));
+    // Cerveau entre Réglages et Appli (ordre Android) : il ouvre le panneau HOLO/Cerveau ; Appli ouvre le menu Appli.
+    auto *pages = window.findChild<QStackedWidget *>("panel");
+    QVERIFY(pages);
+    auto pageHas = [pages](const QString &title) {
+        for (auto *label : pages->currentWidget()->findChildren<QLabel *>())
+            if (label->text() == title) return true;
+        return false;
+    };
+    for (auto *tab : tabs) {
+        if (tab->text() == "Cerveau") { tab->click(); QTest::qWait(20); QVERIFY(pageHas("09  /  HOLO")); }
+        if (tab->text() == "Appli") { tab->click(); QTest::qWait(20); QVERIFY(pageHas("Application")); QVERIFY(pageHas("Aide")); }
+    }
     bool keysShown = false, doubled = false;
     for (auto *label : window.findChildren<QLabel *>()) {
         if (!label->text().contains("Alt+")) continue;
@@ -1743,6 +1966,484 @@ void DesktopChecks::solidBackground() {
     QCOMPARE(solid.pixelColor(4, 240), green);
     QVERIFY(kept.pixelColor(4, 3) != green);  // avec décor, le fond du projet n’apparaît pas dans les coins
     QVERIFY(solid.pixelColor(160, 240) != green);  // le personnage reste dessiné
+}
+
+
+void DesktopChecks::kokoroTokensAndStyle() {
+    // tokens.txt : « symbole id » ; la ligne « ␠ id » désigne l’espace ; doublon et ligne sans id refusés.
+    const QByteArray text = QByteArrayLiteral("; 1\n: 2\n, 3\n. 4\n! 5\n? 6\n- 7\na 8\ne 9\no 10\n 11\n\xc9\xb2 12\n");
+    const auto map = parseKokoroTokens(text);
+    QCOMPARE(int(map.size()), 12);
+    QCOMPARE(map.value(QStringLiteral(";")), 1);
+    QCOMPARE(map.value(QStringLiteral(" ")), 11);
+    QCOMPARE(map.value(QString::fromUtf8("\xc9\xb2")), 12);
+    QVERIFY_EXCEPTION_THROWN(parseKokoroTokens(text + QByteArrayLiteral("a 13\n")), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(parseKokoroTokens(text + QByteArrayLiteral("bonjour\n")), std::runtime_error);
+
+    // voices.bin : 54 voix × 510 lignes × 256 flottants ; la ligne suit la longueur de la séquence (bornée).
+    QByteArray voices(qsizetype(kokoroSpeakers) * kokoroRows * kokoroStyleDim * 4, '\0');
+    auto *floats = reinterpret_cast<float *>(voices.data());
+    for (qsizetype i = 0; i < voices.size() / 4; ++i) floats[i] = float(i);
+    const auto style = kokoroStyle(voices, kokoroSid, 12);
+    QCOMPARE(int(style.size()), kokoroStyleDim);
+    QCOMPARE(style.at(0), float((kokoroSid * kokoroRows + 12) * kokoroStyleDim));
+    QCOMPARE(kokoroStyle(voices, kokoroSid, 900).at(0), float((kokoroSid * kokoroRows + kokoroRows - 1) * kokoroStyleDim));
+    QVERIFY_EXCEPTION_THROWN(kokoroStyle(voices.left(100), kokoroSid, 12), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(kokoroStyle(voices, kokoroSpeakers, 12), std::runtime_error);
+}
+
+void DesktopChecks::kokoroArchive() {
+    // Archive tar.bz2 synthétique : même dossier racine que l’officielle, tailles réduites pour le test.
+    const auto entry = [](const QByteArray &name, const QByteArray &content) {
+        QByteArray header(512, '\0');
+        header.replace(0, name.size(), name);
+        header.replace(124, 11, QByteArray::number(content.size(), 8).rightJustified(11, '0'));
+        header[156] = '0';
+        return header + content + QByteArray((512 - content.size() % 512) % 512, '\0');
+    };
+    const QByteArray root = QByteArrayLiteral("kokoro-int8-multi-lang-v1_0/");
+    const QVector<KokoroFile> files = {{QStringLiteral("model.int8.onnx"), 5}, {QStringLiteral("voices.bin"), 8},
+        {QStringLiteral("tokens.txt"), 4}, {QStringLiteral("LICENSE"), 3}, {QStringLiteral("README.md"), 2}};
+    const QMap<QString, QByteArray> contents = {{QStringLiteral("model.int8.onnx"), "model"}, {QStringLiteral("voices.bin"), "12345678"},
+        {QStringLiteral("tokens.txt"), "abcd"}, {QStringLiteral("LICENSE"), "MIT"}, {QStringLiteral("README.md"), "hi"}};
+    const auto archiveOf = [&](const QMap<QString, QByteArray> &parts) {
+        QByteArray tar;
+        tar += entry(root, QByteArray());  // répertoire racine (taille nulle, non régulier ou vide : ignoré)
+        for (auto it = parts.constBegin(); it != parts.constEnd(); ++it) tar += entry(root + it.key().toUtf8(), it.value());
+        tar += QByteArray(1024, '\0');
+        QByteArray packed(int(tar.size() * 1.01) + 600, '\0');
+        unsigned length = unsigned(packed.size());
+        if (BZ2_bzBuffToBuffCompress(packed.data(), &length, tar.data(), unsigned(tar.size()), 9, 0, 30) != BZ_OK) return QByteArray();
+        return packed.left(int(length));
+    };
+    QTemporaryDir tmp;
+    const auto write = [&](const QString &name, const QByteArray &bytes) {
+        QFile file(tmp.filePath(name));
+        file.open(QIODevice::WriteOnly);
+        file.write(bytes);  // une écriture ratée donne une archive absente : l’extraction le signale
+        return file.fileName();
+    };
+
+    // Cas 1 : archive complète : fichiers rangés, rien de partiel.
+    const auto good = write(QStringLiteral("good.tar.bz2"), archiveOf(contents));
+    const auto target = tmp.filePath(QStringLiteral("voices/kokoro"));
+    QString error;
+    QVERIFY2(extractKokoroArchive(good, target, files, &error), qPrintable(error));
+    for (const auto &file : files) {
+        QFile check(QDir(target).filePath(file.name));
+        QVERIFY(check.open(QIODevice::ReadOnly));
+        QCOMPARE(check.readAll(), contents.value(file.name));
+    }
+    QVERIFY(QDir(target).entryList({QStringLiteral("*.part")}, QDir::Files).isEmpty());
+
+    // Cas 2 : un fichier manque : refus, aucun fichier rangé.
+    auto partial = contents;
+    partial.remove(QStringLiteral("README.md"));
+    const auto missing = write(QStringLiteral("missing.tar.bz2"), archiveOf(partial));
+    const auto second = tmp.filePath(QStringLiteral("second"));
+    QVERIFY(!extractKokoroArchive(missing, second, files, &error));
+    QVERIFY(error.contains(QStringLiteral("incomplète")));
+    QVERIFY(QDir(second).entryList(QDir::Files).isEmpty());
+
+    // Cas 3 : taille inattendue (fichier plus grand que prévu) : refus, rien n’est rangé.
+    auto grown = contents;
+    grown[QStringLiteral("tokens.txt")] = "abcdefgh";
+    const auto big = write(QStringLiteral("big.tar.bz2"), archiveOf(grown));
+    const auto third = tmp.filePath(QStringLiteral("third"));
+    QVERIFY(!extractKokoroArchive(big, third, files, &error));
+    QVERIFY(QDir(third).entryList(QDir::Files).isEmpty());
+
+    // Cas 4 : archive tronquée : refus, rien n’est rangé.
+    auto whole = archiveOf(contents);
+    const auto cut = write(QStringLiteral("cut.tar.bz2"), whole.left(whole.size() / 2));
+    const auto fourth = tmp.filePath(QStringLiteral("fourth"));
+    QVERIFY(!extractKokoroArchive(cut, fourth, files, &error));
+    QVERIFY(QDir(fourth).entryList(QDir::Files).isEmpty());
+}
+
+void DesktopChecks::kokoroDownloadLocal() {
+    // Téléchargement contre le serveur de la recette : empreinte vérifiée, extraction, fichiers installés.
+    const QVector<KokoroFile> files = {{QStringLiteral("model.int8.onnx"), 5}, {QStringLiteral("voices.bin"), 8},
+        {QStringLiteral("tokens.txt"), 4}, {QStringLiteral("LICENSE"), 3}, {QStringLiteral("README.md"), 2}};
+    const QByteArray root = QByteArrayLiteral("kokoro-int8-multi-lang-v1_0/");
+    const auto entry = [&](const QString &name, const QByteArray &content) {
+        QByteArray header(512, '\0');
+        const auto full = root + name.toUtf8();
+        header.replace(0, full.size(), full);
+        header.replace(124, 11, QByteArray::number(content.size(), 8).rightJustified(11, '0'));
+        header[156] = '0';
+        return header + content + QByteArray((512 - content.size() % 512) % 512, '\0');
+    };
+    QByteArray tar;
+    tar += entry(QStringLiteral("model.int8.onnx"), "model");
+    tar += entry(QStringLiteral("voices.bin"), "12345678");
+    tar += entry(QStringLiteral("tokens.txt"), "abcd");
+    tar += entry(QStringLiteral("LICENSE"), "MIT");
+    tar += entry(QStringLiteral("README.md"), "hi");
+    tar += QByteArray(1024, '\0');
+    QByteArray packed(int(tar.size() * 1.01) + 600, '\0');
+    unsigned length = unsigned(packed.size());
+    QVERIFY(BZ2_bzBuffToBuffCompress(packed.data(), &length, tar.data(), unsigned(tar.size()), 9, 0, 30) == BZ_OK);
+    packed.resize(int(length));
+    const auto sha = QCryptographicHash::hash(packed, QCryptographicHash::Sha256);
+
+    AtlasServer server;
+    server.pack = packed;
+    QTemporaryDir tmp;
+    const auto directory = tmp.filePath(QStringLiteral("voices/kokoro"));
+    auto *download = new KokoroDownload(server.url(QStringLiteral("/objects/kokoro.tar.bz2")), packed.size(), sha, files, directory);
+    QSignalSpy finished(download, &KokoroDownload::finished);
+    download->start();
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 30000);
+    QVERIFY2(finished.at(0).at(0).toBool(), qPrintable(finished.at(0).at(1).toString()));
+    QCOMPARE(QFileInfo(QDir(directory).filePath(QStringLiteral("voices.bin"))).size(), qint64(8));
+    QVERIFY(!QFile::exists(QDir(directory).filePath(QStringLiteral("kokoro-int8-multi-lang-v1_0.tar.bz2"))));
+    download->deleteLater();
+
+    // Empreinte fausse : refus, aucun fichier installé.
+    AtlasServer other;
+    other.pack = packed;
+    QTemporaryDir bad;
+    const auto badDirectory = bad.filePath(QStringLiteral("voices/kokoro"));
+    auto *refused = new KokoroDownload(other.url(QStringLiteral("/objects/kokoro.tar.bz2")), packed.size(), QByteArray(32, 'c'), files, badDirectory);
+    QSignalSpy rejected(refused, &KokoroDownload::finished);
+    refused->start();
+    QTRY_COMPARE_WITH_TIMEOUT(rejected.count(), 1, 30000);
+    QVERIFY(!rejected.at(0).at(0).toBool());
+    QVERIFY(QDir(badDirectory).entryList(QDir::Files).isEmpty());
+    refused->deleteLater();
+}
+
+void DesktopChecks::kokoroRealSynthesis() {
+    // Test réel contre GitHub (manuel : LECTURA_TEST_KOKORO=1, entrée kokoro_reel de la CI).
+    if (qEnvironmentVariable("LECTURA_TEST_KOKORO") != QStringLiteral("1")) QSKIP("Test réel désactivé (LECTURA_TEST_KOKORO=1).");
+    // Dossier réel de la voix (kokoroDirectory) : le test de CI repart d’un répertoire neuf.
+    auto *download = KokoroDownload::official();
+    QSignalSpy finished(download, &KokoroDownload::finished);
+    download->start();
+    QTRY_COMPARE_WITH_TIMEOUT(finished.count(), 1, 900000);
+    QVERIFY2(finished.at(0).at(0).toBool(), qPrintable(finished.at(0).at(1).toString()));
+    download->deleteLater();
+    QVERIFY(kokoroInstalled());
+
+    KokoroVoice voice(QString::fromLatin1(LECTURA_TEST_ASSETS), kokoroDirectory());
+    const auto pcm = voice.synthesize(QStringLiteral("Bonjour, ceci est un test de la voix Kokoro."), 1.0);
+    QVERIFY(!pcm.isEmpty());
+    const double seconds = pcm.size() / double(kokoroRate);
+    double peak = 0;
+    for (const float sample : pcm) peak = std::max(peak, double(std::abs(sample)));
+    QVERIFY2(seconds > 1.0 && seconds < 15.0, qPrintable(QStringLiteral("Durée Kokoro : %1 s").arg(seconds)));
+    QVERIFY2(peak > 0.01, "Signal Kokoro silencieux.");
+    qInfo() << "Kokoro réel :" << pcm.size() << "échantillons," << seconds << "s, crête" << peak;
+    // Phrase longue (plus de 510 symboles) : coupée sur un espace, les deux moitiés recollées.
+    const auto longText = QStringLiteral("Bonjour, ceci est un test de la voix Kokoro. ").repeated(20);
+    const auto longPcm = voice.synthesize(longText, 1.0);
+    const double longSeconds = longPcm.size() / double(kokoroRate);
+    QVERIFY2(longSeconds > 30.0, qPrintable(QStringLiteral("Phrase longue Kokoro trop courte : %1 s").arg(longSeconds)));
+    qInfo() << "Kokoro long :" << longSeconds << "s";
+    QVERIFY(hdVoiceIsKokoro(*hdVoiceById(QStringLiteral("kokoro-siwis"))));
+}
+
+void DesktopChecks::cerveauOffByDefault() {
+    // Éteint : le moteur n’est jamais appelé et rien n’est proposé (non-régression : aucun texte envoyé).
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingEnabled));
+    QVERIFY(!cerveau::enabledSetting());
+    int calls = 0;
+    const cerveau::Backend counting = [&](const QString &, const QString &, const QString &) {
+        ++calls;
+        return QByteArray("{}");
+    };
+    QVERIFY(!cerveau::consult(cerveau::enabledSetting(), QStringLiteral("Bonjour."), QStringLiteral("auto"), QString(), counting).has_value());
+    QCOMPARE(calls, 0);
+    // Serveur local : éteint, aucune requête ne part.
+    lectura::cerveau::LocalClient client;
+    QVERIFY(client.analyze(QStringLiteral("Bonjour."), QStringLiteral("auto"), QString()).isEmpty());
+    QCOMPARE(client.requestsStarted(), 0);
+    cerveau::setEnabled(true);
+    QVERIFY(cerveau::enabledSetting());
+    cerveau::setEnabled(false);
+    QVERIFY(!cerveau::enabledSetting());
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingEnabled));
+}
+
+void DesktopChecks::cerveauParsing() {
+    using namespace lectura::cerveau;
+    const auto json = [](const QString &text) { return text.toUtf8(); };
+    const QString tech = QStringLiteral("technique"), sha = QStringLiteral("abc123");
+
+    // NON explicite, trois propositions au plus.
+    const auto non = parse(json(R"({"contract_version":"1","status":"ready","triage":"NON","reason_code":"simple_mention",
+        "proof_refs":["p1"],"atlas_sha256":"abc123","proposals":[
+        {"card_id":"a","title":"A","score":0.9},{"card_id":"b","title":"B","score":0.8},
+        {"card_id":"c","title":"C","score":0.7},{"card_id":"d","title":"D","score":0.6}]})"), tech, sha);
+    QCOMPARE(non.triage, QStringLiteral("NON"));
+    QCOMPARE(non.reasonCode, QStringLiteral("simple_mention"));
+    QCOMPARE(int(non.proposals.size()), 3);
+
+    // BACKLOG : même empreinte Atlas, contexte technique, preuve jointe.
+    const auto backlog = parse(json(R"({"contract_version":"1","status":"rebuilt","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"abc123","proposals":[]})"), tech, sha);
+    QCOMPARE(backlog.triage, QStringLiteral("BACKLOG_CATALOGUE"));
+
+    // Garde-fous : empreinte périmée, contexte non technique, preuve absente → à vérifier.
+    const auto stale = parse(json(R"({"contract_version":"1","status":"ready","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"ancienne"})"), tech, sha);
+    QCOMPARE(stale.triage, QStringLiteral("à vérifier"));
+    QCOMPARE(stale.reasonCode, QStringLiteral("stale_atlas_proof"));
+    const auto story = parse(json(R"({"contract_version":"1","status":"ready","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"abc123"})"), QStringLiteral("recit"), sha);
+    QCOMPARE(story.triage, QStringLiteral("à vérifier"));
+    QCOMPARE(story.reasonCode, QStringLiteral("context_not_technical"));
+    const auto auto_ = parse(json(R"({"contract_version":"1","status":"ready","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"abc123"})"), QStringLiteral("auto"), sha);
+    QCOMPARE(auto_.triage, QStringLiteral("à vérifier"));
+    // Empreinte Atlas courante inconnue : aucun BACKLOG.
+    const auto unknown = parse(json(R"({"contract_version":"1","status":"ready","triage":"BACKLOG_CATALOGUE",
+        "proof_refs":["audit-1"],"atlas_sha256":"abc123"})"), tech, QString());
+    QCOMPARE(unknown.triage, QStringLiteral("à vérifier"));
+    QCOMPARE(unknown.reasonCode, QStringLiteral("stale_atlas_proof"));
+    const auto noProof = parse(json(R"({"contract_version":"1","status":"ready","triage":"NON","reason_code":"simple_mention"})"), tech, sha);
+    QCOMPARE(noProof.triage, QStringLiteral("à vérifier"));
+    QCOMPARE(noProof.reasonCode, QStringLiteral("no_explicit_signal"));
+
+    // Index absent côté Cerveau : aucune proposition reprise.
+    const auto absent = parse(json(R"({"contract_version":"1","status":"à vérifier","reason_code":"index_absent",
+        "proposals":[{"card_id":"a","title":"A","score":0.9}]})"), tech, sha);
+    QCOMPARE(absent.triage, QStringLiteral("à vérifier"));
+    QVERIFY(absent.proposals.empty());
+    QCOMPARE(absent.reasonCode, QStringLiteral("index_absent"));
+
+    // Scores hors bornes ou sans identifiant : ignorés.
+    const auto bounded = parse(json(R"({"contract_version":"1","status":"ready","triage":"à vérifier",
+        "proposals":[{"card_id":"a","score":1.5},{"card_id":"","score":0.5},{"card_id":"ok","score":0.4}]})"), tech, sha);
+    QCOMPARE(int(bounded.proposals.size()), 1);
+    QCOMPARE(bounded.proposals[0].cardId, QStringLiteral("ok"));
+}
+
+void DesktopChecks::cerveauAbstention() {
+    using namespace lectura::cerveau;
+    // Contrat inconnu, JSON cassé, statut ou triage inconnus : abstention, jamais de placement.
+    QCOMPARE(parse(QByteArray(R"({"contract_version":"2","status":"ready","triage":"NON"})"), QStringLiteral("technique"), QString()).reasonCode,
+             QStringLiteral("contract_unsupported"));
+    QCOMPARE(parse(QByteArray("{pas du json"), QStringLiteral("technique"), QString()).reasonCode, QStringLiteral("bad_response"));
+    QCOMPARE(parse(QByteArray(R"({"contract_version":"1","status":"peut-être","triage":"NON"})"), QStringLiteral("technique"), QString()).reasonCode,
+             QStringLiteral("bad_response"));
+    QCOMPARE(parse(QByteArray(R"({"contract_version":"1","status":"ready","triage":"OUI"})"), QStringLiteral("technique"), QString()).reasonCode,
+             QStringLiteral("bad_response"));
+
+    // Sans réglage de moteur : motif « poids absents », puis « moteur absent » si le fichier existe.
+    qputenv("CERVEAU_E5_MODEL_PATH", "");
+    const auto noModel = consult(true, QStringLiteral("Bonjour."), QStringLiteral("auto"), QString());
+    QVERIFY(noModel.has_value());
+    QCOMPARE(noModel->triage, QStringLiteral("à vérifier"));
+    QCOMPARE(noModel->reasonCode, QStringLiteral("model_absent"));
+    QVERIFY(noModel->line.contains(QStringLiteral("Le placement de Lectura est inchangé")));
+    qputenv("CERVEAU_E5_MODEL_PATH", QFileInfo(QStringLiteral(__FILE__)).absoluteFilePath().toUtf8());
+    QCOMPARE(consult(true, QStringLiteral("Bonjour."), QStringLiteral("auto"), QString())->reasonCode, QStringLiteral("tokenizer_absent"));
+    qputenv("CERVEAU_E5_TOKENIZER_PATH", QFileInfo(QStringLiteral(__FILE__)).absoluteFilePath().toUtf8());
+    QCOMPARE(consult(true, QStringLiteral("Bonjour."), QStringLiteral("auto"), QString())->reasonCode, QStringLiteral("index_absent"));
+    qunsetenv("CERVEAU_E5_MODEL_PATH");
+    qunsetenv("CERVEAU_E5_TOKENIZER_PATH");
+
+    // Moteur en erreur : abstention, le texte d’erreur n’est pas repris.
+    const auto failing = consult(true, QStringLiteral("Bonjour."), QStringLiteral("technique"), QString(),
+                                 [](const QString &, const QString &, const QString &) -> QByteArray {
+                                     throw std::runtime_error("panne");
+                                 });
+    QCOMPARE(failing->reasonCode, QStringLiteral("backend_error"));
+    QCOMPARE(failing->triage, QStringLiteral("à vérifier"));
+}
+
+void DesktopChecks::cerveauAtlasFingerprint() {
+    // Référence de la règle slug/nom + packs-index.json (AtlasEmpreinte.java, empreinte_atlas.py), sur les fixtures
+    // alpha/ et beta/ (domaines 001-alpha et 002-beta, une archive chacun) et packs/packs-index.json. Vérifiée à la
+    // fois sur les JSON des dossiers et sur le contenu des ZIP.
+    const QString reference = QStringLiteral("f5b184d0724a3a9abc1b1a4e808afb2f09019941277c752659d01ef84e644260");
+    const QString fixtures = QFileInfo(QStringLiteral(__FILE__)).absolutePath() + QStringLiteral("/fixtures/atlas-empreinte");
+    const QStringList sources = {"alpha/fiche-un.json", "alpha/manifest.json", "beta/fiche-deux.json", "beta/manifest.json"};
+    const QStringList names = {"001-alpha/fiche-un.json", "001-alpha/manifest.json", "002-beta/fiche-deux.json", "002-beta/manifest.json"};
+    std::vector<lectura::atlasid::JsonFile> files;
+    for (qsizetype i = 0; i < sources.size(); ++i) {
+        QFile file(fixtures + QLatin1Char('/') + sources.at(i));
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        files.push_back({names.at(i), file.readAll()});
+    }
+    QFile index(fixtures + QStringLiteral("/packs/packs-index.json"));
+    QVERIFY(index.open(QIODevice::ReadOnly));
+    files.push_back({QStringLiteral("packs-index.json"), index.readAll()});
+    QCOMPARE(lectura::atlasid::contentSha256(files), reference);
+    // Les packs installés (dossier = domain_id, JSON nommés par slug) et leur index donnent la même empreinte.
+    QCOMPARE(lectura::atlasid::installedSha256(fixtures + QStringLiteral("/packs")), reference);
+    // Sans index installé : pas d’empreinte.
+    QTemporaryDir empty;
+    QCOMPARE(lectura::atlasid::installedSha256(empty.path()), QString());
+    // Index présent, deux archives dans un domaine : ambigu, donc pas d’empreinte.
+    QVERIFY(QFile::copy(fixtures + QStringLiteral("/packs/packs-index.json"), empty.path() + QStringLiteral("/packs-index.json")));
+    QDir().mkpath(empty.path() + QStringLiteral("/alpha"));
+    QVERIFY(QFile::copy(fixtures + QStringLiteral("/packs/alpha/1.0.zip"), empty.path() + QStringLiteral("/alpha/1.0.zip")));
+    QVERIFY(QFile::copy(fixtures + QStringLiteral("/packs/alpha/1.0.zip"), empty.path() + QStringLiteral("/alpha/2.0.zip")));
+    QCOMPARE(lectura::atlasid::installedSha256(empty.path()), QString());
+}
+
+void DesktopChecks::cerveauE5Pure() {
+    using namespace lectura::cerveau::e5;
+    QCOMPARE(prefixed(Role::Query, QStringLiteral("texte")), QStringLiteral("query: texte"));
+    QCOMPARE(prefixed(Role::Passage, QStringLiteral("texte")), QStringLiteral("passage: texte"));
+    // Deux jetons (1 puis 3), masque complet : moyenne 2, puis normalisation : 1 / racine(384).
+    std::vector<float> hidden(2 * kDimension);
+    for (int d = 0; d < kDimension; ++d) { hidden[size_t(d)] = 1.f; hidden[size_t(kDimension + d)] = 3.f; }
+    const auto both = meanPoolAndNormalize(hidden, 2, kDimension, {1, 1});
+    QCOMPARE(both.size(), size_t(kDimension));
+    QVERIFY(std::fabs(both[0] - 1.0 / std::sqrt(384.0)) < 1e-6);
+    // Masque : seul le premier jeton compte, puis seul le second.
+    QVERIFY(std::fabs(meanPoolAndNormalize(hidden, 2, kDimension, {1, 0})[5] - 1.0 / std::sqrt(384.0)) < 1e-6);
+    QVERIFY(std::fabs(meanPoolAndNormalize(hidden, 2, kDimension, {0, 1})[5] - 1.0 / std::sqrt(384.0)) < 1e-6);
+    // Dimension, masque ou vecteur nul : refus.
+    QVERIFY_EXCEPTION_THROWN(meanPoolAndNormalize(hidden, 2, 10, {1, 1}), std::runtime_error);
+    QVERIFY_EXCEPTION_THROWN(meanPoolAndNormalize(std::vector<float>(2 * kDimension, 0.f), 2, kDimension, {1, 1}), std::runtime_error);
+    // Empreintes épinglées : un fichier qui n’est pas le poids est refusé avant tout chargement.
+    QVERIFY(fileSha256(QStringLiteral("/chemin/inexistant")).isEmpty());
+    QVERIFY(!loadTokenizer(QStringLiteral(__FILE__)).has_value());
+    try {
+        Encoder encoder(QStringLiteral(__FILE__), QStringLiteral(__FILE__), QStringLiteral("/chemin/inexistant"));
+        QFAIL("un faux poids doit être refusé");
+    } catch (const std::runtime_error &error) {
+        QCOMPARE(QString::fromLatin1(error.what()), QStringLiteral("model_sha_mismatch"));
+    }
+    try {
+        Encoder encoder(QStringLiteral("/chemin/inexistant"), QStringLiteral(__FILE__), QStringLiteral("/chemin/inexistant"));
+        QFAIL("un poids absent doit être signalé");
+    } catch (const std::runtime_error &error) {
+        QCOMPARE(QString::fromLatin1(error.what()), QStringLiteral("model_absent"));
+    }
+}
+
+void DesktopChecks::cerveauJournal() {
+    using lectura::cerveau::Advice;
+    const QString path = lectura::cerveau::journalPath();
+    QFile::remove(path);
+    // Éteint : rien n’est écrit.
+    lectura::cerveau::setJournalEnabled(false);
+    Advice advice = lectura::cerveau::abstain(QStringLiteral("model_absent"));
+    lectura::cerveau::appendJournal(QStringLiteral("Bonjour."), QStringLiteral("auto"), QString(), advice);
+    QVERIFY(!QFileInfo::exists(path));
+    // Allumé : une ligne JSON avec les versions et la décision.
+    lectura::cerveau::setJournalEnabled(true);
+    lectura::cerveau::appendJournal(QStringLiteral("Bonjour."), QStringLiteral("auto"), QStringLiteral("abc"), advice);
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const auto row = QJsonDocument::fromJson(file.readLine()).object();
+    QCOMPARE(row.value(QStringLiteral("phrase")).toString(), QStringLiteral("Bonjour."));
+    QCOMPARE(row.value(QStringLiteral("atlas_sha256")).toString(), QStringLiteral("abc"));
+    QCOMPARE(row.value(QStringLiteral("reason_code")).toString(), QStringLiteral("model_absent"));
+    QCOMPARE(row.value(QStringLiteral("triage")).toString(), QStringLiteral("à vérifier"));
+    lectura::cerveau::setJournalEnabled(false);
+    QFile::remove(path);
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingJournal));
+}
+
+void DesktopChecks::cerveauParseAnalysis() {
+    using namespace lectura::cerveau;
+    QString error;
+    QVERIFY(parseAnalysis(QByteArray("{pas du json"), QStringLiteral("abc"), &error).empty());
+    QCOMPARE(error, QStringLiteral("bad_response"));
+    QVERIFY(parseAnalysis(QByteArray(R"({"results":[]})"), QStringLiteral("abc"), &error).empty());
+    QCOMPARE(error, QStringLiteral("no_lines"));
+
+    // Index absent côté serveur : aucune proposition, même si top3 est présent.
+    const auto absent = parseAnalysis(QByteArray(R"({"results":[{"line":1,"text":"Un.","top3":[{"id":"a","title":"A","score":0.9}],
+        "index_state":"à vérifier","atlas_sha256":"abc","reason":"encodeur indisponible"}]})"), QStringLiteral("abc"), &error);
+    QCOMPARE(int(absent.size()), 1);
+    QCOMPARE(absent[0].advice.reasonCode, QStringLiteral("index_absent"));
+    QVERIFY(!absent[0].advice.proposals.size());
+    QVERIFY(absent[0].advice.proposals.empty());
+
+    // Empreinte Atlas vide côté Lectura : pas de proposition ; score hors bornes ignoré ; trois fiches au plus.
+    const auto mismatch = parseAnalysis(QByteArray(R"({"results":[{"line":1,"text":"Un.","top3":[{"id":"a","title":"A","score":0.9}],
+        "index_state":"valide","atlas_sha256":"abc"}]})"), QString(), &error);
+    QCOMPARE(mismatch[0].advice.reasonCode, QStringLiteral("atlas_mismatch"));
+    const auto bounded = parseAnalysis(QByteArray(R"({"results":[{"line":1,"text":"Un.","top3":[
+        {"id":"a","title":"A","score":1.5},{"id":"b","title":"B","score":0.9},{"id":"c","title":"C","score":0.8},
+        {"id":"d","title":"D","score":0.7},{"id":"e","title":"E","score":0.6}],"index_state":"valide","atlas_sha256":"abc",
+        "model_sha256":"m","tokenizer_version":"t"}]})"), QStringLiteral("abc"), &error);
+    QCOMPARE(bounded[0].advice.status, QStringLiteral("ready"));
+    QCOMPARE(int(bounded[0].advice.proposals.size()), 3);
+    QCOMPARE(bounded[0].advice.proposals[0].cardId, QStringLiteral("b"));  // « a » a un score hors bornes : rejetée
+    QCOMPARE(bounded[0].advice.modelSha256, QStringLiteral("m"));
+    QVERIFY(summarize(bounded, QString()).contains(QStringLiteral("1 phrase(s), 1 avec des fiches")));
+    QVERIFY(summarize({}, QStringLiteral("server_absent")).contains(QStringLiteral("serveur local")));
+}
+
+void DesktopChecks::cerveauServerAbsent() {
+    // Un port libre puis fermé : personne n’écoute, la retombée doit être propre.
+    QTcpServer probe;
+    QVERIFY(probe.listen(QHostAddress::LocalHost, 0));
+    const int port = probe.serverPort();
+    probe.close();
+    qputenv("CERVEAU_SERVEUR_PORT", QByteArray::number(port));
+    QSettings().setValue(QString::fromLatin1(lectura::cerveau::kSettingEnabled), true);
+    lectura::cerveau::LocalClient client;
+    QSignalSpy spy(&client, &lectura::cerveau::LocalClient::finished);
+    QVERIFY(!client.analyze(QStringLiteral("Bonjour."), QStringLiteral("auto"), QStringLiteral("abc")).isEmpty());
+    QVERIFY(spy.wait(10000));
+    QCOMPARE(spy.first().at(1).toString(), QStringLiteral("server_absent"));
+    QVERIFY(client.lines().empty());
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingEnabled));
+    qunsetenv("CERVEAU_SERVEUR_PORT");
+}
+
+void DesktopChecks::cerveauServerReply() {
+    // Faux serveur sur la boucle locale : vérifie la requête (hôte, chemin, texte) et la réponse lue.
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost, 0));
+    const int port = server.serverPort();
+    qputenv("CERVEAU_SERVEUR_PORT", QByteArray::number(port));
+    QSettings().setValue(QString::fromLatin1(lectura::cerveau::kSettingEnabled), true);
+    const QByteArray answer = R"({"results":[
+        {"line":1,"text":"Bonjour.","top3":[{"id":"a","title":"A","score":0.9},{"id":"b","title":"B","score":0.8},
+          {"id":"c","title":"C","score":0.7},{"id":"d","title":"D","score":0.6}],
+          "index_state":"valide","atlas_sha256":"abc","model_sha256":"m","tokenizer_version":"t","decision":"à vérifier","reason":"x"},
+        {"line":2,"text":"Autre.","top3":[{"id":"e","title":"E","score":0.5}],"index_state":"valide","atlas_sha256":"ancienne"}]})";
+    QByteArray request;
+    bool answered = false;
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&] {
+        QTcpSocket *socket = server.nextPendingConnection();
+        socket->setParent(&server);
+        QObject::connect(socket, &QTcpSocket::readyRead, socket, [&, socket] {
+            request += socket->readAll();
+            const int split = request.indexOf("\r\n\r\n");
+            if (split < 0 || answered) return;
+            const QByteArray head = request.left(split).toLower();
+            const int at = head.indexOf("content-length:");
+            const int end = at < 0 ? -1 : head.indexOf("\r\n", at);
+            const int length = at < 0 ? 0 : head.mid(at + 15, end < 0 ? -1 : end - at - 15).trimmed().toInt();
+            if (request.size() < split + 4 + length) return;
+            answered = true;
+            socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: "
+                          + QByteArray::number(answer.size()) + "\r\nConnection: close\r\n\r\n" + answer);
+            socket->disconnectFromHost();
+        });
+    });
+
+    lectura::cerveau::LocalClient client;
+    QSignalSpy spy(&client, &lectura::cerveau::LocalClient::finished);
+    client.analyze(QStringLiteral("Bonjour."), QStringLiteral("auto"), QStringLiteral("abc"));
+    QVERIFY(spy.wait(10000));
+    QCOMPARE(spy.first().at(1).toString(), QString());
+    QCOMPARE(client.lines().size(), size_t(2));
+    QCOMPARE(client.lines()[0].advice.status, QStringLiteral("ready"));
+    QCOMPARE(client.lines()[0].advice.proposals.size(), size_t(3));
+    QCOMPARE(client.lines()[1].advice.reasonCode, QStringLiteral("atlas_mismatch"));
+    QCOMPARE(client.requestsStarted(), 1);
+
+    const int headEnd = request.indexOf("\r\n\r\n");
+    const QByteArray head = request.left(headEnd);
+    QVERIFY(head.startsWith("POST /api/analyze HTTP/1.1"));
+    QVERIFY(head.contains("Host: 127.0.0.1:" + QByteArray::number(port)));
+    QVERIFY(request.mid(headEnd + 4).contains("\"text\":\"Bonjour.\""));
+
+    QSettings().remove(QString::fromLatin1(lectura::cerveau::kSettingEnabled));
+    qunsetenv("CERVEAU_SERVEUR_PORT");
 }
 
 QTEST_MAIN(DesktopChecks)

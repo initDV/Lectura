@@ -51,9 +51,24 @@ final class HoloExportCache {
      * Dessine l’hologramme dans {@code c} à {@code (x, y)}, mis à l’échelle par {@code scale}. {@code slotMs} : durée
      * d’une image de l’export. Appelé sur le fil d’interface, dans l’enregistrement de la scène.
      */
-    void draw(Canvas c, float x, float y, float scale, double slotMs) {
+    /** Diagnostic : images dessinées alors que la page de l’hologramme n’était pas encore affichée. */
+    int waitingDraws() { return waiting; }
+    private int waiting;
+
+    /**
+     * Dessine l’hologramme dans {@code c}. Renvoie false si rien n’a été dessiné (page pas prête, ou image sans pixel visible :
+     * la WebView n’a pas encore peint la page). Une image vide n’est jamais montrée : le prochain tour la refait.
+     */
+    boolean draw(Canvas c, float x, float y, float scale, double slotMs) {
         this.slotMs = slotMs;
         frames++;
+        // La page n’est pas encore affichée (chargement ou redimensionnement) : ni ancien dessin, ni dessin vide.
+        if (!view.pageReady()) {
+            waiting++;
+            frame++;
+            thisFrameHoloMs = 0;
+            return false;
+        }
         boolean refresh = dirty || shownSlot < 0 || frame % every == 0;
         frame++;
         if (refresh) {
@@ -66,21 +81,43 @@ final class HoloExportCache {
             long t0 = System.nanoTime();
             view.draw(own);
             double ms = (System.nanoTime() - t0) / 1e6;
-            shownSlot = slot;
-            dirty = false;
-            refreshes++;
             thisFrameHoloMs = ms;
-            holoMs = holoMs < 0 ? ms : holoMs + ALPHA * (ms - holoMs);
-            decide();
+            if (hasInk(target)) {
+                shownSlot = slot;
+                dirty = false;
+                refreshes++;
+                holoMs = holoMs < 0 ? ms : holoMs + ALPHA * (ms - holoMs);
+                decide();
+            } else {
+                // Peinture pas encore faite : rien de neuf à montrer, on réessaie au prochain tour.
+                empty++;
+                dirty = true;
+            }
         } else {
             thisFrameHoloMs = 0;
         }
+        if (shownSlot < 0) return false;
         c.save();
         c.translate(x, y);
         c.scale(scale, scale);
         c.drawBitmap(ring[shownSlot], 0, 0, null);
         c.restore();
+        return true;
     }
+
+    /** Vrai si l’image contient au moins un pixel visible (échantillonnage régulier). */
+    private static boolean hasInk(Bitmap b) {
+        int w = b.getWidth(), h = b.getHeight();
+        for (int gy = 1; gy < 16; gy++) {
+            for (int gx = 1; gx < 16; gx++) {
+                if ((b.getPixel(w * gx / 16, h * gy / 16) >>> 24) != 0) return true;
+            }
+        }
+        return false;
+    }
+    /** Tirages sans pixel visible (diagnostic de l’audit). */
+    int emptyDraws() { return empty; }
+    private int empty;
 
     /**
      * Fin d’une image de la scène : {@code totalMs} est la durée complète de son enregistrement. La part de la scène

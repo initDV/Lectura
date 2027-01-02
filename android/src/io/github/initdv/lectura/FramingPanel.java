@@ -34,7 +34,7 @@ final class FramingPanel {
 
     FramingPanel(MainActivity a){
         this.a=a;stage=a.stage;u=a.ui;
-        preference=SceneLayout.preference(stage.atlasMode);
+        preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());
         FrameLayout overlay=a.showModal(0x2006060a,true);
         LinearLayout card=u.card();u.pad(card,16,6,16,10);
         card.setFocusableInTouchMode(true);card.setClickable(true);
@@ -49,7 +49,7 @@ final class FramingPanel {
         expandButton=u.button("",null,false,false,this::toggleExpanded);
         expandButton.setMinWidth(u.d(52));expandButton.setMinimumWidth(u.d(52));
         updateExpandIcon();
-        quick.addView(expandButton,u.lp(Ui.WRAP,44));
+        quick.addView(expandButton,u.lp(Ui.WRAP,48));
         u.add(card,quick,0);syncRecording();
         // Keep the quick controls out of the scroller (especially on short phones).
         // Leave the live preview visible above the sheet, and let finer controls scroll.
@@ -59,17 +59,17 @@ final class FramingPanel {
         card.addView(scroll,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout body=u.col();scroll.addView(body,new ScrollView.LayoutParams(Ui.MATCH,Ui.WRAP));
         movements(body);
-        for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE&&!(stage.atlasMode&&control.classicOnly()))rows.add(new Row(body,control));
+        for(SceneLayout.Control control:SceneLayout.Control.values())if(control!=SceneLayout.Control.SIZE&&!((stage.atlasMode||stage.faceCamera())&&control.classicOnly()))rows.add(new Row(body,control));
         u.add(body,u.button(a.t("atlas.cadrage.reset"),null,()->{
             a.db.set(preference,new JSONObject());
             stage.updateFraming();sync();scroll.smoothScrollTo(0,0);
         }),8);
-        u.add(body,u.small(a.t(stage.atlasMode?"android.atlas.fitHelp":"scene.echelleAide")),8);
         u.add(body,u.heading(a.t("android.video.settings"),3),12);
         a.exports.videoSettings(body);
         u.add(body,u.heading(a.t("reglages.decor"),3),12);
         android.widget.Switch atlas=toggle(body,"scene.atlas",stage.atlasMode);
         atlas.setOnCheckedChangeListener((v,value)->{a.dismiss();a.setAtlas(value);});
+        atlas.setEnabled(!stage.faceCamera());
         android.widget.Switch uni=toggle(body,"scene.fondUni",a.db.settings.optBoolean("fondUni"));
         TextView caption=u.small(a.t("reglages.fond"));u.add(body,caption,8);
         android.widget.EditText fond=u.field(a.project.background,"#0b0f14",false,7,text->{
@@ -86,7 +86,7 @@ final class FramingPanel {
             @Override public void onProgressChanged(SeekBar bar,int value,boolean fromUser){if(fromUser){
                 a.sceneSetting("lumiereScene",value);eclairage.setText(nom+" · "+value+" %");bar.setStateDescription(value+" %");stage.refresh();
             }}
-        });body.addView(lumiere,u.lp(Ui.MATCH,44));
+        });body.addView(lumiere,u.lp(Ui.MATCH,48));
 
         overlay.addView(card,u.fp(460,Ui.WRAP,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL));
         size(overlay,card,a.content.getWidth(),a.content.getHeight());
@@ -151,10 +151,12 @@ final class FramingPanel {
 
     private android.widget.Switch toggle(LinearLayout body,String label,boolean checked){
         android.widget.Switch control=new android.widget.Switch(a);u.style(control,15,u.text,500);
-        control.setText(a.t(label));control.setChecked(checked);body.addView(control,u.lp(Ui.MATCH,44));return control;
+        control.setText(a.t(label));control.setChecked(checked);body.addView(control,u.lp(Ui.MATCH,48));return control;
     }
     private float fvalue(SceneLayout.Control control){
-        return control.fvalue(a.db.settings.optJSONObject(preference),stage.screenLayout().closePortrait,stage.atlasMode);
+        JSONObject options=a.db.settings.optJSONObject(preference);
+        if(stage.faceCamera())return control.faceValue(options);
+        return control.fvalue(options,stage.screenLayout().closePortrait,stage.atlasMode);
     }
     /** Millimètres physiques d’une unité de composition sur cet écran ; 0 si le cadre n’est pas encore mesuré. */
     private float mmPerUnit(){
@@ -163,6 +165,8 @@ final class FramingPanel {
         float xdpi=Math.max(160,a.getResources().getDisplayMetrics().xdpi);
         return frame[2]/layout.width*25.4f/xdpi;
     }
+    /** Valeurs affichées remises à jour après un geste sur la scène. */
+    void refreshValues(){sync();}
     private void sync(){
         for(Row row:rows)row.show(fvalue(row.control));
         if(sides!=null){
@@ -186,7 +190,7 @@ final class FramingPanel {
     private int sideOption(String key){
         RadioButton option=new RadioButton(a);option.setId(View.generateViewId());
         u.style(option,13.6f,u.text,550);option.setText(a.t(key));
-        sides.addView(option,new RadioGroup.LayoutParams(0,u.d(44),1));
+        sides.addView(option,new RadioGroup.LayoutParams(0,u.d(48),1));
         return option.getId();
     }
     void syncRecording(){a.exports.updateRecordButton(recordButton);}
@@ -198,7 +202,7 @@ final class FramingPanel {
         for(String id:List.of("calme","normal","vif")){
             RadioButton option=new RadioButton(a);option.setId(View.generateViewId());option.setTag(id);
             u.style(option,13.6f,u.text,550);option.setText(a.t("reglages.mouvements."+id));u.one(option);
-            group.addView(option,new RadioGroup.LayoutParams(0,u.d(44),1));
+            group.addView(option,new RadioGroup.LayoutParams(0,u.d(48),1));
             if(id.equals(a.project.motion))group.check(option.getId());
         }
         group.setOnCheckedChangeListener((view,id)->{
@@ -227,16 +231,16 @@ final class FramingPanel {
             valueField.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL|InputType.TYPE_NUMBER_FLAG_SIGNED);
             valueField.setOnEditorActionListener((v,actionId,event)->{commitText();v.clearFocus();return true;});
             valueField.setOnFocusChangeListener((v,focused)->{if(!focused)commitText();});
-            valueLine.addView(valueField,new LinearLayout.LayoutParams(u.d(104),u.d(44)));
+            valueLine.addView(valueField,new LinearLayout.LayoutParams(u.d(104),u.d(48)));
             valueLine.addView(u.small("%"),u.lp(Ui.WRAP,Ui.WRAP));
             millimetres=u.small("");u.add(caption,millimetres,0);
             caption.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            slider=u.range(control.min(stage.atlasMode),control.max(stage.atlasMode),Math.round(FramingPanel.this.fvalue(control)),u.accent,this::adjust);
+            slider=u.range(control.lower(stage.atlasMode,stage.faceCamera()),control.upper(stage.atlasMode,stage.faceCamera()),Math.round(FramingPanel.this.fvalue(control)),u.accent,this::adjust);
             slider.setContentDescription(nameText);slider.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             line.addView(slider,new LinearLayout.LayoutParams(0,u.d(50),1.1f));
             // Réglage fin : pas de 0,1 % (la taille grandit son pas avec la valeur).
-            line.addView(u.iconButton("minus",a.t("scene.reglages.moins"),u.mutedText,20,()->step(-1)),u.lp(44,44));
-            line.addView(u.iconButton("plus",a.t("scene.reglages.plus"),u.mutedText,20,()->step(1)),u.lp(44,44));
+            line.addView(u.iconButton("minus",a.t("scene.reglages.moins"),u.mutedText,20,()->step(-1)),u.lp(48,48));
+            line.addView(u.iconButton("plus",a.t("scene.reglages.plus"),u.mutedText,20,()->step(1)),u.lp(48,48));
             show(FramingPanel.this.fvalue(control));
         }
         private float stepFor(float current){
@@ -254,7 +258,7 @@ final class FramingPanel {
         /** Curseur : valeur entière. */
         private void adjust(int n){setValue(n);}
         private void setValue(float requested){
-            float lo=control.min(stage.atlasMode),hi=control.max(stage.atlasMode);
+            float lo=control.lower(stage.atlasMode,stage.faceCamera()),hi=control.upper(stage.atlasMode,stage.faceCamera());
             float rounded=Math.round(Math.max(lo,Math.min(hi,requested))*10)/10f;
             Object stored=rounded==Math.round(rounded)?(Object)Integer.valueOf(Math.round(rounded)):(Object)Double.valueOf(rounded);
             JSONObject settings=Refs.object(a.db.settings,preference);
@@ -265,10 +269,14 @@ final class FramingPanel {
             return n==Math.round(n)?String.valueOf(Math.round(n)):String.format(Locale.FRANCE,"%.1f",n);
         }
         void show(float n){
+            // Bornes suivies à chaque affichage : le mode face caméra change le zoom minimum.
+            int lo=control.lower(stage.atlasMode,stage.faceCamera()),hi=control.upper(stage.atlasMode,stage.faceCamera());
+            if(slider.getMin()!=lo)slider.setMin(lo);
+            if(slider.getMax()!=hi)slider.setMax(hi);
             slider.setProgress(Math.round(n));
             String text=format(n);
             if(!valueField.hasFocus())valueField.setText(text);
-            String percent=(control.min(stage.atlasMode)<0&&n>0?"+":"")+text+" %";
+            String percent=(control.lower(stage.atlasMode,stage.faceCamera())<0&&n>0?"+":"")+text+" %";
             slider.setStateDescription(percent);
             millimetres.setText(millimetresText(n));
         }

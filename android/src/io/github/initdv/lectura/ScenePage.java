@@ -24,14 +24,14 @@ import org.json.JSONObject;
 
 /** Native writing and playback surface, with a landscape-first studio and the compact portrait layout. */
 final class ScenePage {
-    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_HOLO=4,TAB_PROJECT=5,TAB_MORE=6,TAB_EXPORT=7,TAB_APP=8;
+    private static final int TAB_TEXT=0,TAB_PERSON=1,TAB_CAMERA=2,TAB_DECOR=3,TAB_HOLO=4,TAB_PROJECT=5,TAB_MORE=6,TAB_EXPORT=7,TAB_CERVEAU=8,TAB_APP=9;
     /** Largeur de la colonne d’icônes en dp : chaque cible fait 48 dp de haut et de large, libellé sous l’icône. */
     private static final int RAIL_DP=62;
     /** Ordre visuel de la colonne ; Plus est ajouté en bas à part. */
-    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_APP,TAB_HOLO};
+    private static final int[] RAIL_ORDER={TAB_PROJECT,TAB_PERSON,TAB_DECOR,TAB_TEXT,TAB_CAMERA,TAB_EXPORT,TAB_MORE,TAB_HOLO,TAB_APP};
     private static final int TIMELINE_HEIGHT=56,TIMELINE_GAP=4;
-    private static final String[] TAB_KEYS={"text","person","camera","decor","holo","project","settings","export","app"};
-    private static final String[] TAB_ICONS={"captions","smile","camera","image","hologram","folder","settings","download","sparkle"};
+    private static final String[] TAB_KEYS={"text","person","camera","decor","holo","project","settings","export","cerveau","app"};
+    private static final String[] TAB_ICONS={"captions","smile","camera","image","hologram","folder","settings","download","cerveau","sparkle"};
 
     final MainActivity a;
     final Ui u;
@@ -61,8 +61,11 @@ final class ScenePage {
     TextView soundSettingsButton,holoPageButton,zoomValue,characterButton,landscapeProgressiveStatus;
     HoloAtlasPanel holoAtlas;
     android.widget.Switch startPresentationSwitch;
-    TextView[] studioTabs=new TextView[9];
-    View[] studioPages=new View[9];
+    /** Mode face caméra : interrupteur et boutons Buste / Visage / Réinitialiser, présents sur les pages Caméra et Export. */
+    private final java.util.List<android.widget.Switch> faceSwitches=new java.util.ArrayList<>();
+    private final java.util.List<TextView> faceButtons=new java.util.ArrayList<>();
+    TextView[] studioTabs=new TextView[10];
+    View[] studioPages=new View[10];
     SeekBar timelineSeek,lightingSeek,cameraZoom;
     TextView lightingLabel,cameraZoomLabel;
     private final List<EmotionChoice> emotionChoices=new ArrayList<>();
@@ -118,8 +121,7 @@ final class ScenePage {
         TextView editClear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(editClear);editClear.setMinimumHeight(u.d(48));
         editRow.addView(editPaste,u.lp(Ui.WRAP,48));u.gap(editRow,6);editRow.addView(editClear,u.lp(Ui.WRAP,48));
         u.add(textCard,editRow,6);
-        u.add(textCard,u.small(a.t("android.studio.sceneTextHelp")),6);
-        editCount.setText(a.project.text.length()+" "+a.t("android.studio.characters"));
+                editCount.setText(a.project.text.length()+" "+a.t("android.studio.characters"));
         panel.addView(disabled(a.t("android.studio.replySoon"),"plus"),u.lp(Ui.MATCH,48));
 
         LinearLayout tools=u.col();portraitTools=tools;tools.setVisibility(View.GONE);
@@ -271,9 +273,9 @@ final class ScenePage {
         bar.addView(skipForwardButton,u.lp(Ui.WRAP,48));u.gap(bar,6);
         detach(mute);bar.addView(mute,u.lp(48,48));u.gap(bar,4);  // Muet : en paysage, il est dans la barre de lecture (plus de page Son).
         projectExportButton=u.button(a.t("android.studio.exportShort"),"download",true,false,a::record);
-        u.style((TextView)projectExportButton,12.2f,0xffffffff,700);u.pad((TextView)projectExportButton,10,0);u.one((TextView)projectExportButton);
+        u.style((TextView)projectExportButton,12.2f,0xffffffff,700);u.pad((TextView)projectExportButton,10,0);
         projectExportButton.setMinimumHeight(u.d(48));projectExportButton.setContentDescription(a.t("android.studio.export"));
-        bar.addView(projectExportButton,u.lp(Ui.WRAP,48));
+        bar.addView(projectExportButton,u.lp(Ui.WRAP,Ui.WRAP));
         return bar;
     }
 
@@ -300,9 +302,9 @@ final class ScenePage {
         studioPages[TAB_PERSON]=buildPersonPage();
         studioPages[TAB_CAMERA]=buildCameraPage();
         studioPages[TAB_DECOR]=buildDecorPage();
-        studioPages[TAB_HOLO]=buildHoloPage();
         studioPages[TAB_MORE]=buildMorePage();
         studioPages[TAB_EXPORT]=buildExportPage();
+        studioPages[TAB_HOLO]=buildHoloPage();
     }
 
     /** Colonne d’icônes étroite : une icône par rubrique, sans texte visible ; Plus reste en bas. */
@@ -349,9 +351,9 @@ final class ScenePage {
         projectText.setMinLines(5);projectText.setGravity(Gravity.TOP|Gravity.START);
         textCard.addView(projectText,new LinearLayout.LayoutParams(Ui.MATCH,0,1));
         LinearLayout textButtons=u.row();
-        TextView paste=u.button(a.t("android.studio.paste"),null,false,true,this::pasteSceneText);u.one(paste);paste.setMinimumHeight(u.d(44));
-        TextView clear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(clear);clear.setMinimumHeight(u.d(44));
-        textButtons.addView(paste,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(textButtons,6);textButtons.addView(clear,new LinearLayout.LayoutParams(0,u.d(44),1));
+        TextView paste=u.button(a.t("android.studio.paste"),null,false,true,this::pasteSceneText);u.one(paste);paste.setMinimumHeight(u.d(48));
+        TextView clear=u.button(a.t("android.studio.clear"),null,false,true,()->setSceneText("",null));u.one(clear);clear.setMinimumHeight(u.d(48));
+        textButtons.addView(paste,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(textButtons,6);textButtons.addView(clear,new LinearLayout.LayoutParams(0,u.d(48),1));
         u.add(textCard,textButtons,4);
         LinearLayout.LayoutParams cardLp=new LinearLayout.LayoutParams(Ui.MATCH,0,1);cardLp.topMargin=u.d(6);
         body.addView(textCard,cardLp);
@@ -364,11 +366,11 @@ final class ScenePage {
         String[] ratios={"16:9","9:16","1:1"};
         for(int i=0;i<ratios.length;i++){
             String ratio=ratios[i];TextView option=u.button(ratio,null,false,true,()->selectFormat(ratio));
-            u.style(option,12.6f,u.text,600);u.pad(option,2,0);option.setMaxLines(1);option.setMinimumHeight(u.d(44));
+            u.style(option,12.6f,u.text,600);u.pad(option,2,0);option.setMaxLines(1);option.setMinimumHeight(u.d(48));
             option.setContentDescription(a.t("scene.format")+" · "+ratio);
-            formats.addView(option,new LinearLayout.LayoutParams(0,u.d(44),1));formatOptions[i]=option;
+            formats.addView(option,new LinearLayout.LayoutParams(0,u.d(48),1));formatOptions[i]=option;
         }
-        addRow(body,formats,46,6);  // 2 px de rembourrage : la ligne doit dépasser le bouton de 44 px
+        addRow(body,formats,52,6);  // 2 px de rembourrage : la ligne doit dépasser le bouton de 48 px
         durationLabel=u.text("",12.4f,u.mutedText,550);u.one(durationLabel);durationLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         addRow(body,durationLabel,20,6);
         projectVolumeValue=u.text("",11.6f,u.mutedText,550);
@@ -380,11 +382,11 @@ final class ScenePage {
         projectSpeedSeek.setContentDescription(a.t("voix.vitesse"));
         addRow(body,barRow("gauge",projectSpeedSeek,projectSpeedValue),36,6);
         LinearLayout actions=u.row();
-        TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));u.one(read);read.setMinimumHeight(u.d(44));
-        TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(44));
-        actions.addView(read,new LinearLayout.LayoutParams(0,u.d(44),1));u.gap(actions,6);
-        actions.addView(record,new LinearLayout.LayoutParams(0,u.d(44),1));
-        addRow(body,actions,44,6);
+        TextView read=u.button(a.t("android.studio.read"),"play",false,false,()->a.launch(false));read.setMinimumHeight(u.d(48));
+        TextView record=u.button(a.t("android.studio.recordShort"),"download",true,false,a::record);record.setMinimumHeight(u.d(48));
+        actions.addView(read,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(actions,6);
+        actions.addView(record,new LinearLayout.LayoutParams(0,u.d(48),1));
+        addRow(body,actions,48,6);
         return body;
     }
 
@@ -416,12 +418,13 @@ final class ScenePage {
     }
 
     private TextView cardHeading(String name){
-        return u.text(name.toUpperCase(),10.4f,u.mutedText,700);
+        return u.text(name,13.6f,u.mutedText,600);
     }
 
     /** Écrit le texte de la scène dans le projet et dans les deux champs (Projet et Texte), sans boucle. */
     private void setSceneText(String value,EditText from){
         if(syncingSceneText)return;
+        value=Script.letters(value);
         a.project.text=value;
         syncingSceneText=true;
         try{
@@ -487,6 +490,7 @@ final class ScenePage {
 
     private View buildCameraPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.camera"));
+        faceCameraControls(body);
         TextView framing=u.button(a.t("scene.reglages"),"camera",false,true,a::framing);framing.setMinimumHeight(u.d(48));u.add(body,framing,5);
         presentationButton=u.button(a.t("scene.presentation"),"present",false,true,()->a.presentation(!stage.presenting));
         presentationButton.setContentDescription(a.t("scene.presentation"));presentationButton.setMinimumHeight(u.d(48));u.add(body,presentationButton,5);
@@ -497,7 +501,7 @@ final class ScenePage {
         startPresentationSwitch.setOnCheckedChangeListener((button,checked)->a.db.set("modePresentation",checked));
         u.add(body,startPresentationSwitch,5);
         cameraZoomLabel=u.small("");u.add(body,cameraZoomLabel,8);
-        cameraZoom=u.range(SceneLayout.Control.ZOOM.min,SceneLayout.Control.ZOOM.max,100,u.accent,value->setZoom(value));
+        cameraZoom=u.range(zoomLower(),zoomUpper(),100,u.accent,value->setZoom(value));
         cameraZoom.setContentDescription(a.t("scene.zoom"));cameraZoom.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);body.addView(cameraZoom,u.lp(Ui.MATCH,48));
         LinearLayout zoomControls=u.row();zoomOutButton=u.iconButton("minus",a.t("android.studio.zoomOut"),u.mutedText,18,()->zoomBy(-5));
         zoomControls.addView(zoomOutButton,u.lp(48,48));u.gap(zoomControls,4);
@@ -506,7 +510,51 @@ final class ScenePage {
         body.addView(zoomControls,u.lp(Ui.MATCH,48));
         addRow(body,pageButton(a.t("scene.pleinEcran"),"fullscreen",a::fullscreen),48,6);
         addRow(body,pageButton(a.t("scene.apercuSansSon"),"eye",()->a.launch(true)),48,6);
-        u.add(body,u.small(a.t("android.studio.cameraHelp")),7);
+                return pageScroll(body);
+    }
+
+    /** Mode face caméra et cadrage rapide : visibles d’un coup d’œil, sans passer par Réglages de la scène. */
+    private void faceCameraControls(LinearLayout body){
+        android.widget.Switch face=new android.widget.Switch(a);
+        face.setText(a.t("android.video.face"));u.style(face,13.2f,u.text,500);face.setMinimumHeight(u.d(48));
+        face.setChecked(a.faceCamera());
+        face.setOnCheckedChangeListener((button,checked)->{if(checked!=a.faceCamera())a.setFaceCamera(checked);syncFaceControls();});
+        faceSwitches.add(face);u.add(body,face,5);
+        LinearLayout row=u.row();
+        TextView buste=u.button(a.t("android.face.buste"),null,false,true,()->applyFaceFraming(SceneLayout.faceFraming(false)));
+        TextView visage=u.button(a.t("android.face.visage"),null,false,true,()->applyFaceFraming(SceneLayout.faceFraming(true)));
+        TextView reset=u.button(a.t("android.face.reset"),null,false,true,()->applyFaceFraming(new org.json.JSONObject()));
+        for(TextView b:new TextView[]{buste,visage,reset}){
+            b.setMinimumHeight(u.d(48));faceButtons.add(b);
+        }
+        row.addView(buste,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(row,6);
+        row.addView(visage,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(row,6);
+        row.addView(reset,new LinearLayout.LayoutParams(0,u.d(48),1));
+        addRow(body,row,48,5);
+        TextView hint=u.small(a.t("android.face.hint"));u.add(body,hint,6);
+        syncFaceControls();
+    }
+    /** Enregistre le cadrage face caméra puis met la scène à jour (aperçu et export). */
+    private void applyFaceFraming(org.json.JSONObject framing){
+        a.db.set(SceneLayout.FACE_PREFERENCE,framing);
+        if(stage!=null){stage.updateFraming();stage.refresh();}
+        syncFaceControls();
+    }
+    /** Interrupteur et boutons suivent le mode réel ; les boutons de cadrage ne servent qu’en mode face caméra. */
+    private void syncFaceControls(){
+        boolean on=a.faceCamera();
+        for(android.widget.Switch s:faceSwitches)if(s.isChecked()!=on)s.setChecked(on);
+        for(TextView b:faceButtons)u.enable(b,on,.5f);
+    }
+
+    /** Page Cerveau du studio : le même panneau que dans Réglages (état, installation, activation, journal). */
+    /** Onglet unique Hologrammes (fusion de Cerveau et HOLO). */
+    private View buildHoloPage(){
+        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.holo"));
+        // La carte Hologrammes crée la section « Avancé » ; on la remet à zéro avant pour ne jamais ajouter les boutons deux fois.
+        a.holoAdvancedBox=null;
+        embedSettings(body,"hologrammes");
+        if(a.holoAdvancedBox!=null)addHoloAdvanced(a.holoAdvancedBox);
         return pageScroll(body);
     }
 
@@ -523,27 +571,21 @@ final class ScenePage {
         lightingLabel=u.text(a.t("scene.eclairage")+" · "+level+" %",13.2f,u.mutedText,500);u.add(body,lightingLabel,8);
         lightingSeek=u.range(70,130,level,u.accent,value->{a.sceneSetting("lumiereScene",value);lightingLabel.setText(a.t("scene.eclairage")+" · "+value+" %");stage.refresh();});
         lightingSeek.setContentDescription(a.t("scene.eclairage"));body.addView(lightingSeek,u.lp(Ui.MATCH,48));
-        u.add(body,u.small(a.t("android.studio.decorHelp")),7);
-        embedSettings(body,"decor");
+                embedSettings(body,"decor");
         return pageScroll(body);
     }
 
-    private View buildHoloPage(){
-        LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.holo"));
-        TextView holoAtlasButton=u.button(a.t("holo.atlas.open"),"sparkle",true,false,this::openHoloAtlas);holoAtlasButton.setMinimumHeight(u.d(48));u.add(body,holoAtlasButton,4);
-        holoPageButton=u.button("","sparkle",false,true,this::toggleAtlas);holoPageButton.setMinimumHeight(u.d(48));u.add(body,holoPageButton,4);
-        u.add(body,u.small(a.t("android.studio.holoHelp")),8);
-        // Contexte des hologrammes : automatique par défaut, jamais obligatoire.
+    /** Section « Avancé » de l’onglet Hologrammes : contexte et diagnostic (fermés par défaut, voir Screens.holoCard). */
+    void addHoloAdvanced(LinearLayout avance){
         String[] contexts={HoloPreplanner.CONTEXT_AUTO,HoloPreplanner.CONTEXT_TECHNIQUE,HoloPreplanner.CONTEXT_RECIT};
-        TextView context=u.button(contextName(a.project.holoContext),"sparkle",false,true,()->{});context.setMinimumHeight(u.d(48));
+        TextView context=u.button(contextName(a.project.holoContext),null,false,true,()->{});context.setMinimumHeight(u.d(48));
         u.click(context,()->{
             List<String> names=new ArrayList<>();int selected=0;
             for(int i=0;i<contexts.length;i++){names.add(contextName(contexts[i]));if(contexts[i].equals(a.project.holoContext))selected=i;}
             a.choose(a.t("holo.contexte"),names,selected,i->{a.project.holoContext=contexts[i];context.setText(names.get(i));});
         });
-        u.add(body,context,10);u.add(body,u.small(a.t("holo.contexte.aide")),6);
-        TextView diagnosis=u.button(a.t("holo.diagnostic"),"captions",false,true,this::holoDiagnosis);diagnosis.setMinimumHeight(u.d(48));u.add(body,diagnosis,10);
-        return pageScroll(body);
+        u.add(avance,context,8);
+        TextView diagnosis=u.button(a.t("holo.diagnostic"),"captions",false,true,this::holoDiagnosis);diagnosis.setMinimumHeight(u.d(48));u.add(avance,diagnosis,8);
     }
     private String contextName(String id){
         return a.t(HoloPreplanner.CONTEXT_TECHNIQUE.equals(id)?"holo.contexte.technique":HoloPreplanner.CONTEXT_RECIT.equals(id)?"holo.contexte.recit":"holo.contexte.auto");
@@ -555,7 +597,7 @@ final class ScenePage {
         a.holoDiagnosticAsync(text,a.project.holoContext,a.project.holoDecisions,r->showHoloDiagnosis(text,r));
     }
     private void holoAction(LinearLayout sheet,String key,Runnable action){
-        TextView b=u.button(a.t(key),"sparkle",false,true,action);b.setMinimumHeight(u.d(40));u.add(sheet,b,2);
+        TextView b=u.button(a.t(key),"sparkle",false,true,action);b.setMinimumHeight(u.d(48));u.add(sheet,b,2);
     }
     /** Décision manuelle : enregistre le projet (brouillon) puis rouvre le diagnostic, recalculé avec la décision. */
     private void holoDecide(String action,String window,String id){
@@ -595,20 +637,20 @@ final class ScenePage {
     /** Export : le format se choisit dans Projet ; le bouton lance le même enregistrement que la barre de lecture. */
     private View buildExportPage(){
         LinearLayout body=pageBody();pageTitle(body,a.t("android.studio.export"));
-        TextView record=u.button(a.t("android.studio.recordVideo"),"download",true,false,a::record);u.one(record);record.setMinimumHeight(u.d(48));
+        faceCameraControls(body);
+        TextView record=u.button(a.t("android.studio.recordVideo"),"download",true,false,a::record);record.setMinimumHeight(u.d(48));
         addRow(body,record,48,6);
         addRow(body,pageButton(a.t("editeur.exporter"),"download",a::exportProject),48,6);
         LinearLayout subs=u.row();
-        TextView importSrt=pageButton(a.t("editeur.importerSrt"),"upload",a::importSubtitles);u.one(importSrt);
-        TextView srt=pageButton(a.t("menu.exporterSrt"),"download",()->a.exportSubtitles("srt"));u.one(srt);
-        TextView vtt=pageButton(a.t("menu.exporterVtt"),"download",()->a.exportSubtitles("vtt"));u.one(vtt);
+        TextView importSrt=pageButton(a.t("editeur.importerSrt"),"upload",a::importSubtitles);
+        TextView srt=pageButton(a.t("menu.exporterSrt"),"download",()->a.exportSubtitles("srt"));
+        TextView vtt=pageButton(a.t("menu.exporterVtt"),"download",()->a.exportSubtitles("vtt"));
         subs.addView(importSrt,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(subs,6);
         subs.addView(srt,new LinearLayout.LayoutParams(0,u.d(48),1));u.gap(subs,6);subs.addView(vtt,new LinearLayout.LayoutParams(0,u.d(48),1));
         addRow(body,subs,48,6);
         addRow(body,pageButton(a.t("scene.capture"),"camera",a::capturePng),48,6);
         addRow(body,pageButton(a.t("menu.mesVideos"),"video",a::movies),48,6);
-        u.add(body,u.small(a.t("android.studio.exportHelp")),4);
-        return pageScroll(body);
+                return pageScroll(body);
     }
 
 
@@ -796,19 +838,28 @@ final class ScenePage {
     void openHoloAtlas(){if(holoAtlas==null)holoAtlas=new HoloAtlasPanel(a,u);holoAtlas.open();}
 
     private void zoomBy(int delta){
-        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
-        int current=SceneLayout.Control.ZOOM.value(options,stage.screenLayout().closePortrait,stage.atlasMode);
-        setZoom(Math.max(SceneLayout.Control.ZOOM.min,Math.min(SceneLayout.Control.ZOOM.max,current+delta)));
+        String preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        int current=Math.round(readZoom(options));
+        setZoom(Math.max(zoomLower(),Math.min(zoomUpper(),current+delta)));
     }
 
     private void setZoom(int value){
-        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        String preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());org.json.JSONObject options=Refs.object(a.db.settings,preference);
         a.sceneSetting(preference,Refs.put(options,"zoom",value));stage.updateFraming();updateChrome();
     }
 
+    /** Bornes du zoom pour le mode affiché : mêmes bornes que le panneau de cadrage et les gestes. */
+    private int zoomLower(){return SceneLayout.Control.ZOOM.lower(stage.atlasMode,stage.faceCamera());}
+    private int zoomUpper(){return SceneLayout.Control.ZOOM.upper(stage.atlasMode,stage.faceCamera());}
+
+    /** Zoom affiché : même lecture que le moteur de rendu (mode face caméra compris). */
+    private float readZoom(org.json.JSONObject options){
+        return stage.faceCamera()?SceneLayout.Control.ZOOM.faceValue(options):SceneLayout.Control.ZOOM.fvalue(options,stage.screenLayout().closePortrait,stage.atlasMode);
+    }
+
     private int currentZoom(){
-        String preference=SceneLayout.preference(stage.atlasMode);org.json.JSONObject options=Refs.object(a.db.settings,preference);
-        return SceneLayout.Control.ZOOM.value(options,stage.screenLayout().closePortrait,stage.atlasMode);
+        String preference=SceneLayout.preference(stage.atlasMode,stage.faceCamera());org.json.JSONObject options=Refs.object(a.db.settings,preference);
+        return Math.round(readZoom(options));
     }
 
     private void makePreviewNotice(){
@@ -913,7 +964,11 @@ syncVolume();updateChrome();
         if(holoPageButton!=null)syncHoloButton(holoPageButton);
         if(presentationButton!=null){presentationButton.setSelected(stage.presenting);presentationButton.setText(a.t("scene.presentation"));}
         if(cameraZoomLabel!=null)cameraZoomLabel.setText(a.t("scene.zoom")+" · "+currentZoom()+" %");
-        if(cameraZoom!=null&&cameraZoom.getProgress()!=currentZoom())cameraZoom.setProgress(currentZoom());
+        if(cameraZoom!=null){
+            if(cameraZoom.getMin()!=zoomLower())cameraZoom.setMin(zoomLower());
+            if(cameraZoom.getMax()!=zoomUpper())cameraZoom.setMax(zoomUpper());
+            if(cameraZoom.getProgress()!=currentZoom())cameraZoom.setProgress(currentZoom());
+        }
         if(zoomValue!=null)zoomValue.setText(currentZoom()+" %");
         if(lightingLabel!=null&&lightingSeek!=null)lightingLabel.setText(a.t("scene.eclairage")+" · "+lightingSeek.getProgress()+" %");
         syncEmotionChoices();updateTimeline();
@@ -961,8 +1016,10 @@ syncVolume();updateChrome();
 
     void update(){
         if(a.reading!=null&&a.reading.playing)resumeClock();
+        // La case « Afficher les hologrammes » suit le mode réel (Atlas changé ailleurs) ; idempotent : pas de boucle.
+        if(a.holoCheck!=null&&stage!=null&&a.holoCheck.isChecked()!=stage.atlasMode)a.holoCheck.setChecked(stage.atlasMode);
         boolean rendering=a.reading!=null&&a.reading.rendering();
-        syncProjectBars(rendering);
+        syncProjectBars(rendering);syncFaceControls();
         if(rendering){String label=a.t(a.reading.buffering()?"android.voice.progressive.wait":"android.voice.progressive.render");
             if(!label.contentEquals(progressiveStatus.getText()))progressiveStatus.setText(label);}
         progressiveStatus.setVisibility(rendering?View.VISIBLE:View.GONE);

@@ -25,10 +25,10 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
         String engine=a.db.settings.optString("moteurVoix"),voice=a.db.settings.optString("voixId");
         File models=new File(ctx.getFilesDir(),"models");
         File mls=new File(models,"mls.onnx"),mlsCfg=new File(models,"mls.onnx.json");
-        File tom=new File(models,"tom.onnx.part"),tomCfg=new File(models,"tom.onnx.json");
+        File siwis=new File(models,"siwis.onnx.part"),siwisCfg=new File(models,"siwis.onnx.json");
         File estelle=new VoicePacks(models).partial(VoicePacks.ESTELLE);
-        File gilles=new File(models,"gilles.onnx"),gillesPart=new File(models,"gilles.onnx.part"),gillesCfg=new File(models,"gilles.onnx.json");
-        List<File> seeds=List.of(mls,mlsCfg,tom,tomCfg,estelle,gilles,gillesPart,gillesCfg);
+        File upmc=new File(models,"upmc.onnx"),upmcPart=new File(models,"upmc.onnx.part"),upmcCfg=new File(models,"upmc.onnx.json");
+        List<File> seeds=List.of(mls,mlsCfg,siwis,siwisCfg,estelle,upmc,upmcPart,upmcCfg);
         File index=new File(models,"index.json");boolean hadIndex=index.exists(),reconnected=false,owns=false;
         try{
             for(File f:seeds)require(!f.exists(),"La recette ne doit pas remplacer un modèle existant : "+f.getName());
@@ -36,19 +36,19 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
             try(RandomAccessFile f=new RandomAccessFile(mls,"rw")){f.setLength(2L*1024*1024);}
             Files.write(mlsCfg.toPath(),new byte[]{'{','}'});
             byte[] keep=new byte[45*1024];Arrays.fill(keep,(byte)42);Files.write(estelle.toPath(),keep);
-            Files.write(tom.toPath(),new byte[33*1024]);Files.write(tomCfg.toPath(),new byte[]{'{','}'});
+            Files.write(siwis.toPath(),new byte[33*1024]);Files.write(siwisCfg.toPath(),new byte[]{'{','}'});
             List<Hd.VoiceStorage> local=a.hd.voiceStorage();
             Hd.VoiceStorage shared=local.stream().filter(s->s.ids.contains("mls_f1")).findFirst().orElseThrow(AssertionError::new);
             require(local.size()==3&&shared.ids.size()==6&&shared.installedBytes==mls.length()+mlsCfg.length(),"Le stockage MLS doit compter un seul modèle pour six voix");
-            long expected=mls.length()+mlsCfg.length()+tom.length()+tomCfg.length()+estelle.length();
+            long expected=mls.length()+mlsCfg.length()+siwis.length()+siwisCfg.length()+estelle.length();
             require(local.stream().mapToLong(s->s.installedBytes+s.partialBytes).sum()==expected,"Total dédupliqué des modèles et partiels");
-            d.main(()->{a.hdChoice="tom";a.go("reglages");
+            d.main(()->{a.hdChoice="siwis";a.go("reglages");
                 require(a.hdDownloading.isEmpty()&&named(a.content,a.t("voix.hd.stockageTotal","taille",Refs.size(expected)))!=null
                     &&named(a.content,String.join(" / ",shared.names))!=null,"Inventaire local ou reprise automatique inattendue");});
             d.click(a,a.t("voix.hd.effacerPartiel"));d.click(a,a.t("commun.annuler"));
-            require(tom.exists()&&tomCfg.exists(),"L’annulation efface un fichier");
+            require(siwis.exists()&&siwisCfg.exists(),"L’annulation efface un fichier");
             d.click(a,a.t("voix.hd.effacerPartiel"));d.click(a,a.t("commun.oui"));
-            d.waitFor("Le seul téléchargement choisi est effacé",()->!tom.exists()&&!tomCfg.exists()
+            d.waitFor("Le seul téléchargement choisi est effacé",()->!siwis.exists()&&!siwisCfg.exists()
                 &&named(a.content,a.t("voix.hd.effacerPartiel"))==null,8000);
             require(DeviceChecks.noNetwork(ctx)&&Arrays.equals(Files.readAllBytes(estelle.toPath()),keep)
                 &&a.hd.installed(a.hd.voice("mls_m1")),"Un autre partiel ou un modèle prêt a été perdu");
@@ -57,28 +57,28 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
             reconnected=true;radios(d,true);
             d.waitFor("Réseau disponible pour préparer un téléchargement partiel",()->online(ctx),30000);
             startPartial(a.hd);
-            long saved=gillesPart.length();require(saved>0&&!gilles.exists(),"Interruption réelle du modèle Gilles");
-            d.main(()->{a.hdChoice="gilles";a.refreshVoicePanel();});
+            long saved=upmcPart.length();require(saved>0&&!upmc.exists(),"Interruption réelle du modèle UPMC");
+            d.main(()->{a.hdChoice="upmc";a.refreshVoicePanel();});
             Thread.sleep(500);
-            d.main(()->require(a.hdDownloading.isEmpty()&&gillesPart.length()==saved&&!gilles.exists(),"Retour en ligne : la reprise ne doit pas se lancer seule"));
+            d.main(()->require(a.hdDownloading.isEmpty()&&upmcPart.length()==saved&&!upmc.exists(),"Retour en ligne : la reprise ne doit pas se lancer seule"));
             d.click(a,a.t("voix.hd.reprendrePartiel"));
             d.main(()->require(a.hdDownloading.isEmpty(),"La reprise doit attendre une confirmation"));
             d.click(a,a.t("commun.oui"));
-            d.waitFor("Gilles installé après reprise confirmée",()->a.hdDownloading.isEmpty()&&a.hd.installed(a.hd.voice("gilles")),90000);
-            require(gilles.length()>saved&&!gillesPart.exists()&&Arrays.equals(Files.readAllBytes(estelle.toPath()),keep)
+            d.waitFor("UPMC installé après reprise confirmée",()->a.hdDownloading.isEmpty()&&a.hd.installed(a.hd.voice("upmc")),90000);
+            require(upmc.length()>saved&&!upmcPart.exists()&&Arrays.equals(Files.readAllBytes(estelle.toPath()),keep)
                 &&a.hd.installed(a.hd.voice("mls_f1")),"La reprise a perdu un autre modèle ou partiel");
             radios(d,false);d.waitFor("Mode avion rétabli après téléchargement",()->DeviceChecks.noNetwork(ctx),30000);reconnected=false;
 
             String text="Le soleil se lève sur le jardin. Voici notre lecture hors ligne.";
             d.main(()->{
-                Project p=new Project(a.db.settings);p.text=text;p.engine="piper";p.voice="gilles";
+                Project p=new Project(a.db.settings);p.text=text;p.engine="piper";p.voice="upmc";
                 a.open(p);a.muted=true;a.launch(false);
             });
             d.waitFor("Lecture complète d’un texte neuf avec le modèle repris, hors ligne",()->a.reading!=null&&a.reading.ended,65000);
             AtomicReference<Reading> played=new AtomicReference<>();
             d.main(()->{
-                require(a.reading.text.equals(text)&&a.reading.pcm!=null&&a.synthesisVoice.equals("gilles")
-                    &&DeviceChecks.noNetwork(ctx),"Lecture hors ligne sans le modèle Gilles repris");
+                require(a.reading.text.equals(text)&&a.reading.pcm!=null&&a.synthesisVoice.equals("upmc")
+                    &&DeviceChecks.noNetwork(ctx),"Lecture hors ligne sans le modèle UPMC repris");
                 played.set(a.reading);
             });
             Reading reading=played.get();List<Script.Segment> spans=reading.timeline.parts;
@@ -88,7 +88,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
                 int peak=DeviceChecks.pcmPeak(reading.pcm,span.from,span.speechEnd);
                 require(span.type==Script.SPOKEN&&peak>1000,"Phrase muette après reprise : "+span.text+" ; pic "+peak);
             }
-            return "Inventaire en avion : six locuteurs MLS, un modèle et un comptage ; annulation puis effacement du seul partiel ; retour en ligne sans reprise automatique ; Gilles repris sur confirmation ("+saved+" octets conservés), deux phrases vérifiées en PCM jusqu’au bout en avion";
+            return "Inventaire en avion : six locuteurs MLS, un modèle et un comptage ; annulation puis effacement du seul partiel ; retour en ligne sans reprise automatique ; UPMC repris sur confirmation ("+saved+" octets conservés), deux phrases vérifiées en PCM jusqu’au bout en avion";
         }finally{
             try{if(reconnected){radios(d,false);d.waitFor("Restaurer le mode avion",()->DeviceChecks.noNetwork(ctx),30000);}}
             finally{
@@ -117,7 +117,7 @@ final class VoiceStorageChecks implements DeviceChecks.FeatureCheck {
     }
     private static void startPartial(Hd hd)throws Exception{
         for(int retry=0;;retry++){
-            try{hd.download("gilles",(n,total)->{if(n>0&&n<total)throw new CancellationException();});}
+            try{hd.download("upmc",(n,total)->{if(n>0&&n<total)throw new CancellationException();});}
             catch(CancellationException expected){return;}
             catch(java.net.SocketTimeoutException|java.net.UnknownHostException e){if(retry==2)throw e;Thread.sleep(1500L*(retry+1));continue;}
             throw new AssertionError("Le téléchargement devait être interrompu");

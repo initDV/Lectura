@@ -19,7 +19,7 @@ final class HdPanel {
     private String t(String key,Object... args){return a.t(key,args);}
     private void pick(LinearLayout sheet,JSONObject v){
         String id=v.optString("id");
-        a.choice(sheet,v.optString("nom")+(a.hd.installed(v)?" ✓":""),null,v==choice,()->{
+        a.choice(sheet,v.optString("nom")+(a.hd.installed(v)?" · installée":""),null,v==choice,()->{
             a.dismiss();a.stopHdExample();a.hdChoice=id;a.refreshVoicePanel();
         });
     }
@@ -32,12 +32,12 @@ final class HdPanel {
         long partial=selected==null?0:selected.partialBytes;
         String label=t("voix.hd.choisir"),bytes=size>0?Refs.size(size):"—";
         u.add(root,u.small(label),8);
-        TextView select=u.button(name+(installed?" ✓":""),"chevron",()->{
+        TextView select=u.button(name+(installed?" · installée":""),"chevron",()->{
             LinearLayout sheet=a.sheet(label);u.group(sheet,t("android.voice.main"),true);pick(sheet,a.hd.voice("estelle"));
             u.group(sheet,"Kokoro",false);pick(sheet,a.hd.voice("kokoro-siwis"));
-            u.group(sheet,t("android.voice.backup"),false);pick(sheet,a.hd.voice("siwis"));pick(sheet,a.hd.voice("tom"));
+            u.group(sheet,t("android.voice.backup"),false);pick(sheet,a.hd.voice("siwis"));
             u.group(sheet,"Piper",false);
-            for(JSONObject x:a.hd.voices)if(Hd.engine(x).equals("piper")&&!x.optString("id").matches("siwis|tom"))pick(sheet,x);
+            for(JSONObject x:a.hd.voices)if(Hd.engine(x).equals("piper")&&!x.optString("id").matches("siwis"))pick(sheet,x);
         });u.add(root,select,6);u.enable(select,!pending,.5f);
         TextView status=u.small(installed?t("voix.hd.installee"):partial>0?t("voix.hd.partiel","taille",Refs.size(partial)):
             t("voix.hd.nonInstallee","taille",bytes));u.add(root,status,10);

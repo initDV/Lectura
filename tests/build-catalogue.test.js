@@ -90,7 +90,7 @@ it('livre exactement le même catalogue en PWA et dans les assets natifs, même 
     expect(lire('assets/version.json').version).toBe(nativeVersion);
     const landing = bytes('dist/app/index.html').toString(), releaseBase = `https://github.com/initDV/Lectura/releases/download/v${nativeVersion}/`;
     expect([...landing.matchAll(/https:\/\/github\.com\/initDV\/Lectura\/releases\/download\/[^"]+/g)].map(([href]) => href)).toEqual([
-      `${releaseBase}Lectura.apk`, `${releaseBase}Lectura.apk`, `${releaseBase}Lectura-v${nativeVersion}-android.zip`,
+      `${releaseBase}Lectura.apk`, `${releaseBase}Lectura.apk`,
     ]);
     expect(bytes('dist/src/version.js').toString()).toContain(`VERSION = '${lire('package.json').version}'`);
     expect(bytes('characters/index.json').equals(index)).toBe(true);

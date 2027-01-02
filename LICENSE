@@ -1,3 +1,21 @@
+© 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés.
+
+Lectura : code, textes, robots, icônes, dessins, lexiques et tables écrits pour le projet.
+
+Aucune permission n’est accordée d’utiliser, copier, modifier, redistribuer ou vendre ces éléments sans l’accord écrit du titulaire des droits.
+
+Exceptions :
+
+1. Composants tiers. Chaque composant garde sa licence d’origine (MIT, Apache-2.0, BSD, LGPL, OFL, Creative Commons, etc.), avec ses obligations de crédit et de notice. Liste et détails : `THIRD_PARTY_LICENSES.md`, `android/licenses/` et les fichiers de licence des dossiers concernés. Rien dans ce fichier ne remplace ces licences.
+
+2. Données Atlas et voix. Elles conservent leurs propres licences, indiquées dans `THIRD_PARTY_LICENSES.md`.
+
+3. Versions publiées avant ce fichier sous la licence MIT. Les copies reçues sous MIT restent régies par le texte MIT ci-dessous, pour ces copies uniquement.
+
+----------------------------------------------------------------------
+
+Texte MIT applicable aux versions publiées avant ce fichier :
+
 MIT License
 
 Copyright (c) 2026 Rakfyh-debug

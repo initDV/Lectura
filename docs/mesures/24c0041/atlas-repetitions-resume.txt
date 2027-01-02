@@ -1,0 +1,192 @@
+== tôt (10 essais) ==
+essai 1 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798500256, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 1 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 2 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798500466, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 2 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 3 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798500668, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 3 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 4 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798500869, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 4 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 5 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798501072, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 5 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 6 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798501275, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 6 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 7 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798501477, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 7 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 8 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798501671, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 8 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 9 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798501874, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 9 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 10 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798502069, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+  trace complète de l’essai 10 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Lecture locale Atlas non préparée
+    java.lang.AssertionError: Lecture locale Atlas non préparée
+    	at io.github.initdv.lectura.DeviceChecks.waitFor(DeviceChecks.java:359)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:296)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+tôt : 10 essais, 0 réussis, 10 échecs

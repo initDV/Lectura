@@ -1,0 +1,234 @@
+== tôt (10 essais) ==
+essai 1 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille 935598 o, modifié 1798579681 (début 1798579418, fraîche oui), SHA-256 appareil 725c7214e11d8fb6036e39bae5d3500c63e1e35fe3de5ba5b04f92cd8f071574 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pir
+  journal : taille 15214 o, SHA-256 b0d0c19be929fa2e324ad40dc3cc5ca5e805455798da736ae307e998bcfe6d6f, BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 115 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 114 px ; 2500 ms : 121 px ; 3000 ms : 121 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 121 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+  trace complète de l’essai 1 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 115 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 114 px ; 2500 ms : 121 px ; 3000 ms : 121 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 121 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 115 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 114 px ; 2500 ms : 121 px ; 3000 ms : 121 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 121 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 2 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 928977 o, modifié 1798579940 (début 1798579685, fraîche oui), SHA-256 appareil 257f38dc9faca603832ffb8b0864abac9c52a3c4ec2f1ff31892855731c7a4f7 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1400 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pi
+  journal : taille 15400 o, SHA-256 0d312b750079b02eb3ea49054342d035d518e82f3f646d0172ce5230ed298c86, BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 113 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 110 px ; 2000 ms : 113 px ; 2500 ms : 114 px ; 3000 ms : 114 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1400 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+  trace complète de l’essai 2 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1400 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 113 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 110 px ; 2000 ms : 113 px ; 2500 ms : 114 px ; 3000 ms : 114 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1400 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1400 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 113 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 110 px ; 2000 ms : 113 px ; 2500 ms : 114 px ; 3000 ms : 114 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1400 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 3 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 973928 o, modifié 1798580200 (début 1798579944, fraîche oui), SHA-256 appareil 28d16eaf5868dfab4fd830908ea5f1554e8f7cc9116356d5832910ade3fc9daf | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pir
+  journal : taille 14900 o, SHA-256 a797d6cdc37dfcb1897447f116490d071d54d5c3566f68e51cc86d8c160ff409, BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 116 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 116 px ; 2500 ms : 116 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 116 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+  trace complète de l’essai 3 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 116 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 116 px ; 2500 ms : 116 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 116 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 116 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 116 px ; 2500 ms : 116 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 116 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 4 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1008127 o, modifié 1798580462 (début 1798580205, fraîche oui), SHA-256 appareil a56d33e89b6cfaa5628ee94afc2c428c18f4a604f62660998df25da3c21ae221 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 317.0 ms) ; 1 baisse(s) (p
+  journal : taille 14995 o, SHA-256 10c73fd401ad02b6aeabc872d41c220d3112738e472a910a44f15bf0be9927be, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 317.0 ms) ; 1 baisse(s) (pire 317.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 112 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 0 px ; 2500 ms : 116 px ; 3000 ms : 120 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 112 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+  trace complète de l’essai 4 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 317.0 ms) ; 1 baisse(s) (pire 317.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 112 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 0 px ; 2500 ms : 116 px ; 3000 ms : 120 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 112 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 317.0 ms) ; 1 baisse(s) (pire 317.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 112 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 0 px ; 2500 ms : 116 px ; 3000 ms : 120 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 112 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 5 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798580466, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Dialogue d’export Atlas absent après la fin du WAV ; dernière position : 0.0 ms ; fin : false ; lecture : false, attente tampon : false ; phrases activées à l’export : 1 [cpu-001-system-overview 0-5
+  journal : taille 50899 o, SHA-256 9c0611c4356f37b8bec369a8972515af663576e9e5278cfb8bdc2d45028c5480, BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : non évalués ; MP4 non vérifié (dialogue absent) ; erreurs : 0
+  trace complète de l’essai 5 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Dialogue d’export Atlas absent après la fin du WAV ; dernière position : 0.0 ms ; fin : false ; lecture : false, attente tampon : false ; phrases activées à l’export : 1 [cpu-001-system-overview 0-59] ; trace : [513 ms : pos 0, lecture true, holo null] [1070 ms : pos 0, lecture true, holo null] [1575 ms : pos 0, lecture true, holo null] [2136 ms : pos 0, lecture true, holo null] [2687 ms : pos 0, lecture true, holo null] [3249 ms : pos 0, lecture true, holo null] [3769 ms : pos 0, lecture true, holo null] [4273 ms : pos 0, lecture false, holo null] [4785 ms : pos 0, lecture false, holo null] [5349 ms : pos 0, lecture false, holo null] [5913 ms : pos 0, lecture false, holo null] [6477 ms : pos 0, lecture false, holo null] [7041 ms : pos 0, lecture false, holo null] [7605 ms : pos 0, lecture false, holo null] [8169 ms : pos 0, lecture false, holo null] [8733 ms : pos 0, lecture false, holo null] [9297 ms : pos 0, lecture false, holo null] [9861 ms : pos 0, lecture false, holo null] [10425 ms : pos 0, lecture false, holo null] [10989 ms : pos 0, lecture false, holo null] [11553 ms : pos 0, lecture false, holo null] [12117 ms : pos 0, lecture false, holo null] [12681 ms : pos 0, lecture false, holo null] [13245 ms : pos 0, lecture false, holo null] [13809 ms : pos 0, lecture false, holo null] [14373 ms : pos 0, lecture false, holo null] [14937 ms : pos 0, lecture false, holo null] [15501 ms : pos 0, lecture false, holo null] [16065 ms : pos 0, lecture false, holo null] [16628 ms : pos 0, lecture false, holo null] [17194 ms : pos 0, lecture false, holo null] [17761 ms : pos 0, lecture false, holo null] [18325 ms : pos 0, lecture false, holo null] [18889 ms : pos 0, lecture false, holo null] [19453 ms : pos 0, lecture false, holo null] [20016 ms : pos 0, lecture false, holo null] [20582 ms : pos 0, lecture false, holo null] [21147 ms : pos 0, lecture false, holo null] [21710 ms : pos 0, lecture false, holo null] [22274 ms : pos 0, lecture false, holo null] [22839 ms : pos 0, lecture false, holo null] [23402 ms : pos 0, lecture false, holo null] [23966 ms : pos 0, lecture false, holo null] [24531 ms : pos 0, lecture false, holo null] [25094 ms : pos 0, lecture false, holo null] [25658 ms : pos 0, lecture false, holo null] [26222 ms : pos 0, lecture false, holo null] [26786 ms : pos 0, lecture false, holo null] [27350 ms : pos 0, lecture false, holo null] [27914 ms : pos 0, lecture false, holo null] [28478 ms : pos 0, lecture false, holo null] [29042 ms : pos 0, lecture false, holo null] [29606 ms : pos 0, lecture false, holo null]  ; blocage détecté par l’app : position 0 ms ; lecture true ; fin false ; seek en attente false ; attente tampon false ; vitesse 1.0 ; figée depuis 4227 ms ; sans son false ; enregistrement depuis 4741 ms ; journal d’export : 43 images ; reculs d’horloge : 0 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 3 ms réel : lecture reprise
+        image 1 · réel 229 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 8 · réel 1032 ms (Δ 69) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté cpu-001-system-overview
+        image 30 · réel 3558 ms (Δ 219) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 32 · réel 3694 ms (Δ 84) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 33 · réel 3791 ms (Δ 96) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 34 · réel 3890 ms (Δ 99) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 35 · réel 4001 ms (Δ 111) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 36 · réel 4040 ms (Δ 39) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 37 · réel 4071 ms (Δ 30) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 38 · réel 4165 ms (Δ 95) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 39 · réel 4255 ms (Δ 89) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 40 · réel 4363 ms (Δ 108) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 41 · réel 4543 ms (Δ 181) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 42 · réel 4624 ms (Δ 81) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 43 · réel 4673 ms (Δ 49) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté - ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : non évalués ; MP4 non vérifié (dialogue absent) ; erreurs : 1
+    java.lang.AssertionError: Dialogue d’export Atlas absent après la fin du WAV ; dernière position : 0.0 ms ; fin : false ; lecture : false, attente tampon : false ; phrases activées à l’export : 1 [cpu-001-system-overview 0-59] ; trace : [513 ms : pos 0, lecture true, holo null] [1070 ms : pos 0, lecture true, holo null] [1575 ms : pos 0, lecture true, holo null] [2136 ms : pos 0, lecture true, holo null] [2687 ms : pos 0, lecture true, holo null] [3249 ms : pos 0, lecture true, holo null] [3769 ms : pos 0, lecture true, holo null] [4273 ms : pos 0, lecture false, holo null] [4785 ms : pos 0, lecture false, holo null] [5349 ms : pos 0, lecture false, holo null] [5913 ms : pos 0, lecture false, holo null] [6477 ms : pos 0, lecture false, holo null] [7041 ms : pos 0, lecture false, holo null] [7605 ms : pos 0, lecture false, holo null] [8169 ms : pos 0, lecture false, holo null] [8733 ms : pos 0, lecture false, holo null] [9297 ms : pos 0, lecture false, holo null] [9861 ms : pos 0, lecture false, holo null] [10425 ms : pos 0, lecture false, holo null] [10989 ms : pos 0, lecture false, holo null] [11553 ms : pos 0, lecture false, holo null] [12117 ms : pos 0, lecture false, holo null] [12681 ms : pos 0, lecture false, holo null] [13245 ms : pos 0, lecture false, holo null] [13809 ms : pos 0, lecture false, holo null] [14373 ms : pos 0, lecture false, holo null] [14937 ms : pos 0, lecture false, holo null] [15501 ms : pos 0, lecture false, holo null] [16065 ms : pos 0, lecture false, holo null] [16628 ms : pos 0, lecture false, holo null] [17194 ms : pos 0, lecture false, holo null] [17761 ms : pos 0, lecture false, holo null] [18325 ms : pos 0, lecture false, holo null] [18889 ms : pos 0, lecture false, holo null] [19453 ms : pos 0, lecture false, holo null] [20016 ms : pos 0, lecture false, holo null] [20582 ms : pos 0, lecture false, holo null] [21147 ms : pos 0, lecture false, holo null] [21710 ms : pos 0, lecture false, holo null] [22274 ms : pos 0, lecture false, holo null] [22839 ms : pos 0, lecture false, holo null] [23402 ms : pos 0, lecture false, holo null] [23966 ms : pos 0, lecture false, holo null] [24531 ms : pos 0, lecture false, holo null] [25094 ms : pos 0, lecture false, holo null] [25658 ms : pos 0, lecture false, holo null] [26222 ms : pos 0, lecture false, holo null] [26786 ms : pos 0, lecture false, holo null] [27350 ms : pos 0, lecture false, holo null] [27914 ms : pos 0, lecture false, holo null] [28478 ms : pos 0, lecture false, holo null] [29042 ms : pos 0, lecture false, holo null] [29606 ms : pos 0, lecture false, holo null]  ; blocage détecté par l’app : position 0 ms ; lecture true ; fin false ; seek en attente false ; attente tampon false ; vitesse 1.0 ; figée depuis 4227 ms ; sans son false ; enregistrement depuis 4741 ms ; journal d’export : 43 images ; reculs d’horloge : 0 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 3 ms réel : lecture reprise
+        image 1 · réel 229 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 8 · réel 1032 ms (Δ 69) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté cpu-001-system-overview
+        image 30 · réel 3558 ms (Δ 219) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 32 · réel 3694 ms (Δ 84) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 33 · réel 3791 ms (Δ 96) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 34 · réel 3890 ms (Δ 99) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 35 · réel 4001 ms (Δ 111) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 36 · réel 4040 ms (Δ 39) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 37 · réel 4071 ms (Δ 30) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 38 · réel 4165 ms (Δ 95) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 39 · réel 4255 ms (Δ 89) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 40 · réel 4363 ms (Δ 108) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 41 · réel 4543 ms (Δ 181) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 42 · réel 4624 ms (Δ 81) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 43 · réel 4673 ms (Δ 49) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté - ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : non évalués ; MP4 non vérifié (dialogue absent) ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 6 : non (preuves avant/après remise à zéro : 1/0) | pm clear : Success  | MP4 taille 1015357 o, modifié 1798580999 (début 1798580740, fraîche oui), SHA-256 appareil 91caa230808f97ce49ef6c6a308c9e98fcf70124cd8262eee1dc32cb80e47a41 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1300 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 543.0 ms) ; 1 baisse(s) (
+  journal : taille 15717 o, SHA-256 3fd3edd71e1543b49fe912bf7d7ef52abcc7af7936c9158dcfc46726658b25d9, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 543.0 ms) ; 1 baisse(s) (pire 543.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 116 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 116 px ; 2000 ms : 116 px ; 2500 ms : 116 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1300 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 116 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+  trace complète de l’essai 6 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1300 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 543.0 ms) ; 1 baisse(s) (pire 543.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 116 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 116 px ; 2000 ms : 116 px ; 2500 ms : 116 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1300 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 116 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1300 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 543.0 ms) ; 1 baisse(s) (pire 543.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 116 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 116 px ; 2000 ms : 116 px ; 2500 ms : 116 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1300 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 116 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 7 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 994866 o, modifié 1798581262 (début 1798581004, fraîche oui), SHA-256 appareil 27bc88ab45b70bbd8d6cd8b87bc018d865c362a5b410fc3034e6721324637594 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (
+  journal : taille 15607 o, SHA-256 7efd29844187b0ef0e9f8b27e8b4fc5ecb9f990302eee0f24a39a84d037bf063, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 756.0 ms) ; 1 baisse(s) (pire 756.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 121 px ; 2500 ms : 114 px ; 3000 ms : 121 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+  trace complète de l’essai 7 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 756.0 ms) ; 1 baisse(s) (pire 756.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 121 px ; 2500 ms : 114 px ; 3000 ms : 121 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+    java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à jamais, fenêtre à 1000 ms (tolérance ±200 ms) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 756.0 ms) ; 1 baisse(s) (pire 756.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 121 px ; 2500 ms : 114 px ; 3000 ms : 121 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : aucune ms (fenêtre : 1000 ms) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 8 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 960606 o, modifié 1798581519 (début 1798581267, fraîche oui), SHA-256 appareil 24e31a81a852298653d3669009c6d745759e8f0f9d6e4ec74c40d7711e55b697 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1300 ms, fenêtre à 1000 ms 
+  journal : taille 16109 o, SHA-256 04ac706f57089cf94381b0dd25fd2c72a4f7167d48d6246b2899b4e6a497616f, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 720.0 ms) ; 1 baisse(s) (pire 720.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 121 px ; 2000 ms : 0 px ; 2500 ms : 112 px ; 3000 ms : 120 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1300 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 3
+  trace complète de l’essai 8 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1300 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 720.0 ms) ; 1 baisse(s) (pire 720.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 121 px ; 2000 ms : 0 px ; 2500 ms : 112 px ; 3000 ms : 120 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1300 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 3
+    java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Hologramme décalé par rapport au son : cpu-001-system-overview apparaît à 1300 ms, fenêtre à 1000 ms (tolérance ±200 ms) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 720.0 ms) ; 1 baisse(s) (pire 720.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 121 px ; 2000 ms : 0 px ; 2500 ms : 112 px ; 3000 ms : 120 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1300 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 3
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 9 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1022899 o, modifié 1798581783 (début 1798581523, fraîche oui), SHA-256 appareil edabd08b69cf94b3b4713864740a4f77bbd28beca78093f7a155d97e78c868de | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; BILAN horloge : 1 recul(s) de plu
+  journal : taille 16741 o, SHA-256 0734cca19267eba12572499afa0e1f1b0a73f6831312c42dca1114aa53f96b01, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1097.0 ms) ; 1 baisse(s) (pire 1097.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 121 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 112 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1100 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+  trace complète de l’essai 9 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1097.0 ms) ; 1 baisse(s) (pire 1097.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 121 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 112 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1100 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+    java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1097.0 ms) ; 1 baisse(s) (pire 1097.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 121 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 112 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1100 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 10 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1057511 o, modifié 1798582055 (début 1798581787, fraîche oui), SHA-256 appareil 4278d0642f5e432562bf212191e569270ffccb2cf88081b21e08dc6733762853 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; BILAN horloge : 1 recul(s) de plu
+  journal : taille 15935 o, SHA-256 b8fd9f8d86b963f6ac676458c3042a9916c6214098a14478b72715a737c58525, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1018.0 ms) ; 1 baisse(s) (pire 1018.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 112 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1200 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+  trace complète de l’essai 10 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1018.0 ms) ; 1 baisse(s) (pire 1018.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 112 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1200 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+    java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1018.0 ms) ; 1 baisse(s) (pire 1018.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 112 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 116 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1200 ms (fenêtre : 1000 ms) ; phrase 2,3 s : 0 px ; sans choix : 0 / 0 / 0 px ; erreurs : 2
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:475)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+tôt : 10 essais, 0 réussis, 10 échecs

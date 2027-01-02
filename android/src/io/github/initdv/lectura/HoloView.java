@@ -1,6 +1,8 @@
 package io.github.initdv.lectura;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.util.Base64;
 import android.view.MotionEvent;
@@ -70,6 +72,7 @@ final class HoloView extends WebView {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true; // Aucune navigation : la zone ne mène nulle part.
             }
+            @Override public void onPageFinished(WebView view, String url) { pageFinished(); }
         });
         setLongClickable(false);
         setHapticFeedbackEnabled(false);
@@ -84,9 +87,75 @@ final class HoloView extends WebView {
     }
 
     /** Affiche le SVG ; {@code reduce} pose la classe qui arrête les animations. */
-    void show(byte[] svg, boolean reduce) {
-        loadDataWithBaseURL(null, document(svg, reduce), "text/html", "UTF-8", null);
+    /** Export : les animations suivent le temps de la source, pas l’horloge du chargement (voir {@link #seekSource}). */
+    void sourceClock() { sourceClock = true; }
+    private boolean sourceClock;
+    /** Peint la page dans une image jetée (préparation, pas de dessin à l’export). */
+    private void warm() {
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return;
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        draw(new Canvas(b));
+        b.recycle();
     }
+    private int seeks, sansAnimation;
+
+    /** Export : place les animations à {@code ms} (temps de la source, depuis le début de la fenêtre). */
+    void seekSource(double ms) {
+        if (!sourceClock || !pageReady) return;
+        evaluateJavascript("lecturaTo(" + (Math.round(ms * 10) / 10.0) + ")", result -> {
+            seeks++;
+            if ("-1".equals(result)) sansAnimation++;
+        });
+    }
+    /** Nombre de placements appliqués et nombre sans animation (preuve). */
+    String seekReport() { return seeks + " placements, " + sansAnimation + " sans animation"; }
+
+    /** Export : SVG dans la page (et non dans une image), pour que ses animations soient pilotées par la vidéo. */
+    static String inlineDocument(byte[] svg, boolean reduce) {
+        String text = new String(svg, StandardCharsets.UTF_8).replaceFirst("^\\s*<\\?xml[^>]*>", "").replaceFirst("<!DOCTYPE[^>]*>", "");
+        if (reduce) text = withRootClass(text, MOTION_OFF);
+        return "<!doctype html><html><head><meta charset=\"utf-8\">"
+            + "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'\">"
+            + "<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}"
+            + "svg{display:block;width:100%;height:100%}</style>"
+            + "</head><body>" + text + "<script>" + LECTURA_CLOCK + "</script></body></html>";
+    }
+    /** Animations SVG et CSS arrêtées, puis placées à un temps donné (ms). Renvoie le temps appliqué, ou -1 sans animation. */
+    private static final String LECTURA_CLOCK =
+        "function lecturaPause(){var s=document.querySelector('svg');if(s&&s.pauseAnimations){s.pauseAnimations();s.setCurrentTime(0);}"
+        + "if(document.getAnimations){document.getAnimations().forEach(function(a){a.pause();a.currentTime=0;});}}"
+        + "function lecturaTo(ms){var s=document.querySelector('svg');if(s&&s.pauseAnimations){s.pauseAnimations();s.setCurrentTime(ms/1000);}"
+        + "var t=-1;if(document.getAnimations){document.getAnimations().forEach(function(a){a.pause();a.currentTime=ms;if(t<0)t=a.currentTime;});}return t;}";
+
+    void show(byte[] svg, boolean reduce) {
+        pageReady = false;
+        shownAtNs = System.nanoTime();
+        loadDataWithBaseURL(null, sourceClock ? inlineDocument(svg, reduce) : document(svg, reduce), "text/html", "UTF-8", null);
+    }
+
+    /** Fin du chargement de la page demandée : elle peut être dessinée (export). Ne dépend pas de l’affichage à l’écran. */
+    private void pageFinished() {
+        readyAtNs = System.nanoTime();
+        pageReady = true;
+        if (sourceClock) {
+            evaluateJavascript("lecturaPause()", null);
+            // La WebView ne peint la page qu’à la demande : on la peint avant la fenêtre, hors de l’image de l’export.
+            warm();
+            postDelayed(this::warm, 150);
+        }
+        readyDelays.add((readyAtNs - shownAtNs) / 1_000_000);
+        if (readyDelays.size() > 24) readyDelays.remove(0);
+    }
+
+    private volatile boolean pageReady;
+    private long shownAtNs = -1, readyAtNs = -1;
+    private final java.util.List<Long> readyDelays = new java.util.ArrayList<>();
+
+    /** La dernière page demandée est-elle chargée ? */
+    boolean pageReady() { return pageReady; }
+    /** Délais de chargement mesurés (ms), les plus récents en dernier (diagnostic). */
+    String readyReport() { return readyDelays.isEmpty() ? "aucun" : readyDelays.toString(); }
 
     /** Vide la zone et libère la page. */
     void clear() {

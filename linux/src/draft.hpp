@@ -28,4 +28,7 @@ std::optional<State> load(const QString &file);
 // Supprime le brouillon (modifications abandonnées à la fermeture).
 void discard(const QString &file);
 
+// Après un enregistrement réussi : le brouillon disparaît et ne revient pas au lancement suivant (comme Android, save()).
+void saved(const QString &file, const State &state, QString &lastKey);
+
 }  // namespace lectura::draft

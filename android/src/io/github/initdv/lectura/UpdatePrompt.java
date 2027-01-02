@@ -49,7 +49,7 @@ final class UpdatePrompt {
             Updater.Release release = null;
             boolean failed = false;
             try {
-                release = Updater.latest(Updater.installed(a));
+                release = Updater.latest(Updater.installedCode(a), a.db.settings.optBoolean("majPrerelease", false));
             } catch (IOException e) {
                 failed = true;
             }
@@ -92,7 +92,7 @@ final class UpdatePrompt {
         TextView size = u.small(a.t("app.maj.taille", "taille", Refs.size(r.size)));
         u.add(box, size, 4);
 
-        String notes = r.notes == null ? "" : r.notes.replaceAll("[#*`]", "").trim();
+        String notes = UpdateChoice.visibleNotes(r.notes).replaceAll("[#*`]", "").trim();
         if (!notes.isEmpty()) {
             TextView body = u.small(notes.length() > 260 ? notes.substring(0, 260) + "…" : notes);
             body.setMaxLines(5);
@@ -111,12 +111,12 @@ final class UpdatePrompt {
         LinearLayout buttons = u.row();
         buttons.setGravity(Gravity.END);
         TextView later = u.button(a.t("app.maj.plusTard"), null, false, true, () -> hide(true));
-        later.setMinimumHeight(u.d(44));
+        later.setMinimumHeight(u.d(48));
         TextView go = u.button(a.t("app.maj.maintenant"), "download", true, false, () -> { });
-        go.setMinimumHeight(u.d(44));
-        buttons.addView(later, u.lp(Ui.WRAP, 44));
+        go.setMinimumHeight(u.d(48));
+        buttons.addView(later, u.lp(Ui.WRAP, 48));
         u.gap(buttons, 8);
-        buttons.addView(go, u.lp(Ui.WRAP, 44));
+        buttons.addView(go, u.lp(Ui.WRAP, 48));
         u.add(box, buttons, 12);
 
         FrameLayout.LayoutParams lp = u.fp(Ui.MATCH, Ui.WRAP, Gravity.BOTTOM);

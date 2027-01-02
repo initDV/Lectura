@@ -4,12 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 check=0
 video_qa=0
+cerveau_essai=0
 case "${1:-}" in
   --check) check=1; shift ;;
   --video-qa) video_qa=1; shift ;;
+  --cerveau-essai) cerveau_essai=1; shift ;;
 esac
 if (( $# > 1 || (check && $#) )) || [[ ${1:-} == --* ]]; then
-  echo 'Usage : android/build.sh [--video-qa] [chemin.apk] ou android/build.sh --check' >&2
+  echo 'Usage : android/build.sh [--video-qa|--cerveau-essai] [chemin.apk] ou android/build.sh --check' >&2
   exit 2
 fi
 SDK=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
@@ -49,6 +51,7 @@ if ((!check)); then
   [[ ${actual%% *} == "$expected" ]] || { echo 'Certificat du keystore différent du certificat permanent attendu.' >&2; exit 1; }
   apk=Lectura.apk
   if ((video_qa)); then apk=Lectura-Essai-video.apk; fi
+  if ((cerveau_essai)); then apk=Lectura-Cerveau-Essai.apk; fi
   OUTPUT=$(realpath -m "${1:-android/build/$apk}")
   if [[ -n ${LECTURA_TEST_APK:-} ]]; then
     TEST_OUTPUT=$(realpath -m "$LECTURA_TEST_APK")
@@ -62,14 +65,27 @@ trap 'rm -rf -- "$WORK"' EXIT
 mkdir -p "$WORK"/{classes,dex,res}
 manifest=android/AndroidManifest.xml
 test_manifest=android/tests/AndroidManifest.xml
-if ((video_qa)); then
-  python3 android/tests/video-telephone/manifeste.py "$WORK"
+if ((video_qa || cerveau_essai)); then
+  essai=videoqa
+  if ((cerveau_essai)); then essai=cerveau; fi
+  python3 android/tests/video-telephone/manifeste.py "$WORK" "$essai"
   manifest="$WORK/video-qa.xml"
   test_manifest="$WORK/video-qa-tests.xml"
 fi
 node android/assets.mjs "$WORK/assets" "$WORK/res"
 cp -r android/res/. "$WORK/res/"
 if [[ -v LECTURA_HD_INDEX ]]; then cp "$LECTURA_HD_INDEX" "$WORK/assets/hd-index.json"; fi
+if [[ -v LECTURA_CERVEAU_DIR ]]; then
+  # Cerveau embarqué : modèle, tokenizer et référence d’autocontrôle, produits et vérifiés par le workflow CI.
+  mkdir -p "$WORK/assets/cerveau"
+  for f in model.onnx tokenizer.json autocontrole-e5.json cerveau-atlas-index.json; do
+    [[ -s $LECTURA_CERVEAU_DIR/$f ]] || { echo "Fichier du Cerveau absent : $f" >&2; exit 2; }
+    cp "$LECTURA_CERVEAU_DIR/$f" "$WORK/assets/cerveau/$f"
+  done
+fi
+# Paquet Processeur (100 fiches, SVG) : toujours embarqué, vérifié par ProcesseurPaquet au lancement.
+mkdir -p "$WORK/assets/cerveau"
+cp android/cerveau/atlas-index-650-v1.zip "$WORK/assets/cerveau/atlas-index-650-v1.zip"
 if [[ -v LECTURA_ORT_AAR ]]; then
   unzip -p "$LECTURA_ORT_AAR" classes.jar > "$WORK/ort.jar"
   unzip -qo "$LECTURA_ORT_AAR" 'jni/*/*.so' -d "$WORK/ort"
@@ -117,7 +133,7 @@ cp android/licenses/COMPOSANTS.md "$WORK/assets/COMPOSANTS-ANDROID.md"
 "$AAPT2" compile --dir "$WORK/res" -o "$WORK/res.zip"
 "$AAPT2" link -I "$PLATFORM" --manifest "$manifest" \
   --min-sdk-version 31 --target-sdk-version 37 --version-code "$version" --replace-version \
-  -A "$WORK/assets" -o "$WORK/resources.apk" "$WORK/res.zip"
+  -0 onnx -A "$WORK/assets" -o "$WORK/resources.apk" "$WORK/res.zip"
 find android/src -name '*.java' | sort > "$WORK/sources"
 LAME_REV=582bbba6a12f981b984d8fb9e1874499fed85675
 if [[ -v LECTURA_LAME_SRC ]]; then

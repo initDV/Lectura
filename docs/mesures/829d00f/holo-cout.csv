@@ -1,0 +1,101 @@
+rang,id,titre,ko,filtres,flou,degres,keyframes,smil,masques,chemins,textes,rafraichissement_ms,enregistrement_ms,rasterisation_ms,total_ms,passage1_ms,passage2_ms,passage3_ms,passage4_ms,ecart_passages_2_a_4_ms
+1,cpu-093-identify-linux-cpu,CPU-093 — Identifier le processeur sous Linux,10,2,2,8,2,0,0,0,4,18.466,18.698,10.333,29.031,32.317,27.662,29.784,29.031,2.122
+2,cpu-032-l1-data-cache,CPU-032 — Cache L1 de données,20,2,2,21,4,0,0,8,3,15.622,15.845,12.856,28.701,24.072,31.399,28.701,26.645,4.754
+3,cpu-095-cpu-100-percent,CPU-095 — Comprendre un CPU à 100 %,12,2,2,14,2,0,0,0,4,15.779,15.985,12.506,28.491,29.445,25.554,28.491,28.977,3.423
+4,cpu-039-mesi-coherence,CPU-039 — Cohérence MESI entre caches,34,2,2,32,4,0,0,11,3,15.782,16.024,12.725,28.337,27.980,26.725,28.337,29.070,2.345
+5,cpu-042-smt-threads,CPU-042 — SMT et partage des ressources,21,2,2,17,4,0,0,8,3,14.227,14.450,13.762,27.605,24.381,27.419,27.605,28.212,0.793
+6,cpu-100-classical-quantum-processor,CPU-100 — Processeur classique et processeur quantique,14,2,2,14,2,0,0,0,4,13.796,14.038,13.522,27.560,26.431,37.409,27.560,18.262,19.147
+7,cpu-049-atomiques-barrieres-memoire,CPU-049 — Atomique et barrière,16,2,2,22,6,0,0,3,4,14.944,15.215,2.915,27.268,25.160,27.268,32.357,13.878,18.479
+8,cpu-054-riscv-base-extensions,CPU-054 — RISC-V : base et extensions,14,2,2,14,2,0,0,0,3,12.302,12.493,13.150,26.548,25.165,26.548,24.800,28.734,3.934
+9,cpu-061-bus-address-data-control,CPU-061 — Bus de données  d’adresses et de contrôle,12,2,2,9,2,0,0,0,4,13.276,13.498,12.777,26.542,25.542,21.485,27.131,26.542,5.646
+10,cpu-015-registres-generaux,CPU-015 — Registres généraux,24,2,2,20,2,0,0,6,4,13.774,13.983,13.274,26.385,25.240,20.026,26.385,27.257,7.231
+11,cpu-071-quartz-clock-pll,CPU-071 — Quartz  horloge et PLL,8,2,2,7,2,0,0,0,4,10.813,11.769,14.449,26.318,22.536,26.318,25.471,28.851,3.380
+12,cpu-001-system-overview,CPU-001 — Processeur dans un ordinateur,28,2,2,22,4,0,0,21,3,12.688,13.781,12.491,26.272,30.236,26.272,22.892,26.347,3.455
+13,cpu-068-socket-chipset-bios,CPU-068 — Socket  chipset et BIOS compatibles,14,2,2,10,2,0,0,0,4,13.686,13.879,12.379,26.258,26.101,29.041,22.246,26.258,6.795
+14,cpu-075-latency-throughput,CPU-075 — Latence et débit,10,2,2,15,2,0,0,0,4,13.378,13.587,12.135,26.123,24.649,23.708,27.277,26.123,3.569
+15,cpu-066-integrated-discrete-gpu,CPU-066 — GPU intégré ou carte graphique séparée,11,2,2,11,2,0,0,0,4,12.730,12.946,13.130,26.076,23.245,26.076,24.078,27.086,3.008
+16,cpu-073-turbo-boost,CPU-073 — Turbo et boost par cœur,15,2,2,15,4,0,0,8,3,13.018,13.213,13.487,26.024,27.620,26.700,26.024,25.906,0.794
+17,cpu-084-case-airflow-noise,CPU-084 — Flux d’air du boîtier et bruit,10,2,2,10,2,0,0,0,4,13.551,13.732,12.281,26.013,27.823,27.136,24.644,26.013,2.492
+18,cpu-077-amdahl-parallel-speedup,CPU-077 — Gain multicœur et loi d’Amdahl,8,2,2,6,2,0,0,0,4,12.334,12.541,13.806,25.993,29.697,25.993,26.684,24.120,2.564
+19,cpu-037-ensembles-voies-tags,CPU-037 — Ensembles  voies et étiquettes,10,2,2,8,2,0,0,0,4,14.069,14.281,10.556,25.893,29.440,27.472,25.893,22.928,4.544
+20,cpu-078-resource-bottleneck,CPU-078 — Goulot CPU  GPU  RAM ou SSD,13,2,2,12,2,0,0,0,4,14.000,14.218,12.255,25.777,22.803,25.600,31.670,25.777,6.070
+21,cpu-046-affinite-cpu-cpuset,CPU-046 — Affinité CPU et cpuset,17,2,2,22,2,0,0,8,4,12.783,13.031,12.567,25.598,44.331,25.598,20.938,27.187,6.249
+22,cpu-074-ipc,CPU-074 — IPC,8,2,2,7,2,0,0,0,4,12.548,12.775,12.020,25.558,29.546,24.500,25.558,27.017,2.517
+23,cpu-085-aio-liquid-loop,CPU-085 — Boucle liquide AIO,13,2,2,11,2,0,0,0,4,13.187,13.384,11.704,25.478,28.162,23.463,25.901,25.478,2.438
+24,cpu-069-vrm-eps-power,CPU-069 — VRM  connecteur EPS et alimentation du CPU,12,2,2,12,2,0,0,0,4,13.454,13.661,13.320,25.453,18.018,37.734,25.321,25.453,12.413
+25,cpu-012-topologie-package-coeurs,CPU-012 — Package  cœurs et processeurs logiques,20,2,2,24,4,0,0,6,3,11.487,11.764,13.485,25.285,16.195,25.545,25.285,20.402,5.143
+26,cpu-097-bent-pins-socket-damage,CPU-097 — Broches tordues et socket abîmé,18,2,2,13,2,0,0,0,4,12.591,12.779,12.499,25.278,24.602,25.205,25.978,25.278,0.773
+27,cpu-081-die-ihs-heatsink-path,CPU-081 — Trajet thermique du die au radiateur,15,2,2,19,2,0,0,0,5,12.630,12.840,12.612,25.261,26.421,25.946,23.814,25.261,2.132
+28,cpu-064-memory-channels,CPU-064 — Contrôleur mémoire et canaux DDR,19,2,2,17,4,0,0,8,3,12.599,12.787,13.101,25.220,23.862,16.924,25.220,25.929,9.005
+29,cpu-070-reset-vector-post,CPU-070 — Démarrage  reset vector et POST,11,2,2,11,2,0,0,0,4,13.746,13.942,12.404,25.219,25.784,25.219,27.984,21.864,6.120
+30,cpu-026-conflit-structurel,CPU-026 — Conflit structurel,16,2,2,18,2,0,0,8,4,10.786,10.992,13.077,25.215,18.801,22.406,25.215,30.538,8.132
+31,cpu-098-spectre-speculative-execution,CPU-098 — Spectre et exécution spéculative,14,2,2,9,2,0,0,0,4,12.569,12.759,12.517,25.207,26.541,27.239,25.060,25.207,2.179
+32,cpu-096-no-post-diagnostic,CPU-096 — Diagnostiquer un PC sans POST,15,2,2,12,2,0,0,0,4,13.370,13.581,13.123,25.177,27.553,24.754,25.177,27.974,3.220
+33,cpu-057-intel-core-amd-ryzen,CPU-057 — Familles Intel et AMD,17,2,2,16,2,0,0,5,4,11.881,12.087,11.752,24.794,25.185,24.794,25.764,23.532,2.232
+34,cpu-056-extensions-vectorielles,CPU-056 — Extensions vectorielles AVX  NEON et SVE,11,2,2,8,2,0,0,0,4,13.643,13.839,11.378,24.709,26.931,22.467,26.853,24.709,4.386
+35,cpu-067-nvme-dma,CPU-067 — CPU  SSD NVMe et DMA,12,2,2,11,2,0,0,0,4,14.755,14.976,9.680,24.656,23.987,26.928,17.808,24.656,9.120
+36,cpu-019-simd-lanes,CPU-019 — Unité vectorielle SIMD,18,2,2,13,4,0,0,15,3,12.655,12.905,11.520,24.425,33.395,27.085,24.425,20.428,6.657
+37,cpu-058-apple-silicon-soc,CPU-058 — Apple Silicon et SoC,22,2,2,27,2,0,0,9,4,12.194,12.410,11.817,24.227,27.251,25.362,22.122,24.227,3.240
+38,cpu-083-heatpipes-heatsink,CPU-083 — Caloducs et dissipateur à ailettes,11,2,2,7,2,0,0,0,4,11.375,11.566,13.197,24.108,22.387,22.780,24.108,27.851,5.071
+39,cpu-022-decodage-microcode,CPU-022 — Décodage et micro-opérations,14,2,2,14,2,0,0,7,4,10.001,10.226,13.839,24.065,23.379,30.890,24.065,23.382,7.508
+40,cpu-063-pcie-cpu-lanes,CPU-063 — Lignes PCIe venant du CPU,13,2,2,11,2,0,0,0,4,13.503,13.707,9.630,23.611,24.114,23.890,23.611,15.369,8.521
+41,cpu-045-ordonnanceur-migration-thread,CPU-045 — Ordonnanceur et migration d'un thread,16,2,2,21,2,0,0,9,4,9.470,9.677,13.917,23.610,23.685,23.610,25.680,21.413,4.267
+42,cpu-094-linux-monitoring,CPU-094 — Surveiller CPU et température sous Linux,9,2,2,6,2,0,0,0,4,8.135,8.345,12.709,23.580,18.874,23.580,23.954,20.123,3.831
+43,cpu-072-frequency-ghz,CPU-072 — Fréquence de base et GHz,10,2,2,8,2,0,0,0,4,11.091,11.293,12.280,23.573,28.820,20.118,23.573,23.896,3.778
+44,cpu-087-thermal-throttling,CPU-087 — Throttling thermique,14,2,2,10,4,0,0,12,3,11.762,11.953,10.060,23.301,22.019,23.301,23.487,20.357,3.130
+45,cpu-024-cycle-instruction,CPU-024 — Cycle d'instruction,18,2,2,27,5,0,0,5,4,12.265,12.513,10.760,23.273,25.401,23.273,21.694,24.773,3.079
+46,cpu-044-topologie-coeurs-clusters,CPU-044 — Topologie des cœurs et clusters,23,2,2,31,2,0,0,11,4,11.513,11.727,11.935,23.244,21.393,27.128,20.809,23.244,6.319
+47,cpu-082-thermal-paste-contact,CPU-082 — Pâte thermique et qualité du contact,10,2,2,10,2,0,0,0,4,12.180,12.384,10.847,23.216,25.431,23.216,22.941,23.852,0.911
+48,cpu-047-changement-contexte,CPU-047 — Changement de contexte,21,2,2,27,2,0,0,6,4,8.709,8.913,14.464,23.211,18.435,20.773,23.211,23.584,2.811
+49,cpu-014-unite-controle,CPU-014 — Unité de contrôle,17,2,2,19,2,0,0,10,4,10.450,10.668,13.034,22.874,22.208,24.188,22.874,20.217,3.971
+50,cpu-090-install-remove-socket,CPU-090 — Poser ou retirer un processeur,14,2,2,10,2,0,0,0,4,12.434,12.669,10.424,22.867,15.355,22.308,22.867,27.316,5.008
+51,cpu-065-cpu-chipset-link,CPU-065 — Liaison CPU-chipset,9,2,2,9,2,0,0,0,4,11.208,11.398,11.805,22.749,26.377,22.749,19.971,24.726,4.755
+52,cpu-018-unite-flottante,CPU-018 — Unité flottante et registres,15,2,2,15,2,0,0,8,4,9.451,9.662,12.600,22.708,25.396,22.262,22.708,30.879,8.617
+53,cpu-027-dependances-donnees,CPU-027 — Dépendances de données RAW  WAR et WAW,21,2,2,23,2,0,0,11,4,10.167,10.374,13.343,22.669,19.625,19.789,23.717,22.669,3.928
+54,cpu-050-numa-sockets-memoire,CPU-050 — NUMA et processeurs à plusieurs sockets,17,2,2,21,2,0,0,7,4,12.942,13.155,10.666,22.646,22.869,21.415,26.133,22.646,4.718
+55,cpu-059-snapdragon-soc-mobile,CPU-059 — Snapdragon et SoC mobile,15,2,2,16,2,0,0,8,4,12.098,12.312,10.172,22.484,23.821,22.484,29.711,20.869,8.842
+56,cpu-052-modes-x86,CPU-052 — Modes x86,21,2,2,27,2,0,0,8,4,12.078,12.278,10.971,22.436,20.776,22.436,30.263,19.955,10.308
+57,cpu-062-ring-mesh-fabric,CPU-062 — Anneau  mesh ou fabric,12,2,2,9,2,0,0,0,4,9.745,9.978,11.505,22.414,22.024,18.303,22.414,23.572,5.269
+58,cpu-023-format-instruction-binaire,CPU-023 — Champs d'instruction,17,2,2,27,5,0,0,0,4,11.481,11.719,12.581,22.411,21.383,21.671,24.311,22.411,2.640
+59,cpu-099-meltdown-privilege-check,CPU-099 — Meltdown et contrôle de privilège,13,2,2,10,2,0,0,0,4,9.377,9.582,12.824,22.406,21.301,22.764,22.406,22.269,0.495
+60,cpu-048-interruptions-exceptions-traps,CPU-048 — Interruptions et exceptions,15,2,2,22,5,0,0,3,4,11.537,11.742,9.890,22.372,24.095,20.829,22.372,25.541,4.712
+61,cpu-086-thermal-sensor-limit,CPU-086 — Capteur thermique et limite du processeur,9,2,2,8,2,0,0,0,4,10.299,10.494,11.189,22.301,24.292,22.301,21.081,23.207,2.126
+62,cpu-017-compteur-programme,CPU-017 — Compteur ordinal et PC,18,2,2,21,2,0,0,12,4,9.802,10.022,11.449,22.169,18.076,23.269,11.890,22.169,11.379
+63,cpu-031-cache-l1-instructions,CPU-031 — Cache L1 d'instructions,15,2,2,18,2,0,0,6,4,9.105,9.319,13.192,22.091,23.299,22.073,22.982,22.091,0.909
+64,cpu-016-registre-etat-drapeaux,CPU-016 — Drapeaux x86,12,2,2,14,2,0,0,5,4,11.061,11.285,12.425,21.862,19.276,23.830,21.862,14.045,9.785
+65,cpu-091-read-cpu-name-specs,CPU-091 — Lire le nom et la fiche technique,8,2,2,9,2,0,0,0,4,10.647,10.876,9.380,21.859,25.838,21.984,17.056,21.859,4.928
+66,cpu-051-isa-microarchitecture,CPU-051 — Jeu d'instructions et microarchitecture,16,2,2,17,2,0,0,9,4,9.368,9.588,12.186,21.774,24.972,18.290,21.774,22.866,4.576
+67,cpu-036-ligne-cache-localite,CPU-036 — Ligne de cache,19,2,2,31,5,0,0,1,4,9.587,9.801,11.951,21.752,23.158,19.607,23.430,21.752,3.823
+68,cpu-088-overclock-stability,CPU-088 — Overclock et stabilité thermique,9,2,2,7,2,0,0,0,4,8.664,8.862,12.235,21.673,20.726,18.928,23.177,21.673,4.249
+69,cpu-060-extensions-virtualisation,CPU-060 — Extensions de virtualisation,19,2,2,17,2,0,0,8,4,10.844,11.046,9.545,21.225,22.496,21.225,19.885,24.462,4.577
+70,cpu-055-risc-cisc,CPU-055 — RISC et CISC sans raccourci,15,2,2,15,2,0,0,7,4,9.519,9.884,11.683,21.165,19.696,24.110,20.910,21.165,3.200
+71,cpu-053-arm-aarch64,CPU-053 — États Arm,17,2,2,19,2,0,0,9,4,11.178,11.437,9.722,21.159,13.616,15.551,26.061,21.159,10.510
+72,cpu-029-branch-prediction,CPU-029 — Prédiction de branchement,19,2,2,14,4,0,0,9,3,12.174,12.381,8.626,21.007,24.972,22.181,21.007,14.431,7.750
+73,cpu-079-tdp-package-power,CPU-079 — TDP et puissance réelle du package,8,2,2,8,2,0,0,0,4,9.443,9.630,11.148,20.778,24.474,20.778,19.778,23.023,3.245
+74,cpu-030-speculation-retour-arriere,CPU-030 — Exécution spéculative et retour arrière,22,2,2,26,2,0,0,14,4,9.729,9.928,10.038,20.659,22.042,18.942,20.659,21.096,2.154
+75,cpu-089-undervolting-stability,CPU-089 — Undervolting et stabilité,9,2,2,8,2,0,0,0,4,8.588,8.776,11.610,20.308,21.278,20.308,20.386,19.586,0.800
+76,cpu-040-tlb-traduction-adresse,CPU-040 — TLB et traduction d'adresse,15,2,2,18,2,0,0,8,4,9.349,9.594,10.331,20.271,22.768,19.006,21.543,20.271,2.537
+77,cpu-009-binning,CPU-009 — Tri et binning des puces,15,2,2,19,4,0,0,4,3,6.410,6.619,13.640,20.259,19.672,25.794,20.259,9.147,16.647
+78,cpu-035-cache-miss-isometrique,CPU-035 — Parcours d'un défaut de cache,21,2,2,19,4,0,0,5,3,8.509,8.725,11.326,20.051,16.611,20.908,13.715,20.051,7.193
+79,cpu-041-travail-parallele-coeurs,CPU-041 — Travail parallèle sur plusieurs cœurs,21,2,2,21,2,0,0,18,4,8.090,8.336,12.312,20.038,19.775,20.794,20.038,16.097,4.697
+80,cpu-080-dvfs-cstates,CPU-080 — DVFS  veille et performance par watt,11,2,2,6,2,0,0,0,4,8.734,8.970,10.996,19.932,22.436,19.921,23.706,19.932,3.785
+81,cpu-010-histoire-moore,CPU-010 — Histoire et loi de Moore,22,2,2,21,4,0,0,3,3,8.946,9.138,10.655,19.783,18.506,19.092,19.783,21.654,2.562
+82,cpu-076-benchmark-reproducible,CPU-076 — Benchmark juste et reproductible,8,2,2,6,2,0,0,0,4,6.898,7.119,12.399,19.518,21.131,19.689,19.050,19.518,0.639
+83,cpu-038-succes-defaut-latence,CPU-038 — Succès  défaut et latence de cache,12,2,2,13,2,0,0,5,4,6.898,7.138,12.355,19.493,16.708,19.493,20.397,18.977,1.420
+84,cpu-092-choose-by-workload,CPU-092 — Choisir un CPU selon l’usage,9,2,2,9,2,0,0,0,4,7.776,7.966,11.628,19.291,17.396,19.291,18.364,20.816,2.452
+85,cpu-043-coeurs-performance-efficacite,CPU-043 — Cœurs de performance et d'efficacité,14,2,2,13,2,0,0,7,4,8.942,9.203,9.876,19.138,23.052,23.075,17.401,19.138,5.674
+86,cpu-034-cache-l3-llc-partage,CPU-034 — Cache L3 ou LLC partagé,20,2,2,21,2,0,0,9,4,8.951,9.157,9.922,19.079,24.632,19.079,23.013,10.405,12.608
+87,cpu-021-recuperation-instruction,CPU-021 — Récupération d'instruction,17,2,2,22,2,0,0,10,4,9.445,9.681,9.832,19.048,23.578,23.672,18.872,19.048,4.800
+88,cpu-028-forwarding-bulle,CPU-028 — Transfert direct et attente du pipeline,17,2,2,22,2,0,0,9,4,8.714,8.938,9.924,18.862,23.692,21.500,18.207,18.862,3.293
+89,cpu-011-cmos-porte-logique,CPU-011 — Transistors CMOS et porte logique,11,2,2,14,4,0,0,10,3,7.055,7.247,11.855,18.676,19.055,18.676,20.813,13.843,6.970
+90,cpu-007-wafer-dies-rendement,CPU-007 — Du wafer aux dies testés,19,2,2,18,4,0,0,12,3,6.340,6.562,12.025,18.587,25.210,15.999,18.587,19.553,3.554
+91,cpu-020-unite-load-store,CPU-020 — Unité load/store et interface mémoire,13,1,1,10,2,0,0,9,4,4.544,4.752,13.707,18.459,20.312,18.459,17.553,19.264,1.711
+92,cpu-025-pipeline-isometrique,CPU-025 — Pipeline classique en cinq étapes,15,2,2,18,4,0,0,5,3,7.681,7.889,10.527,18.416,17.752,18.416,17.901,20.502,2.601
+93,cpu-033-cache-l2,CPU-033 — Cache L2,14,2,2,13,2,0,0,7,4,8.254,8.459,8.996,18.155,21.838,17.246,22.086,18.155,4.840
+94,cpu-004-monolithique-chiplets,CPU-004 — Die monolithique ou chiplets,18,2,2,22,4,0,0,17,3,8.146,8.507,9.383,17.892,9.514,17.892,20.778,17.192,3.586
+95,cpu-005-contacts-pga-lga,CPU-005 — Contacts PGA et LGA,14,2,2,11,4,0,0,0,3,9.374,9.623,5.736,17.890,20.893,17.890,11.408,21.535,10.127
+96,cpu-002-package-isometrique,CPU-002 — Boîtier et couches internes,12,2,2,13,4,0,0,1,3,10.090,10.341,9.162,17.534,21.992,17.534,22.114,17.377,4.737
+97,cpu-003-substrat-interposeur,CPU-003 — Substrat et interposeur,13,2,2,15,4,0,0,13,3,9.481,9.742,8.130,17.393,23.915,21.961,17.393,11.700,10.261
+98,cpu-006-socket-detrompeur,CPU-006 — Socket  détrompeur et rétention,13,2,2,11,4,0,0,4,3,8.775,9.023,11.855,16.454,24.593,16.454,26.176,11.065,15.111
+99,cpu-013-alu-addition,CPU-013 — ALU et addition entière,16,2,2,13,4,0,0,6,3,7.920,8.128,8.269,16.397,19.746,18.874,10.342,16.397,8.532
+100,cpu-008-noeud-procede,CPU-008 — Nœud de procédé et nanomètres,10,2,2,12,4,0,0,4,3,6.420,6.677,7.941,14.316,16.532,14.247,14.316,17.604,3.357

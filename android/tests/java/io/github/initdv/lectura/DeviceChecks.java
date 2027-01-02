@@ -117,6 +117,9 @@ public final class DeviceChecks extends Instrumentation {
                 check("avion-export",()->airplane(ctx));
                 check("video-paysage",()->recordFromScene(ctx,false));
                 break;
+            case "face-camera":
+                check("face-camera",()->faceCamera(ctx));
+                break;
             case "cadence":
                 check("cadence",()->ScenePacingChecks.run(this,ctx));
                 break;
@@ -132,6 +135,9 @@ public final class DeviceChecks extends Instrumentation {
                 break;
             case "portrait-court":
                 check("portrait-court",()->FramingChecks.shortPortrait(this,ctx));
+                break;
+            case "texte-colle":
+                feature("texte-colle","TexteCollesChecks",ctx);
                 break;
             case "studio-paysage":
                 feature("studio-paysage","StudioChecks",ctx);
@@ -164,6 +170,7 @@ public final class DeviceChecks extends Instrumentation {
                     AichaChecks.stage(this,ctx);
                     return frames+" poses Web comparées (appuis, mains, visages et visèmes) ; cinq lectures en mode avion, pause et recherche déterministes";
                 });
+                check("export-une-pose",()->AichaChecks.exportPose(this,ctx));
                 check("lips-reference",()->lipsReference(ctx,refs));
                 check("audio-importe",()->imported(ctx));
                 check("preparation-et-reprise",()->preparationLifecycle(ctx));
@@ -205,6 +212,15 @@ public final class DeviceChecks extends Instrumentation {
         AtomicReference<Throwable> error=new AtomicReference<>();
         runOnMainSync(()->{try{fn.run();}catch(Throwable e){error.set(e);}});
         Throwable e=error.get();if(e instanceof Exception)throw (Exception)e;if(e instanceof Error)throw (Error)e;
+    }
+    /** Texte visible d’une vue, pour le diagnostic des échecs (ne fait aucun contrôle). */
+    static String visibleText(View v){
+        if(v==null)return "";
+        if(v instanceof TextView){CharSequence t=((TextView)v).getText();return t==null?"":t.toString();}
+        if(!(v instanceof ViewGroup))return "";
+        StringBuilder b=new StringBuilder();ViewGroup g=(ViewGroup)v;
+        for(int i=0;i<g.getChildCount()&&b.length()<300;i++){String t=visibleText(g.getChildAt(i));if(!t.isEmpty())b.append(t).append(" | ");}
+        return b.toString();
     }
     static View named(View view,String label){return named(view,label,View.class);}
     static <T extends View> T named(View view,String label,Class<T> type){
@@ -280,7 +296,7 @@ public final class DeviceChecks extends Instrumentation {
                     detail.set("dessiné="+a.firstFrame+"/"+a.sceneDrawMs+" ms, focus="+a.hasWindowFocus()+", actif="+a.isForeground
                         +", stage="+a.stage.getWidth()+"×"+a.stage.getHeight()+", visible="+ok+":"+visible.toShortString()
                         +", fenêtre="+a.root.getWidth()+"×"+a.root.getHeight()+", viewport="+a.scene.scroll.getHeight()+"/"+a.scene.scroll.getScrollY()
-                        +", modal="+(a.modal!=null)+", tutorielVu="+a.db.settings.optBoolean("tutorielVu"));
+                        +", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")+", tutorielVu="+a.db.settings.optBoolean("tutorielVu"));
                 });
                 throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
             }
@@ -315,7 +331,7 @@ public final class DeviceChecks extends Instrumentation {
                 },10000);
             }catch(AssertionError e){
                 AtomicReference<String> detail=new AtomicReference<>();
-                main(()->detail.set("focus="+a.hasWindowFocus()+", premierPlan="+a.isForeground+", modal="+(a.modal!=null)
+                main(()->detail.set("focus="+a.hasWindowFocus()+", premierPlan="+a.isForeground+", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")
                     +", bouton="+(a.scene==null?"absent":a.scene.launch.getText())+", préparation="+a.preparing
                     +", lecture="+(a.reading==null?"absente":a.reading.playing+"/"+a.reading.ended+" chars="+a.reading.terminal.shown)));
                 throw new AssertionError(e.getMessage()+" ; "+detail.get(),e);
@@ -662,7 +678,7 @@ public final class DeviceChecks extends Instrumentation {
                     Reading r=a.reading;
                     android.graphics.Rect rect=new android.graphics.Rect();
                     boolean visible=a.stage.getGlobalVisibleRect(rect);
-                    detail.set("premierPlan="+a.isForeground+", focus="+a.hasWindowFocus()+", modal="+(a.modal!=null)
+                    detail.set("premierPlan="+a.isForeground+", focus="+a.hasWindowFocus()+", modal="+(a.modal!=null)+(a.modal==null?"":" ["+visibleText(a.modal).substring(0,Math.min(300,visibleText(a.modal).length()))+"]")
                         +", capture="+a.exports.capturing()+", export="+a.exports.busy()+", scène="+visible+" "+rect.toShortString()
                         +", lecture="+(r==null?"absente":r.playing+"/"+r.ended+" "+r.time()+"/"+r.duration+" ms")
                         +", journal="+a.journal.peekLast());
@@ -917,6 +933,7 @@ public final class DeviceChecks extends Instrumentation {
     void studioClick(MainActivity a,String label)throws Exception{
         for(int tab=0;tab<a.scene.studioTabs.length;tab++){
             final int index=tab;boolean[] hit={false};
+            if(a.scene.studioTabs[index]==null)continue;
             main(()->{a.scene.studioTabs[index].performClick();View v=action(a.scene.studioPages[index],label);
                 if(v!=null&&v.isEnabled()){hit[0]=true;v.performClick();}});
             if(hit[0])return;
@@ -1066,7 +1083,8 @@ public final class DeviceChecks extends Instrumentation {
                 require(a.reading.pcm!=null&&a.reading.terminal.shown==text.length()&&a.reading.rate==speed,"Lecture WAV à la vitesse prévue");
                 a.startPlaying();
             });
-            waitFor("Redémarrage du WAV",()->a.reading.playing&&a.reading.time()>200,6000);
+            try{waitFor("Redémarrage du WAV",()->a.reading.playing&&a.reading.time()>200,6000);}
+            catch(AssertionError e){throw new AssertionError(e.getMessage()+" ; "+a.reading.diagnostic(),e);}
             main(()->{a.reading.pause();a.playState();require(!a.reading.playing,"Pause WAV");a.seek(1000);a.startPlaying();});
             waitFor("Reprise après avance",()->a.reading.playing&&a.reading.time()>1400,6000);
             main(a::stop);
@@ -1218,6 +1236,119 @@ public final class DeviceChecks extends Instrumentation {
             &&received.getInt("uid")!=Process.myUid()&&SharedMedia.mime(SharedMedia.extension(name)).equals(received.getString("mime")),
             "Partage interapplications : "+name+" ; "+received);
         waitFor("Retour depuis le récepteur",()->a.isForeground,6000);
+    }
+    /** Textes visibles d’une arborescence, pour le diagnostic d’un contrôle absent. */
+    private static void textesVisibles(View v,StringBuilder b){
+        if(v==null||v.getVisibility()!=View.VISIBLE)return;
+        if(v instanceof android.widget.TextView){CharSequence t=((android.widget.TextView)v).getText();if(t!=null&&t.length()>0&&b.length()<600)b.append(t).append(" | ");}
+        if(v instanceof android.view.ViewGroup){android.view.ViewGroup g=(android.view.ViewGroup)v;for(int i=0;i<g.getChildCount();i++)textesVisibles(g.getChildAt(i),b);}
+    }
+    /** Mode face caméra : aperçu et MP4 9:16 sans terminal ni hologramme ; Atlas coupé à l’entrée et rétabli à la sortie. */
+    private String faceCamera(Context ctx)throws Exception {
+        MainActivity a=openResumed(ctx);File wave=tone(ctx,12);String title="verification-face-"+System.nanoTime();
+        int width=720,height=1280;
+        File dir=proofDirectory(ctx);
+        JSONObject saved=a.db.settings.optJSONObject(SceneLayout.FACE_PREFERENCE);
+        boolean atlas=a.db.settings.optBoolean("modeAtlas"),face=a.db.settings.optBoolean("modeFaceCamera");
+        String format=a.db.settings.optString("formatVideo"),quality=a.db.settings.optString(MediaExport.Quality.KEY);
+        try{
+            waitFor("Plateau visible avant la capture",()->a.firstFrame&&FramingChecks.onScreen(a.stage),10000);
+            main(()->{
+                a.db.set("modeFaceCamera",false);a.db.set("formatVideo","9:16");a.db.set(MediaExport.Quality.KEY,MediaExport.Quality.HD.id);
+                a.db.set(SceneLayout.FACE_PREFERENCE,new JSONObject());
+                Project p=new Project(a.db.settings);p.character="aicha";p.speed=1;a.open(p);a.project.title=title;a.stage.aicha.reduced=false;
+                a.scene.edit.setText("Bonjour, ceci est une leçon. Deuxième phrase. Dernière phrase.");a.importAudio(Uri.fromFile(wave),"tonalité.wav");
+            });
+            waitFor("Import pour enregistrement",()->a.project.fileAudio,10000);
+            main(()->a.muted=true);
+            // Entrée pour la prise : Atlas coupé, 9:16, personnage seul.
+            main(()->{
+                a.setFaceCamera(true);
+                SceneLayout f=a.stage.screenLayout();
+                require(a.stage.faceCamera()&&!a.stage.atlasMode,"Mode face caméra attendu pour la prise");
+                require("9:16".equals(a.stage.outputRatio())&&f.composition==SceneLayout.Composition.VERTICAL,"Format 9:16 attendu en mode face caméra");
+                require(f.termWidth==0&&f.termHeight==0&&f.backdropWidth==f.width&&f.backdropHeight==f.height,"Aucune zone de terminal : le personnage occupe tout le cadre");
+            });
+            // Aperçu : même rendu que l’export (Stage.drawPng passe par drawScreen).
+            main(()->{
+                android.graphics.Bitmap b=android.graphics.Bitmap.createBitmap(width,height,android.graphics.Bitmap.Config.ARGB_8888);
+                a.stage.drawPng(new android.graphics.Canvas(b),width,height);
+                try{writePng(b,new File(dir,"face-camera-apercu.png"));}catch(IOException e){throw new RuntimeException(e);}
+                b.recycle();
+            });
+            click(a,"Réglages de la scène");
+            // Le bouton reste inactif tant que la préparation de la lecture n’est pas finie : recherche et clic dans le même tour d’interface.
+            boolean[] clique={false};String[] diag={""};
+            for(int i=0;i<300&&!clique[0];i++){
+                main(()->{
+                    View v=action(a.modal==null?a.content:a.modal,"Enregistrer la vidéo");
+                    if(v!=null&&v.isEnabled())clique[0]=v.performClick();
+                    else{StringBuilder t=new StringBuilder();textesVisibles(a.modal==null?a.content:a.modal,t);
+                        diag[0]="préparation="+a.preparing+"/"+a.preparingVideo+" ; lecture="+(a.reading!=null)+" ; rendu="+(a.reading!=null&&a.reading.rendering())+" ; feuille="+(a.modal!=null)+" ; textes : "+t;}
+                });
+                if(!clique[0])Thread.sleep(100);
+            }
+            require(clique[0],"Contrôle absent ou inactif : Enregistrer la vidéo ; "+diag[0]);
+            waitFor("Démarrage direct de la vidéo en mode face caméra",()->a.exports.capturing()&&a.reading.playing&&a.reading.pcm!=null,15000);
+            Thread.sleep(2500);
+            click(a,"Réglages de la scène");
+            main(()->{
+                View stop=action(a.modal,a.t("scene.arreterEnregistrement"));
+                require(stop!=null&&stop.performClick(),"Commande d’arrêt de la vidéo absente");
+                a.framing();
+                View finishing=named(a.modal,a.t("android.video.finishing"));
+                require(a.exports.busy()&&finishing!=null&&!finishing.isEnabled(),"La finalisation doit être visible");
+                a.dismiss();
+            });
+            waitFor("Dialogue Télécharger",()->a.modal!=null&&action(a.modal,"Télécharger")!=null,15000);
+            click(a,"Télécharger");
+            Movies lib=new Movies(ctx);Movies.Entry movie=null;
+            for(int i=0;i<100&&movie==null;i++){
+                for(Movies.Entry e:lib.list())if(e.title.equals(title)){movie=e;break;}
+                if(movie==null)Thread.sleep(100);
+            }
+            require(movie!=null,"Enregistrement absent de Mes vidéos");
+            try{
+                require(movie.format.equals("mp4"),"Sortie MP4 attendue");
+                MediaExport.VideoInfo info=movie.video;
+                require(info!=null&&info.width==width&&info.height==height&&info.video.equals(MediaFormat.MIMETYPE_VIDEO_AVC)&&info.audio.equals(MediaFormat.MIMETYPE_AUDIO_AAC),"MP4 9:16 H.264/AAC attendu");
+                MediaExport.verify(movie.file,new MediaExport.Format(MediaFormat.MIMETYPE_VIDEO_AVC,false),width,height,true);
+                File proof=new File(dir,"face-camera.mp4");
+                Files.copy(movie.file.toPath(),proof.toPath(),StandardCopyOption.REPLACE_EXISTING);
+                android.media.MediaMetadataRetriever r=new android.media.MediaMetadataRetriever();
+                try{
+                    r.setDataSource(proof.getAbsolutePath());
+                    for(long ms:new long[]{1000,3000}){
+                        android.graphics.Bitmap f=r.getFrameAtTime(ms*1000,android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        require(f!=null,"Image MP4 absente à "+ms+" ms");
+                        writePng(f,new File(dir,"face-camera-mp4-"+ms+"ms.png"));f.recycle();
+                    }
+                }finally{r.release();}
+            }finally{lib.delete(movie);}
+            main(()->require(a.stage.faceCamera()&&!a.stage.atlasMode,"Mode face caméra toujours actif pendant la prise"));
+            // Bascule après la prise (Atlas allumé ici bloquerait le bouton d’enregistrement) : Atlas coupé à l’entrée, rétabli à la sortie.
+            main(()->{
+                a.setFaceCamera(false);
+                a.setAtlas(true);require(a.stage.atlasMode,"Atlas attendu avant le mode face caméra");
+                a.setFaceCamera(true);
+                require(a.stage.faceCamera()&&!a.stage.atlasMode&&!a.db.settings.optBoolean("modeAtlas")&&a.db.settings.optBoolean("modeAtlasAvantFace"),"Entrée : Atlas coupé et réglage gardé");
+                a.setAtlas(true);require(!a.stage.atlasMode,"L’Atlas ne doit pas se rallumer pendant le mode face caméra");
+                a.setFaceCamera(false);
+                require(!a.stage.faceCamera()&&a.stage.atlasMode&&a.db.settings.optBoolean("modeAtlas"),"Sortie : Atlas rétabli");
+                a.setAtlas(false);
+            });
+            return "Mode face caméra : aperçu et MP4 9:16 720×1280 sans zone de terminal ; Atlas coupé à l’entrée, rétabli à la sortie (bascule vérifiée) ; images dans face-camera-*.png";
+        }finally{
+            // Nettoyage direct : l’état d’origine est remis sans passer par la bascule, pour ne pas laisser de mode actif aux contrôles suivants.
+            wave.delete();main(()->{
+                a.db.set("modeFaceCamera",face);a.db.set("modeAtlas",atlas);a.db.set("formatVideo",format);a.db.set(MediaExport.Quality.KEY,quality);
+                if(saved!=null)a.db.set(SceneLayout.FACE_PREFERENCE,saved);
+                a.setAtlas(atlas);a.stage.updateFraming();
+                a.db.audio(a.project).delete();a.finish();
+            });
+            var catalog=android.provider.MediaStore.Video.Media.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY);
+            ctx.getContentResolver().delete(catalog,android.provider.MediaStore.MediaColumns.DISPLAY_NAME+" = ?",new String[]{title+".mp4"});
+        }
     }
     private String recordFromScene(Context ctx,boolean portrait)throws Exception {
         MainActivity a=openResumed(ctx);File wave=tone(ctx,12);File dir=wave.getParentFile();String title="verification-lectura-"+System.nanoTime();
@@ -1510,10 +1641,10 @@ public final class DeviceChecks extends Instrumentation {
         try {
             waitFor("Fenêtre de lecture hors ligne",()->a.isForeground&&a.hasWindowFocus(),15000);
             main(()->{
-                require(a.hd.installed(a.hd.voice("gilles")),"Modèle téléchargé absent après relance");
+                require(a.hd.installed(a.hd.voice("upmc")),"Modèle téléchargé absent après relance");
                 Project p=new Project(a.db.settings);p.text="Ce matin, la lumière traverse la fenêtre. Nous lisons ensemble.";a.open(p);
             });
-            click(a,a.t("scene.voix.choisir"));click(a,"Lectura HD · "+a.hd.voice("gilles").optString("nom"));
+            click(a,a.t("scene.voix.choisir"));click(a,"Lectura HD · "+a.hd.voice("upmc").optString("nom"));
             long start=android.os.SystemClock.uptimeMillis();
             click(a,a.t("scene.lancer"));
             // A cold ONNX session and two uncached phrases can take longer than the
@@ -1530,12 +1661,12 @@ public final class DeviceChecks extends Instrumentation {
             int frames=sampleReading(a,dir,"piper-avion",20000).length();
             AtomicReference<Integer> signal=new AtomicReference<>(0);
             main(()->{
-                require(noNetwork(ctx)&&a.project.engine.equals("piper")&&a.project.voice.equals("gilles")
+                require(noNetwork(ctx)&&a.project.engine.equals("piper")&&a.project.voice.equals("upmc")
                     &&a.reading.pcm!=null&&a.reading.ended,"La lecture n’a pas utilisé le modèle local");
                 signal.set(pcmPeak(a.reading.pcm,0,Math.round(a.reading.duration)));
             });
             require(signal.get()>1000,"Piper muet en mode avion");
-            return "Nouvelle scène après arrêt du processus, Gilles sélectionné dans l’interface ; réseau absent, démarrage après "
+            return "Nouvelle scène après arrêt du processus, UPMC sélectionné dans l’interface ; réseau absent, démarrage après "
                 +startup+" ms, pic PCM "+signal.get()+", "+frames+" observations";
         }finally{main(a::finish);}
     }
@@ -1805,17 +1936,17 @@ public final class DeviceChecks extends Instrumentation {
     private String hd(Refs refs)throws Exception {
         try(Hd h=new Hd(refs)){
             require(Hd.supported(),"AAR ONNX absent");
-            require(h.voices.size()==12&&h.voice("tom")!=null&&h.voice("siwis")!=null,"Catalogue des voix et deux secours Piper");
-            File partial=new File(refs.context.getFilesDir(),"models/gilles.onnx.part");
-            h.remove("gilles");
-            try{downloadWithRetry(h,"gilles",(a,b)->{if(a<b)throw new java.util.concurrent.CancellationException();});throw new AssertionError("Téléchargement Piper non interrompu");}
+            require(h.voices.size()==10&&h.voice("tom")==null&&h.voice("gilles")==null&&h.voice("siwis")!=null&&h.voice("mls_f1")!=null&&h.voice("upmc")!=null,"Catalogue des voix (10, sans Tom ni Gilles, UPMC présent) et deux secours Piper");
+            File partial=new File(refs.context.getFilesDir(),"models/upmc.onnx.part");
+            h.remove("upmc");
+            try{downloadWithRetry(h,"upmc",(a,b)->{if(a<b)throw new java.util.concurrent.CancellationException();});throw new AssertionError("Téléchargement Piper non interrompu");}
             catch(java.util.concurrent.CancellationException expected){require(partial.length()>0,"Reprise Piper sans segment partiel");}
-            int retries=downloadWithRetry(h,"gilles",(a,b)->{});
-            require(!partial.exists()&&h.installed(h.voice("gilles")),"Reprise du téléchargement Piper");
+            int retries=downloadWithRetry(h,"upmc",(a,b)->{});
+            require(!partial.exists()&&h.installed(h.voice("upmc")),"Reprise du téléchargement Piper");
             String text="Bonjour Lectura.\n$ echo\nTrès bien !";
             File synthesis;
             int head,first,last,command;
-            Hd.Synthesis reading=h.synth(text,"gilles",28,(a,b)->{});
+            Hd.Synthesis reading=h.synth(text,"upmc",28,(a,b)->{});
             try(Pcm f=reading.pcm){
                 require(f.frames>f.rate,"Synthèse ONNX vide");synthesis=f.file;
                 List<Script.Segment> parts=reading.segments;
@@ -1824,12 +1955,12 @@ public final class DeviceChecks extends Instrumentation {
                 Script.Segment a=parts.get(0),b=parts.get(1),c=parts.get(2);
                 // Piper can vary its timing. Use each entire spoken interval, not just the first second.
                 head=pcmPeak(f,0,1000);first=pcmPeak(f,a.from,a.to);last=pcmPeak(f,c.from,c.to);
-                require(first>1000&&last>1000,"Phrase Gilles muette : pics "+first+"/"+last+" (première seconde "+head+")");
+                require(first>1000&&last>1000,"Phrase UPMC muette : pics "+first+"/"+last+" (première seconde "+head+")");
                 command=pcmPeak(f,b.from+1,b.to-1); // Skip boundaries rounded to milliseconds.
-                require(command==0,"Commande Gilles non muette : pic "+command);
+                require(command==0,"Commande UPMC non muette : pic "+command);
             }
-            try(Pcm cached=h.synth(text,"gilles",28,(a,b)->require(b==1,"Cache non réutilisé")).pcm){require(synthesis.equals(cached.file),"Cache Piper");}
-            return "Gilles : téléchargement interrompu/repris, pics PCM des phrases "+first+"/"+last
+            try(Pcm cached=h.synth(text,"upmc",28,(a,b)->require(b==1,"Cache non réutilisé")).pcm){require(synthesis.equals(cached.file),"Cache Piper");}
+            return "UPMC : téléchargement interrompu/repris, pics PCM des phrases "+first+"/"+last
                 +" (première seconde "+head+", commande "+command+", reprises après délai réseau : "+retries+"), cache ; modèle conservé pour le redémarrage en mode avion";
         }
     }

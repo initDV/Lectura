@@ -27,10 +27,11 @@ final class VoicePacks {
         Map.of("models/flow_lm_main.onnx",302364168,"models/flow_lm_flow.onnx",39081891,"models/mimi_decoder.onnx",41422037,
             "models/text_conditioner.onnx",16388310,"models/tokenizer.model",68071,"voices/estelle.preset",3785492,
             "manifest.json",1286,"MODEL_LICENSE.txt",18657,"VOICE_ATTRIBUTION.md",640));
-    static final Spec KOKORO=new Spec("kokoro-siwis","kokoro",132353410,
-        "72c347230107ef8a31098ec4d468a605244beef5f1ed00db97efa13518800653",
+    // Archive amont remplacée le 2026-12-26 (tonalités 4,8 et 9,6 kHz corrigées, PR k2-fsa/sherpa-onnx#4603) : vérifiée le 2026-12-26, voir tools/kokoro/verifier_archive.py.
+    static final Spec KOKORO=new Spec("kokoro-siwis","kokoro",132371493,
+        "986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7",
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2",
-        Map.of("model.int8.onnx",114202993,"voices.bin",28200960,"tokens.txt",687,"LICENSE",11358,"README.md",730));
+        Map.of("model.int8.onnx",114260535,"voices.bin",28200960,"tokens.txt",687,"LICENSE",11358,"README.md",730));
     private static final String KOKORO_ROOT="kokoro-int8-multi-lang-v1_0/";
     private static final long MIB=1024L*1024;
     private final File models;

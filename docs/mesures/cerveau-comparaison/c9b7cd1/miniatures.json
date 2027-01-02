@@ -1,0 +1,306 @@
+{
+  "packs": [
+    {
+      "slug": "001-processeur",
+      "domaine": "processor",
+      "hologrammes": 100,
+      "miniatures": {
+        "images": 100,
+        "mesurees": 100,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 5016.5,
+        "octets_max": 7287,
+        "octets_total": 505622,
+        "sous_seuil": 100,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-001-processeur.zip"
+      },
+      "pack": {
+        "images": 100,
+        "mesurees": 0,
+        "fichier": "001-processeur-latest.zip"
+      }
+    },
+    {
+      "slug": "002-electronique",
+      "domaine": "electronics",
+      "hologrammes": 100,
+      "miniatures": {
+        "images": 100,
+        "mesurees": 100,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 3520.0,
+        "octets_max": 4260,
+        "octets_total": 354127,
+        "sous_seuil": 100,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-002-electronique.zip"
+      },
+      "pack": {
+        "images": 100,
+        "mesurees": 0,
+        "fichier": "002-electronique-latest.zip"
+      }
+    },
+    {
+      "slug": "003-informatique",
+      "domaine": "computer-science",
+      "hologrammes": 100,
+      "miniatures": {
+        "images": 100,
+        "mesurees": 100,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 3545.5,
+        "octets_max": 4388,
+        "octets_total": 356655,
+        "sous_seuil": 100,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-003-informatique.zip"
+      },
+      "pack": {
+        "images": 100,
+        "mesurees": 0,
+        "fichier": "003-informatique-latest.zip"
+      }
+    },
+    {
+      "slug": "004-reseaux",
+      "domaine": "networking",
+      "hologrammes": 50,
+      "miniatures": {
+        "images": 50,
+        "mesurees": 50,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 3101.5,
+        "octets_max": 3915,
+        "octets_total": 155363,
+        "sous_seuil": 50,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-004-reseaux.zip"
+      },
+      "pack": {
+        "images": 50,
+        "mesurees": 0,
+        "fichier": "004-reseaux-latest.zip"
+      }
+    },
+    {
+      "slug": "005-cybersecurite",
+      "domaine": "cybersecurity",
+      "hologrammes": 50,
+      "miniatures": {
+        "images": 50,
+        "mesurees": 50,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 2952.0,
+        "octets_max": 4152,
+        "octets_total": 149838,
+        "sous_seuil": 50,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-005-cybersecurite.zip"
+      },
+      "pack": {
+        "images": 50,
+        "mesurees": 0,
+        "fichier": "005-cybersecurite-latest.zip"
+      }
+    },
+    {
+      "slug": "006-sante",
+      "domaine": "health",
+      "hologrammes": 50,
+      "miniatures": {
+        "images": 50,
+        "mesurees": 50,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 4126.5,
+        "octets_max": 5111,
+        "octets_total": 207541,
+        "sous_seuil": 50,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-006-sante.zip"
+      },
+      "pack": {
+        "images": 50,
+        "mesurees": 0,
+        "fichier": "006-sante-latest.zip"
+      }
+    },
+    {
+      "slug": "007-histoire",
+      "domaine": "history",
+      "hologrammes": 50,
+      "miniatures": {
+        "images": 50,
+        "mesurees": 50,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 3556.0,
+        "octets_max": 4302,
+        "octets_total": 178700,
+        "sous_seuil": 50,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-007-histoire.zip"
+      },
+      "pack": {
+        "images": 50,
+        "mesurees": 0,
+        "fichier": "007-histoire-latest.zip"
+      }
+    },
+    {
+      "slug": "008-geographie",
+      "domaine": "geography",
+      "hologrammes": 50,
+      "miniatures": {
+        "images": 50,
+        "mesurees": 50,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 3037.5,
+        "octets_max": 3849,
+        "octets_total": 151034,
+        "sous_seuil": 50,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-008-geographie.zip"
+      },
+      "pack": {
+        "images": 50,
+        "mesurees": 0,
+        "fichier": "008-geographie-latest.zip"
+      }
+    },
+    {
+      "slug": "009-mathematiques-statistiques",
+      "domaine": "mathematics",
+      "hologrammes": 50,
+      "miniatures": {
+        "images": 50,
+        "mesurees": 50,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 2916.5,
+        "octets_max": 3489,
+        "octets_total": 145377,
+        "sous_seuil": 50,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-009-mathematiques-statistiques.zip"
+      },
+      "pack": {
+        "images": 50,
+        "mesurees": 0,
+        "fichier": "009-mathematiques-statistiques-latest.zip"
+      }
+    },
+    {
+      "slug": "010-plantes",
+      "domaine": "plants",
+      "hologrammes": 50,
+      "miniatures": {
+        "images": 50,
+        "mesurees": 50,
+        "largeur_min": 240,
+        "largeur_mediane": 240.0,
+        "largeur_max": 240,
+        "hauteur_min": 150,
+        "hauteur_mediane": 150.0,
+        "hauteur_max": 150,
+        "octets_mediane": 3094.0,
+        "octets_max": 3872,
+        "octets_total": 154983,
+        "sous_seuil": 50,
+        "formats": [
+          "png"
+        ],
+        "fichier": "miniatures-010-plantes.zip"
+      },
+      "pack": {
+        "images": 50,
+        "mesurees": 0,
+        "fichier": "010-plantes-latest.zip"
+      }
+    }
+  ],
+  "schema_version": 1,
+  "miniatures_total": {
+    "images": 650,
+    "mesurees": 650,
+    "largeur_min": 240,
+    "largeur_mediane": 240.0,
+    "largeur_max": 240,
+    "hauteur_min": 150,
+    "hauteur_mediane": 150.0,
+    "hauteur_max": 150,
+    "octets_mediane": 3451.5,
+    "octets_max": 7287,
+    "octets_total": 2359240,
+    "sous_seuil": 650,
+    "formats": [
+      "png"
+    ]
+  },
+  "packs_images_total": {
+    "images": 650,
+    "mesurees": 0
+  }
+}

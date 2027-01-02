@@ -1,0 +1,578 @@
+== tôt (10 essais) ==
+essai 1 : non (preuves avant/après remise à zéro : 0/0) | pm clear : Success  | MP4 taille 1332273 o, modifié 1798573656 (début 1798573440, fraîche oui), SHA-256 appareil badc9e11a96f82e40175cdbcb92788d78337ad55ffc8729dc68fff12253b0e4a | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 89.0 ms) sans seek ; journal d’export : 225 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+  journal : taille 17936 o, SHA-256 0900d9c3a5ce6c3fe6cc5f38da2848089208a4bc7d9ba90eb8b8f36f56905f59, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 89.0 ms) ; 1 baisse(s) (pire 89.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 0
+  trace complète de l’essai 1 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 89.0 ms) sans seek ; journal d’export : 225 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 2 ms réel : lecture reprise
+        image 1 · réel 21 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 11 · réel 799 ms (Δ 46) · horloge 531 ms (Δ -188) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 18 · réel 1289 ms (Δ 104) · horloge 1023 ms (Δ +103) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 62 · réel 3842 ms (Δ 102) · horloge 3578 ms (Δ +99) · lecture true · attendu - · affiché - · exporté -
+        événement à 12260 ms réel : lecture pause
+        image 214 · réel 12299 ms (Δ 50) · horloge 12000 ms (Δ +12) · lecture false · attendu - · affiché - · exporté -
+        image 214 · réel 12299 ms (Δ 50) · horloge 12000 ms (Δ +12) · lecture false · attendu - · affiché - · exporté -
+        image 215 · réel 12373 ms (Δ 74) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 216 · réel 12411 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 217 · réel 12476 ms (Δ 65) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 218 · réel 12520 ms (Δ 43) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 219 · réel 12575 ms (Δ 56) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 220 · réel 12613 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 221 · réel 12640 ms (Δ 27) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 12687 ms (Δ 47) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 223 · réel 12726 ms (Δ 40) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 12760 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 12850 ms (Δ 89) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 89.0 ms) ; 1 baisse(s) (pire 89.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 89.0 ms) sans seek ; journal d’export : 225 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 2 ms réel : lecture reprise
+        image 1 · réel 21 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 11 · réel 799 ms (Δ 46) · horloge 531 ms (Δ -188) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 18 · réel 1289 ms (Δ 104) · horloge 1023 ms (Δ +103) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 62 · réel 3842 ms (Δ 102) · horloge 3578 ms (Δ +99) · lecture true · attendu - · affiché - · exporté -
+        événement à 12260 ms réel : lecture pause
+        image 214 · réel 12299 ms (Δ 50) · horloge 12000 ms (Δ +12) · lecture false · attendu - · affiché - · exporté -
+        image 214 · réel 12299 ms (Δ 50) · horloge 12000 ms (Δ +12) · lecture false · attendu - · affiché - · exporté -
+        image 215 · réel 12373 ms (Δ 74) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 216 · réel 12411 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 217 · réel 12476 ms (Δ 65) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 218 · réel 12520 ms (Δ 43) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 219 · réel 12575 ms (Δ 56) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 220 · réel 12613 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 221 · réel 12640 ms (Δ 27) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 12687 ms (Δ 47) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 223 · réel 12726 ms (Δ 40) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 12760 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 12850 ms (Δ 89) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 89.0 ms) ; 1 baisse(s) (pire 89.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 2 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1279701 o, modifié 1798573871 (début 1798573660, fraîche oui), SHA-256 appareil bd2e9f00df589861a590efa5786a1e543f6a125d414d9300de6a1e5d17a5b0d4 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 154.0 ms) sans seek ; journal d’export : 230 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+  journal : taille 18089 o, SHA-256 b925241400cb5802c225e0bb4b9c7571be80c81ada23ab6a1d47d1d172578ff1, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 154.0 ms) ; 1 baisse(s) (pire 154.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 118 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 0
+  trace complète de l’essai 2 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 154.0 ms) sans seek ; journal d’export : 230 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 6 ms réel : lecture reprise
+        image 1 · réel 58 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 10 · réel 838 ms (Δ 93) · horloge 496 ms (Δ -166) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 20 · réel 1413 ms (Δ 77) · horloge 1041 ms (Δ +47) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 63 · réel 3912 ms (Δ 70) · horloge 3568 ms (Δ +80) · lecture true · attendu - · affiché - · exporté -
+        événement à 12400 ms réel : lecture pause
+        image 218 · réel 12420 ms (Δ 62) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 219 · réel 12478 ms (Δ 58) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 220 · réel 12515 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 221 · réel 12571 ms (Δ 55) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 12616 ms (Δ 45) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 223 · réel 12666 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 12714 ms (Δ 48) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 12748 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 226 · réel 12773 ms (Δ 25) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 227 · réel 12813 ms (Δ 40) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 228 · réel 12854 ms (Δ 40) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 229 · réel 12913 ms (Δ 60) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 230 · réel 12948 ms (Δ 35) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 154.0 ms) ; 1 baisse(s) (pire 154.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 118 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 154.0 ms) sans seek ; journal d’export : 230 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 6 ms réel : lecture reprise
+        image 1 · réel 58 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 10 · réel 838 ms (Δ 93) · horloge 496 ms (Δ -166) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 20 · réel 1413 ms (Δ 77) · horloge 1041 ms (Δ +47) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 63 · réel 3912 ms (Δ 70) · horloge 3568 ms (Δ +80) · lecture true · attendu - · affiché - · exporté -
+        événement à 12400 ms réel : lecture pause
+        image 218 · réel 12420 ms (Δ 62) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 219 · réel 12478 ms (Δ 58) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 220 · réel 12515 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 221 · réel 12571 ms (Δ 55) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 12616 ms (Δ 45) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 223 · réel 12666 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 12714 ms (Δ 48) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 12748 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 226 · réel 12773 ms (Δ 25) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 227 · réel 12813 ms (Δ 40) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 228 · réel 12854 ms (Δ 40) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 229 · réel 12913 ms (Δ 60) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 230 · réel 12948 ms (Δ 35) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 154.0 ms) ; 1 baisse(s) (pire 154.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 118 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 3 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1261759 o, modifié 1798574084 (début 1798573875, fraîche oui), SHA-256 appareil a8e96ebbc595c20bec8e305b196cdb8dd25f551c01fcd4b25bd44ae51afaf94c | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 237.0 ms) sans seek ; journal d’export : 224 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+  journal : taille 17937 o, SHA-256 1e9497e19c94be321492898366ac18c807266544902e5644c6c786e14ba33f31, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 237.0 ms) ; 1 baisse(s) (pire 237.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 114 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 113 px ; 2500 ms : 114 px ; 3000 ms : 114 px ; 3500 ms : 114 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 0
+  trace complète de l’essai 3 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 237.0 ms) sans seek ; journal d’export : 224 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 5 ms réel : lecture reprise
+        image 1 · réel 103 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 6 · réel 519 ms (Δ 28) · horloge 62 ms (Δ -316) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 20 · réel 1463 ms (Δ 102) · horloge 1002 ms (Δ +106) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 64 · réel 3986 ms (Δ 62) · horloge 3529 ms (Δ +75) · lecture true · attendu - · affiché - · exporté -
+        événement à 12458 ms réel : lecture pause
+        image 213 · réel 12474 ms (Δ 53) · horloge 12000 ms (Δ +35) · lecture false · attendu - · affiché - · exporté -
+        image 213 · réel 12474 ms (Δ 53) · horloge 12000 ms (Δ +35) · lecture false · attendu - · affiché - · exporté -
+        image 214 · réel 12524 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 215 · réel 12582 ms (Δ 58) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 216 · réel 12614 ms (Δ 31) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 217 · réel 12641 ms (Δ 28) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 218 · réel 12691 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 219 · réel 12734 ms (Δ 43) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 220 · réel 12829 ms (Δ 95) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 221 · réel 12862 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 12942 ms (Δ 81) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 223 · réel 12977 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 13027 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 237.0 ms) ; 1 baisse(s) (pire 237.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 114 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 113 px ; 2500 ms : 114 px ; 3000 ms : 114 px ; 3500 ms : 114 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 237.0 ms) sans seek ; journal d’export : 224 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 5 ms réel : lecture reprise
+        image 1 · réel 103 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 6 · réel 519 ms (Δ 28) · horloge 62 ms (Δ -316) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 20 · réel 1463 ms (Δ 102) · horloge 1002 ms (Δ +106) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 64 · réel 3986 ms (Δ 62) · horloge 3529 ms (Δ +75) · lecture true · attendu - · affiché - · exporté -
+        événement à 12458 ms réel : lecture pause
+        image 213 · réel 12474 ms (Δ 53) · horloge 12000 ms (Δ +35) · lecture false · attendu - · affiché - · exporté -
+        image 213 · réel 12474 ms (Δ 53) · horloge 12000 ms (Δ +35) · lecture false · attendu - · affiché - · exporté -
+        image 214 · réel 12524 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 215 · réel 12582 ms (Δ 58) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 216 · réel 12614 ms (Δ 31) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 217 · réel 12641 ms (Δ 28) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 218 · réel 12691 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 219 · réel 12734 ms (Δ 43) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 220 · réel 12829 ms (Δ 95) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 221 · réel 12862 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 12942 ms (Δ 81) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 223 · réel 12977 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 13027 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 237.0 ms) ; 1 baisse(s) (pire 237.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 114 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 113 px ; 2500 ms : 114 px ; 3000 ms : 114 px ; 3500 ms : 114 px ; 4000 ms : 0 px ;) ; phrase 2,3 s : 114 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 4 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1275118 o, modifié 1798574298 (début 1798574088, fraîche oui), SHA-256 appareil 9b36f299b7605041d3613de20a990fb4fd259a446a96d2e0bd4f4059eff97c3e | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 394.0 ms) sans seek ; journal d’export : 233 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+  journal : taille 19120 o, SHA-256 bd3f3b7d298640d742cab4131ffa149efd10a65463c69cdda85a0ae68efcf29c, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 394.0 ms) ; 1 baisse(s) (pire 394.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 112 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 0
+  trace complète de l’essai 4 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 394.0 ms) sans seek ; journal d’export : 233 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 2 ms réel : lecture reprise
+        image 1 · réel 75 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 11 · réel 777 ms (Δ 22) · horloge 192 ms (Δ -490) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 26 · réel 1617 ms (Δ 34) · horloge 1023 ms (Δ +24) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 67 · réel 4126 ms (Δ 58) · horloge 3540 ms (Δ +57) · lecture true · attendu - · affiché - · exporté -
+        événement à 12584 ms réel : lecture pause
+        image 223 · réel 12601 ms (Δ 65) · horloge 12000 ms (Δ +48) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 12536 ms (Δ 62) · horloge 11952 ms (Δ +62) · lecture true · attendu - · affiché - · exporté -
+        image 223 · réel 12601 ms (Δ 65) · horloge 12000 ms (Δ +48) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 12665 ms (Δ 64) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 12699 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 226 · réel 12772 ms (Δ 73) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 227 · réel 12881 ms (Δ 110) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 228 · réel 12932 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 229 · réel 12972 ms (Δ 41) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 230 · réel 13032 ms (Δ 59) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 231 · réel 13067 ms (Δ 35) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 232 · réel 13101 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 233 · réel 13165 ms (Δ 64) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 394.0 ms) ; 1 baisse(s) (pire 394.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 112 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 394.0 ms) sans seek ; journal d’export : 233 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 2 ms réel : lecture reprise
+        image 1 · réel 75 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 11 · réel 777 ms (Δ 22) · horloge 192 ms (Δ -490) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 26 · réel 1617 ms (Δ 34) · horloge 1023 ms (Δ +24) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 67 · réel 4126 ms (Δ 58) · horloge 3540 ms (Δ +57) · lecture true · attendu - · affiché - · exporté -
+        événement à 12584 ms réel : lecture pause
+        image 223 · réel 12601 ms (Δ 65) · horloge 12000 ms (Δ +48) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 12536 ms (Δ 62) · horloge 11952 ms (Δ +62) · lecture true · attendu - · affiché - · exporté -
+        image 223 · réel 12601 ms (Δ 65) · horloge 12000 ms (Δ +48) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 12665 ms (Δ 64) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 12699 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 226 · réel 12772 ms (Δ 73) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 227 · réel 12881 ms (Δ 110) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 228 · réel 12932 ms (Δ 50) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 229 · réel 12972 ms (Δ 41) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 230 · réel 13032 ms (Δ 59) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 231 · réel 13067 ms (Δ 35) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 232 · réel 13101 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 233 · réel 13165 ms (Δ 64) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 394.0 ms) ; 1 baisse(s) (pire 394.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 112 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 5 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1302923 o, modifié 1798574510 (début 1798574301, fraîche oui), SHA-256 appareil 1d160df5161d8e184c91e7ac586682e83b8d43bdd8a4b7bc687912dc7d52e2ee | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 531.0 ms) sans seek ; journal d’export : 236 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+  journal : taille 20277 o, SHA-256 7b78a822144982246fcfdd5935f85e5a74f43ca6afb3e6d8ab03aa28b1f9b726, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 531.0 ms) ; 1 baisse(s) (pire 531.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 0
+  trace complète de l’essai 5 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 531.0 ms) sans seek ; journal d’export : 236 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 5 ms réel : lecture reprise
+        image 1 · réel 77 ms (Δ 0) · horloge 14 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 10 · réel 792 ms (Δ 91) · horloge 69 ms (Δ -570) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 24 · réel 1732 ms (Δ 46) · horloge 1006 ms (Δ +41) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 69 · réel 4251 ms (Δ 37) · horloge 3531 ms (Δ +36) · lecture true · attendu - · affiché - · exporté -
+        événement à 12720 ms réel : lecture pause
+        image 227 · réel 12767 ms (Δ 62) · horloge 12000 ms (Δ +14) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 12692 ms (Δ 83) · horloge 11973 ms (Δ +83) · lecture true · attendu - · affiché - · exporté -
+        image 226 · réel 12705 ms (Δ 13) · horloge 11986 ms (Δ +13) · lecture true · attendu - · affiché - · exporté -
+        image 227 · réel 12767 ms (Δ 62) · horloge 12000 ms (Δ +14) · lecture false · attendu - · affiché - · exporté -
+        image 228 · réel 12865 ms (Δ 98) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 229 · réel 12881 ms (Δ 16) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 230 · réel 12940 ms (Δ 59) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 231 · réel 13038 ms (Δ 98) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 232 · réel 13106 ms (Δ 68) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 233 · réel 13172 ms (Δ 66) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 234 · réel 13205 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 235 · réel 13279 ms (Δ 74) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 236 · réel 13306 ms (Δ 27) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 531.0 ms) ; 1 baisse(s) (pire 531.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 531.0 ms) sans seek ; journal d’export : 236 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 5 ms réel : lecture reprise
+        image 1 · réel 77 ms (Δ 0) · horloge 14 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 10 · réel 792 ms (Δ 91) · horloge 69 ms (Δ -570) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 24 · réel 1732 ms (Δ 46) · horloge 1006 ms (Δ +41) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 69 · réel 4251 ms (Δ 37) · horloge 3531 ms (Δ +36) · lecture true · attendu - · affiché - · exporté -
+        événement à 12720 ms réel : lecture pause
+        image 227 · réel 12767 ms (Δ 62) · horloge 12000 ms (Δ +14) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 12692 ms (Δ 83) · horloge 11973 ms (Δ +83) · lecture true · attendu - · affiché - · exporté -
+        image 226 · réel 12705 ms (Δ 13) · horloge 11986 ms (Δ +13) · lecture true · attendu - · affiché - · exporté -
+        image 227 · réel 12767 ms (Δ 62) · horloge 12000 ms (Δ +14) · lecture false · attendu - · affiché - · exporté -
+        image 228 · réel 12865 ms (Δ 98) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 229 · réel 12881 ms (Δ 16) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 230 · réel 12940 ms (Δ 59) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 231 · réel 13038 ms (Δ 98) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 232 · réel 13106 ms (Δ 68) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 233 · réel 13172 ms (Δ 66) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 234 · réel 13205 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 235 · réel 13279 ms (Δ 74) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 236 · réel 13306 ms (Δ 27) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 531.0 ms) ; 1 baisse(s) (pire 531.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 6 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1426546 o, modifié 1798574720 (début 1798574514, fraîche oui), SHA-256 appareil 0a980c482fe338a5371b01439eba6d157cbe6491fa3bf6db66858e33079a58cc | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 502.0 ms) sans seek ; journal d’export : 249 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+  journal : taille 19053 o, SHA-256 1a840f30ef5b736c93d8eec07fd08400066dfc4c4905208a918fed6198bf2132, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 502.0 ms) ; 1 baisse(s) (pire 502.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 116 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 0
+  trace complète de l’essai 6 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 502.0 ms) sans seek ; journal d’export : 249 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 4 ms réel : lecture reprise
+        image 1 · réel 119 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 18 · réel 1148 ms (Δ 39) · horloge 1024 ms (Δ +35) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 27 · réel 1997 ms (Δ 183) · horloge 1112 ms (Δ -582) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview · RECUL DE L’HORLOGE
+        image 76 · réel 4432 ms (Δ 57) · horloge 3547 ms (Δ +56) · lecture true · attendu - · affiché - · exporté -
+        événement à 12904 ms réel : lecture pause
+        image 239 · réel 12926 ms (Δ 56) · horloge 12000 ms (Δ +15) · lecture false · attendu - · affiché - · exporté -
+        image 238 · réel 12869 ms (Δ 27) · horloge 11985 ms (Δ +26) · lecture true · attendu - · affiché - · exporté -
+        image 239 · réel 12926 ms (Δ 56) · horloge 12000 ms (Δ +15) · lecture false · attendu - · affiché - · exporté -
+        image 240 · réel 12959 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 241 · réel 13022 ms (Δ 64) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 242 · réel 13148 ms (Δ 126) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 243 · réel 13187 ms (Δ 39) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 244 · réel 13220 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 245 · réel 13320 ms (Δ 100) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 246 · réel 13356 ms (Δ 35) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 247 · réel 13387 ms (Δ 31) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 248 · réel 13454 ms (Δ 67) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 249 · réel 13487 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 502.0 ms) ; 1 baisse(s) (pire 502.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 116 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 502.0 ms) sans seek ; journal d’export : 249 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=1}
+        événement à 4 ms réel : lecture reprise
+        image 1 · réel 119 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 18 · réel 1148 ms (Δ 39) · horloge 1024 ms (Δ +35) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 27 · réel 1997 ms (Δ 183) · horloge 1112 ms (Δ -582) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview · RECUL DE L’HORLOGE
+        image 76 · réel 4432 ms (Δ 57) · horloge 3547 ms (Δ +56) · lecture true · attendu - · affiché - · exporté -
+        événement à 12904 ms réel : lecture pause
+        image 239 · réel 12926 ms (Δ 56) · horloge 12000 ms (Δ +15) · lecture false · attendu - · affiché - · exporté -
+        image 238 · réel 12869 ms (Δ 27) · horloge 11985 ms (Δ +26) · lecture true · attendu - · affiché - · exporté -
+        image 239 · réel 12926 ms (Δ 56) · horloge 12000 ms (Δ +15) · lecture false · attendu - · affiché - · exporté -
+        image 240 · réel 12959 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 241 · réel 13022 ms (Δ 64) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 242 · réel 13148 ms (Δ 126) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 243 · réel 13187 ms (Δ 39) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 244 · réel 13220 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 245 · réel 13320 ms (Δ 100) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 246 · réel 13356 ms (Δ 35) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 247 · réel 13387 ms (Δ 31) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 248 · réel 13454 ms (Δ 67) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 249 · réel 13487 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 502.0 ms) ; 1 baisse(s) (pire 502.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 116 px ; 2000 ms : 120 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 7 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1307878 o, modifié 1798574933 (début 1798574724, fraîche oui), SHA-256 appareil 024e4f871ab69830dce8fdbb542e52b6f51a7e139a888794ceb4ce418e4c860d | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 674.0 ms) sans seek ; journal d’export : 232 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=2}
+  journal : taille 19798 o, SHA-256 8131aa5b40b1dfafa863dc2a966b952c5c569de7ee01679902c2ec77644780a9, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 674.0 ms) ; 1 baisse(s) (pire 674.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 120 px ; 2000 ms : 118 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 0
+  trace complète de l’essai 7 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 674.0 ms) sans seek ; journal d’export : 232 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=2}
+        événement à 1 ms réel : lecture reprise
+        image 1 · réel 56 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 17 · réel 1111 ms (Δ 89) · horloge 1023 ms (Δ +85) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 27 · réel 1821 ms (Δ 96) · horloge 843 ms (Δ -799) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 29 · réel 1992 ms (Δ 55) · horloge 1008 ms (Δ +45) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 77 · réel 4540 ms (Δ 69) · horloge 3566 ms (Δ +68) · lecture true · attendu - · affiché - · exporté -
+        événement à 13019 ms réel : lecture pause
+        image 221 · réel 13077 ms (Δ 59) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 221 · réel 13077 ms (Δ 59) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 13154 ms (Δ 77) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 223 · réel 13200 ms (Δ 45) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 13219 ms (Δ 19) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 13322 ms (Δ 103) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 226 · réel 13364 ms (Δ 42) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 227 · réel 13398 ms (Δ 35) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 228 · réel 13443 ms (Δ 45) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 229 · réel 13469 ms (Δ 25) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 230 · réel 13531 ms (Δ 62) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 231 · réel 13550 ms (Δ 20) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 232 · réel 13599 ms (Δ 49) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 674.0 ms) ; 1 baisse(s) (pire 674.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 120 px ; 2000 ms : 118 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    java.lang.AssertionError: L’horloge de lecture a reculé 1 fois (pire : 674.0 ms) sans seek ; journal d’export : 232 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=2}
+        événement à 1 ms réel : lecture reprise
+        image 1 · réel 56 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 17 · réel 1111 ms (Δ 89) · horloge 1023 ms (Δ +85) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 27 · réel 1821 ms (Δ 96) · horloge 843 ms (Δ -799) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 29 · réel 1992 ms (Δ 55) · horloge 1008 ms (Δ +45) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 77 · réel 4540 ms (Δ 69) · horloge 3566 ms (Δ +68) · lecture true · attendu - · affiché - · exporté -
+        événement à 13019 ms réel : lecture pause
+        image 221 · réel 13077 ms (Δ 59) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 221 · réel 13077 ms (Δ 59) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 222 · réel 13154 ms (Δ 77) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 223 · réel 13200 ms (Δ 45) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 224 · réel 13219 ms (Δ 19) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 225 · réel 13322 ms (Δ 103) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 226 · réel 13364 ms (Δ 42) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 227 · réel 13398 ms (Δ 35) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 228 · réel 13443 ms (Δ 45) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 229 · réel 13469 ms (Δ 25) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 230 · réel 13531 ms (Δ 62) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 231 · réel 13550 ms (Δ 20) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 232 · réel 13599 ms (Δ 49) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 674.0 ms) ; 1 baisse(s) (pire 674.0 ms) ; hologrammes : cpu-001-system-overview présent au milieu (2250 ms : 120 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 120 px ; 2000 ms : 118 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 120 px ; sans choix : 0 / 0 / 0 px ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 8 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille 1406498 o, modifié 1798575147 (début 1798574937, fraîche oui), SHA-256 appareil 2f03f37f9f6180f864e58ae6627c1d035ea8f515d8611bdf5019cf957c6dc876 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Sans choix activé, un hologramme apparaît dans le MP4 (120 / 0 / 0 px ; maximum 20) ; L’horloge de lect
+  journal : taille 20690 o, SHA-256 8892ab8ccf302dedfeaeeedfc0b62ac121cb0a206d4a99a4393a42877012ea5a, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 868.0 ms) ; 1 baisse(s) (pire 868.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 120 px ; 2000 ms : 0 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 112 px ; sans choix : 120 / 0 / 0 px ; erreurs : 2
+  trace complète de l’essai 8 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Sans choix activé, un hologramme apparaît dans le MP4 (120 / 0 / 0 px ; maximum 20) ; L’horloge de lecture a reculé 1 fois (pire : 868.0 ms) sans seek ; journal d’export : 244 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=2}
+        événement à 2 ms réel : lecture reprise
+        image 1 · réel 65 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 16 · réel 1191 ms (Δ 135) · horloge 1101 ms (Δ +136) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 25 · réel 1906 ms (Δ 143) · horloge 800 ms (Δ -876) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 29 · réel 2117 ms (Δ 43) · horloge 1005 ms (Δ +39) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 75 · réel 4671 ms (Δ 75) · horloge 3564 ms (Δ +75) · lecture true · attendu - · affiché - · exporté -
+        événement à 13111 ms réel : lecture pause
+        image 232 · réel 13147 ms (Δ 79) · horloge 12000 ms (Δ +38) · lecture false · attendu - · affiché - · exporté -
+        image 233 · réel 13195 ms (Δ 48) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 234 · réel 13221 ms (Δ 26) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 235 · réel 13281 ms (Δ 60) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 236 · réel 13315 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 237 · réel 13352 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 238 · réel 13389 ms (Δ 37) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 239 · réel 13477 ms (Δ 87) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 240 · réel 13528 ms (Δ 51) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 241 · réel 13579 ms (Δ 51) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 242 · réel 13628 ms (Δ 49) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 243 · réel 13665 ms (Δ 37) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 244 · réel 13718 ms (Δ 54) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 868.0 ms) ; 1 baisse(s) (pire 868.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 120 px ; 2000 ms : 0 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 112 px ; sans choix : 120 / 0 / 0 px ; erreurs : 3
+    java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Sans choix activé, un hologramme apparaît dans le MP4 (120 / 0 / 0 px ; maximum 20) ; L’horloge de lecture a reculé 1 fois (pire : 868.0 ms) sans seek ; journal d’export : 244 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=2}
+        événement à 2 ms réel : lecture reprise
+        image 1 · réel 65 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 16 · réel 1191 ms (Δ 135) · horloge 1101 ms (Δ +136) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 25 · réel 1906 ms (Δ 143) · horloge 800 ms (Δ -876) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 29 · réel 2117 ms (Δ 43) · horloge 1005 ms (Δ +39) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 75 · réel 4671 ms (Δ 75) · horloge 3564 ms (Δ +75) · lecture true · attendu - · affiché - · exporté -
+        événement à 13111 ms réel : lecture pause
+        image 232 · réel 13147 ms (Δ 79) · horloge 12000 ms (Δ +38) · lecture false · attendu - · affiché - · exporté -
+        image 233 · réel 13195 ms (Δ 48) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 234 · réel 13221 ms (Δ 26) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 235 · réel 13281 ms (Δ 60) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 236 · réel 13315 ms (Δ 34) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 237 · réel 13352 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 238 · réel 13389 ms (Δ 37) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 239 · réel 13477 ms (Δ 87) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 240 · réel 13528 ms (Δ 51) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 241 · réel 13579 ms (Δ 51) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 242 · réel 13628 ms (Δ 49) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 243 · réel 13665 ms (Δ 37) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 244 · réel 13718 ms (Δ 54) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 868.0 ms) ; 1 baisse(s) (pire 868.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 120 px ; 2000 ms : 0 px ; 2500 ms : 120 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 112 px ; sans choix : 120 / 0 / 0 px ; erreurs : 3
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 9 : non (preuves avant/après remise à zéro : 7/0) | pm clear : Success  | MP4 taille ? o, modifié ? (début 1798575150, fraîche non), SHA-256 appareil ? | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Dialogue d’export Atlas absent après la fin du WAV ; dernière position : 0.0 ms ; fin : false ; lecture : false, attente tampon : false ; phrases activées à l’export : 1 [cpu-001-system-overview 0-5
+  journal : taille 50608 o, SHA-256 714e847536eac55db72c114e518a8b9ab190687c1c73f767670bb1ed8287394b, BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : non évalués ; MP4 non vérifié (dialogue absent) ; erreurs : 0
+  trace complète de l’essai 9 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Dialogue d’export Atlas absent après la fin du WAV ; dernière position : 0.0 ms ; fin : false ; lecture : false, attente tampon : false ; phrases activées à l’export : 1 [cpu-001-system-overview 0-59] ; trace : [541 ms : pos 0, lecture true, holo null] [1081 ms : pos 0, lecture true, holo null] [1644 ms : pos 0, lecture true, holo null] [2233 ms : pos 0, lecture true, holo null] [2824 ms : pos 0, lecture true, holo null] [3398 ms : pos 0, lecture true, holo null] [3971 ms : pos 0, lecture true, holo null] [4476 ms : pos 0, lecture true, holo null] [4977 ms : pos 0, lecture false, holo null] [5543 ms : pos 0, lecture false, holo null] [6107 ms : pos 0, lecture false, holo null] [6672 ms : pos 0, lecture false, holo null] [7243 ms : pos 0, lecture false, holo null] [7807 ms : pos 0, lecture false, holo null] [8372 ms : pos 0, lecture false, holo null] [8937 ms : pos 0, lecture false, holo null] [9502 ms : pos 0, lecture false, holo null] [10068 ms : pos 0, lecture false, holo null] [10633 ms : pos 0, lecture false, holo null] [11197 ms : pos 0, lecture false, holo null] [11763 ms : pos 0, lecture false, holo null] [12328 ms : pos 0, lecture false, holo null] [12893 ms : pos 0, lecture false, holo null] [13460 ms : pos 0, lecture false, holo null] [14024 ms : pos 0, lecture false, holo null] [14589 ms : pos 0, lecture false, holo null] [15154 ms : pos 0, lecture false, holo null] [15721 ms : pos 0, lecture false, holo null] [16286 ms : pos 0, lecture false, holo null] [16852 ms : pos 0, lecture false, holo null] [17418 ms : pos 0, lecture false, holo null] [17983 ms : pos 0, lecture false, holo null] [18548 ms : pos 0, lecture false, holo null] [19113 ms : pos 0, lecture false, holo null] [19679 ms : pos 0, lecture false, holo null] [20244 ms : pos 0, lecture false, holo null] [20810 ms : pos 0, lecture false, holo null] [21375 ms : pos 0, lecture false, holo null] [21941 ms : pos 0, lecture false, holo null] [22507 ms : pos 0, lecture false, holo null] [23073 ms : pos 0, lecture false, holo null] [23639 ms : pos 0, lecture false, holo null] [24204 ms : pos 0, lecture false, holo null] [24768 ms : pos 0, lecture false, holo null] [25334 ms : pos 0, lecture false, holo null] [25899 ms : pos 0, lecture false, holo null] [26464 ms : pos 0, lecture false, holo null] [27029 ms : pos 0, lecture false, holo null] [27594 ms : pos 0, lecture false, holo null] [28160 ms : pos 0, lecture false, holo null] [28725 ms : pos 0, lecture false, holo null] [29291 ms : pos 0, lecture false, holo null] [29856 ms : pos 0, lecture false, holo null]  ; blocage détecté par l’app : position 0 ms ; lecture true ; fin false ; seek en attente false ; attente tampon false ; vitesse 1.0 ; figée depuis 4241 ms ; sans son false ; enregistrement depuis 4651 ms ; journal d’export : 83 images ; reculs d’horloge : 0 ; entrées par hologramme : {}
+        événement à 30 ms réel : lecture reprise
+        image 1 · réel 226 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 72 · réel 4111 ms (Δ 59) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 73 · réel 4138 ms (Δ 27) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 74 · réel 4184 ms (Δ 46) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 75 · réel 4217 ms (Δ 33) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 76 · réel 4259 ms (Δ 42) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 77 · réel 4292 ms (Δ 33) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 78 · réel 4329 ms (Δ 37) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 79 · réel 4422 ms (Δ 93) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 80 · réel 4483 ms (Δ 61) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 81 · réel 4519 ms (Δ 37) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 82 · réel 4559 ms (Δ 40) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 83 · réel 4623 ms (Δ 64) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté - ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : non évalués ; MP4 non vérifié (dialogue absent) ; erreurs : 1
+    java.lang.AssertionError: Dialogue d’export Atlas absent après la fin du WAV ; dernière position : 0.0 ms ; fin : false ; lecture : false, attente tampon : false ; phrases activées à l’export : 1 [cpu-001-system-overview 0-59] ; trace : [541 ms : pos 0, lecture true, holo null] [1081 ms : pos 0, lecture true, holo null] [1644 ms : pos 0, lecture true, holo null] [2233 ms : pos 0, lecture true, holo null] [2824 ms : pos 0, lecture true, holo null] [3398 ms : pos 0, lecture true, holo null] [3971 ms : pos 0, lecture true, holo null] [4476 ms : pos 0, lecture true, holo null] [4977 ms : pos 0, lecture false, holo null] [5543 ms : pos 0, lecture false, holo null] [6107 ms : pos 0, lecture false, holo null] [6672 ms : pos 0, lecture false, holo null] [7243 ms : pos 0, lecture false, holo null] [7807 ms : pos 0, lecture false, holo null] [8372 ms : pos 0, lecture false, holo null] [8937 ms : pos 0, lecture false, holo null] [9502 ms : pos 0, lecture false, holo null] [10068 ms : pos 0, lecture false, holo null] [10633 ms : pos 0, lecture false, holo null] [11197 ms : pos 0, lecture false, holo null] [11763 ms : pos 0, lecture false, holo null] [12328 ms : pos 0, lecture false, holo null] [12893 ms : pos 0, lecture false, holo null] [13460 ms : pos 0, lecture false, holo null] [14024 ms : pos 0, lecture false, holo null] [14589 ms : pos 0, lecture false, holo null] [15154 ms : pos 0, lecture false, holo null] [15721 ms : pos 0, lecture false, holo null] [16286 ms : pos 0, lecture false, holo null] [16852 ms : pos 0, lecture false, holo null] [17418 ms : pos 0, lecture false, holo null] [17983 ms : pos 0, lecture false, holo null] [18548 ms : pos 0, lecture false, holo null] [19113 ms : pos 0, lecture false, holo null] [19679 ms : pos 0, lecture false, holo null] [20244 ms : pos 0, lecture false, holo null] [20810 ms : pos 0, lecture false, holo null] [21375 ms : pos 0, lecture false, holo null] [21941 ms : pos 0, lecture false, holo null] [22507 ms : pos 0, lecture false, holo null] [23073 ms : pos 0, lecture false, holo null] [23639 ms : pos 0, lecture false, holo null] [24204 ms : pos 0, lecture false, holo null] [24768 ms : pos 0, lecture false, holo null] [25334 ms : pos 0, lecture false, holo null] [25899 ms : pos 0, lecture false, holo null] [26464 ms : pos 0, lecture false, holo null] [27029 ms : pos 0, lecture false, holo null] [27594 ms : pos 0, lecture false, holo null] [28160 ms : pos 0, lecture false, holo null] [28725 ms : pos 0, lecture false, holo null] [29291 ms : pos 0, lecture false, holo null] [29856 ms : pos 0, lecture false, holo null]  ; blocage détecté par l’app : position 0 ms ; lecture true ; fin false ; seek en attente false ; attente tampon false ; vitesse 1.0 ; figée depuis 4241 ms ; sans son false ; enregistrement depuis 4651 ms ; journal d’export : 83 images ; reculs d’horloge : 0 ; entrées par hologramme : {}
+        événement à 30 ms réel : lecture reprise
+        image 1 · réel 226 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 72 · réel 4111 ms (Δ 59) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 73 · réel 4138 ms (Δ 27) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 74 · réel 4184 ms (Δ 46) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 75 · réel 4217 ms (Δ 33) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 76 · réel 4259 ms (Δ 42) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 77 · réel 4292 ms (Δ 33) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 78 · réel 4329 ms (Δ 37) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 79 · réel 4422 ms (Δ 93) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 80 · réel 4483 ms (Δ 61) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 81 · réel 4519 ms (Δ 37) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 82 · réel 4559 ms (Δ 40) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 83 · réel 4623 ms (Δ 64) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté - ; BILAN horloge : 0 recul(s) de plus de 60 ms (pire 0.0 ms) ; 0 baisse(s) (pire 0.0 ms) ; hologrammes : non évalués ; MP4 non vérifié (dialogue absent) ; erreurs : 1
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+essai 10 : non (preuves avant/après remise à zéro : 1/0) | pm clear : Success  | MP4 taille 1473381 o, modifié 1798575585 (début 1798575376, fraîche oui), SHA-256 appareil 4783ef8ca201628137e3131aae5521bc4ae37887ad1321a81b9220dd57f849b1 | SHA-256 du test : absent | LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; Sans choix activé, un hologramme
+  journal : taille 20238 o, SHA-256 1473e3e164d7621efa45dd0f74d06fcad71b4a88a8396706981f07d4da528440, BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1099.0 ms) ; 1 baisse(s) (pire 1099.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 0 px ; sans choix : 120 / 0 / 0 px ; erreurs : 3
+  trace complète de l’essai 10 :
+    LECTURA_ERROR atlas-natif : java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; Sans choix activé, un hologramme apparaît dans le MP4 (120 / 0 / 0 px ; maximum 20) ; L’horloge de lecture a reculé 1 fois (pire : 1099.0 ms) sans seek ; journal d’export : 258 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=2}
+        événement à 17 ms réel : lecture reprise
+        image 1 · réel 29 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 16 · réel 1087 ms (Δ 74) · horloge 1046 ms (Δ +74) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 21 · réel 1561 ms (Δ 37) · horloge 262 ms (Δ -1221) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 30 · réel 2328 ms (Δ 95) · horloge 1030 ms (Δ +95) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 79 · réel 4800 ms (Δ 40) · horloge 3501 ms (Δ +39) · lecture true · attendu - · affiché - · exporté -
+        événement à 13316 ms réel : lecture pause
+        image 246 · réel 13376 ms (Δ 62) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 247 · réel 13422 ms (Δ 45) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 248 · réel 13454 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 249 · réel 13487 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 250 · réel 13522 ms (Δ 36) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 251 · réel 13594 ms (Δ 72) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 252 · réel 13620 ms (Δ 26) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 253 · réel 13660 ms (Δ 40) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 254 · réel 13722 ms (Δ 63) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 255 · réel 13748 ms (Δ 26) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 256 · réel 13787 ms (Δ 39) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 257 · réel 13825 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 258 · réel 13855 ms (Δ 30) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1099.0 ms) ; 1 baisse(s) (pire 1099.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 0 px ; sans choix : 120 / 0 / 0 px ; erreurs : 4
+    java.lang.AssertionError: Hologramme validé décalé dans le MP4 : cpu-001-system-overview à 2250 ms (0 px ; minimum 60) ; Phrase activée : hologramme absent du MP4 à 2,3 s (0 px ; minimum 60) ; Sans choix activé, un hologramme apparaît dans le MP4 (120 / 0 / 0 px ; maximum 20) ; L’horloge de lecture a reculé 1 fois (pire : 1099.0 ms) sans seek ; journal d’export : 258 images ; reculs d’horloge : 1 ; entrées par hologramme : {cpu-001-system-overview=2}
+        événement à 17 ms réel : lecture reprise
+        image 1 · réel 29 ms (Δ 0) · horloge 0 ms (Δ +0) · lecture true · attendu - · affiché - · exporté -
+        image 16 · réel 1087 ms (Δ 74) · horloge 1046 ms (Δ +74) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 21 · réel 1561 ms (Δ 37) · horloge 262 ms (Δ -1221) · lecture true · attendu - · affiché - · exporté - · RECUL DE L’HORLOGE
+        image 30 · réel 2328 ms (Δ 95) · horloge 1030 ms (Δ +95) · lecture true · attendu cpu-001-system-overview · affiché cpu-001-system-overview · exporté cpu-001-system-overview
+        image 79 · réel 4800 ms (Δ 40) · horloge 3501 ms (Δ +39) · lecture true · attendu - · affiché - · exporté -
+        événement à 13316 ms réel : lecture pause
+        image 246 · réel 13376 ms (Δ 62) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 247 · réel 13422 ms (Δ 45) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 248 · réel 13454 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 249 · réel 13487 ms (Δ 33) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 250 · réel 13522 ms (Δ 36) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 251 · réel 13594 ms (Δ 72) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 252 · réel 13620 ms (Δ 26) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 253 · réel 13660 ms (Δ 40) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 254 · réel 13722 ms (Δ 63) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 255 · réel 13748 ms (Δ 26) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 256 · réel 13787 ms (Δ 39) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 257 · réel 13825 ms (Δ 38) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté -
+        image 258 · réel 13855 ms (Δ 30) · horloge 12000 ms (Δ +0) · lecture false · attendu - · affiché - · exporté - ; BILAN horloge : 1 recul(s) de plus de 60 ms (pire 1099.0 ms) ; 1 baisse(s) (pire 1099.0 ms) ; hologrammes : cpu-001-system-overview décalé au milieu (2250 ms : 0 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 0 px ; 2000 ms : 0 px ; 2500 ms : 0 px ; 3000 ms : 120 px ; 3500 ms : 120 px ; 4000 ms : 120 px ;) ; phrase 2,3 s : 0 px ; sans choix : 120 / 0 / 0 px ; erreurs : 4
+    	at io.github.initdv.lectura.AtlasChecks.record(AtlasChecks.java:466)
+    	at io.github.initdv.lectura.AtlasChecks.stage(AtlasChecks.java:349)
+    	at io.github.initdv.lectura.AtlasChecks.run(AtlasChecks.java:46)
+    	at io.github.initdv.lectura.DeviceChecks.lambda$onStart$15$io-github-initdv-lectura-DeviceChecks(DeviceChecks.java:109)
+    	at io.github.initdv.lectura.DeviceChecks$89.run(D8$$SyntheticClass:0)
+    	at io.github.initdv.lectura.DeviceChecks.check(DeviceChecks.java:194)
+    	at io.github.initdv.lectura.DeviceChecks.onStart(DeviceChecks.java:109)
+    	at android.app.Instrumentation$InstrumentationThread.run(Instrumentation.java:2248)
+    
+    
+    INSTRUMENTATION_STATUS_CODE: 0
+    INSTRUMENTATION_RESULT: stream=
+    LECTURA_COMPLETE
+    
+    INSTRUMENTATION_CODE: 0
+tôt : 10 essais, 0 réussis, 10 échecs

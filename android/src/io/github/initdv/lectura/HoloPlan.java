@@ -61,6 +61,19 @@ final class HoloPlan {
         this.catalog = catalog;
     }
 
+    /** Hologrammes de la lecture, en ordre de texte (lecture seule). */
+    List<Window> windows() {
+        return windows;
+    }
+
+    /** Charge tous les SVG des hologrammes validés avant un export. Faux si l’un manque. */
+    boolean preload() {
+        for (Window w : windows) {
+            if (catalog.svg(w.id) == null) return false;
+        }
+        return true;
+    }
+
     /** Fenêtre active à {@code ms}, ou null. */
     Window at(double ms) {
         int a = -1, b = windows.size() - 1;

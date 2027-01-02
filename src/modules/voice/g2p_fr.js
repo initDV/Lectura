@@ -1,5 +1,5 @@
 // @ts-check
-// g2p_fr.js : texte français → phonèmes API attendus par les voix Piper. Module pur, écrit pour Lectura (MIT).
+// g2p_fr.js : texte français → phonèmes API attendus par les voix Piper. Module pur, écrit pour Lectura (tous droits réservés, voir LICENSE).
 // Remplace espeak-ng (GPLv3, exclu par la règle de licences du projet). Voir docs/DECISIONS.md.
 import { LEXIQUE, LETTRES, SYMBOLES, CLITIQUES, TIRET, LIAISONS } from './g2p_lexique.js';
 import { nombresEnMots } from './nombres.js';
@@ -153,12 +153,22 @@ function accent(ph) {
 const epeler = (m) => [...m.toLowerCase()].map((l) => LETTRES[l] || '').filter(Boolean);
 const SIGLE_NON = new Set(['non', 'oui', 'eau', 'ami', 'bon', 'mal', 'cas', 'vie', 'fin', 'nom', 'mot', 'peu', 'pas', 'sur', 'par', 'air', 'feu', 'mur', 'fil', 'clé', 'vol', 'jeu', 'loi', 'roi']);
 
+/**
+ * Noms de commandes Unix en minuscules : la voix les épelle lettre par lettre (« lscpu » → « èl ès cé pé u »),
+ * au lieu de les prononcer comme un mot. Même liste dans android/src/.../G2p.java.
+ */
+export const COMMANDES_EPELEES = new Set([
+  'lscpu', 'lsblk', 'lsof', 'lspci', 'lsusb', 'lshw', 'lsmod', 'lsmem', 'lsscsi', 'lslk', 'lsns', 'lsattr', 'lsipc',
+  'dmesg', 'ipcs', 'iostat', 'vmstat', 'sysctl', 'ifconfig', 'nproc',
+]);
+
 /** Un mot (casse d'origine) → phonèmes avec accent, ou liste de lettres épelées. */
 export function motEnPhonemes(brut) {
   const m = brut.toLowerCase();
   const ton = CLITIQUES.has(m) ? (x) => x : accent;
   const lex = LEXIQUE[m] || LEXIQUE[m.replace(/oe/g, 'œ')];
   if (lex) return ton(lex);
+  if (COMMANDES_EPELEES.has(m)) return epeler(m).map(accent).join(' ');
   const sigle = brut.length > 1 && brut === brut.toUpperCase() && /[A-Z]/.test(brut) &&
     (!/[aeiouy]/.test(m) ? brut.length <= 6 : brut.length <= 3 && !SIGLE_NON.has(m) && !CLITIQUES.has(m));
   if (sigle || (m.length === 1 && !'aày'.includes(m)) || (m.length > 1 && !/[aeiouyàâäéèêëîïôöùûüœ]/.test(m))) return epeler(m).map(accent).join(' ');

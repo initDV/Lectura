@@ -77,7 +77,7 @@ final class Hd implements AutoCloseable {
     long diskSize(JSONObject v){VoicePacks.Spec spec=pack(v);return spec==null?size(v):spec.installedBytes;}
     boolean available(JSONObject v){VoicePacks.Spec spec=pack(v);return spec==null?supported():spec.supported();}
     List<String> automatic(String lang){
-        List<String> names=new ArrayList<>();if(lang.equals("fr"))for(String id:List.of("estelle","siwis","tom"))if(installed(voice(id)))names.add(id);return names;
+        List<String> names=new ArrayList<>();if(lang.equals("fr"))for(String id:List.of("estelle","siwis"))if(installed(voice(id)))names.add(id);return names;
     }
     String autoVoice(String lang){List<String> names=automatic(lang);return names.isEmpty()?"":names.get(0);}
     boolean int8Installed(){return packs.installed(VoicePacks.ESTELLE)&&variant.installed();}

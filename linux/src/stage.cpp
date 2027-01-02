@@ -233,7 +233,15 @@ void SceneCanvas::paint(QPainter &p, const QSizeF &surface, qreal dpr) {
         if (pixels != size) { portrait = rasterize(current.svg, size); pixels = size; }
         p.drawImage(vp, portrait);
     }
-    if (atlas) hologram(p, QRectF(QPointF(laneWidth, 0), QSizeF(surface.width() - laneWidth, surface.height())), dpr);
+    if (atlas) {
+        // Voie hologramme : fond de projection et filet de séparation (Android : AtlasProjection.BACKGROUND, RULE).
+        const QRectF lane(QPointF(laneWidth, 0), QSizeF(surface.width() - laneWidth, surface.height()));
+        p.fillRect(lane, QColor(0xff0d151f));
+        p.setPen(QPen(QColor::fromRgba(0x5977bdd7), 1));
+        p.drawLine(QPointF(laneWidth, 0), QPointF(laneWidth, surface.height()));
+        p.setPen(Qt::NoPen);
+        hologram(p, lane, dpr);
+    }
 }
 
 void SceneCanvas::hologram(QPainter &p, const QRectF &zone, qreal dpr) {

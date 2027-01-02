@@ -26,7 +26,7 @@ ORT = ('ort.min.mjs', 'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm
        'ort-wasm-simd-threaded.jsep.mjs', 'ort-wasm-simd-threaded.jsep.wasm')
 MODELS = {'gilles', 'mls', 'siwis', 'tom', 'upmc'}
 PAGE = 'app/index.html'
-APK_URL = 'https://github.com/initDV/Lectura/releases/download/v1.0.0/Lectura.apk'
+APK_URL = 'https://github.com/initDV/Lectura/releases/download/v2.0.0/Lectura.apk'
 LIMIT = 128 * 1024 * 1024
 
 

@@ -34,7 +34,7 @@ import static io.github.initdv.lectura.Refs.*;
 /** All non-scene routes share the original shell, typography and source translation keys. */
 final class Screens {
     private static final List<String> THEME_IDS=List.of("noir-rouge","actuel","eminence-clair","eminence-sombre","pastel","papier","minimaliste","ocean","foret","retro","safran");
-    private static final List<String> THEME_LABELS=List.of("Noir mat · rouge (par défaut)","1 · Actuel (violet)","2 · Eminence clair","3 · Eminence sombre","4 · Pastel","5 · Papier journal","6 · Minimaliste","7 · Océan","8 · Forêt","9 · Rétro","10 · Safran");
+    private static final List<String> THEME_LABELS=List.of("Noir mat · rouge (par défaut)","Actuel (violet)","Eminence clair","Eminence sombre","Pastel","Papier journal","Minimaliste","Océan","Forêt","Rétro","Safran");
     final MainActivity a;final Ui u;final JSONObject settings;final Project p;
     final LinearLayout body;
     final ScrollView scroll;
@@ -55,15 +55,15 @@ final class Screens {
         buildEmbedded();
     }
     private void buildEmbedded(){
-        if("texte".equals(section))terminalCards();else if("decor".equals(section))decorCard();else if("application".equals(section))appMenu();
+        if("texte".equals(section))terminalCards();else if("decor".equals(section))decorCard();else if("hologrammes".equals(section))holoCard();else if("cerveau".equals(section))cerveauCard();else if("application".equals(section))appMenu();
     }
     /** Dans le studio, chaque réglage rafraîchit le cadre tout de suite. */
     private void applied(){if(embedded&&a.stage!=null)a.stage.refresh();}
     private String t(String key,Object... v){return a.t(key,v);}
     private void top(LinearLayout root,String active){
         LinearLayout bar=u.row();bar.setBackgroundColor(u.surface);u.pad(bar,14,4);root.addView(bar,u.lp(Ui.MATCH,54));
-        bar.addView(u.button(t("nav.retour"),"back",()->a.go("scene")),u.lp(Ui.WRAP,44));u.gap(bar,6);
-        bar.addView(u.iconButton("settings",t("scene.parametres"),u.accentText,20,a::settingsDrawer),u.lp(44,44));
+        bar.addView(u.button(t("nav.retour"),"back",()->a.go("scene")),u.lp(Ui.WRAP,48));u.gap(bar,6);
+        bar.addView(u.iconButton("settings",t("scene.parametres"),u.accentText,20,a::settingsDrawer),u.lp(48,48));
     }
     private void uiHeading(String key){TextView h=u.heading(t(key),1);u.add(body,h,0);u.gap(body,11);}
     private LinearLayout card(String title,float top){
@@ -87,13 +87,13 @@ final class Screens {
         u.enable(b,enabled&&!names.isEmpty(),.5f);return b;
     }
     private CheckBox check(LinearLayout box,String name,boolean checked,Consumer<Boolean> change){
-        CheckBox c=new CheckBox(a);u.style(c,15,u.text,500);c.setButtonTintList(ColorStateList.valueOf(u.accent));c.setMinimumHeight(u.d(44));
+        CheckBox c=new CheckBox(a);u.style(c,15,u.text,500);c.setButtonTintList(ColorStateList.valueOf(u.accent));c.setMinimumHeight(u.d(48));
         c.setText(name);c.setChecked(checked);c.setOnCheckedChangeListener((b,v)->change.accept(v));u.add(box,c,0);return c;
     }
     private void slider(LinearLayout box,String name,int min,int max,int value,boolean enabled,java.util.function.IntFunction<String> format,IntConsumer update,String hint){
         TextView text=u.text(name+" : "+format.apply(value),15,u.text,550);u.add(box,text,0);
         SeekBar b=u.range(max-min,value-min,u.accent,n->{text.setText(name+" : "+format.apply(n+min));update.accept(n+min);});b.setContentDescription(name);
-        u.enable(b,enabled,.5f);box.addView(b,u.lp(Ui.MATCH,44));if(hint!=null)small(box,hint,0);u.gap(box,14);
+        u.enable(b,enabled,.5f);box.addView(b,u.lp(Ui.MATCH,48));if(hint!=null)small(box,hint,0);u.gap(box,14);
     }
     private void colorField(LinearLayout parent,String name,String value,Consumer<String> change){
         View button=new View(a);Consumer<String> swatch=c->button.setBackground(u.touch(color(c),10,u.border,2));swatch.accept(value);String[] current={value};
@@ -103,7 +103,7 @@ final class Screens {
             String[] letters={"R","G","B"};for(int i=0;i<3;i++){int k=i;slider(r,letters[i],0,255,v[i],true,String::valueOf,n->{v[k]=n;e.setText(String.format(Locale.ROOT,"#%02x%02x%02x",v[0],v[1],v[2]));},null);}
             addButton(r,t("commun.oui"),null,true,()->{String s=e.getText().toString().trim();if(!s.matches("#[0-9a-fA-F]{6}")){e.setError("#RRGGBB");return;}
                 current[0]=s;swatch.accept(s);change.accept(s);a.dismiss();},0);
-        });button.setContentDescription(name);LinearLayout h=u.col();h.addView(button,u.lp(44,44));field(parent,name,h,null);
+        });button.setContentDescription(name);LinearLayout h=u.col();h.addView(button,u.lp(48,48));field(parent,name,h,null);
     }
     private void projects(){
         u.add(body,u.button(t("accueil.nouveau"),"plus",true,false,()->a.open(new Project(settings))),3);
@@ -147,13 +147,13 @@ final class Screens {
         private void row(Project p){
             String title=title(p);
             LinearLayout r=u.row();r.setBackground(u.shape(u.surface2,12,u.border,1));u.pad(r,12,6,6,6);u.add(rows,r,8);
-            LinearLayout open=u.col();open.setMinimumHeight(u.d(44));open.setGravity(Gravity.CENTER_VERTICAL);u.grow(r,open);
+            LinearLayout open=u.col();open.setMinimumHeight(u.d(48));open.setGravity(Gravity.CENTER_VERTICAL);u.grow(r,open);
             TextView label=u.p(title);u.one(label);u.add(open,label,0);String stamp;
             try{stamp=date.format(Instant.parse(p.modified));}catch(Exception ignored){stamp=p.modified;}
             small(open,stamp+" · "+p.text.length()+" "+t("commun.caracteres"),0);open.setContentDescription(title);u.click(open,()->a.open(p));u.gap(r,6);
             View copy=u.iconButton("copy",t("accueil.dupliquer","titre",title),u.text,20,()->duplicate(p,title));
             View del=u.iconButton("trash",t("accueil.supprimer","titre",title),u.text,20,()->a.confirm(t("accueil.confirmerSuppression","titre",title),()->{a.db.delete(p);load();}));
-            for(View b:new View[]{copy,del}){b.setBackground(u.touch(0,12,u.border,1));u.enable(b,!copying,.5f);r.addView(b,u.lp(44,44));}
+            for(View b:new View[]{copy,del}){b.setBackground(u.touch(0,12,u.border,1));u.enable(b,!copying,.5f);r.addView(b,u.lp(48,48));}
         }
         private void duplicate(Project p,String title){
             if(copying)return;
@@ -181,7 +181,7 @@ final class Screens {
     static List<String> expressions(Refs refs){List<String> out=new ArrayList<>();out.add("auto");
         refs.expressions().keys().forEachRemaining(out::add);return out;}
     private void characters(){
-        LinearLayout c=card(t("editeur.personnage"),0);small(c,t("persos.aide"),0);
+        LinearLayout c=card(t("editeur.personnage"),0);
         Map<String,View> cards=new LinkedHashMap<>();LinearLayout list=u.col();list.setVisibility(View.GONE);
         int width=(int)Math.min(960,a.getResources().getDisplayMetrics().widthPixels/u.density)-62,cols=Math.max(1,(width+10)/102);
         LinearLayout row=null;int n=0;for(JSONObject d:a.refs.characters()){
@@ -199,15 +199,15 @@ final class Screens {
         if(row!=null&&n%cols!=0)for(int i=n%cols;i<cols;i++){u.gap(row,10);row.addView(new View(a),new LinearLayout.LayoutParams(0,1,1));}
         LinearLayout ec=card(t("persos.emotions"),14);
         check(ec,t("persos.emotions.auto"),p.emotions,b->{p.emotions=b;if(list.getVisibility()==View.VISIBLE)segments(list);});
-        small(ec,t("persos.emotions.aide"),0);u.gap(ec,12);movements(ec);
+        u.gap(ec,12);movements(ec);
         if(p.text.trim().isEmpty()){small(ec,t("persos.sansTexte"),0);return;}
-        List<Script.Segment> parts=p.recalc();TextView expand=u.text(t("editeur.expressions")+" ("+parts.size()+")",15,u.text,600);expand.setMinimumHeight(u.d(44));u.setIcon(expand,"chevron",14,u.text,6);
+        List<Script.Segment> parts=p.recalc();TextView expand=u.text(t("editeur.expressions")+" ("+parts.size()+")",15,u.text,600);expand.setMinimumHeight(u.d(48));u.setIcon(expand,"chevron",14,u.text,6);
         u.click(expand,()->{boolean visible=list.getVisibility()!=View.VISIBLE;list.setVisibility(visible?View.VISIBLE:View.GONE);if(visible)segments(list);});
         u.add(ec,expand,0);u.add(ec,list,0);
     }
     private void markCharacter(View box,boolean selected){box.setSelected(selected);box.setBackground(u.touch(selected?u.surface2:u.bg,12,selected?u.accent:u.border,1));}
     private void segments(LinearLayout box){
-        box.removeAllViews();small(box,t("editeur.expressions.aide"),0);List<Script.Segment> parts=p.recalc();
+        box.removeAllViews();List<Script.Segment> parts=p.recalc();
         boolean lectrice=AichaTrack.matches(a.refs.character(p.character));
         Script.Keywords words=new Script.Keywords(a.refs,a.db.locale(),object(settings,"motsPerso"));Mood m=new Mood(a.refs,a.db.locale(),words,p.emotions,lectrice);
         List<String> ids=expressions(a.refs);ScrollView s=u.scroll();LinearLayout inner=u.col();s.addView(inner,new ScrollView.LayoutParams(-1,-2));box.addView(s,u.lp(Ui.MATCH,Math.min(320,parts.size()*82+30)));
@@ -235,10 +235,17 @@ final class Screens {
     }
     private int setting(String key,int def){return settings.optInt(key,def);}
     void refresh(){if(embedded){body.removeAllViews();buildEmbedded();applied();return;}int y=scroll.getScrollY();a.render(a.route);if(a.screens!=null)a.screens.scroll.post(()->a.screens.scroll.scrollTo(0,y));}
+    /** Page Cerveau du studio : même panneau que dans Réglages, rafraîchi dans la page. */
+    private void cerveauCard(){
+        new CerveauPanel(a,card(t("cerveau.titre","Cerveau"),14),this::refresh);
+    }
+
     private void settings(){
         // Réglages : la voix. Langue, thème, mise à jour, données et À propos sont dans le menu Application.
         voicePanel(card(t("reglages.voix"),14));
-        LinearLayout hd=card(t("voix.hd.titre"),14);small(hd,t("voix.hd.aide"),0);a.hdPanel(hd);
+        LinearLayout hd=card(t("voix.hd.titre"),14);a.hdPanel(hd);
+        // Cerveau (analyse locale) : éteint par défaut, téléchargement vérifié, journal local.
+        new CerveauPanel(a,card(t("cerveau.titre","Cerveau"),14),this::refresh);
     }
     /** Page Texte du studio : titre, police, thème, taille et vitesse du terminal, puis mots personnalisés. */
     private void terminalCards(){
@@ -249,24 +256,23 @@ final class Screens {
         select(c,t("reglages.theme"),names,ids.indexOf(p.terminalTheme),true,i->{p.terminalTheme=ids.get(i);a.db.set("themeTerminal",p.terminalTheme);applied();});
         select(c,t("reglages.police"),fontLabels,fonts.indexOf(p.font),true,i->{p.font=fonts.get(i);a.db.set("policeTerminal",p.font);applied();});
         slider(c,t("reglages.taille"),12,40,setting("tailleTexte",18),true,n->n+" px",n->{p.fontSize=n;a.db.set("tailleTexte",n);applied();},null);
-        slider(c,t("reglages.vitesse"),5,120,p.cps,true,n->n+" "+t("reglages.cps"),n->{p.cps=n;a.db.set("vitesseDefilement",n);applied();},t("reglages.vitesse.aide"));
+        slider(c,t("reglages.vitesse"),5,120,p.cps,true,n->n+" "+t("reglages.cps"),n->{p.cps=n;a.db.set("vitesseDefilement",n);applied();},null);
         c=card(t("reglages.mots"),14);custom(c);
     }
     /** Page Décor du studio : couleurs du décor et retour aux valeurs par défaut. */
     private void decorCard(){
         LinearLayout c=card(t("reglages.decor"),14);JSONObject decor=object(settings,"decor"),defaults=object(a.refs.defaults,"decor");
-        for(String key:new String[]{"mur","sol","horizon","neon"})colorField(c,t("reglages.decor."+key),decor.optString(key,defaults.optString(key)),s->{a.db.set("decor",put(decor,key,s));applied();});
-        small(c,t("reglages.decor.aide"),0);addButton(c,t("reglages.decor.reset"),null,false,()->{a.db.set("decor",merge(new JSONObject(),defaults));refresh();},12);
+        for(String key:new String[]{"mur","sol","horizon","neon"})colorField(c,t("reglages.decor."+key),decor.optString(key,defaults.optString(key)),s->{a.db.set("decor",put(decor,key,s));if(a.stage!=null)a.stage.decorChanged();applied();});
+        addButton(c,t("reglages.decor.reset"),null,false,()->{a.db.set("decor",merge(new JSONObject(),defaults));if(a.stage!=null)a.stage.decorChanged();refresh();},12);
     }
     private void voicePanel(LinearLayout c){
         String id=a.hdId();boolean hd=Hd.hdEngine(p.engine)||!id.isEmpty();
         TextView voice=u.button(a.voiceName(),"chevron",a::chooseVoice);voice.setContentDescription(t("scene.voix.choisir"));u.add(c,voice,5);
-        if(p.engine.equals("auto"))small(c,t("android.voice.autoHelp"),5);
         android.widget.Switch progressive=new android.widget.Switch(a);
         u.style(progressive,15,u.text,500);progressive.setMinimumHeight(u.d(48));
         progressive.setText(t("android.voice.progressive"));progressive.setChecked(a.progressiveEnabled());
         progressive.setOnCheckedChangeListener((b,value)->a.db.set(ProgressivePlayback.SETTING,value));u.add(c,progressive,8);
-        small(c,t("android.voice.progressive.help"),2);
+        
         slider(c,t("android.voice.estelleVolume"),0,200,a.estelleVolume(),true,n->n+" %",a::estelleVolume,t("android.voice.estelleVolume.help"));
         if(hd)small(c,t("voix.hauteurIndispo"),0);
         slider(c,t("voix.hauteur"),0,40,Math.round(p.pitch*20),!hd,n->number(n/20.),n->{p.pitch=n/20f;a.db.set("hauteurVoix",p.pitch);},null);
@@ -279,9 +285,9 @@ final class Screens {
     }
     private String number(double v){NumberFormat f=NumberFormat.getNumberInstance(Locale.ROOT);f.setMaximumFractionDigits(2);return f.format(v);}
     private void custom(LinearLayout c){
-        small(c,t("reglages.mots.aide"),0);JSONObject cats=object(settings,"motsPerso");
+        JSONObject cats=object(settings,"motsPerso");
         for(Iterator<String> it=cats.keys();it.hasNext();){String name=it.next();JSONObject def=object(cats,name);LinearLayout row=u.row();u.add(c,row,10);u.grow(row,u.text(name,15,u.text,700));
-            View remove=u.iconButton("trash",t("reglages.mots.supprimer","nom",name),u.text,20,()->{cats.remove(name);a.db.set("motsPerso",cats);refresh();});row.addView(remove,u.lp(44,44));
+            View remove=u.iconButton("trash",t("reglages.mots.supprimer","nom",name),u.text,20,()->{cats.remove(name);a.db.set("motsPerso",cats);refresh();});row.addView(remove,u.lp(48,48));
             colorField(c,t("reglages.mots.couleur","nom",name),def.optString("couleur","#ff7fb0"),s->{a.db.set("motsPerso",put(cats,name,put(def,"couleur",s)));});
             JSONArray list=array(def,"mots");List<String> all=new ArrayList<>();for(int i=0;i<list.length();i++)all.add(list.optString(i));
             EditText e=u.field(String.join(", ",all),"",true,0,s->{JSONArray words=new JSONArray();for(String w:s.split("[,\\n]")){if(!w.trim().isEmpty())words.put(w.trim());if(words.length()==500)break;}
@@ -312,6 +318,26 @@ final class Screens {
         check(c,t("reglages.reduire"),settings.optBoolean("reduireAnimations"),b->a.db.set("reduireAnimations",b));
     }
     /** Atlas HOLO : état et désactivation, dans les réglages et hors de l’écran de lecture. */
+    /** Onglet Hologrammes (fusion de Cerveau et HOLO) : l’essentiel dessus, « Avancé » fermé par défaut. */
+    private void holoCard(){
+        LinearLayout c=card(t("android.studio.holo"),14);
+        a.holoCheck=checkBox(c,t("holo.afficher"),a.stage!=null&&a.stage.atlasMode,on->a.setAtlas(on));
+        checkBox(c,t("holo.atlas.activer"),new HoloAtlas(a.getFilesDir()).enabled(),on->{try{new HoloAtlas(a.getFilesDir()).setEnabled(on);}catch(IOException e){/* stockage indisponible : l’état reste affiché */}refresh();});
+        LinearLayout main=u.col();u.add(c,main,8);
+        LinearLayout avance=u.col();avance.setVisibility(android.view.View.GONE);
+        new CerveauPanel(a,main,this::refresh,avance);
+        u.add(c,u.button(t("holo.atlas.open"),null,true,false,()->{if(a.scene!=null)a.scene.openHoloAtlas();}),10);
+        u.add(c,u.button(t("holo.avance"),null,false,true,()->avance.setVisibility(avance.getVisibility()==android.view.View.VISIBLE?android.view.View.GONE:android.view.View.VISIBLE)),10);
+        a.holoAdvancedBox=avance;
+        u.add(c,avance,6);
+    }
+    private android.widget.CheckBox checkBox(LinearLayout c,String label,boolean on,java.util.function.Consumer<Boolean> change){
+        android.widget.CheckBox box=new android.widget.CheckBox(a);u.style(box,15,u.text,500);box.setText(label);box.setChecked(on);
+        box.setMinimumHeight(u.d(48));box.setButtonTintList(android.content.res.ColorStateList.valueOf(u.accent));
+        box.setOnCheckedChangeListener((b,v)->change.accept(v));u.add(c,box,6);
+        return box;
+    }
+
     private void atlasCard(){
         LinearLayout c=card(t("app.atlas.titre"),14);
         boolean on=new HoloAtlas(a.getFilesDir()).enabled();
@@ -454,7 +480,9 @@ final class Screens {
         LinearLayout c=card(t("app.maj"),14);
         para(c,"Lectura "+version()+" ("+build()+")",0);
         addButton(c,t("app.maj.verifier"),"download",true,()->a.updates.check(true),10);
-        small(c,t("app.maj.aide"),8);
+        check(c,"Recevoir les pré-versions (test)",a.db.settings.optBoolean("majPrerelease",false),b->a.db.set("majPrerelease",b));
+        
+        
     }
     private void privacy(){
         LinearLayout c=card(t("app.donnees"),14);
@@ -484,7 +512,7 @@ final class Screens {
             catch(android.content.ActivityNotFoundException ex){a.note(t("err.ecranTitre"),"warn");}
         },8);
         c=card(t("apropos.confidentialite"),14);para(c,t("apropos.confidentialite.texte"),0);
-        c=card(t("apropos.licences"),14);para(c,t("apropos.licences.texte"),0);for(String k:List.of("code","polices","voix"))para(c,"• "+t("apropos.lic."+k),4);
+        c=card(t("apropos.licences"),14);para(c,t("apropos.licences.texte"),0);for(String k:List.of("code","polices","voix","kokoro","espeak"))para(c,"• "+t("apropos.lic."+k),4);
         if(Hd.supported())para(c,"• ONNX Runtime Android (Microsoft) · MIT",4);
         para(c,"• LAME / lamejs · LGPL",4);
         addButton(c,a.db.locale().equals("en")?"Android component notices":"Licences des composants Android",null,false,()->{

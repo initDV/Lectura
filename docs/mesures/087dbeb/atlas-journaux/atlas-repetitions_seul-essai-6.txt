@@ -1,0 +1,8 @@
+INSTRUMENTATION_STATUS: stream=
+LECTURA_OK atlas-natif : 95045 planches embarquées rendues hors ligne (16469 animations contrôlées) ; calage Web vérifié (30147 alias Atelier et 224 segments de textes indépendants), répertoire Atlas, menu, SRT/WAV, pause, sauts, cadre unique, parité PNG/vidéo et MP4 avec son décodé ; répertoire (clic → pré-dessin) 1768.7 ms à froid / 1808.9 ms avec index en mémoire ; calage=12986 ms, dessins=132138 ms ; Aïcha à 400 % ; hologramme activé dans le MP4 : 121 px à 2,3 s ; sans hologramme : 0 / 0 / 0 px à 4,5 / 7,3 / 10,1 s ; hologrammes validés : cpu-001-system-overview présent au milieu (2250 ms : 121 px ; balayage : 500 ms : 0 px ; 1000 ms : 0 px ; 1500 ms : 120 px ; 2000 ms : 121 px ; 2500 ms : 121 px ; 3000 ms : 121 px ; 3500 ms : 0 px ; 4000 ms : 0 px ;) ; cpu-001-system-overview première image dans le MP4 : 1200 ms (fenêtre : 1000 ms) ; page 0 chargée après (ms) : [401] ; images dessinées avant le chargement : 0 ; cpu-001-system-overview export : premier tirage 1062 ms, 43 tirages, 0 vides ; aucune paire de fenêtres à moins de 1,5 s dans cet export ; horloge du lecteur : 1 recul(s) journalisé(s), pire 683.0 ms, sans effet sur la vidéo ; crête PCM 1424 ; SHA-256 MP4 : edc66762f8b2f6567c0dd20de0176be78b2efe6ab574ce12e2f3e472bce69b45
+
+INSTRUMENTATION_STATUS_CODE: 0
+INSTRUMENTATION_RESULT: stream=
+LECTURA_COMPLETE
+
+INSTRUMENTATION_CODE: -1

@@ -69,4 +69,9 @@ void discard(const QString &file) {
     QFile::remove(file);
 }
 
+void saved(const QString &file, const State &state, QString &lastKey) {
+    QFile::remove(file);
+    lastKey = keyOf(state);  // la clé suivante reste celle de l’état enregistré : pas de réécriture avant une modification
+}
+
 }  // namespace lectura::draft

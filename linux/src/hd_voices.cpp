@@ -1,4 +1,5 @@
 #include "hd_voices.hpp"
+#include "kokoro.hpp"
 #include "model.hpp"
 #include "model_download.hpp"
 #include "siwis.hpp"
@@ -28,6 +29,7 @@ const QVector<HdVoice> &hdVoices() {
     static const QVector<HdVoice> voices = {
         {QStringLiteral("siwis"), QStringLiteral("Siwis · F · douce"), QStringLiteral("siwis"), -1},
         {QStringLiteral("tom"), QStringLiteral("Tom · M · grave"), QStringLiteral("tom"), -1},
+        {QStringLiteral("kokoro-siwis"), QStringLiteral("Siwis · F · Kokoro"), QStringLiteral("kokoro"), -1},
         {QStringLiteral("upmc"), QStringLiteral("UPMC · F · posée"), QStringLiteral("upmc"), -1},
         {QStringLiteral("mls_f1"), QStringLiteral("MLS 1 · F · claire"), QStringLiteral("mls"), 0},
         {QStringLiteral("mls_f2"), QStringLiteral("MLS 2 · F · chaleureuse"), QStringLiteral("mls"), 1},
@@ -43,6 +45,8 @@ const HdVoice *hdVoiceById(const QString &id) {
     for (const auto &voice : hdVoices()) if (voice.id == id) return &voice;
     return nullptr;
 }
+
+bool hdVoiceIsKokoro(const HdVoice &voice) { return voice.model == QStringLiteral("kokoro"); }
 
 QString hdBaseUrl() {
     const auto test = qEnvironmentVariable("LECTURA_TEST_HD_BASE");
@@ -95,6 +99,7 @@ QJsonObject readHdConfigFile(const QString &model) {
 
 bool hdVoiceInstalled(const HdVoice &voice) {
     if (voice.model == QStringLiteral("siwis")) return siwisInstalled();
+    if (hdVoiceIsKokoro(voice)) return kokoroInstalled();
     const QFileInfo model(hdModelFile(voice.model));
     if (!model.isFile() || model.size() < minModelBytes) return false;
     try { readHdConfigFile(voice.model); } catch (const std::exception &) { return false; }
@@ -103,6 +108,7 @@ bool hdVoiceInstalled(const HdVoice &voice) {
 
 int hdSampleRate(const HdVoice &voice) {
     if (voice.model == QStringLiteral("siwis")) return siwisRate;
+    if (hdVoiceIsKokoro(voice)) return kokoroRate;
     try { return readHdConfigFile(voice.model).value(QStringLiteral("audio")).toObject().value(QStringLiteral("sample_rate")).toInt(siwisRate); }
     catch (const std::exception &) { return siwisRate; }
 }
@@ -115,10 +121,23 @@ HdVoiceDownload::~HdVoiceDownload() = default;
 void HdVoiceDownload::start() {
     if (active) return;
     active = true;
+    if (hdVoiceIsKokoro(voice)) { startKokoro(); return; }
     fetch(QStringLiteral("index.json"), maxIndexBytes, &HdVoiceDownload::readIndex);
 }
 
+void HdVoiceDownload::startKokoro() {
+    kokoro = KokoroDownload::official(this);
+    connect(kokoro, &KokoroDownload::progress, this, &HdVoiceDownload::progress);
+    connect(kokoro, &KokoroDownload::finished, this, [this](bool ok, const QString &message) {
+        kokoro->deleteLater();
+        kokoro = nullptr;
+        settle(ok, message);
+    });
+    kokoro->start();
+}
+
 void HdVoiceDownload::cancel() {
+    if (kokoro) { kokoro->cancel(); return; }
     if (download) { download->cancel(); return; }  // ModelDownload garde le partiel et signale la fin
     if (reply) reply->abort();                     // la fin est signalée par fetch
 }

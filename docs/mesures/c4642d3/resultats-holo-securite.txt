@@ -1,0 +1,5 @@
+LECTURA_OK holo-securite : 5 s, 720p, hologramme plein par état, encodeur ralenti de 60 ms par image, changement d’état toutes les 6 images enregistrées.
+LECTURA_OK holo-securite : images encodées 67 · images sautées 83 · images enregistrées 67
+LECTURA_OK holo-securite : aucune image ne mélange deux états (151 images lues, 4 états, 5 images de fond avant chargement).
+LECTURA_OK holo-securite : fin des mesures
+LECTURA_COMPLETE

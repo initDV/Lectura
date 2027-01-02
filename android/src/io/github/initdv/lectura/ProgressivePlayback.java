@@ -23,6 +23,9 @@ final class ProgressivePlayback implements AutoCloseable {
     private float volume=1,speed=1,estelleGain=1;
     private Pcm input;
     private Thread thread;
+    // Diagnostic : dernier état de la boucle de sortie, relevé à chaque passage.
+    private long dLoops,dLoopAt,dSent,dPad,dLimit,dHeard,dRaw;
+    private boolean dActive,dHold,dRun;
 
     ProgressivePlayback(Runnable change,Consumer<Exception> failure){this.change=change;this.failure=failure;}
     static boolean eligible(boolean enabled,boolean silent,boolean imported,String firstVoice,float rate){
@@ -54,6 +57,14 @@ final class ProgressivePlayback implements AutoCloseable {
         input.frames=ready=frames;sealed=complete;notifyAll();
     }
     synchronized boolean complete(){return sealed;}
+    /** Diagnostic seulement : fil, état et compteurs de la boucle de sortie. */
+    synchronized String diagnostic(){
+        long age=SystemClock.elapsedRealtime()-dLoopAt;
+        return "flux [fil "+(thread==null?"absent":thread.isAlive()?"vivant":"arrêté")+", fermé "+closed+", entrée "+(input!=null)
+            +", prêt "+ready+", scellé "+sealed+", position "+position+", boucles "+dLoops+" (dernière il y a "+(dLoops==0?"-":age+" ms")+")"
+            +", lecture "+playing+", marche "+dRun+", active "+dActive+", retenue "+dHold+", envoyé "+dSent+", fin de bloc "+dPad
+            +", limite "+dLimit+", entendu "+dHeard+", tête "+dRaw+", demande "+request+"]";
+    }
     synchronized boolean ended(){return ended;}
     synchronized boolean waiting(){return waiting;}
     synchronized double time(){return position*1000./RATE;}
@@ -117,6 +128,7 @@ final class ProgressivePlayback implements AutoCloseable {
             float master=boost==0?0:nextGain;
             if(gain!=master){track.setVolume(master);gain=master;}
             synchronized(this){
+                dLoops++;dLoopAt=now;dSent=sent;dPad=pad;dLimit=limit;dHeard=heard;dRaw=lastHead;dActive=active;dHold=hold;dRun=run;
                 if(epoch==request){
                     position=heard;
                     if(ended!=over||waiting!=hold){ended=over;waiting=hold;change.run();}

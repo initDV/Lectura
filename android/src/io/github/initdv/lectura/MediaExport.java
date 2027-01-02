@@ -179,12 +179,26 @@ final class MediaExport {
          */
         // Pas de verrou ici : le dessin de la scène ne doit pas bloquer l’encodeur. Seul le fil d’interface appelle cette méthode.
         boolean submit(long nowUs,java.util.function.Consumer<Picture> record){
+            return submitAt(nowUs,(picture,at)->record.accept(picture));
+        }
+        /** Comme {@link #submit}, mais l’image reçoit aussi son instant de sortie, pour la dater dans la vidéo. */
+        boolean submitAt(long nowUs,java.util.function.ObjLongConsumer<Picture> record){
             long us=grid.due(nowUs);if(us<0)return false;
             Picture picture=buffer();if(picture==null)return false;
             int gap=grid.missed(us);
-            record.accept(picture);skipped+=gap;
+            record.accept(picture,us);skipped+=gap;
             offer(picture,us);grid.commit(us);delivered.mark(nowUs/1000.0);
             return true;
+        }
+        /**
+         * Position de la source (ms) à l’instant de sortie {@code us}, avec la même règle que {@link AudioMix} :
+         * la dernière marque avant {@code us} avance à sa vitesse, ou reste figée en pause. -1 sans marque.
+         */
+        synchronized double sourceMsAt(long us){
+            Mark current=null;
+            for(Mark m:marks){if(m.us>us)break;current=m;}
+            if(current==null)return -1;
+            return current.playing?current.sourceMs+(us-current.us)/1000.0*current.rate:current.sourceMs;
         }
         /** Cadence automatique : la cible suit ce que l’appareil tient, plafonnée à 60 i/s. */
         void enableAutomatic(){governor=FrameCadence.Governor.forExport(fps);}
@@ -214,7 +228,16 @@ final class MediaExport {
             Picture p=spare;spare=null;return p==null?new Picture():p;
         }
         // Une image offerte pendant que l’encodeur travaille encore est abandonnée : elle compte comme sautée.
-        synchronized void offer(Picture p,long us){if(room()){next=new Frame(p,us);notifyAll();}else skipped++;}
+        /** Diagnostic : images acceptées par l’encodeur, « ms:source:hologramme » (hologramme « - » si aucun, « (vide) » si non dessiné). */
+        private final StringBuilder accepted=new StringBuilder();
+        /** Diagnostic : hologramme de l’image en cours de prise (posé par le dessin, avant l’offre à l’encodeur). */
+        volatile String frameHolo="-";
+        synchronized void offer(Picture p,long us){
+            if(room()){next=new Frame(p,us);notifyAll();accepted.append(String.format(java.util.Locale.ROOT," %d:%.0f:%s",us/1000,sourceMsAt(us),frameHolo));}
+            else skipped++;
+        }
+        /** Diagnostic : liste des images acceptées par l’encodeur (voir {@link #offer}). */
+        synchronized String accepted(){return accepted.toString();}
         synchronized void skip(long count){skipped+=(int)Math.max(0,count);}
         synchronized void mark(Mark mark){if(!stopped&&!cancelled&&sound!=null)marks.add(mark);}
         synchronized void end(long us){stopped=true;stopAt=us;spare=null;notifyAll();}

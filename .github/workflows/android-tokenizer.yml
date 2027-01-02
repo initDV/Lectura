@@ -1,0 +1,414 @@
+name: Android tokenizer E5 (référence, manuel)
+
+# Lancement manuel (workflow_dispatch une fois sur main ; en attendant, push sur la branche). Télécharge modèle et tokenizer E5 épinglés, vérifie leur SHA-256 AVANT toute lecture,
+# génère la référence avec la bibliothèque tokenizers (Python) via le code épinglé de Cerveau-de-lectura,
+# puis compare le tokenizer Java encodage par encodage. Ne publie rien : pas de Release, pas de pré-version.
+
+on:
+  workflow_dispatch:
+  # Tant que le fichier n'est pas sur main, workflow_dispatch est refusé par GitHub (HTTP 422) :
+  # ce déclencheur limité à la branche et à ces fichiers sert de lancement manuel (push du fichier).
+  push:
+    branches: [arena/d2229c4f-lectura]
+    paths:
+      - '.github/workflows/android-tokenizer.yml'
+      - 'android/src/io/github/initdv/lectura/Tokenizer.java'
+      - 'android/src/io/github/initdv/lectura/MiniJson.java'
+      - 'android/tests/host/TokenizerReferenceCheck.java'
+      - 'android/tests/tokenizer/cas-difficiles.jsonl'
+      - 'android/tests/tokenizer/genere_autocontrole.py'
+      - 'android/tests/tokenizer/e5_vecteurs.py'
+      - 'android/src/io/github/initdv/lectura/E5Encoder.java'
+      - 'android/src/io/github/initdv/lectura/OrtLocal.java'
+      - 'android/src/io/github/initdv/lectura/TokenizerAutocontrole.java'
+      - 'android/tests/host/AutocontroleCheck.java'
+      - 'android/src/io/github/initdv/lectura/Cerveau.java'
+      - 'android/tests/host/E5HostCheck.java'
+      - 'android/tests/host/Pcm.java'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-tokenizer-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  E5_REVISION: 6a0d452a575215f80b8f66276dd4ee5d504942c6
+  E5_TOKENIZER_SHA256: 0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39
+  E5_MODEL_SHA256: dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88
+  # fa50123 : exporteur qui lit les tokenizers Unigram (vocab en liste). 9079b6b échoue sur ce tokenizer.
+  CERVEAU_REVISION: fa50123d46c34c4cbd8fbe897583bc6e3d7fdc27
+  CERVEAU_PREVIOUS_REVISION: 9079b6b356193539ab2b24a2fdaff3766b5a3dc8
+  REFERENCE_USER_LINES: "605"
+  REFERENCE_USER_SHA256: ec9bf7a492f34d11aab94e8ddfe7b1fcac6e6d3587e5b9b088b9190f23ecd9d7
+
+jobs:
+  tokenizer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Dépôt Cerveau-de-lectura au commit épinglé
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/Cerveau-de-lectura
+          ref: ${{ env.CERVEAU_REVISION }}
+          path: cerveau
+          persist-credentials: false
+
+      - name: Dépôt Cerveau-de-lectura, révision précédente (contrôle, peut échouer)
+        uses: actions/checkout@v5
+        with:
+          repository: initDV/Cerveau-de-lectura
+          ref: ${{ env.CERVEAU_PREVIOUS_REVISION }}
+          path: cerveau-prev
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: "Installer tokenizers (extra e5, tokenizers>=0.20,<1)"
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet "tokenizers>=0.20,<1"
+          python -c "import tokenizers, sys; print('tokenizers', tokenizers.__version__, 'python', sys.version.split()[0])"
+
+      - name: Télécharger modèle et tokenizer épinglés (HF, révision fixe)
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/e5"; mkdir -p "$d"
+          base="https://huggingface.co/intfloat/multilingual-e5-small/resolve/$E5_REVISION"
+          curl --fail --location --retry 3 --silent --show-error "$base/tokenizer.json" -o "$d/tokenizer.json"
+          curl --fail --location --retry 3 --silent --show-error "$base/onnx/model_qint8_avx512_vnni.onnx" -o "$d/model_qint8_avx512_vnni.onnx"
+          echo "$E5_TOKENIZER_SHA256  $d/tokenizer.json" | sha256sum -c -
+          echo "$E5_MODEL_SHA256  $d/model_qint8_avx512_vnni.onnx" | sha256sum -c -
+          ls -l "$d"
+          echo "E5_DIR=$d" >> "$GITHUB_ENV"
+
+      - name: Licence du modèle (README brut, révision épinglée)
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://huggingface.co/intfloat/multilingual-e5-small/raw/$E5_REVISION/README.md" -o "$RUNNER_TEMP/e5/README.md"
+          echo "--- entête YAML du README :"
+          awk 'NR==1 && /^---$/ {f=1; next} f && /^---$/ {exit} f' "$RUNNER_TEMP/e5/README.md" | grep -i 'license' || echo "(aucune ligne license dans l'entête)"
+          grep -i -m3 'mit license\|license' "$RUNNER_TEMP/e5/README.md" || true
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://huggingface.co/intfloat/multilingual-e5-small/raw/$E5_REVISION/LICENSE" -o "$RUNNER_TEMP/e5/LICENSE" || echo "LICENSE absent à cette révision"
+          if [ -f "$RUNNER_TEMP/e5/LICENSE" ]; then
+            echo "--- LICENSE (premières lignes, à reprendre dans « À propos ») :"
+            head -n 4 "$RUNNER_TEMP/e5/LICENSE"
+            sha256sum "$RUNNER_TEMP/e5/LICENSE" | cut -c1-64
+          fi
+
+      - name: Sonde vocabulaire (Python, diagnostic des écarts)
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ref"
+          python - <<'PYEOF' | tee "$RUNNER_TEMP/ref/sonde.txt"
+          import json, os
+          from tokenizers import Tokenizer
+          p = os.environ["E5_DIR"] + "/tokenizer.json"
+          raw = json.load(open(p, encoding="utf-8"))
+          vocab = raw["model"]["vocab"]
+          print("vocab", len(vocab), "unk_id", raw["model"].get("unk_id"), "fuse_unk", raw["model"].get("fuse_unk"), "byte_fallback", raw["model"].get("byte_fallback"))
+          print("normalizer", json.dumps(raw.get("normalizer"), ensure_ascii=False)[:300])
+          print("pre_tokenizer", json.dumps(raw.get("pre_tokenizer"), ensure_ascii=False)[:300])
+          tok = Tokenizer.from_file(p)
+          for ch in ["ẞ", "🧪", "ß", "🎉", "Ž"]:
+              hits = [(i, piece) for i, (piece, score) in enumerate(vocab) if piece == ch]
+              print(repr(ch), hex(ord(ch)), "json_exact:", hits[:2], "token_to_id:", tok.token_to_id(ch))
+              near = [(i, piece, score) for i, (piece, score) in enumerate(vocab) if ch in piece and piece != ch][:3]
+              print("   contient le caractère :", near)
+          print("encode ẞ:", tok.encode("ẞ").tokens, tok.encode("ẞ", add_special_tokens=False).ids)
+          print("encode 🧪:", tok.encode("🧪", add_special_tokens=False).tokens)
+          print("normalize_str ẞ:", repr(tok.normalizer.normalize_str("ẞ")) if tok.normalizer else None)
+          PYEOF
+
+      - name: Générer la référence (bibliothèque tokenizers) — phrases publiques
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ref"; mkdir -p "$out"
+          phrases="cerveau/tests/tokenizer-reference/phrases-public.jsonl"
+          echo "phrases : $(sha256sum "$phrases" | cut -c1-64) ($(wc -c < "$phrases") o)"
+          PYTHONPATH=cerveau/src python -m cerveau.cli tokens-reference \
+            --tokenizer "$E5_DIR/tokenizer.json" --phrases "$phrases" --sortie "$out/encodings-public.jsonl"
+          lines=$(wc -l < "$out/encodings-public.jsonl")
+          sha=$(sha256sum "$out/encodings-public.jsonl" | cut -c1-64)
+          echo "lignes : $lines (attendu $REFERENCE_USER_LINES dans l'export de l'utilisateur)"
+          echo "sha256 : $sha"
+          echo "sha256 export utilisateur : $REFERENCE_USER_SHA256"
+          if [ "$sha" = "$REFERENCE_USER_SHA256" ]; then echo "SHA : identique"; else echo "SHA : ÉCART (rapporté, non corrigé)"; fi
+          echo "PUBLIC_LINES=$lines" >> "$GITHUB_ENV"
+          echo "PUBLIC_SHA=$sha" >> "$GITHUB_ENV"
+
+      - name: Contrôle — 9079b6b sur le même tokenizer (échec attendu pour Unigram)
+        continue-on-error: true
+        run: |
+          set +e
+          PYTHONPATH=cerveau-prev/src python -m cerveau.cli tokens-reference \
+            --tokenizer "$E5_DIR/tokenizer.json" --phrases cerveau/tests/tokenizer-reference/phrases-public.jsonl \
+            --sortie "$RUNNER_TEMP/ref/encodings-public-9079b6b.jsonl"
+          code=$?
+          echo "9079b6b : code de sortie $code (non nul = exporteur antérieur incompatible avec Unigram)"
+          exit 0
+
+      - name: Générer la référence — cas difficiles
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/ref"
+          PYTHONPATH=cerveau/src python -m cerveau.cli tokens-reference \
+            --tokenizer "$E5_DIR/tokenizer.json" --phrases android/tests/tokenizer/cas-difficiles.jsonl \
+            --sortie "$out/encodings-cas.jsonl"
+          wc -l "$out/encodings-cas.jsonl"
+
+      - name: Compiler le tokenizer Java et les contrôles (JDK seul)
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/classes"; mkdir -p "$d"
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/tests/host/TokenizerReferenceCheck.java
+          echo "CLASSES=$d" >> "$GITHUB_ENV"
+
+      - name: Comparer le tokenizer Java à la référence (604 encodages, phrases publiques)
+        run: |
+          set -euo pipefail
+          java -cp "$CLASSES" io.github.initdv.lectura.TokenizerReferenceCheck \
+            "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-public.jsonl" 604 "$RUNNER_TEMP/ref/rapport-public.txt" \
+            2>&1 | tee "$RUNNER_TEMP/ref/java-public.log"
+
+      - name: Comparer le tokenizer Java à la référence (cas difficiles, 36 encodages)
+        if: always()
+        run: |
+          set -euo pipefail
+          java -cp "$CLASSES" io.github.initdv.lectura.TokenizerReferenceCheck \
+            "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/encodings-cas.jsonl" 36 "$RUNNER_TEMP/ref/rapport-cas.txt" \
+            2>&1 | tee "$RUNNER_TEMP/ref/java-cas.log"
+
+      - name: Écarts lisibles (annotations du job)
+        if: always()
+        run: |
+          set +e
+          for f in rapport-public.txt rapport-cas.txt; do
+            [ -f "$RUNNER_TEMP/ref/$f" ] || { echo "::error::$f absent"; continue; }
+            while IFS= read -r line; do
+              clean=$(printf '%s' "$line" | sed -e 's/%/%25/g' | cut -c1-1200)
+              case "$line" in
+                ECART*|" "*diagnostic*) echo "::error::$f : $clean" ;;
+                *) echo "::notice::$f : $clean" ;;
+              esac
+            done < "$RUNNER_TEMP/ref/$f"
+          done
+          if [ -f "$RUNNER_TEMP/e5/LICENSE" ]; then
+            head -n 4 "$RUNNER_TEMP/e5/LICENSE" | while IFS= read -r line; do echo "::notice::LICENSE modèle : $(printf '%s' "$line" | sed -e 's/%/%25/g' | cut -c1-300)"; done
+          else
+            echo "::notice::LICENSE modèle : fichier absent à la révision épinglée"
+          fi
+          grep -i -m1 '^license:' "$RUNNER_TEMP/e5/README.md" | sed -e 's/^/::notice::README /' || true
+          echo "::notice::lignes de référence publiques : ${PUBLIC_LINES:-?} (attendu $REFERENCE_USER_LINES) ; SHA-256 $(printf '%s' "${PUBLIC_SHA:-?}")"
+          exit 0
+
+      - name: Autocontrôle — échantillon généré depuis la référence, compilé en CI (jamais committé)
+        run: |
+          set -euo pipefail
+          gen="$RUNNER_TEMP/gen"; mkdir -p "$gen"
+          python3 android/tests/tokenizer/genere_autocontrole.py \
+            "$RUNNER_TEMP/ref/encodings-public.jsonl" "$RUNNER_TEMP/ref/encodings-cas.jsonl" \
+            --json "$gen/autocontrole-tokenizer.json" \
+            > "$gen/TokenizerAutocontroleData.java"
+          echo "échantillon JSON : $(sha256sum "$gen/autocontrole-tokenizer.json" | cut -c1-64)"
+          echo "échantillon : $(wc -l < "$gen/TokenizerAutocontroleData.java") lignes Java, SHA-256 $(sha256sum "$gen/TokenizerAutocontroleData.java" | cut -c1-64)"
+          d="$RUNNER_TEMP/classes-ac"; mkdir -p "$d"
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/src/io/github/initdv/lectura/TokenizerAutocontrole.java \
+            "$gen/TokenizerAutocontroleData.java" \
+            android/tests/host/AutocontroleCheck.java
+          java -cp "$d" io.github.initdv.lectura.AutocontroleCheck "$E5_DIR/tokenizer.json" 2>&1 | tee "$RUNNER_TEMP/ref/autocontrole.log"
+
+      - name: Publier l’échantillon d’autocontrôle (artefact, pour la Release brouillon)
+        uses: actions/upload-artifact@v4
+        with:
+          name: autocontrole-tokenizer
+          path: ${{ runner.temp }}/gen/autocontrole-tokenizer.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Parité E5 — vecteurs PC (Python, e5_onnx.py, mêmes phrases publiques)
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet "onnxruntime==1.24.3" "numpy<3" "onnx<2"
+          PYTHONPATH=cerveau/src python android/tests/tokenizer/e5_vecteurs.py \
+            "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/vecteurs-pc.json" \
+            cerveau/tests/tokenizer-reference/phrases-public.jsonl
+
+      - name: Modèle E5 — opérateurs et chargement avec ONNX Runtime 1.24.3 (même version que l'APK)
+        run: |
+          set -euo pipefail
+          python3 - "$E5_DIR/model_qint8_avx512_vnni.onnx" <<'PYOPS'
+          import collections, sys
+          import onnx
+          import onnxruntime as ort
+          path = sys.argv[1]
+          model = onnx.load(path, load_external_data=False)
+          ops = collections.Counter(f"{n.domain or 'ai.onnx'}:{n.op_type}" for n in model.graph.node)
+          dtypes = collections.Counter(onnx.TensorProto.DataType.Name(i.type.tensor_type.elem_type) for i in model.graph.input)
+          print("ORT", ort.__version__, "| opset", [(o.domain, o.version) for o in model.opset_import])
+          print("entrées", [(i.name) for i in model.graph.input], dtypes)
+          print("sorties", [o.name for o in model.graph.output])
+          print("opérateurs distincts", len(ops), dict(sorted(ops.items())))
+          print(f"::notice title=Opérateurs E5::ORT {ort.__version__} ; {len(ops)} opérateurs distincts ; " + ", ".join(f"{k}×{v}" for k, v in sorted(ops.items())))
+          session = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
+          print("session chargée ; entrées ORT", [i.name for i in session.get_inputs()], "; sorties", [o.name for o in session.get_outputs()])
+          PYOPS
+          python3 -c "import onnxruntime as ort; print('onnxruntime', ort.__version__)"
+
+      - name: Parité E5 — téléchargement ONNX Runtime Java 1.24.3 (Maven, même version que l'APK, code HTTP affiché)
+        run: |
+          set -uo pipefail
+          ort="$RUNNER_TEMP/ort"; mkdir -p "$ort"
+          path="com/microsoft/onnxruntime/onnxruntime/1.24.3/onnxruntime-1.24.3.jar"
+          code=000
+          # Maven Central peut répondre 429 (débit) : reprise avec attente, sur deux miroirs officiels.
+          for attempt in 1 2 3 4; do
+            for base in https://repo.maven.apache.org/maven2 https://repo1.maven.org/maven2; do
+              code=$(curl --location --silent --show-error -o "$ort/onnxruntime.jar" -w '%{http_code}' "$base/$path") || code=000
+              echo "tentative $attempt : HTTP $code pour $base/$path"
+              [ "$code" = "200" ] && break 2
+            done
+            sleep $((attempt * 30))
+          done
+          if [ "$code" != "200" ]; then echo "::error::téléchargement ONNX Runtime Java refusé (dernier HTTP $code)"; exit 1; fi
+          echo "onnxruntime.jar SHA-256 $(sha256sum "$ort/onnxruntime.jar" | cut -c1-64) (version 1.24.3, non épinglée)"
+
+      - name: Parité E5 — encodeur Java (E5Encoder + OrtLocal) contre les vecteurs PC
+        run: |
+          set -euo pipefail
+          ort="$RUNNER_TEMP/ort"
+          d="$RUNNER_TEMP/classes-e5"; mkdir -p "$d"
+          javac -Xlint:all -encoding UTF-8 -d "$d" \
+            android/src/io/github/initdv/lectura/MiniJson.java \
+            android/src/io/github/initdv/lectura/Tokenizer.java \
+            android/src/io/github/initdv/lectura/OrtLocal.java \
+            android/src/io/github/initdv/lectura/E5Encoder.java \
+            android/tests/host/Pcm.java \
+            android/tests/host/E5HostCheck.java
+          java -cp "$d:$ort/onnxruntime.jar" io.github.initdv.lectura.E5HostCheck \
+            "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$RUNNER_TEMP/ref/vecteurs-pc.json" \
+            "$RUNNER_TEMP/ref/rapport-e5.txt" 0.9999 2>&1 | tee "$RUNNER_TEMP/ref/e5-java.log"
+          grep -E "^cosinus_min|^modele_sha256" "$RUNNER_TEMP/ref/rapport-e5.txt" | sed -e 's/^/::notice title=Parité E5 Java-PC::/'
+          grep -c " cos=" "$RUNNER_TEMP/ref/rapport-e5.txt" | sed -e 's/^/::notice title=Parité E5 vecteurs comparés::/' 
+
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "## Tokenizer E5 — référence et comparaison"
+            echo "- Révision modèle : \`$E5_REVISION\`"
+            echo "- Référence publique : $PUBLIC_LINES lignes (attendu $REFERENCE_USER_LINES), SHA-256 \`$PUBLIC_SHA\` (export utilisateur \`$REFERENCE_USER_SHA256\`)"
+            echo "- Rapports : voir les artefacts"
+            for f in java-public.log rapport-public.txt java-cas.log rapport-cas.txt autocontrole.log e5-java.log rapport-e5.txt; do
+              if [ -f "$RUNNER_TEMP/ref/$f" ]; then
+                echo ""; echo "### $f"; echo '```'; head -c 6000 "$RUNNER_TEMP/ref/$f"; echo ""; echo '```'
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Conserver les références et rapports (sans le modèle)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tokenizer-e5-reference
+          path: |
+            ${{ runner.temp }}/ref/
+          if-no-files-found: warn
+          retention-days: 7
+
+  brouillon-release:
+    # Release en BROUILLON seulement (--draft) : jamais publiée par ce workflow. Relancé à chaque poussée de ce fichier.
+    needs: tokenizer
+    if: always() && needs.tokenizer.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Télécharger modèle et tokenizer épinglés, vérifier les SHA-256 avant tout
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/e5"; mkdir -p "$d"
+          base="https://huggingface.co/intfloat/multilingual-e5-small/resolve/$E5_REVISION"
+          curl --fail --location --retry 3 --silent --show-error "$base/tokenizer.json" -o "$d/tokenizer.json"
+          curl --fail --location --retry 3 --silent --show-error "$base/onnx/model_qint8_avx512_vnni.onnx" -o "$d/model_qint8_avx512_vnni.onnx"
+          echo "$E5_TOKENIZER_SHA256  $d/tokenizer.json" | sha256sum -c -
+          echo "$E5_MODEL_SHA256  $d/model_qint8_avx512_vnni.onnx" | sha256sum -c -
+          gh api repos/microsoft/unilm/contents/LICENSE --jq .content | base64 -d > "$d/LICENSE-MIT-Microsoft.txt"
+          head -n 3 "$d/LICENSE-MIT-Microsoft.txt"
+          echo "E5_DIR=$d" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Récupérer l’échantillon d’autocontrôle
+        uses: actions/download-artifact@v4
+        with:
+          name: autocontrole-tokenizer
+          path: ${{ runner.temp }}/autocontrole
+
+      - name: Comparer l’échantillon au SHA-256 épinglé dans Cerveau.java
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/autocontrole/autocontrole-tokenizer.json"
+          sha=$(sha256sum "$f" | cut -c1-64)
+          pin=$(sed -n 's/.*static final String AUTOCONTROLE_SHA256 = "\([0-9a-f]*\)".*/\1/p' android/src/io/github/initdv/lectura/Cerveau.java)
+          if [ -z "$pin" ]; then
+            echo "::warning title=Autocontrôle non épinglé::SHA-256 de l’échantillon : $sha. À inscrire dans Cerveau.java (AUTOCONTROLE_SHA256)."
+          elif [ "$pin" != "$sha" ]; then
+            echo "::error title=Autocontrôle::SHA-256 épinglé $pin ≠ échantillon $sha"
+            exit 1
+          else
+            echo "échantillon conforme au SHA-256 épinglé : $sha"
+          fi
+          echo "AUTOCONTROLE_SHA=$sha" >> "$GITHUB_ENV"
+          echo "AUTOCONTROLE_FILE=$f" >> "$GITHUB_ENV"
+
+      - name: Créer ou mettre à jour le BROUILLON de Release (non publié)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="cerveau-e5-small-6a0d452"
+          notes="$RUNNER_TEMP/notes.md"
+          cat > "$notes" <<NOTES
+          BROUILLON — non publié. Modèle et tokenizer du Cerveau (Android et PC), téléchargés à la demande.
+
+          - multilingual-e5-small, révision \`$E5_REVISION\`, licence MIT. Copyright (c) Microsoft Corporation (texte : LICENSE-MIT-Microsoft.txt).
+          - model_qint8_avx512_vnni.onnx : SHA-256 \`$E5_MODEL_SHA256\` (118 Mo)
+          - tokenizer.json : SHA-256 \`$E5_TOKENIZER_SHA256\` (17 Mo)
+          - autocontrole-tokenizer.json : échantillon d’autocontrôle du tokenizer, SHA-256 \\`$AUTOCONTROLE_SHA\\`. Textes publics seulement (phrases publiques et cas difficiles de test), jamais de texte utilisateur.
+          - Source officielle : https://huggingface.co/intfloat/multilingual-e5-small
+          NOTES
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Brouillon existant : mise à jour des fichiers, aucune publication."
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Cerveau · multilingual-e5-small (brouillon)" --notes-file "$notes"
+          fi
+          gh release upload "$tag" "$E5_DIR/model_qint8_avx512_vnni.onnx" "$E5_DIR/tokenizer.json" "$E5_DIR/LICENSE-MIT-Microsoft.txt" "$AUTOCONTROLE_FILE" --clobber
+          gh release view "$tag" --json isDraft,tagName,assets --jq '"brouillon=\(.isDraft) tag=\(.tagName) fichiers=\([.assets[].name] | join(", "))"'
+

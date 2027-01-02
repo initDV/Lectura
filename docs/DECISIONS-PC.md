@@ -371,3 +371,159 @@ Journal des choix faits pendant la mise à parité PC ↔ Android. Chaque entré
 - **Test** : `atlasDownload`, cas 4 : le serveur local répond 302 vers un autre chemin ; le pack doit être installé et son empreinte vérifiée.
 - **Publication Pages (cause du 404 sur `embarque.js`)** : la dernière publication Pages réussie (`21fd0a3`, 29 nov.) ne contient pas `src/modules/atlas/embarque.js`. Les déploiements suivants sur `main` ont échoué (Node 20 sans `Object.groupBy`, puis liens de la page d’accueil figés en v1.1.6). Ce dépôt corrige ces deux points (`deploy.yml` en Node 22). Il faudra fusionner dans `main` pour republier Pages ; cette fusion reste une décision de l’utilisateur.
 - **À vérifier à la main** : installation d’un pack depuis la fenêtre Atlas (une seule fois, puis reprise après coupure).
+## D54 — Atlas PC : défauts visuels corrigés, index vérifié (révision 13)
+
+- **Barre latérale** : la largeur des entrées dépend désormais du plus long nom dans la police réelle (74 px au minimum). Un libellé comme « Réglages » ne doit plus être coupé.
+- **Fenêtre Atlas** : le titre de chaque pack passe à la ligne au lieu d’être coupé. La liste de propositions reste défilante (D53).
+- **Page HOLO, « Rechercher un sujet »** : la liste des résultats est bornée à 240 px ; la recherche reste compacte sous le bouton au lieu d’un grand cadre vide.
+- **Mode Atlas** : la voie hologramme a le fond de projection (`#0d151f`) et le filet de séparation (`#5977bdd7`) d’Android (`AtlasProjection`).
+- **Index** : `packs-index.json` de `initDV/atlas` v0.7.5 (7 domaines) passe les règles de `parseAtlasPacks`. Le test `checks.cpp` reprend la forme exacte de deux entrées publiées, avec les champs ignorés (`file`, `icon`, `catalog`, `miniatures`).
+- **À vérifier à la main** : aspect réel de la barre latérale à 900 px et 1280 px ; fond de la voie hologramme pendant la lecture.
+
+## D55 — Atlas réel : test d’installation des packs publiés (révision 14)
+
+- **Test** : `atlasRealPack` (`linux/tests/checks.cpp`), lancé seulement avec `LECTURA_TEST_ATLAS_REAL=1`. Il ouvre la fenêtre Atlas sur l’index publié par GitHub, installe chaque proposition l’une après l’autre, puis vérifie : un dossier par domaine avec une version installée, des dessins lus et un SVG non vide.
+- **Lancement** : manuel uniquement, `gh workflow run linux.yml --ref <branche> -f atlas_reel=true`. Il n’est jamais exécuté à chaque push, pour ne pas dépendre de GitHub pour la CI courante.
+- **Limite** : le test vérifie l’installation et la lecture des dessins. Il ne voit pas l’affichage à l’écran (hologrammes pendant la lecture) : à vérifier à la main.
+
+## D56 — Atlas réel : téléchargements en HTTP/1.1 (révision 15)
+
+- **Constat** : le test réel (D55, run `50393133674`) a installé le premier pack puis échoué : « Téléchargement interrompu » ; Qt signalait `qt.network.http2: stream … finished with error: "Connection closed"`. Les flux HTTP/2 de GitHub se coupent pendant les gros ZIP.
+- **Choix** : toutes les requêtes Atlas (index et packs) passent en HTTP/1.1 (`Http2AllowedAttribute` à faux). La reprise par plage (`Range`) reste en place pour une coupure réseau réelle.
+- **À vérifier** : le test réel (`atlas_reel`) doit installer les sept packs ; sur la machine de l’utilisateur, « Installer » doit aller au bout sans interruption.
+
+## D57 — Atlas réel : reprise refusée, diagnostic (révision 16)
+
+- **Constat** : au run `50395195619`, le premier pack a été refusé (« Téléchargement refusé par le serveur ») et Qt a signalé « must only be called once ». Les logs CI ne sont pas accessibles depuis le sandbox ; le test les affiche dans ses annotations.
+- **Choix** : une reprise (plage `Range`) refusée repart une seule fois de zéro, sans plage. Un second refus reste un refus. Chaque refus ou interruption écrit dans la sortie le code HTTP, la reprise demandée, le `Content-Range` ou l’erreur réseau.
+- **Test** : le test réel s’arrête dès qu’un statut d’erreur apparaît (plus d’attente de 240 s inutile).
+
+## D58 — Atlas réel : refus de reprise sans abort (révision 17)
+
+- **Constat** : au run `50395195619` (révision 15), le premier pack est refusé puis Qt affiche « must only be called once ». Un refus 416 est une erreur HTTP : Qt la signale, puis notre `abort()` dans le slot `metaDataChanged` en signalait une seconde.
+- **Choix** : la réponse refusée n’est plus interrompue par `abort()` ; son corps (court pour un 416) est lu et jeté, et `finished` décide. Un refus repart de zéro une seule fois (D57).
+- **Test** : cas 5 de `atlasDownload` : coupure après 20 000 octets, puis le serveur refuse la reprise (416) ; la nouvelle tentative sans plage doit installer le pack. Le serveur local du test sait désormais répondre 416 (`refuseRange`).
+- **Limite** : un `206` au mauvais `Content-Range` télécharge son corps entier avant le repli, faute d’`abort()`. Cas rare, à corriger seulement s’il apparaît.
+- **À vérifier** : `atlas_reel=true` jusqu’au vert, puis publication `linux-v1.2.1-17`.
+- **Révision 18** : même code C++ que la 17 ; l’étape « Atlas réel » échoue si le test est sauté (`SKIP`) ou si son bilan manque, et publie en annotation la ligne « Atlas réel : … » et les `Totals`, lisibles depuis le sandbox.
+- **Résultat (run `50472625310`, révision 18)** : test réel vert, « Totals: 3 passed, 0 failed, 0 skipped » ; « Atlas réel : 10 domaines, 650 dessins lus » (le commentaire du test dit encore « sept packs » : à corriger).
+- **Publication** : `linux-v1.2.1-18` (run `50473096492`, succès ; pré-version, `.deb` et `.sha256`).
+
+## D59 — Kokoro (bloc 3, étape 4) : moteur, archive et tests (révision 19)
+
+- **Sonde** (CI, lecture seule de l’archive officielle, 132 353 410 o, SHA-256 `72c34723…` vérifié) : entrées du modèle `tokens` INT64 `[1, n]`, `style` FLOAT `[1, 256]`, `speed` FLOAT `[1]` ; sortie `audio` FLOAT ; `sample_rate=24000` ; `voices.bin` = 54 voix × 510 lignes × 256 flottants (28 200 960 o) ; `tokens.txt` = 114 lignes « symbole id ». Absents de `tokens.txt` : `-`, `ɫ`, et les voyelles nasales en un seul caractère (à vérifier en décomposition NFD : voyelle + U+0303).
+- **Choix moteur** : ONNX Runtime directement, comme Siwis (pas de sherpa-onnx). Le fichier `kokoro.cpp` garde ses propres aides ORT, pour ne pas toucher le moteur Siwis.
+- **Choix archive** : même URL GitHub et mêmes cinq fichiers que sur Android (modèle, voix, symboles, licence, notes). Téléchargement par `ModelDownload` (SHA-256 avant rangement), extraction tar.bz2 (libbz2) dans un fil séparé ; l’archive est supprimée ensuite.
+- **Choix phonèmes** : `kokoroIds` (linux/voice/runtime.js) réutilise la phonétisation des autres voix, remet `ɲ` à la place de « nj », décompose en NFD, puis ajoute les pads 0. Écart possible avec le profil KOKORO d’Android (règles propres à Android) : à vérifier à l’écoute.
+- **Choix vitesse** : l’entrée `speed` reçoit la vitesse réglée sur PC (1,15 par défaut). Android n’envoie pas de vitesse (1,0) : écart noté.
+- **Limites** : une phrase est refusée au-delà de 510 symboles (l’intégration devra la découper) ; une synthèse en cours n’est pas interrompue dans ONNX Runtime (annulation entre deux étapes seulement).
+- **Téléchargement** : `ModelDownload` passe en HTTP/1.1 (D56) et ne coupe plus une réponse refusée avec `abort()` (D58) ; cela vaut aussi pour les voix Piper.
+- **Tests** : `kokoroTokensAndStyle`, `kokoroArchive` (archive tar.bz2 synthétique : complète, incomplète, taille fausse, tronquée), `kokoroDownloadLocal` (serveur de la recette, empreinte fausse) dans la CI normale ; `kokoroRealSynthesis` seulement avec `kokoro_reel=true` (archive officielle, phrase synthétisée).
+- **Pas encore fait (étape 4 suite)** : choix « Siwis · F · Kokoro » dans la liste des voix, état installé, suppression, préparation audio, licences dans « À propos » et `THIRD_PARTY_LICENSES.md`.
+- **Correction (run `50474580255`)** : le test réel échouait sur « refusé » parce que `ModelDownload` lisait la réponse `302` de GitHub Releases comme un refus (même défaut que D53 pour Atlas). Une redirection est désormais ignorée ; seule la réponse finale décide.
+- **Résultat (run `50474830857`, révision 19, `kokoro_reel=true`)** : compilation et tests verts ; `kokoroRealSynthesis` vert : archive officielle téléchargée, empreinte vérifiée, extraction, phrase « Bonjour, ceci est un test de la voix Kokoro. » synthétisée : 81 600 échantillons, 3,4 s à 24 kHz, crête 0,43. Pas de pré-version : l’étape n’est pas encore utilisable depuis l’interface.
+- **À vérifier à l’écoute** : nasales (« on », « an », « un »), « oignon », rythme et vitesse 1,15 ; la voix n’est pas encore branchée à la lecture.
+
+## D60 — Kokoro dans l’application : choix, installation, préparation, licences (révision 20)
+
+- **Liste des voix** : « Siwis · F · Kokoro » (`kokoro-siwis`), troisième après Siwis et Tom, pour garder Siwis comme voix par défaut. Même nom que sur Android. Estelle reste à faire.
+- **Installation** : `HdVoiceDownload` délègue à `KokoroDownload` (archive officielle, empreinte vérifiée, extraction, archive supprimée). « Installée » = les cinq fichiers présents et de la bonne taille. « Supprimer » retire ces cinq fichiers.
+- **Préparation** : `synthesizeSiwis` appelle `KokoroVoice` quand le projet utilise Kokoro ; l’audio à 24 kHz passe par la même conversion ffmpeg que Siwis.
+- **Vitesse : alignée sur Android, 1,00 fixe.** Android n’envoie pas de vitesse à Kokoro. Garder 1,15 aurait donné un rendu et des durées différents d’Android pour une même phrase, sans raison audible. Le curseur de vitesse est donc désactivé quand Kokoro est choisi, avec une info-bulle qui le dit. Les autres voix gardent 1,15.
+- **Phrases de plus de 510 symboles** : coupées sur l’espace le plus proche du milieu, les deux moitiés synthétisées puis jointes par 120 ms de silence. Un mot sans espace trop long est refusé. Test réel : une phrase de vingt répétitions (plus de 30 s).
+- **Licences** (À propos et `THIRD_PARTY_LICENSES.md`) : Kokoro-82M, moteur et archive Sherpa-ONNX en Apache-2.0 ; voix `ff_siwis` créditée à SIWIS (CC BY 4.0), selon VOICES.md du dépôt hexgrad/Kokoro-82M. **Correction** : les textes disaient que Kokoro utilisait eSpeak NG (GPL) ; c’est faux. La phonétisation vient du G2p de Lectura (MIT) ; les données eSpeak de l’archive ne sont pas installées. eSpeak reste la voix locale de secours.
+- **Voix Piper** : aucun réglage ni chemin de synthèse Piper modifié. Les corrections de téléchargement (D58, redirection 302) s’appliquent aussi aux voix Piper, dans les cas de refus et de redirection seulement.
+- **Non vérifié** : rendu à l’écoute (nasales, « oignon », coupures aux jonctions, rythme) ; découpage des questions (la prosodie Piper n’est pas appliquée à Kokoro).
+
+## D61 — Cerveau de Lectura (PC) : adaptateur éteint par défaut, sans moteur E5
+
+- **Interrupteur** : case « Cerveau (conseil, désactivé par défaut) » sous le résumé HOLO. Réglage QSettings `cerveauActif`, défaut faux. La clé `LECTURA_CERVEAU_ENABLED` suggérée par le Cerveau n’est pas reprise : Lectura lit ses réglages par QSettings, comme `modeAtlas`.
+- **Éteint** : `cerveau::consult` ne renvoie rien et n’appelle jamais le moteur ; aucun texte n’est envoyé. Seule visible : la case, décochée.
+- **Point d’appel unique** : `Window::holoUpdatePanel`, après `holo::plan`. Les deux calculs de placements (panneau et chronologie) ne changent pas ; le Cerveau ne peut donc pas déplacer un hologramme.
+- **Sans moteur E5** : abstention avec motif. `model_absent` si `CERVEAU_E5_MODEL_PATH` est vide ou absent ; `runtime_absent` sinon. La phrase s’affiche dans le panneau.
+- **Garde-fous** (`cerveau::parse`) : version de contrat `1` ; statut et triage connus ; BACKLOG seulement si l’empreinte Atlas de la réponse égale l’empreinte courante, et en contexte technique, avec preuve ; NON seulement avec motif et preuve ; au plus trois propositions, scores entre 0 et 1, et seulement si l’index est valide. Toute anomalie donne « à vérifier ».
+- **Empreinte Atlas courante** : non calculée pour l’instant. Aucun BACKLOG n’est donc accepté tant qu’elle n’existe pas (repli sûr).
+- **Écart à trancher côté Cerveau** : `INTERFACE-LECTURA.md` (PR #1) décrit une réponse `contract_version / status / triage / proposals`, alors que `data/schemas/contract-v1.schema.json` décrit `input / output` avec `placements / abstentions`. Lectura suit `INTERFACE-LECTURA.md`.
+- **Non fait** : Android (CI émulateur lourde, non vérifiable ici) ; moteur E5 et tokenizer (non choisis) ; calcul de l’empreinte Atlas ; reconstruction d’index. Le contrat vient d’une PR non fusionnée.
+- **Tests** : `cerveauOffByDefault`, `cerveauParsing`, `cerveauAbstention` dans `checks.cpp`. Non-régression : `lectura-holo-tests` (fixtures du planificateur) inchangé.
+
+## D62 — Empreinte Atlas, moteur E5 (partiel), journal local, plan Android (Cerveau, demande 16)
+
+**1. Empreinte de l’Atlas installé** (`linux/src/atlas_fingerprint.cpp`)
+- Méthode : celle du Cerveau (`src/cerveau/candidats/atlas.py`, `_atlas_content_sha256`). SHA-256 de chaque fichier `.json` (manifestes inclus), dans l’ordre des noms : nom UTF-8, octet NUL, contenu, octet NUL.
+- Lectura range chaque pack sous son domaine : `<domaine>/<nom du fichier>`. Un domaine = une archive `.zip` installée. Deux archives dans un domaine, ou un pack illisible, donnent une empreinte vide (donc aucun BACKLOG).
+- Limites : entrée de plus de 16 Mio ou illisible = empreinte vide. Seuls les `.json` exacts sont lus (sensibilité à la casse, comme `rglob` du Cerveau).
+- **Référence** : `b2958d66a9e7e7d99e0afd208f5962342101432b0ac25bcc5a5621aa67ed4cbf`, calculée par la fonction Python du Cerveau sur `linux/tests/fixtures/atlas-empreinte/{alpha,beta}/`. Testée côté C++ (`cerveauAtlasFingerprint`) sur la liste de fichiers et sur les archives `packs/<domaine>/1.0.zip`.
+- **Écart à trancher avec le Cerveau** : sa fonction a deux modes qui ne trient pas pareil. Le mode dossier trie les chemins par composants, le mode ZIP trie les noms comme chaînes. Exemple : `alpha.json` et `alpha/fiche.json` ne sont pas dans le même ordre. Lectura suit le mode ZIP. La référence n’utilise pas ce cas.
+- **À aligner** : que le Cerveau accepte un Atlas découpé par domaine (`<domaine>/<fichier>`), ce qui suppose la même convention pour son index.
+
+**2. Moteur E5** (`linux/src/cerveau_e5.cpp`) — partiel
+- Empreintes épinglées vérifiées avant chargement : poids `dd476dd0…2d88`, tokenizer `0b44a9d7…4c39`, version du tokenizer `ffdcc22a…1461d9f`.
+- Préfixes `query: ` / `passage: ` (même règle que l’adaptateur du Cerveau) ; moyenne pondérée par le masque ; normalisation L2 ; dimension 384 ; 256 jetons au plus.
+- ONNX Runtime CPU (même chargement que Kokoro). Le constructeur lève un code stable : `model_absent`, `model_sha_mismatch`, `tokenizer_absent`, `tokenizer_sha_mismatch`, `runtime_absent`, `session_error`.
+- **Non fait : le tokenizer.** Le tokenizer de multilingual-e5-small est un SentencePiece XLM-R (`tokenizer.json`, 17,1 Mo). Une implémentation exacte n’est pas faite ici : les artefacts ne sont pas accessibles depuis ce bac à sable et aucune référence de jetons ne peut être comparée. `loadTokenizer` renvoie donc rien, et aucun modèle n’est chargé. Il faut choisir la bibliothèque (une binding de `tokenizers` ou un port vérifié contre des jetons de référence).
+- **Non fait : l’index.** Aucune construction d’index sur l’appareil : l’abstention donne `index_absent`.
+- Le moteur ne tourne donc pas. Le résultat visible reste `à vérifier`, avec le motif exact.
+
+**3. Journal local** (hors Git)
+- Réglage `cerveauJournal`, éteint par défaut ; case visible seulement si le Cerveau est allumé.
+- Fichier : `cerveau-journal.jsonl` dans le dossier de données de Lectura (`AppDataLocation`). Une ligne par changement de phrase, contexte, empreinte ou décision.
+- Champs : `horodatage`, `phrase`, `contexte`, `atlas_sha256`, `model_sha256`, `tokenizer_version`, `index_status`, `status`, `triage`, `reason_code`, `proposals` (`card_id`, `title`, `score`, au plus 3).
+- **Attention** : la phrase est écrite en clair dans ce fichier. Il ne quitte pas la machine, mais il contient le texte lu.
+
+**4. Chiffres attendus** (sources : fiche Hugging Face de `intfloat/multilingual-e5-small`, arborescence `onnx/` ; issue #577 pour la latence, à vérifier)
+- Poids : `model.onnx` 470 Mo (fp32, 117,65 M de paramètres) ; variantes 235 Mo (fp16) et 118 Mo (int8). La révision épinglée (`dd476dd0…`) n’est pas identifiée ici : elle doit être confrontée à la taille du fichier. `tokenizer.json` : 17,1 Mo.
+- Mémoire : poids en mémoire + activations (négligeables à 256 jetons). Estimation : environ 0,6 à 1 Go de RAM pendant l’inférence. À mesurer.
+- Temps : 10 à 35 ms par phrase sur CPU selon l’issue #577 (non vérifié ici). Indexation de 500 fiches : environ 5 à 20 s une fois par version d’Atlas (estimation à partir de la même latence).
+
+**5. Android** (plan, non appliqué)
+- Réutiliser `OrtLocal.java` (déjà utilisé par Kokoro et Pocket) pour l’E5, avec les mêmes empreintes.
+- Classe `CerveauAtlas.java` : même empreinte que le PC, lue depuis les archives Atlas d’Android.
+- Point d’appel unique : `MainActivity.holoDiagnostic` / `prefetchHolo`, après `HoloPreplanner.plan`, sans toucher aux placements.
+- Réglage `cerveauActif` (défaut faux) dans `db.settings`, comme `holoDelai`.
+- Tests : `android/tests/host/CerveauCheck.java`, ajouté au job `atlas-pack.yml` (javac + exécution, avec son filtre de chemins). Aucun asset ajouté : le modèle n’est pas dans l’APK ; l’inventaire de `android.yml` ne change pas.
+- Risque : le job `android.yml` lourd (émulateur, APK signé) n’est pas déclenché par ce changement, mais il faut le relancer une fois.
+
+## D63 — Serveur local du Cerveau (PC) : client asynchrone, interrupteur allumé seulement
+
+- **Port** : `CERVEAU_SERVEUR_PORT`, sinon réglage `cerveauPort`, défaut **8765** (demande). **Écart** : la commande `cerveau serveur` du dépôt Cerveau écoute par défaut sur **8766** (`--port`). Il faut lancer le serveur avec `--port 8765` ou régler le port côté Lectura.
+- **Hôte fixe** : `127.0.0.1`, sans proxy (`QNetworkProxy::NoProxy`). Aucun nom d’hôte n’est configurable.
+- **Éteint** : aucune requête (`requestsStarted()` reste à 0, testé). Une seule case visible, décochée.
+- **Asynchrone** : la requête part hors de l’interface. Délai de 60 s (la première analyse peut reconstruire l’index). Une requête remplace la précédente ; une réponse pour une phrase périmée est ignorée.
+- **Retombée** : serveur absent (`server_absent`), délai (`server_timeout`), erreur HTTP (`server_error`), réponse illisible (`bad_response`), aucune phrase (`no_lines`), Atlas différent (`atlas_mismatch`). Chacune donne « à vérifier » avec le motif, et le placement de Lectura reste inchangé.
+- **Empreinte** : une ligne n’a de proposition que si son `atlas_sha256` égale l’empreinte Atlas de Lectura (D62). Index `à vérifier` : aucune proposition.
+- **Journal** : une ligne par phrase renvoyée (top-3, scores, versions, décision), comme en D62.
+- **Tests** : `cerveauOffByDefault` (aucune requête), `cerveauServerAbsent` (port fermé → `server_absent`), `cerveauServerReply` (faux serveur sur la boucle locale : méthode, chemin, `Host: 127.0.0.1:port`, corps, lecture des fiches, Atlas différent), `cerveauParseAnalysis`.
+
+**Contrat de réponse utilisé** : `POST /api/analyze` avec `{"text": …, "context": …}` ; réponse `{"results": [{line, text, top3[{id,title,score}], index_state, atlas_sha256, model_sha256, tokenizer_version, reason, decision}]}`. Le serveur actuel ignore `context` et ne renvoie jamais NON ni BACKLOG.
+
+**Points d’API à demander au Cerveau** (non bloquants pour les essais, mais nécessaires avant d’activer) :
+1. Port : aligner la valeur par défaut de `cerveau serveur` (8766) avec 8765, ou confirmer le port d’usage.
+2. Atlas : le serveur lit `--atlas-dir` (ou `CERVEAU_ATLAS_PATH`, sinon `reference/atlas`). Pour que les propositions soient valides, cet Atlas doit avoir la disposition `domaine/fichier.json` de D62 et la même empreinte que l’Atlas installé dans Lectura. Sinon chaque ligne sera « atlas_mismatch ». Il faut un moyen de connaître l’empreinte attendue (paramètre `expected_atlas_sha256`) ou un résumé de disposition.
+3. Contexte : `context` (`auto`, `technique`, `recit`) doit être accepté et pris en compte, pour que Lectura applique la garde BACKLOG en contexte non technique.
+4. Contrat : une route qui renvoie le contrat v1 (`contract_version`, `status`, `triage`, `proposals`, `reason_code`) au lieu de la forme interne de `/api/analyze`, conformément à `INTERFACE-LECTURA.md`.
+5. Préparation : un point `GET /api/status` avec `index_state` pour éviter qu’une première requête reconstruise l’index pendant l’usage (le serveur le fait actuellement dans `analyze`).
+6. Taille : `analyze` accepte 300 lignes au plus par requête. Lectura n’envoie qu’une seule requête par texte affiché ; un texte plus long est refusé par le serveur (`server_error`).
+
+**Vie privée** : le texte ne quitte pas la machine. Le serveur est lié à `127.0.0.1` ; le client ne peut atteindre que ce port ; le contrôle `Host`/`Origin` bloque les requêtes venant d’un navigateur sur un autre site. Limites à connaître : le serveur garde les textes analysés en mémoire jusqu’à son arrêt ; il n’y a pas d’authentification, donc tout processus de ce compte utilisateur peut interroger le port ; le journal local de Lectura écrit le texte en clair si l’option est allumée.
+
+**Android** : reste à faire. Le serveur local n’existe pas sur téléphone, et un serveur sur le réseau local sortirait le texte de l’appareil : à exclure sans décision explicite. Android doit donc utiliser l’encodeur E5 embarqué (`OrtLocal`), ce qui impose le même tokenizer que le PC (décision à prendre pour les deux plateformes), la même empreinte (D62) et le même journal.
+
+
+## D64 — Cerveau sur Android (étape 1 et journal), hors PC
+
+**Décision de l’utilisateur** : tester le Cerveau d’abord en natif sur Android, pas par USB. Éteint par défaut.
+
+**Fait ici (code et contrôles hôte, `android/tests/host/CerveauCheck.java`, workflow `android-cerveau.yml`)** :
+- `Cerveau.java` : fichiers épinglés par le dépôt Cerveau-de-lectura (`e5_onnx.py`) : modèle `dd476dd0…2d88` (révision `6a0d452a…`, chemin `onnx/model.onnx`, 470 Mo sur Hugging Face) ; tokenizer `0b44a9d7…4c39` (révision `ffdcc22a…1461d9f`, `onnx/tokenizer.json`, 17,1 Mo).
+- Téléchargement repris (`.part`, `Range`), SHA-256 vérifiée avant renommage, mauvaise empreinte refusée et `.part` supprimé, marque « installé » seulement après les deux fichiers, suppression.
+- Interrupteur `DEFAULT_ENABLED = false` ; `usable(switchOn, installed)` : jamais servi si éteint.
+- `CerveauJournal.java` : JSON Lines dans le stockage privé de l’app, hors Git, éteint par défaut ; contient le texte analysé (avertissement).
+
+**Non fait** : tokenizer Lectura (attend le fichier de jetons de référence du dépôt Cerveau) ; inférence ONNX ; index ; fenêtres de réglages et de journal (UI) ; test sur téléphone réel.
+
+**Bloquant d’hébergement** : `connection()` n’autorise que `github.com` et les hôtes GitHub (comme les voix). Hugging Face est refusé tant que la décision n’est pas prise (héberger une copie sur une Release GitHub, ou ajouter les hôtes Hugging Face à la liste).
+
+**Empreinte à confirmer** : la page HF ne donne pas le SHA-256 des fichiers ; `dd476dd0…` n’a pas été relié à `model.onnx` (il peut correspondre à une autre variante). Si ce n’est pas le cas, le téléchargement échoue avec « Empreinte SHA-256 inattendue », sans rien installer.
+
+**Index** : aucune empreinte d’index n’est épinglée dans le dépôt Cerveau. Il faut la fixer avant de vérifier l’index sur le téléphone.

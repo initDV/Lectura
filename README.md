@@ -181,4 +181,4 @@ des animations et les expressions imposées par phrase sont respectés. [Détail
 
 ## Licence
 
-MIT. Voir `LICENSE`.
+© 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés. Voir `LICENSE`. Les composants tiers gardent leur licence (`THIRD_PARTY_LICENSES.md`). Les copies publiées avant ce changement sous MIT restent régies par la MIT.

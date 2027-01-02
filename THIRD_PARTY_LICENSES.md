@@ -1,6 +1,6 @@
 # Licences des composants tiers
 
-Lectura est distribué sous licence MIT (fichier `LICENSE`). Ce document liste tout ce qui ne vient pas du projet.
+Lectura : © 2026 ROC W.K.A OUEDRAOGO (initDV). Tous droits réservés. (fichier `LICENSE`). Ce document liste tout ce qui ne vient pas du projet.
 Règle du projet : uniquement des licences MIT, Apache-2.0, BSD, ISC, MPL, OFL ou domaine public pour le logiciel.
 
 ## 1. Livré avec l'application
@@ -10,7 +10,7 @@ Règle du projet : uniquement des licences MIT, Apache-2.0, BSD, ISC, MPL, OFL o
 | JetBrains Mono (variable, sous-ensemble latin) | Police de toute l'interface | SIL Open Font License 1.1 (`fonts/OFL-JetBrainsMono.txt`) | https://github.com/JetBrains/JetBrainsMono, paquet `@fontsource-variable/jetbrains-mono` 5.3.0 |
 
 Le code, les robots SVG, les icônes, les dictionnaires de mots-clés, les textes d’exemple et le
-convertisseur texte → phonèmes écrits pour Lectura restent sous licence MIT. Les données Atlas ci-dessous
+convertisseur texte → phonèmes écrits pour Lectura restent protégés par le droit d’auteur de Lectura (tous droits réservés, fichier `LICENSE`). Les données Atlas ci-dessous
 conservent leurs licences propres.
 Aucune bibliothèque JavaScript tierce n'est chargée au démarrage.
 
@@ -57,8 +57,8 @@ Lectura traduit les noms, limite l’inventaire aux numéros atomiques 1–118 e
 répartitions par couche de l’atome neutre. Aucun résumé, visuel ou modèle 3D amont n’est
 redistribué. Ces **fiches et illustrations** restent sous **CC BY-SA 3.0** : conserver le crédit,
 le lien de licence et signaler les adaptations ; redistribuer les adaptations sous la même licence
-ou une licence compatible. Cette licence ne remplace pas la licence MIT du code Lectura.
-Les dessins mathématiques et le pilote Animalier et Tech sont des créations Lectura sous MIT.
+ou une licence compatible. Cette licence ne remplace pas le droit d’auteur de Lectura (fichier `LICENSE`).
+Les dessins mathématiques et le pilote Animalier et Tech sont des créations Lectura, tous droits réservés.
 Le pilote ne redistribue ni photos, ni illustrations, ni jeux de données externes.
 
 ### Références de l’Atlas Atelier
@@ -78,7 +78,7 @@ Ces fichiers ne sont pas dans le dépôt Git. `tools/fetch_voice.mjs` les place 
 |---|---|---|---|
 | onnxruntime-web 1.20.1 (`ort.wasm.min.mjs`, `ort-wasm-simd-threaded.mjs`, `.wasm`) | Exécute le modèle de voix dans le navigateur | MIT | https://github.com/microsoft/onnxruntime |
 | Voix Piper `fr_FR-siwis-medium` (fichier `.onnx` + `.onnx.json`) | Modèle de la voix française | Voir ci-dessous | https://huggingface.co/rhasspy/piper-voices (révision `6b9cfaac…`) |
-| Sherpa-ONNX, Kokoro v1.0 INT8, Pocket TTS / Estelle (PC à venir) | Voix supplémentaires | Voir la section « Voix Lectura HD » | https://github.com/k2-fsa/sherpa-onnx ; https://github.com/ByBrawe/Okuvia-models |
+| Kokoro v1.0 INT8 (archive Sherpa-ONNX, PC et Android) ; Pocket TTS / Estelle (PC à venir) | Voix supplémentaires | Voir la section « Voix Lectura HD » | https://github.com/k2-fsa/sherpa-onnx ; https://huggingface.co/hexgrad/Kokoro-82M ; https://github.com/ByBrawe/Okuvia-models |
 
 ### Voix Lectura HD : licences et clauses d’usage (Android et PC)
 
@@ -87,16 +87,28 @@ Les voix se téléchargent à la demande dans Lectura (Android et PC) ; elles ne
 | Voix (identifiant) | Modèle et jeu de données | Licence | Clause à respecter |
 |---|---|---|---|
 | **Estelle** (`estelle`, PC à venir) | Kyutai Pocket TTS, poids officiels ; conversion ONNX par Okuvia ; source de l’export : Apache-2.0 | **CC BY 4.0** | Citer Kyutai (Pocket TTS) et Okuvia (conversion ONNX). Le fichier `VOICE_ATTRIBUTION.md` du ZIP reste inclus. Pas de clonage de voix. Mention : « Kyutai Pocket TTS et voix Estelle · CC BY 4.0 · ONNX par Okuvia ». |
-| **Kokoro · Siwis** (`kokoro-siwis`, PC à venir) | Kokoro v1.0 INT8 via Sherpa-ONNX (k2-fsa) ; voix issue du corpus SIWIS | **Apache-2.0** (moteur et modèle) ; corpus SIWIS **CC BY 4.0** | Conserver la licence Apache-2.0 et l’avis de Sherpa-ONNX. La phonétisation utilise **eSpeak NG (GPLv3)** : garder son avis et proposer son code source. Citer le corpus SIWIS (Université d’Édimbourg). Mention : « Kokoro / Sherpa-ONNX · Apache-2.0 · SIWIS French Speech Synthesis Database, University of Edinburgh · CC BY 4.0 ». |
+| **Kokoro · Siwis** (`kokoro-siwis`) | Kokoro v1.0 INT8 (hexgrad/Kokoro-82M), archive Sherpa-ONNX (k2-fsa) ; voix `ff_siwis` issue du corpus SIWIS | **Apache-2.0** (poids, moteur et archive) ; voix `ff_siwis` : corpus SIWIS **CC BY 4.0** | Conserver les avis Apache-2.0 (Kokoro, Sherpa-ONNX). Citer le corpus SIWIS (Université d’Édimbourg). L’archive contient des données **eSpeak NG (GPLv3)** : Lectura ne les installe pas et Kokoro ne les utilise pas (phonétisation de Lectura, MIT). Mention : « Kokoro-82M / Sherpa-ONNX · Apache-2.0 · voix ff_siwis : SIWIS French Speech Synthesis Database, University of Edinburgh · CC BY 4.0 ». |
+| **multilingual-e5-small** (Cerveau, `6a0d452a…`) | Modèle d’embedding int8 (`model_qint8_avx512_vnni.onnx`) et tokenizer (`tokenizer.json`), embarqués dans la pré-version Android (Cerveau, éteint par défaut), SHA-256 vérifiés | **MIT** | Copyright (c) Microsoft Corporation — licence MIT. Mention : « multilingual-e5-small — Copyright (c) Microsoft Corporation — licence MIT (révision 6a0d452a…) ». Licence du tokenizer XLM-R d’origine : non trouvée sur sa fiche, laissée vide. | https://huggingface.co/intfloat/multilingual-e5-small |
 | **Piper** (moteur) | rhasspy/piper, exécuté par ONNX Runtime | **MIT** | Conserver l’avis MIT. Les voix Piper gardent chacune leur propre licence (lignes ci-dessous). |
 | **Siwis** (`siwis`) | Piper `fr_FR-siwis-medium`, corpus SIWIS | **CC BY 4.0** | Citer le corpus SIWIS, Université d’Édimbourg. Mention : « SIWIS French Speech Synthesis Database · University of Edinburgh · CC BY 4.0 ». |
 | **MLS 1 à 6** (`mls_f1` à `mls_f3`, `mls_m1` à `mls_m3`) | Piper `fr_FR-mls-medium`, 125 locuteurs ; corpus Multilingual LibriSpeech (OpenSLR 94) | **CC BY 4.0** | Citer le corpus MLS (OpenSLR 94). Les six voix partagent un seul modèle. |
 | **UPMC** (`upmc`) | Piper `fr_FR-upmc-medium` ; corpus UPMC (Jessica, Pierre) | **CC BY-SA 4.0** | Citer les auteurs du corpus. **Partage à l’identique** : une adaptation redistribuée doit rester en CC BY-SA 4.0. |
-| **Tom** (`tom`) | Piper `fr_FR-tom-medium` (44 100 Hz) ; corpus de `Tjiho/French-tts-model-piper` | **AGPLv3** (selon la fiche du modèle) | Décision du mainteneur (demande 8) : la voix reste disponible sur PC et Android, avec ces mentions. **Note AGPLv3** : une redistribution du modèle, ou un service qui le fait tourner pour d’autres personnes, doit fournir le code source correspondant et garder cette licence. Mention : « Tom · Piper fr_FR-tom-medium · corpus Tjiho/French-tts-model-piper · AGPLv3 ». |
+
+**Tom** (`tom`) : **retirée de l’application** (version 1.0.0, décision de Rak). Aucune voix Tom n’est proposée ni téléchargée ; sa licence AGPLv3 ne s’applique donc plus à Lectura.
+
+**Vérifications de licence pour la version 1.0.0** (faites le 2026-12-24 sur les sources publiques ; à relire avant commercialisation) :
+
+- **Kokoro-82M** (moteur et poids, `kokoro-siwis`) : Apache-2.0, déclaré dans les métadonnées du modèle hexgrad/Kokoro-82M. Le modèle a été entraîné en partie sur SIWIS (CC BY 4.0) : la mention SIWIS ci-dessous est donc requise. Aucun doute sur la licence du modèle.
+- **Voix `ff_siwis`** (Kokoro) : licence Apache-2.0 du pack de voix ; le corpus SIWIS reste CC BY 4.0 (crédit obligatoire). Doute mineur : les notices de voix Kokoro ne sont pas toujours cohérentes entre dépôts ; la mention SIWIS est conservée par prudence.
+- **Estelle** (Kyutai Pocket TTS, poids et voix) : les poids Pocket TTS sont annoncés CC BY 4.0 par Kyutai, avec un avis d’usage (pas de clonage ni d’usurpation sans consentement). La voix Estelle est un enregistrement de Kyutai déclaré CC0 pour l’usage libre. **Doute** : la fiche officielle est protégée par un formulaire d’accès (« gated ») et une source secondaire annonce MIT pour le code ; la mention Kyutai est à conserver, et la page de la fiche officielle doit être relue avant publication. Le texte « source de l’export : Apache-2.0 » ci-dessus concerne l’export ONNX d’un tiers : à vérifier.
+- **UPMC** (`upmc`) : la fiche `MODEL_CARD` de rhasspy/piper-voices indique **CC BY-SA 4.0** (corpus MaryTTS). **Doute** : un packageur tiers annonce « MIT » pour le même modèle. La fiche officielle prime : CC BY-SA 4.0 est retenu.
+- **Fiches Atlas** (les 100 fiches du Processeur, paquet `atlas-index-650-v1`, dépôt `initDV/atlas`) : **aucune licence déclarée** (pas de fichier LICENSE, pas de mention dans le README, licence GitHub vide). **Point bloquant** pour la distribution : une licence explicite de l’auteur est nécessaire avant de publier l’APK 1.0.0 au public, ou les fiches doivent être retirées de l’APK.
+
+Décision de Rak (1.0.0) : les autres voix restent, avec ces mentions.
 
 **Gilles** (`gilles`) : **retiré du PC** et de l’index (demande 9, D43). La fiche annonce CC0, mais la voix de base Ryan est CC BY-NC-SA 4.0 (usage non commercial, partage à l’identique). Elle ne sera pas diffusée tant que la licence n’est pas vérifiée.
 
-Vérifications faites sur les fiches `MODEL_CARD` de `rhasspy/piper-voices` (révision lue le 2026-11-18) et sur le dépôt `ByBrawe/Okuvia-models`. Les fichiers eux-mêmes (`.onnx`, `.onnx.json`) ne sont pas recontrôlés ici.
+Vérifications faites sur les fiches `MODEL_CARD` de `rhasspy/piper-voices` (révision lue le 2026-12-24) et sur le dépôt `ByBrawe/Okuvia-models`. Les fichiers eux-mêmes (`.onnx`, `.onnx.json`) ne sont pas recontrôlés ici.
 
 ### Composants volontairement non utilisés
 
