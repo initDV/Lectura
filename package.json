@@ -1,6 +1,6 @@
 {
   "name": "lectura",
-  "version": "2.0.0-rc1",
+  "version": "2.0.0",
   "description": "PWA hors ligne : un personnage animé lit ton texte à côté d'un faux terminal.",
   "private": true,
   "type": "module",
